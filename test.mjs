@@ -55,6 +55,27 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    if(hash==='#Password'){
+      const password=p.locator('.sample input')
+      await password.fill('demo')
+      await p.locator('.sample [aria-label="Show password"]').click()
+      await p.waitForSelector('.sample input[type=text]')
+      assert.equal(await password.inputValue(),'demo')
+      await p.locator('.sample [aria-label="Hide password"]').click()
+    }
+    if(hash==='#Search'){
+      await p.locator('.sample input').fill('query')
+      await p.locator('.sample [aria-label="Clear search"]').click()
+      await p.waitForFunction(()=>document.querySelector('.sample input').value==='')
+    }
+    if(hash==='#Tel'){
+      await p.locator('.sample input').fill('01234')
+      await p.locator('.sample select').selectOption('+65')
+      await p.waitForFunction(()=>document.querySelector('output').textContent.includes('+6501234'))
+    }
+    if(hash==='#Textarea'){
+      assert.equal(await p.locator('.sample textarea').evaluate(e=>getComputedStyle(e).resize),'vertical')
+    }
     const choices = p.locator(".recipes > nav button");
     for (let i = 0; i < (await choices.count()); i++) {
       total++;
