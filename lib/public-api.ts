@@ -1764,6 +1764,19 @@ div{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,t
 progress,meter{accent-color:var(--a);width:100%}nav{display:flex;gap:1em;align-items:center;flex-wrap:wrap}
 i{display:inline-block;border:3px solid #9995;border-top-color:var(--a);border-radius:50%;width:1.3em;height:1.3em;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){i{animation:none}}
 hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-bottom-width:3px;border-radius:6px}
+
+:host{--wash:color-mix(in srgb,var(--a) 10%,var(--vq-surface,Canvas));--shadow:var(--vq-shadow,0 3px 8px #181c3210);line-height:1.5;min-width:0}
+*,*:before,*:after{box-sizing:border-box}
+button{display:inline-flex;justify-content:center;align-items:center;gap:.55em;min-height:2.55em;line-height:1.3;box-shadow:var(--shadow);transition:background .15s,transform .15s}
+button:active:enabled{transform:translateY(1px)}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+button.quiet,button.outline,button.soft{box-shadow:none}
+button.soft,button.quiet:hover,button.outline:hover{background:var(--wash);color:var(--a)}
+button.pill{border-radius:99px}button.square{border-radius:4px}
+button.icon-only{padding:.6em;aspect-ratio:1}
+.vq-icon{font-size:1.15em;font-style:normal;line-height:1}
+article{box-shadow:var(--shadow);border-top:3px solid var(--vq-card-accent,var(--a))}article p{margin:.3em 0 .9em;opacity:.72}
+kbd{background:var(--vq-surface,Canvas);font-family:ui-monospace,monospace;box-shadow:0 1px 2px #18193312}hr{margin:1em 0}i{border-width:var(--vq-spinner-width,3px)}
+
 `;
 @Component({
   selector: "vq-button",
@@ -1773,7 +1786,7 @@ hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-
     [type]="type()"
     [disabled]="disabled() || busy()"
     [attr.aria-busy]="busy()"
-    [class]="variant()"
+    class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.aria-label]="ariaLabel()||null"
     [style.width]="block() ? '100%' : null"
     [style.--a]="danger() ? '#b61b36' : null"
     [style.font-size]="
@@ -1784,11 +1797,13 @@ hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-
     @if (busy()) {
       {{ busyText() }}
     } @else {
-      <ng-content />
+      @if(icon() && iconPosition()==='start'){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}<ng-content select="[vqStart]"/><ng-content/><ng-content select="[vqEnd]"/>@if(icon() && iconPosition()==='end'){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}
     }
   </button>`,
 })
 export class VqButton {
+icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'start'|'end'>('start');shape=input<'default'|'pill'|'square'>('default');
+
   type = input<"button" | "submit" | "reset">("button");
   disabled = input(false);
   block = input(false);
@@ -1796,7 +1811,7 @@ export class VqButton {
   size = input<"small" | "medium" | "large">("medium");
   busy = input(false);
   busyText = input("Working…");
-  variant = input<"solid" | "outline" | "quiet">("solid");
+  variant = input<"solid" | "outline" | "quiet" | "soft">("solid");
   pressed = output<MouseEvent>();
 }
 @Component({
