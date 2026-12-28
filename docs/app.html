@@ -38,7 +38,7 @@
         ></i
         >}
       </div>
-      <small>COMPONENT STUDIO　 /　 0.2.1</small>
+      <small>COMPONENT STUDIO　 /　 0.3.0</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
     </div>
@@ -404,19 +404,19 @@
         >} @case('Accordion'){<vq-accordion title="Deployment details"
           >Build completed in 23 seconds.</vq-accordion
         >} @case('Table'){<vq-table
-          caption="Releases"
+          [pageSize]="1" caption="Releases"
           [columns]="['App','Build']"
           [rows]="[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]"
         ></vq-table
         >} @case('Dialog'){<vq-dialog
-          title="Release notes"
+          confirmLabel="Continue" title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
-        >} @case('Pagination'){<vq-pagination [pages]="8"></vq-pagination>}
+        >} @case('Pagination'){<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>}
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('Badge'){<vq-badge>Published</vq-badge>}
-        @case('Alert'){<vq-alert>All changes saved.</vq-alert>}
+        @case('Alert'){<vq-alert severity="success" heading="Saved">All changes saved.</vq-alert>}
         @case('Progress'){<vq-progress
           label="Uploading"
           [value]="64"
@@ -425,10 +425,11 @@
         >} @case('Spinner'){<vq-spinner label="Saving"></vq-spinner>}
         @case('Divider'){<vq-divider></vq-divider>} @case('Kbd'){<vq-kbd
           >Ctrl + K</vq-kbd
-        >} @case('Breadcrumb'){<vq-breadcrumb
-          ><a href="#Input">Components</a> /
-          <strong aria-current="page">Input</strong></vq-breadcrumb
-        >} }
+        >} @case('Tooltip'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
+@case('Tabs'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('SnackBar'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
+@case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>
     </section>
     <section class="source">
@@ -897,11 +898,14 @@
           >} @case('Button1'){<vq-button variant="outline">Review</vq-button>}
           @case('Button2'){<vq-button [busy]="true" busyText="Saving…"
             >Save</vq-button
-          >} @case('Button3'){<vq-button [disabled]="true">Continue</vq-button>}
+          >} @case('Button4'){<vq-button icon="＋" shape="pill">Add item</vq-button>}
+@case('Button5'){<vq-button icon="✕" [iconOnly]="true" ariaLabel="Close" variant="soft" shape="pill" />}
+@case('Button6'){<vq-button icon="→" iconPosition="end" variant="outline">Next</vq-button>}
+@case('Button3'){<vq-button [disabled]="true">Continue</vq-button>}
           @case('Accordion0'){<vq-accordion
             title="Shipping"
             [open]="true"
-            [disabled]="true"
+            group="shipping"
             >Ships within 24 hours.</vq-accordion
           >} @case('Accordion1'){<vq-accordion title="Shipping" [open]="true"
             >Ships within 24 hours.</vq-accordion
@@ -932,7 +936,8 @@
             ><strong>12 checks passed</strong></vq-dialog
           >} @case('Dialog1'){<vq-dialog trigger="Inspect" title="Build report"
             ><strong>12 checks passed</strong></vq-dialog
-          >} @case('Dialog2'){<vq-dialog trigger="Read policy" title="Policy"
+          >} @case('Dialog3'){<vq-dialog trigger="Publish" title="Publish changes?" width="26rem" closeLabel="Cancel" confirmLabel="Publish" [backdropCloses]="true">All team members will see the update.</vq-dialog>}
+@case('Dialog2'){<vq-dialog trigger="Read policy" title="Policy"
             ><p>Read before continuing.</p>
             <p>Changes apply to this workspace.</p></vq-dialog
           >} @case('Pagination0'){<vq-pagination
@@ -966,14 +971,22 @@
             >Changes are unsaved.</vq-alert
           >} @case('Alert1'){<vq-alert style="--vq-accent: #cc7814"
             >Changes are unsaved.</vq-alert
-          >} @case('Alert2'){<vq-alert
+          >} @case('Alert3'){<vq-alert severity="error" heading="Error" [dismissible]="true">Upload failed. Check your connection.</vq-alert>}
+@case('Alert4'){<vq-alert severity="warning" heading="Warning" [dismissible]="true">Only two seats remain.</vq-alert>}
+@case('Alert5'){<vq-alert severity="info" heading="Info" [dismissible]="true">Your draft is private.</vq-alert>}
+@case('Alert6'){<vq-alert severity="attention" heading="Attention" [dismissible]="true">Review your billing address.</vq-alert>}
+@case('Alert7'){<vq-alert severity="success" heading="Success" [dismissible]="true">Your changes are live.</vq-alert>}
+@case('Alert8'){<vq-alert severity="neutral" heading="Neutral" [dismissible]="true">No recent activity.</vq-alert>}
+@case('Alert9'){<vq-alert severity="custom" tone="#986410" action="Retry">Waiting for a connection.</vq-alert>}
+@case('Alert2'){<vq-alert
             ><a href="#Input">Check the input</a></vq-alert
           >} @case('Progress0'){<vq-progress
             label="Connecting"
             [maximum]="200"
             [value]="50"
           />} @case('Progress1'){<vq-progress label="Connecting" />}
-          @case('Progress2'){<vq-progress label="Complete" [value]="100" />}
+          @case('Progress3'){<vq-progress label="Deployment" [value]="100" completeText="Published" tone="#12805b"/>}
+@case('Progress2'){<vq-progress label="Complete" [value]="100" />}
           @case('Meter0'){<vq-meter
             label="Storage"
             [value]="10"
@@ -982,7 +995,8 @@
             [high]="90"
             [optimum]="60"
           />} @case('Meter1'){<vq-meter label="Storage" [value]="10" />}
-          @case('Meter2'){<vq-meter label="Capacity" [value]="94" />}
+          @case('Meter3'){<vq-meter label="Storage" [value]="74" [maximum]="128" unit="GB" tone="#0c897d"/>}
+@case('Meter2'){<vq-meter label="Capacity" [value]="94" />}
           @case('Spinner0'){<vq-spinner
             label="Uploading"
             style="--vq-accent: #128056"
@@ -1004,7 +1018,17 @@
             >⌘ + K</vq-kbd
           >} @case('Kbd1'){<vq-kbd>⌘ + K</vq-kbd>}
           @case('Kbd2'){<vq-kbd>Esc</vq-kbd>}
-          @case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
+          @case('Tooltip0'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
+@case('Tooltip1'){<vq-tooltip position="bottom" text="Updated every hour">Last update</vq-tooltip>}
+@case('Tabs0'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Tabs1'){<vq-tabs variant="pill" [selected]="1" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Tabs2'){<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]="[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]"/>}
+@case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('SnackBar0'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
+@case('SnackBar1'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" position="top" [duration]="0"/>}
+@case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
             ><a href="#Card">Catalog</a> /
             <span aria-current="page">Details</span></vq-breadcrumb
           >} @case('Breadcrumb1'){<vq-breadcrumb
@@ -1024,6 +1048,17 @@
       </div>
       <pre>{{recipe().example}}</pre>
     </section>
+    <h2>Customize {{active().name}}</h2>
+    <p>Add <code>class="brand-control"</code> to <code>&lt;{{active().tag}}&gt;</code>. Paste this rule into your global <code>styles.scss</code> so Angular's emulated view encapsulation allows it to reach the inner element.</p>
+    <pre class="light hooks">{{override()}}</pre>
+    <button class="copy-css" (click)="copy(override())">Copy CSS</button>
+    <p>Replace the final selector with one of these parts. Some appear only when the corresponding feature is enabled.</p>
+    <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
+    @if(tokens[active().name]; as keys){
+      <p>Set these properties on the host or a parent. Explicit inline values from component inputs take precedence.</p>
+      <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
+    }
+    <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Check disabled, selected and error states in both themes.</p>
     <h2>API reference</h2>
     <p>
       Import Vq{{active().name}} from velqora-ui. Inputs marked required must be

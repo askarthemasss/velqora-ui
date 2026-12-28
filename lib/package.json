@@ -3,7 +3,7 @@
     ".": "./public-api.ts"
   },
   "name": "velqora-ui",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Standalone Angular controls with signal and classic forms",
   "sideEffects": false,

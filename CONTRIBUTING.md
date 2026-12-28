@@ -64,3 +64,4 @@ The release archives above are the only exception to the generated file exclusio
 The job installs from the lockfile, fails on high or critical npm audit findings, builds the library and studio, runs the control and Chrome tests, then installs the tarball in a clean temporary project. For version tags, the tag must match the library version, for example v0.2.0. Download the tested archive under Artifacts within 14 days.
 
 The workflow has read-only repository permissions and needs no deployment secrets. It does not publish to npm. Vercel and Cloudflare build independently from GitHub. To enforce CI before merging, require the check named “Angular build, browser tests and package” in the main branch ruleset.
+After changing inputs, models or outputs, run `node reference.mjs` and commit the updated `docs/api.ts`. The test suite checks for drift.
