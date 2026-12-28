@@ -99,7 +99,10 @@ try {
  await page.locator('#before').focus();await page.keyboard.press('Tab');
  assert.equal(await page.locator('#normal button').evaluate(e=>document.activeElement===e),true);
  await page.keyboard.press('Tab');assert.equal(await page.locator('#after').evaluate(e=>document.activeElement===e),true);
- await click('#toggle-tab');await page.locator('#before').focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');
+ await click('#toggle-tab');
+ await page.waitForFunction(()=>document.querySelector('#bound-skip button')?.tabIndex===0);
+ assert.equal(await page.locator('#bound-skip').evaluate(e=>e.hasAttribute('tabindex')),false);
+ await page.locator('#before').focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');
  assert.equal(await page.locator('#bound-skip button').evaluate(e=>document.activeElement===e),true);
  await page.keyboard.press('Tab');assert.equal(await page.locator('#after').evaluate(e=>document.activeElement===e),true);
  // Externally supplied values affect display only; never echo correction.
