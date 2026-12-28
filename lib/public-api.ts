@@ -1,6 +1,6 @@
 import {
   Component, afterNextRender, inject, Injector,
-  Directive, ElementRef, linkedSignal, forwardRef,
+  Directive, ElementRef, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
   signal,
@@ -1942,11 +1942,13 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 `;
 @Component({
   selector: "vq-button",
+  host: { "[attr.tabindex]": "null" },
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<button
     [type]="type()"
     [disabled]="disabled() || busy()"
+    [tabIndex]="effectiveTabIndex()"
     [attr.aria-busy]="busy()"
     class="vq-button"
     [class]="variant() + ' ' + shape()"
@@ -1975,6 +1977,12 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
   </button>`,
 })
 export class VqButton {
+  tabIndex = input(0, { transform: numberAttribute });
+  tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });
+  effectiveTabIndex = computed(() => {
+    const value = this.tabindex() ?? this.tabIndex();
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+  });
   icon = input("");
   iconOnly = input(false);
   ariaLabel = input("");

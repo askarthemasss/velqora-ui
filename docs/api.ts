@@ -333,6 +333,8 @@ export const api: Record<string,string[]> = {
     "errorText = input(\"\");"
   ],
   "Button": [
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "icon = input(\"\");",
     "iconOnly = input(false);",
     "ariaLabel = input(\"\");",
