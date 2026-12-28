@@ -2,10 +2,10 @@
 
 <h1 align="center">Velqora UI</h1>
 <p align="center"><a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
-<p align="center">32 standalone components · 130 interactive examples · 5 ways to bind a field</p>
+<p align="center">36 standalone components · 153 interactive examples · 5 ways to bind a field</p>
 <p align="center">
-  <a href="https://velqora-docs.vercel.app"><strong>Component studio</strong></a> ·
-  <a href="https://velqora-docs.pages.dev">Cloudflare mirror</a> ·
+  <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
+  <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -26,7 +26,7 @@ Choose a component, switch between signals and forms, edit its live value and co
 Use an Angular 22.3 app with matching core, common and forms versions and RxJS 7.8. Version 0.3.0 is distributed as a tarball. The public npm registry release is pending.
 
 ```sh
-npm install https://velqora-docs.vercel.app/velqora-ui-0.3.0.tgz
+npm install https://velqora-docs.pages.dev/velqora-ui-0.3.0.tgz
 ```
 
 Create `office-picker.ts` and import OfficePicker in your parent component. Render it with `<office-picker />`.
@@ -80,11 +80,11 @@ Use `<vq-input label="Name" ... />` with one binding above. Add a unique name fo
 | Text | Input · Textarea · Search · Email · Password · Tel · Url |
 | Selection | Select · MultiSelect · Radio · Switch · Checkbox |
 | Values | Number · Slider · Date · Time · Month · Color |
-| Actions and navigation | Button · Breadcrumb · Pagination · Dialog |
+| Actions and navigation | Button · Breadcrumb · Pagination (Paginator) · Dialog · Tabs · Stepper |
 | Data and layout | Table · Accordion · Card · Divider |
-| Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd |
+| Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd · Tooltip · SnackBar |
 
-Open [Table](https://velqora-docs.vercel.app/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
+Open [Table](https://velqora-docs.pages.dev/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
 
 ![Paginated table example in dark mode](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Table.png)
 
@@ -139,3 +139,23 @@ flowchart TD
 This is an early release. Search filters a keyboard-operated option panel. Import VqMultiSelect for `<vq-select multiple />` with string array bindings. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
 
 Design references include [Angular Signal Forms](https://angular.dev/guide/forms/signals/custom-controls), [PrimeNG Select](https://primeng.org/select), [Angular Material Table](https://material.angular.dev/components/table/overview), and [NG-ZORRO Button](https://ng.ant.design/components/button/en).
+
+## Styling an individual control
+
+Open **Customize** on any component page for its selectors, CSS variables and a copyable override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
+
+```html
+<vq-select class="office" label="Office" [options]="offices" [(value)]="office" />
+```
+
+```css
+vq-select.office {
+  --vq-accent: #623ab1;
+  --vq-focus: #7455cd;
+  --vq-radius: 12px;
+  --vq-list-height: 14rem;
+}
+vq-select.office .vq-option[aria-pressed="true"] { font-weight: 700; }
+```
+
+For array values use VqMultiSelect and the static attribute `<vq-select multiple>` or `<vq-multi-select>`. To style both variants use `:is(vq-select, vq-multi-select).office`. Use VqPagination for either `vq-paginator` or `vq-pagination`.
