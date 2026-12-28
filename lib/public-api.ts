@@ -883,7 +883,7 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <input
           [attr.aria-label]="label()"
@@ -1011,7 +1011,7 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
@@ -1084,7 +1084,7 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <select
           #country
@@ -1114,9 +1114,9 @@ export class VqSearch
           [attr.aria-invalid]="invalid() || null"
           [value]="local()"
           (input)="
-            !$any($event).isComposing && e.value !== local() && update(e.value)
+            !$any($event).isComposing && e.value !== local() && normalize(e)
           "
-          (compositionend)="e.value !== local() && update(e.value)"
+          (compositionend)="e.value !== local() && normalize(e)"
         />
       </div>
     </div>
@@ -1165,6 +1165,7 @@ export class VqTel
     this.chosen.set(code);
     this.commit(n ? code + n : "");
   }
+  normalize(el: HTMLInputElement) {this.update(el.value);if(el.value!==this.local())el.value=this.local()}
   update(v: string) {
     this.commit(!v || v.startsWith("+") ? v : this.prefix() + v);
   }

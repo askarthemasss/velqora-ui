@@ -55,6 +55,17 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    if(['#Password','#Search','#Tel'].includes(hash)){
+      await p.locator('.sample .vq-label').click()
+      assert(await p.locator('.sample input').evaluate(e=>document.activeElement===e))
+    }
+    if(hash==='#Tel'){
+      const phone=p.locator('.sample input')
+      await phone.fill('+91123')
+      await phone.fill('+44123')
+      assert.equal(await phone.inputValue(),'123')
+      await p.waitForFunction(()=>document.querySelector('.sample select').value==='+44')
+    }
     if(hash==='#Password'){
       const password=p.locator('.sample input')
       await password.fill('demo')
