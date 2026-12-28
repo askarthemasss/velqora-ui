@@ -1,4 +1,6 @@
-import { recipes, api } from "./recipes";
+import { parts, tokens } from "./theme";
+import { recipes } from "./recipes";
+import { api } from "./api";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
 import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
@@ -37,6 +39,10 @@ import {
   VqDivider,
   VqKbd,
   VqBreadcrumb,
+  VqTooltip,
+  VqTabs,
+  VqStepper,
+  VqSnackBar,
 } from "velqora-ui";
 const items = [
   {
@@ -80,7 +86,7 @@ const items = [
     tag: "vq-multi-select",
     label: "Environments",
     init: ["prod", "dev"],
-    note: "Use Ctrl or Command to select multiple IDs in display order.",
+    note: "Toggle options individually or remove a chip. Import VqMultiSelect to use vq-select multiple or vq-multi-select.",
     key: "value",
     type: "string[]",
     options: true,
@@ -385,27 +391,27 @@ const items = [
     name: "Table",
     note: "Pass immutable records with unique id strings and column keys. Click a header to sort the local data numerically or alphabetically. Page large datasets upstream.",
     tag: "vq-table",
-    ex: "<vq-table caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>",
+    ex: "<vq-table [pageSize]=\"1\" caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqTable } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTable],\n  template: `<vq-table caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqTable } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTable],\n  template: `<vq-table [pageSize]=\"1\" caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>`\n})\nexport class Example {}",
     ],
   },
   {
     name: "Dialog",
     note: "Native modal with focus containment and Escape handling. Supply a title and trigger label. Listen to closed for cleanup.",
     tag: "vq-dialog",
-    ex: '<vq-dialog title="Release notes" trigger="View release">Your build is ready.</vq-dialog>',
+    ex: "<vq-dialog confirmLabel=\"Continue\" title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqDialog } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDialog],\n  template: `<vq-dialog title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqDialog } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDialog],\n  template: `<vq-dialog confirmLabel=\"Continue\" title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>`\n})\nexport class Example {}",
     ],
   },
   {
     name: "Pagination",
     note: "One-based page. Bind [(page)] for two-way navigation and supply a positive integer page count. Reset page when filtering.",
     tag: "vq-pagination",
-    ex: '<vq-pagination [pages]="8"></vq-pagination>',
+    ex: '<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>',
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqPagination } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqPagination],\n  template: `<vq-pagination [pages]=\"8\"></vq-pagination>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqPagination } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqPagination],\n  template: `<vq-pagination [pageSize]=\"10\" [pages]=\"8\"></vq-pagination>`\n})\nexport class Example {}",
     ],
   },
   {
@@ -430,9 +436,9 @@ const items = [
     name: "Alert",
     note: "Polite live status. Keep mounted and change the projected message for announcements.",
     tag: "vq-alert",
-    ex: "<vq-alert>All changes saved.</vq-alert>",
+    ex: "<vq-alert severity=\"success\" heading=\"Saved\">All changes saved.</vq-alert>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqAlert } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqAlert],\n  template: `<vq-alert>All changes saved.</vq-alert>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqAlert } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqAlert],\n  template: `<vq-alert severity=\"success\" heading=\"Saved\">All changes saved.</vq-alert>`\n})\nexport class Example {}",
     ],
   },
   {
@@ -484,9 +490,41 @@ const items = [
     name: "Breadcrumb",
     note: "Project links and mark the current location with aria-current. Supply your own routerLink imports when using the Angular router.",
     tag: "vq-breadcrumb",
-    ex: '<vq-breadcrumb><a href="#Input">Components</a> / <strong aria-current="page">Input</strong></vq-breadcrumb>',
+    ex: "<vq-breadcrumb [items]=\"[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]\" />",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqBreadcrumb } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqBreadcrumb],\n  template: `<vq-breadcrumb><a href=\"#Input\">Components</a> / <strong aria-current=\"page\">Input</strong></vq-breadcrumb>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqBreadcrumb } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqBreadcrumb],\n  template: `<vq-breadcrumb [items]=\"[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]\" />`\n})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "Tooltip",
+    tag: "vq-tooltip",
+    note: "Hover or focus the trigger. Escape dismisses the description. Project text rather than another interactive element.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqTooltip } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqTooltip], template:`<vq-tooltip text=\"Anyone with this link can read the file\">Sharing</vq-tooltip>`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "Tabs",
+    tag: "vq-tabs",
+    note: "Arrow keys move between enabled tabs. Home and End jump to the edges. Bind [(selected)] to a zero-based index. Content accepts strings or a TemplateRef.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqTabs } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqTabs], template:`<vq-tabs [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "Stepper",
+    tag: "vq-stepper",
+    note: "Bind [(step)] to a zero-based index. Use blocked while validation is pending. Handle (finished) to submit the final step.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqStepper } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqStepper], template:`<vq-stepper [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "SnackBar",
+    tag: "vq-snack-bar",
+    note: "Bind [(open)] to toggle a notification. Hover or keyboard focus pauses dismissal. Use actionPressed for a custom operation.",
+    examples: [
+      'import { Component } from \'@angular/core\';\nimport { VqSnackBar } from \'velqora-ui\';\n@Component({selector:\'app-example\', imports:[VqSnackBar], template:`<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>`})\nexport class Example {}',
     ],
   },
 ] as {
@@ -541,6 +579,10 @@ const items = [
     VqDivider,
     VqKbd,
     VqBreadcrumb,
+    VqTooltip,
+    VqTabs,
+    VqStepper,
+    VqSnackBar,
   ],
   templateUrl: "./app.html",
 })
@@ -633,6 +675,13 @@ class Docs {
   ];
   recipes = recipes;
   api = api;
+  parts = parts;
+  tokens = tokens;
+  override = computed(() => {
+    const { tag, name } = this.active();
+    return tag + ".brand-control { --vq-accent: #6241ba; --vq-radius: 12px; }\n" +
+      tag + ".brand-control " + parts[name].split(" ")[0] + " { box-shadow: 0 0 0 1px #8963e455; }";
+  });
   choice = signal(0);
   recipe = computed(
     () =>
@@ -651,7 +700,7 @@ class Docs {
   );
   filtered = computed(() =>
     items.filter((x) =>
-      (x.name + " " + x.tag + (x.name === "Select" ? " dropdown" : ""))
+      (x.name + " " + x.tag + (x.name === "Pagination" ? " paginator" : x.name.includes("Select") ? " dropdown" : ""))
         .toLowerCase()
         .includes(this.query().trim().toLowerCase()),
     ),
