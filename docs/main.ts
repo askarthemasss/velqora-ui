@@ -385,9 +385,9 @@ const items = [
     name: "Table",
     note: "Pass immutable records with unique id strings and column keys. Click a header to sort the local data numerically or alphabetically. Page large datasets upstream.",
     tag: "vq-table",
-    ex: "<vq-table caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>",
+    ex: "<vq-table [pageSize]=\"1\" caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqTable } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTable],\n  template: `<vq-table caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqTable } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTable],\n  template: `<vq-table [pageSize]=\"1\" caption=\"Releases\" [columns]=\"['App','Build']\" [rows]=\"[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]\"></vq-table>`\n})\nexport class Example {}",
     ],
   },
   {
@@ -403,9 +403,9 @@ const items = [
     name: "Pagination",
     note: "One-based page. Bind [(page)] for two-way navigation and supply a positive integer page count. Reset page when filtering.",
     tag: "vq-pagination",
-    ex: '<vq-pagination [pages]="8"></vq-pagination>',
+    ex: '<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>',
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqPagination } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqPagination],\n  template: `<vq-pagination [pages]=\"8\"></vq-pagination>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqPagination } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqPagination],\n  template: `<vq-pagination [pageSize]=\"10\" [pages]=\"8\"></vq-pagination>`\n})\nexport class Example {}",
     ],
   },
   {

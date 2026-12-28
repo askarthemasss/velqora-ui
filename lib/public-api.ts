@@ -1822,7 +1822,10 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
     [type]="type()"
     [disabled]="disabled() || busy()"
     [attr.aria-busy]="busy()"
-    class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.aria-label]="ariaLabel()||null"
+    class="vq-button"
+    [class]="variant() + ' ' + shape()"
+    [class.icon-only]="iconOnly()"
+    [attr.aria-label]="ariaLabel() || null"
     [style.width]="block() ? '100%' : null"
     [style.--a]="danger() ? '#b61b36' : null"
     [style.font-size]="
@@ -1833,12 +1836,24 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
     @if (busy()) {
       {{ busyText() }}
     } @else {
-      @if(icon() && iconPosition()==='start'){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}<ng-content select="[vqStart]"/><ng-content/><ng-content select="[vqEnd]"/>@if(icon() && iconPosition()==='end'){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}
+      @if (icon() && iconPosition() === "start") {
+        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
+      }
+      <ng-content select="[vqStart]" /><ng-content /><ng-content
+        select="[vqEnd]"
+      />
+      @if (icon() && iconPosition() === "end") {
+        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
+      }
     }
   </button>`,
 })
 export class VqButton {
-icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'start'|'end'>('start');shape=input<'default'|'pill'|'square'>('default');
+  icon = input("");
+  iconOnly = input(false);
+  ariaLabel = input("");
+  iconPosition = input<"start" | "end">("start");
+  shape = input<"default" | "pill" | "square">("default");
 
   type = input<"button" | "submit" | "reset">("button");
   disabled = input(false);
@@ -1854,7 +1869,8 @@ icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'st
   selector: "vq-accordion",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<details class="vq-accordion"
+  template: `<details
+    class="vq-accordion"
     [attr.name]="group()"
     [open]="open()"
     (toggle)="open.set(d.open)"
@@ -1863,7 +1879,7 @@ icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'st
     <summary
       [attr.aria-disabled]="disabled()"
       [tabIndex]="disabled() ? -1 : 0"
-      (click)="disabled() && $event.preventDefault()"
+      (click)="disabled() ? $event.preventDefault() : null"
     >
       {{ title() }}
     </summary>
@@ -1880,10 +1896,12 @@ export class VqAccordion {
   selector: "vq-table",
   changeDetection: CD.OnPush,
   styles: [surface],
-  imports:[forwardRef(()=>VqPagination)],template: `<div class="vq-table">
+  imports: [forwardRef(() => VqPagination)],
+  template: `<div class="vq-table">
     @if (searchable()) {
       <input
-        type="search" placeholder="Filter rows…"
+        type="search"
+        placeholder="Filter rows…"
         [attr.aria-label]="'Filter ' + caption()"
         [value]="filterText()"
         #q
@@ -1926,14 +1944,27 @@ export class VqAccordion {
         }
       </tbody>
     </table>
-@if(pageSize()>0){<footer><small>{{sorted().length}} rows</small><vq-pagination [pages]="pageCount()" [page]="activePage()" (pageChange)="page.set($event)" [pageSize]="pageSize()" [pageSizes]="pageSizes()" (pageSizeChange)="pageSize.set($event);page.set(1)"/></footer>}
-   </div>`,
+    @if (pageSize() > 0) {
+      <footer>
+        <small>{{ sorted().length }} rows</small
+        ><vq-pagination
+          [pages]="pageCount()"
+          [page]="activePage()"
+          (pageChange)="page.set($event)"
+          [pageSize]="pageSize()"
+          [pageSizes]="pageSizes()"
+          (pageSizeChange)="pageSize.set($event); page.set(1)"
+        />
+      </footer>
+    }
+  </div>`,
 })
 export class VqTable {
   searchable = input(false);
   filterText = model("");
   emptyText = input("No records");
-  pageSize = model(0);pageSizes=input<readonly number[]>([5,10,25,50]);
+  pageSize = model(0);
+  pageSizes = input<readonly number[]>([5, 10, 25, 50]);
   page = model(1);
   pageCount = computed(() =>
     this.pageSize() > 0
@@ -1986,17 +2017,77 @@ export class VqTable {
   selector: "vq-dialog",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<button type="button" class="vq-launch" [disabled]="disabled()" (click)="box.showModal();opened.emit()">{{trigger()}}</button>
-<dialog #box class="vq-dialog" [style.--vq-dialog-width]="width()||null" [attr.aria-label]="title()" (close)="closed.emit()" (cancel)="!escapeCloses() && $event.preventDefault()" (click)="backdrop($event,box)">
-<header><h3>{{title()}}</h3><ng-content select="[vqHeader]"/>@if(showClose()){<button type="button" class="quiet" [attr.aria-label]="closeLabel()" (click)="box.close()">×</button>}</header>
-<section class="vq-body"><ng-content/></section>
-<footer><ng-content select="[vqFooter]"/><button type="button" [class.quiet]="!!confirmLabel()" (click)="box.close()">{{closeLabel()}}</button>
-@if(confirmLabel()){<button type="button" [disabled]="confirmDisabled()" (click)="confirmed.emit();box.close()">{{confirmLabel()}}</button>}</footer>
-</dialog>`,
+  template: `<button
+      type="button"
+      class="vq-launch"
+      [disabled]="disabled()"
+      (click)="box.showModal(); opened.emit()"
+    >
+      {{ trigger() }}
+    </button>
+    <dialog
+      #box
+      class="vq-dialog"
+      [style.--vq-dialog-width]="width() || null"
+      [attr.aria-label]="title()"
+      (close)="closed.emit()"
+      (cancel)="escapeCloses() ? null : $event.preventDefault()"
+      (click)="backdrop($event, box)"
+    >
+      <header>
+        <h3>{{ title() }}</h3>
+        <ng-content select="[vqHeader]" />
+        @if (showClose()) {
+          <button
+            type="button"
+            class="quiet"
+            [attr.aria-label]="closeLabel()"
+            (click)="box.close()"
+          >
+            ×
+          </button>
+        }
+      </header>
+      <section class="vq-body"><ng-content /></section>
+      <footer>
+        <ng-content select="[vqFooter]" /><button
+          type="button"
+          [class.quiet]="!!confirmLabel()"
+          (click)="box.close()"
+        >
+          {{ closeLabel() }}
+        </button>
+        @if (confirmLabel()) {
+          <button
+            type="button"
+            [disabled]="confirmDisabled()"
+            (click)="confirmed.emit(); box.close()"
+          >
+            {{ confirmLabel() }}
+          </button>
+        }
+      </footer>
+    </dialog>`,
 })
 export class VqDialog {
-width=input('');showClose=input(true);escapeCloses=input(true);backdropCloses=input(false);confirmLabel=input('');confirmDisabled=input(false);confirmed=output<void>();
-backdrop(e:MouseEvent,box:HTMLDialogElement){if(!this.backdropCloses()||e.target!==box)return;const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}
+  width = input("");
+  showClose = input(true);
+  escapeCloses = input(true);
+  backdropCloses = input(false);
+  confirmLabel = input("");
+  confirmDisabled = input(false);
+  confirmed = output<void>();
+  backdrop(e: MouseEvent, box: HTMLDialogElement) {
+    if (!this.backdropCloses() || e.target !== box) return;
+    const r = box.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      box.close();
+  }
 
   title = input.required<string>();
   closeLabel = input("Close");
@@ -2010,12 +2101,86 @@ backdrop(e:MouseEvent,box:HTMLDialogElement){if(!this.backdropCloses()||e.target
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<nav class="vq-pager" aria-label="Pagination">
-@if(pageSize()>0){<label>Rows<select #size [disabled]="disabled()" (change)="pageSize.set(+size.value);page.set(1)">@for(n of sizes();track n){<option [value]="n" [selected]="pageSize()===n">{{n}}</option>}</select></label>}<button type="button" [attr.aria-label]="'First page'" [disabled]="disabled() || activePage()===1" (click)="page.set(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M17 6l-6 6 6 6"/></svg></button><button type="button" [attr.aria-label]="backLabel()" [disabled]="disabled() || activePage()===1" (click)="page.set(activePage()-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>@for(n of windowPages();track n){<button type="button" [disabled]="disabled()" [attr.aria-label]="'Page '+n" [attr.aria-current]="activePage()===n?'page':null" (click)="page.set(n)">{{n}}</button>}<button type="button" [attr.aria-label]="nextLabel()" [disabled]="disabled() || activePage()===pageCount()" (click)="page.set(activePage()+1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" [attr.aria-label]="'Last page'" [disabled]="disabled() || activePage()===pageCount()" (click)="page.set(pageCount())"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M7 6l6 6-6 6"/></svg></button><small aria-live="polite">{{activePage()}} / {{pageCount()}}</small></nav>`,
+    @if (pageSize() > 0) {
+      <label
+        >Rows<select
+          #size
+          [disabled]="disabled()"
+          (change)="pageSize.set(+size.value); page.set(1)"
+        >
+          @for (n of sizes(); track n) {
+            <option [value]="n" [selected]="pageSize() === n">{{ n }}</option>
+          }
+        </select></label
+      >
+    }
+    <button
+      type="button"
+      [attr.aria-label]="'First page'"
+      [disabled]="disabled() || activePage() === 1"
+      (click)="page.set(1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 5v14M17 6l-6 6 6 6" />
+      </svg></button
+    ><button
+      type="button"
+      [attr.aria-label]="backLabel()"
+      [disabled]="disabled() || activePage() === 1"
+      (click)="page.set(activePage() - 1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+    </button>
+    @for (n of windowPages(); track n) {
+      <button
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-label]="'Page ' + n"
+        [attr.aria-current]="activePage() === n ? 'page' : null"
+        (click)="page.set(n)"
+      >
+        {{ n }}
+      </button>
+    }
+    <button
+      type="button"
+      [attr.aria-label]="nextLabel()"
+      [disabled]="disabled() || activePage() === pageCount()"
+      (click)="page.set(activePage() + 1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg></button
+    ><button
+      type="button"
+      [attr.aria-label]="'Last page'"
+      [disabled]="disabled() || activePage() === pageCount()"
+      (click)="page.set(pageCount())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18 5v14M7 6l6 6-6 6" />
+      </svg></button
+    ><small aria-live="polite">{{ activePage() }} / {{ pageCount() }}</small>
+  </nav>`,
 })
 export class VqPagination {
-pageSize=model(0);pageSizes=input<readonly number[]>([5,10,25,50]);
-sizes=computed(()=>[...new Set([...this.pageSizes(),this.pageSize()])].filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b));
-windowPages=computed(()=>{const n=Math.min(3,this.pageCount()),first=Math.max(1,Math.min(this.activePage()-1,this.pageCount()-n+1));return Array.from({length:n},(_,i)=>i+first)})
+  pageSize = model(0);
+  pageSizes = input<readonly number[]>([5, 10, 25, 50]);
+  sizes = computed(() =>
+    [...new Set([...this.pageSizes(), this.pageSize()])]
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .sort((a, b) => a - b),
+  );
+  windowPages = computed(() => {
+    const n = Math.min(3, this.pageCount()),
+      first = Math.max(
+        1,
+        Math.min(this.activePage() - 1, this.pageCount() - n + 1),
+      );
+    return Array.from({ length: n }, (_, i) => i + first);
+  });
 
   disabled = input(false);
   backLabel = input("Back");

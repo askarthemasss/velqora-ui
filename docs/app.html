@@ -404,12 +404,12 @@
         >} @case('Accordion'){<vq-accordion title="Deployment details"
           >Build completed in 23 seconds.</vq-accordion
         >} @case('Table'){<vq-table
-          caption="Releases"
+          [pageSize]="1" caption="Releases"
           [columns]="['App','Build']"
           [rows]="[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]"
         ></vq-table
         >} @case('Dialog'){<vq-dialog
-          title="Release notes"
+          confirmLabel="Continue" title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
         >} @case('Pagination'){<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>}

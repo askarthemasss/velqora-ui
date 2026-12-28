@@ -55,6 +55,25 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    if(hash==='#Accordion'){
+      const button=p.locator('.sample summary')
+      await button.click();await p.waitForSelector('.sample details[open]')
+      await button.click();await p.waitForSelector('.sample details:not([open])')
+      await p.locator('.demo summary').click()
+      await p.waitForSelector('.demo details:not([open])')
+    }
+    if(hash==='#Pagination'){
+      await p.locator('.sample [aria-label="Last page"]').click()
+      await p.waitForSelector('.sample [aria-label="Page 8"][aria-current]')
+      await p.locator('.sample [aria-label="First page"]').click()
+      await p.waitForSelector('.sample [aria-label="Page 1"][aria-current]')
+    }
+    if(hash==='#Table'){
+      await p.locator('.sample [aria-label="Last page"]').click()
+      await p.waitForFunction(()=>document.querySelector('.sample td').textContent.trim()==='Atlas')
+      await p.locator('.sample select').selectOption('5')
+      await p.waitForFunction(()=>document.querySelectorAll('.sample tbody tr').length===2)
+    }
     if (["#Password", "#Search", "#Tel"].includes(hash)) {
       await p.locator(".sample .vq-label").click();
       assert(
@@ -200,6 +219,7 @@ try {
           (await option.getAttribute("aria-pressed")) === "true";
         await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
+      await p.locator(".sample dialog").waitFor({state:"hidden"});
         await p.waitForFunction(
           (remove) =>
             document.querySelector("output").textContent.includes("test") !==
@@ -228,6 +248,7 @@ try {
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();
       await p.keyboard.press("Escape");
+      await p.locator(".sample dialog").waitFor({state:"hidden"});
     }
   }
   await p.setViewportSize({ width: 375, height: 800 });
