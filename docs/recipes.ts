@@ -580,6 +580,9 @@ export const recipes: Record<
       example: '<vq-button [disabled]="true">Continue</vq-button>',
       desc: "Disable until prerequisites are met.",
     },
+{"title": "Leading icon", "example": "<vq-button icon=\"＋\" shape=\"pill\">Add item</vq-button>", "desc": "Use text glyphs or project SVG with vqStart or vqEnd."},
+{"title": "Icon only", "example": "<vq-button icon=\"✕\" [iconOnly]=\"true\" ariaLabel=\"Close\" variant=\"soft\" shape=\"pill\" />", "desc": "Supply ariaLabel when omitting button text."},
+{"title": "Trailing icon", "example": "<vq-button icon=\"→\" iconPosition=\"end\" variant=\"outline\">Next</vq-button>", "desc": "Use iconPosition to place the glyph after the text."},
   ],
   Accordion: [
     {
@@ -640,6 +643,7 @@ export const recipes: Record<
         '<vq-dialog trigger="Read policy" title="Policy"><p>Read before continuing.</p><p>Changes apply to this workspace.</p></vq-dialog>',
       desc: "Use closed to reset transient state.",
     },
+{"title": "Confirm action", "example": "<vq-dialog trigger=\"Publish\" title=\"Publish changes?\" width=\"26rem\" closeLabel=\"Cancel\" confirmLabel=\"Publish\" [backdropCloses]=\"true\">All team members will see the update.</vq-dialog>", "desc": "Listen for confirmed. Add vqHeader and vqFooter attributes to projected elements for extra controls."},
   ],
   Pagination: [
     {
@@ -714,6 +718,13 @@ export const recipes: Record<
       example: '<vq-alert ><a href="#Input">Check the input</a></vq-alert>',
       desc: "Provide an actionable recovery path.",
     },
+{"title": "Error", "example": "<vq-alert severity=\"error\" heading=\"Error\" [dismissible]=\"true\">Upload failed. Check your connection.</vq-alert>", "desc": "Uses the assertive alert role."},
+{"title": "Warning", "example": "<vq-alert severity=\"warning\" heading=\"Warning\" [dismissible]=\"true\">Only two seats remain.</vq-alert>", "desc": "Use for a potential problem."},
+{"title": "Info", "example": "<vq-alert severity=\"info\" heading=\"Info\" [dismissible]=\"true\">Your draft is private.</vq-alert>", "desc": "A polite status update."},
+{"title": "Attention", "example": "<vq-alert severity=\"attention\" heading=\"Attention\" [dismissible]=\"true\">Review your billing address.</vq-alert>", "desc": "Highlight a pending task."},
+{"title": "Success", "example": "<vq-alert severity=\"success\" heading=\"Success\" [dismissible]=\"true\">Your changes are live.</vq-alert>", "desc": "Confirm a completed action."},
+{"title": "Neutral", "example": "<vq-alert severity=\"neutral\" heading=\"Neutral\" [dismissible]=\"true\">No recent activity.</vq-alert>", "desc": "Use for low priority notices."},
+{"title": "Custom action", "example": "<vq-alert severity=\"custom\" tone=\"#986410\" action=\"Retry\">Waiting for a connection.</vq-alert>", "desc": "Bind (actionPressed) to a retry handler. Control dismissal with [(visible)]."},
   ],
   Progress: [
     {
@@ -732,6 +743,7 @@ export const recipes: Record<
       example: '<vq-progress label="Complete" [value]="100" />',
       desc: "The scale ends at 100.",
     },
+{"title": "Completion text", "example": "<vq-progress label=\"Deployment\" [value]=\"100\" completeText=\"Published\" tone=\"#12805b\"/>", "desc": "Use completeText at maximum or disable showValue for a track alone."},
   ],
   Meter: [
     {
@@ -750,6 +762,7 @@ export const recipes: Record<
       example: '<vq-meter label="Capacity" [value]="94" />',
       desc: "Include a visible description for important thresholds.",
     },
+{"title": "Storage units", "example": "<vq-meter label=\"Storage\" [value]=\"74\" [maximum]=\"128\" unit=\"GB\" tone=\"#0c897d\"/>", "desc": "Use unit for the readout and showScale for range labels."},
   ],
   Spinner: [
     {

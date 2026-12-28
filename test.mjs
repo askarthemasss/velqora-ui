@@ -257,10 +257,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 130);
+  assert.equal(total, 143);
   assert.deepEqual(errors, []);
   console.log(
-    "32 previews, 130 recipes, 90 binding views, interaction and mobile checks passed",
+    "32 previews, 143 recipes, 90 binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();

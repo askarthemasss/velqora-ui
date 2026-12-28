@@ -894,7 +894,10 @@
           >} @case('Button1'){<vq-button variant="outline">Review</vq-button>}
           @case('Button2'){<vq-button [busy]="true" busyText="Saving…"
             >Save</vq-button
-          >} @case('Button3'){<vq-button [disabled]="true">Continue</vq-button>}
+          >} @case('Button4'){<vq-button icon="＋" shape="pill">Add item</vq-button>}
+@case('Button5'){<vq-button icon="✕" [iconOnly]="true" ariaLabel="Close" variant="soft" shape="pill" />}
+@case('Button6'){<vq-button icon="→" iconPosition="end" variant="outline">Next</vq-button>}
+@case('Button3'){<vq-button [disabled]="true">Continue</vq-button>}
           @case('Accordion0'){<vq-accordion
             title="Shipping"
             [open]="true"
@@ -929,7 +932,8 @@
             ><strong>12 checks passed</strong></vq-dialog
           >} @case('Dialog1'){<vq-dialog trigger="Inspect" title="Build report"
             ><strong>12 checks passed</strong></vq-dialog
-          >} @case('Dialog2'){<vq-dialog trigger="Read policy" title="Policy"
+          >} @case('Dialog3'){<vq-dialog trigger="Publish" title="Publish changes?" width="26rem" closeLabel="Cancel" confirmLabel="Publish" [backdropCloses]="true">All team members will see the update.</vq-dialog>}
+@case('Dialog2'){<vq-dialog trigger="Read policy" title="Policy"
             ><p>Read before continuing.</p>
             <p>Changes apply to this workspace.</p></vq-dialog
           >} @case('Pagination0'){<vq-pagination
@@ -963,14 +967,22 @@
             >Changes are unsaved.</vq-alert
           >} @case('Alert1'){<vq-alert style="--vq-accent: #cc7814"
             >Changes are unsaved.</vq-alert
-          >} @case('Alert2'){<vq-alert
+          >} @case('Alert3'){<vq-alert severity="error" heading="Error" [dismissible]="true">Upload failed. Check your connection.</vq-alert>}
+@case('Alert4'){<vq-alert severity="warning" heading="Warning" [dismissible]="true">Only two seats remain.</vq-alert>}
+@case('Alert5'){<vq-alert severity="info" heading="Info" [dismissible]="true">Your draft is private.</vq-alert>}
+@case('Alert6'){<vq-alert severity="attention" heading="Attention" [dismissible]="true">Review your billing address.</vq-alert>}
+@case('Alert7'){<vq-alert severity="success" heading="Success" [dismissible]="true">Your changes are live.</vq-alert>}
+@case('Alert8'){<vq-alert severity="neutral" heading="Neutral" [dismissible]="true">No recent activity.</vq-alert>}
+@case('Alert9'){<vq-alert severity="custom" tone="#986410" action="Retry">Waiting for a connection.</vq-alert>}
+@case('Alert2'){<vq-alert
             ><a href="#Input">Check the input</a></vq-alert
           >} @case('Progress0'){<vq-progress
             label="Connecting"
             [maximum]="200"
             [value]="50"
           />} @case('Progress1'){<vq-progress label="Connecting" />}
-          @case('Progress2'){<vq-progress label="Complete" [value]="100" />}
+          @case('Progress3'){<vq-progress label="Deployment" [value]="100" completeText="Published" tone="#12805b"/>}
+@case('Progress2'){<vq-progress label="Complete" [value]="100" />}
           @case('Meter0'){<vq-meter
             label="Storage"
             [value]="10"
@@ -979,7 +991,8 @@
             [high]="90"
             [optimum]="60"
           />} @case('Meter1'){<vq-meter label="Storage" [value]="10" />}
-          @case('Meter2'){<vq-meter label="Capacity" [value]="94" />}
+          @case('Meter3'){<vq-meter label="Storage" [value]="74" [maximum]="128" unit="GB" tone="#0c897d"/>}
+@case('Meter2'){<vq-meter label="Capacity" [value]="94" />}
           @case('Spinner0'){<vq-spinner
             label="Uploading"
             style="--vq-accent: #128056"
