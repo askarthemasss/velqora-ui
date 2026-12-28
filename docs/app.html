@@ -1048,6 +1048,17 @@
       </div>
       <pre>{{recipe().example}}</pre>
     </section>
+    <h2>Customize {{active().name}}</h2>
+    <p>Add <code>class="brand-control"</code> to <code>&lt;{{active().tag}}&gt;</code>. Paste this rule into your global <code>styles.scss</code> so Angular's emulated view encapsulation allows it to reach the inner element.</p>
+    <pre class="light hooks">{{override()}}</pre>
+    <button class="copy-css" (click)="copy(override())">Copy CSS</button>
+    <p>Replace the final selector with one of these parts. Some appear only when the corresponding feature is enabled.</p>
+    <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
+    @if(tokens[active().name]; as keys){
+      <p>Set these properties on the host or a parent. Explicit inline values from component inputs take precedence.</p>
+      <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
+    }
+    <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Check disabled, selected and error states in both themes.</p>
     <h2>API reference</h2>
     <p>
       Import Vq{{active().name}} from velqora-ui. Inputs marked required must be

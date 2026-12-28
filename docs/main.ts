@@ -1,3 +1,4 @@
+import { parts, tokens } from "./theme";
 import { recipes } from "./recipes";
 import { api } from "./api";
 import { Component, signal, computed, HostListener } from "@angular/core";
@@ -674,6 +675,13 @@ class Docs {
   ];
   recipes = recipes;
   api = api;
+  parts = parts;
+  tokens = tokens;
+  override = computed(() => {
+    const { tag, name } = this.active();
+    return tag + ".brand-control { --vq-accent: #6241ba; --vq-radius: 12px; }\n" +
+      tag + ".brand-control " + parts[name].split(" ")[0] + " { box-shadow: 0 0 0 1px #8963e455; }";
+  });
   choice = signal(0);
   recipe = computed(
     () =>
@@ -692,7 +700,7 @@ class Docs {
   );
   filtered = computed(() =>
     items.filter((x) =>
-      (x.name + " " + x.tag + (x.name === "Select" ? " dropdown" : ""))
+      (x.name + " " + x.tag + (x.name === "Pagination" ? " paginator" : x.name.includes("Select") ? " dropdown" : ""))
         .toLowerCase()
         .includes(this.query().trim().toLowerCase()),
     ),

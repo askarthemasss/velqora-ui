@@ -54,6 +54,8 @@ try {
       (h) => document.querySelector("h1").textContent === h.slice(1),
       hash,
     );
+    assert.match(await p.locator(".hooks").innerText(), /vq-.*brand-control/);
+    assert.ok(await p.locator(".parts code").count());
     const buttons = p.locator(".tabs button");
     if (hash === "#Progress" || hash === "#Meter") {
       const scale = p.locator(".sample .vq-scale");

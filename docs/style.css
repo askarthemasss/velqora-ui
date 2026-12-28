@@ -396,3 +396,6 @@ h2 small {
 }
 .sample,.demo{min-width:0;overflow-wrap:anywhere}.demo{max-width:100%}.shell{--vq-surface:var(--panel);--vq-border:var(--edge)}.shell.dark{--vq-border:#535571}
 .sample > button,.demo > button{background:var(--vq-accent);color:white;padding:10px 14px;border-radius:var(--vq-radius)}
+.parts {display:flex; flex-wrap:wrap; gap:.5rem}
+.parts code,.copy-css {padding:.4rem .7rem; border-radius:8px; color:inherit; background:color-mix(in srgb,var(--vq-accent) 10%,transparent);overflow-wrap:anywhere}
+.copy-css {border:1px solid var(--vq-border);font-weight:600}
