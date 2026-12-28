@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+out/
+coverage/
+.env*
+*.tgz
+*.log
+.DS_Store
