@@ -79,7 +79,7 @@ const field = `
 input,select,textarea{display:block;background:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;padding:.72em;margin-top:7px;accent-color:var(--a)}
 input:is([type=checkbox],[type=radio]){display:inline;width:1.2em;height:1.2em;vertical-align:middle;margin:0 .5em 0 0}
 input[role=switch]{appearance:none;width:2.6em;height:1.5em;background:#787d90;border:none;padding:3px;border-radius:2em}
-[role=switch]:checked{background:var(--a)}[role=switch]:before{content:"";display:block;height:100%;aspect-ratio:1;background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
+[role=switch]:checked{background:var(--a)}[role=switch]:before{content:"";display:block;width:calc(1.65em - 6px);height:calc(1.65em - 6px);background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
 input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
 [aria-invalid=true],:host.ng-invalid.ng-touched :is(input,textarea,select){border-color:#c83648}
 small{display:block;margin-top:6px}small[role=alert]{color:#cd394f}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
@@ -92,7 +92,7 @@ input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus
 input:is([type=radio],[type=checkbox]):focus-visible,button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
 textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5em;max-height:var(--vq-textarea-height,60vh);max-width:100%}
 input[type=range]{padding:0;border:0;cursor:pointer;min-height:24px}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
-input[role=switch]{width:2.9em;height:1.65em;cursor:pointer;transition:background-color .14s}
+input[type=checkbox][role=switch]{display:inline-block;width:2.9em;height:1.65em;padding:3px;cursor:pointer;transition:background-color .14s}
 input[role=switch]:checked{background:var(--a)}
 input:is([type=checkbox],[type=radio]){padding:0;cursor:pointer}
 input[type=color]{cursor:pointer;border-radius:var(--r)}

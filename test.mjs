@@ -62,6 +62,10 @@ try {
       assert.equal(await scale.locator("header").evaluate(e => getComputedStyle(e).position), "static");
       assert.equal(await scale.evaluate(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())), false);
     }
+    if(hash==="#Switch"){
+      const box=await p.locator(".sample input").boundingBox();
+      assert.ok(box.width < 80 && box.width > box.height*1.5);
+    }
     if (hash === "#Slider") {
       const slider = p.locator(".sample input");
       await slider.press("ArrowRight");
