@@ -62,3 +62,25 @@ export class VqTabs{
  next.focus();next.click()
  }
 }
+
+@Component({selector:'vq-stepper',changeDetection:CD.OnPush,imports:[NgTemplateOutlet],
+styles:[common,`
+ .vq-steps{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;list-style:none}
+ .vq-steps button{display:flex;align-items:center;gap:.4em;padding:.45em}
+ .vq-steps b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:var(--wash);font-size:.85em}
+ [aria-current=step] b{color:var(--vq-on-accent,white);background:var(--accent)}
+ footer{display:flex;justify-content:space-between;gap:.5em;border-top:1px solid var(--edge);padding-top:.85em}
+`],
+template:`<ol class="vq-steps" [attr.aria-label]="label()">
+@for(item of items();track $index){<li><button type="button" [disabled]="item.disabled||($index>active()&&(linear()||blocked()))" [attr.aria-current]="active()===$index?'step':null" (click)="step.set($index)"><b>{{$index+1}}</b>{{item.label}}</button></li>}
+</ol>@if(active()>=0){<section class="vq-content" aria-live="polite">`+panel+`</section>
+<footer><button type="button" [disabled]="before()<0" (click)="step.set(before())">{{backLabel()}}</button>
+<button type="button" class="vq-primary" [disabled]="blocked()" (click)="advance()">{{after()<0?finishLabel():nextLabel()}}</button></footer>}`})
+export class VqStepper{
+ asTemplate=asTemplate;items=input.required<readonly VqPanel[]>();step=model(0);linear=input(true);blocked=input(false);finished=output<void>();
+ label=input('Steps');nextLabel=input('Next');backLabel=input('Back');finishLabel=input('Finish');
+ active=computed(()=>activeIndex(this.items(),this.step()));
+ before=computed(()=>this.items().slice(0,this.active()).map(x=>!x.disabled).lastIndexOf(true));
+ after=computed(()=>this.items().findIndex((x,i)=>!x.disabled&&i>this.active()));
+ advance(){if(this.blocked()||this.active()<0)return;if(this.after()<0)this.finished.emit();else this.step.set(this.after())}
+}
