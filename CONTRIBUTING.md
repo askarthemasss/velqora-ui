@@ -54,3 +54,11 @@ Stage only the intended changes. Describe the problem, binding modes affected, t
 - Merge to main. Each host builds with npm run build and serves dist/docs/browser.
 - Confirm both production deployments point at the same commit. Check the homepage, deep links, browser console and tarball URL.
 - Publish to npm only from an authorized maintainer account after confirming ownership and license terms. A docs deployment does not publish to the registry.
+
+## GitHub Actions
+
+[Velqora CI](https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml) checks pull requests to main, pushes to main, version tags, manual runs and Monday dependency rechecks at 03:17 UTC. Use Run workflow on main to retest without a new commit.
+
+The job installs from the lockfile, fails on high or critical npm audit findings, builds the library and studio, runs the control and Chrome tests, then installs the tarball in a clean temporary project. For version tags, the tag must match the library version, for example v0.2.0. Download the tested archive under Artifacts within 14 days.
+
+The workflow has read-only repository permissions and needs no deployment secrets. It does not publish to npm. Vercel and Cloudflare build independently from GitHub. To enforce CI before merging, require the check named “Angular build, browser tests and package” in the main branch ruleset.

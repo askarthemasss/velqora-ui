@@ -1,6 +1,7 @@
 <p align="center"><img src="https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/flow.svg" alt="Velqora UI – Angular application state, bindings and controls" width="100%"></p>
 
 <h1 align="center">Velqora UI</h1>
+<p align="center"><a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
 <p align="center">32 standalone components · 130 interactive examples · 5 ways to bind a field</p>
 <p align="center">
   <a href="https://velqora-docs.vercel.app"><strong>Component studio</strong></a> ·
