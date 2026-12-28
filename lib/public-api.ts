@@ -2280,9 +2280,7 @@ tone=input('');showValue=input(true);completeText=input('Complete');percent=comp
   selector: "vq-meter",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<label
-    >{{ label()
-    }}<meter
+  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null"><header>{{label()}}@if(showValue()){<output>{{value()}} {{unit()}}</output>}</header><meter [attr.aria-label]="label()"
       [value]="value()"
       [max]="maximum()"
       [min]="minimum()"
@@ -2290,9 +2288,11 @@ tone=input('');showValue=input(true);completeText=input('Complete');percent=comp
       [attr.high]="high()"
       [attr.optimum]="optimum()"
     ></meter
-  ></label>`,
+  >@if(showScale()){<footer><small>{{minimum()}}</small><small>{{maximum()}}</small></footer>}</section>`,
 })
 export class VqMeter {
+tone=input('');showValue=input(true);showScale=input(true);unit=input('');
+
   maximum = input(100);
   minimum = input(0);
   low = input<number>();
