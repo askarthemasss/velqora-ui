@@ -37,6 +37,10 @@ import {
   VqDivider,
   VqKbd,
   VqBreadcrumb,
+  VqTooltip,
+  VqTabs,
+  VqStepper,
+  VqSnackBar,
 } from "velqora-ui";
 const items = [
   {
@@ -489,6 +493,38 @@ const items = [
       "import { Component } from '@angular/core';\nimport { VqBreadcrumb } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqBreadcrumb],\n  template: `<vq-breadcrumb><a href=\"#Input\">Components</a> / <strong aria-current=\"page\">Input</strong></vq-breadcrumb>`\n})\nexport class Example {}",
     ],
   },
+  {
+    name: "Tooltip",
+    tag: "vq-tooltip",
+    note: "Hover or focus the trigger. Escape dismisses the description. Project text rather than another interactive element.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqTooltip } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqTooltip], template:`<vq-tooltip text=\"Anyone with this link can read the file\">Sharing</vq-tooltip>`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "Tabs",
+    tag: "vq-tabs",
+    note: "Arrow keys move between enabled tabs. Home and End jump to the edges. Bind [(selected)] to a zero-based index. Content accepts strings or a TemplateRef.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqTabs } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqTabs], template:`<vq-tabs [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "Stepper",
+    tag: "vq-stepper",
+    note: "Bind [(step)] to a zero-based index. Use blocked while validation is pending. Handle (finished) to submit the final step.",
+    examples: [
+      "import { Component } from '@angular/core';\nimport { VqStepper } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqStepper], template:`<vq-stepper [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
+    ],
+  },
+  {
+    name: "SnackBar",
+    tag: "vq-snack-bar",
+    note: "Bind [(open)] to toggle a notification. Hover or keyboard focus pauses dismissal. Use actionPressed for a custom operation.",
+    examples: [
+      'import { Component } from \'@angular/core\';\nimport { VqSnackBar } from \'velqora-ui\';\n@Component({selector:\'app-example\', imports:[VqSnackBar], template:`<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>`})\nexport class Example {}',
+    ],
+  },
 ] as {
   label?: string;
   attr?: string;
@@ -541,6 +577,10 @@ const items = [
     VqDivider,
     VqKbd,
     VqBreadcrumb,
+    VqTooltip,
+    VqTabs,
+    VqStepper,
+    VqSnackBar,
   ],
   templateUrl: "./app.html",
 })

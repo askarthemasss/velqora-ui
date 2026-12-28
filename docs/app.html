@@ -425,7 +425,11 @@
         >} @case('Spinner'){<vq-spinner label="Saving"></vq-spinner>}
         @case('Divider'){<vq-divider></vq-divider>} @case('Kbd'){<vq-kbd
           >Ctrl + K</vq-kbd
-        >} @case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
+        >} @case('Tooltip'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
+@case('Tabs'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('SnackBar'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
+@case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>
     </section>
     <section class="source">
@@ -1014,7 +1018,17 @@
             >⌘ + K</vq-kbd
           >} @case('Kbd1'){<vq-kbd>⌘ + K</vq-kbd>}
           @case('Kbd2'){<vq-kbd>Esc</vq-kbd>}
-          @case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
+          @case('Tooltip0'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
+@case('Tooltip1'){<vq-tooltip position="bottom" text="Updated every hour">Last update</vq-tooltip>}
+@case('Tabs0'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Tabs1'){<vq-tabs variant="pill" [selected]="1" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Tabs2'){<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]="[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]"/>}
+@case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('SnackBar0'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
+@case('SnackBar1'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" position="top" [duration]="0"/>}
+@case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
             ><a href="#Card">Catalog</a> /
             <span aria-current="page">Details</span></vq-breadcrumb
           >} @case('Breadcrumb1'){<vq-breadcrumb

@@ -580,9 +580,23 @@ export const recipes: Record<
       example: '<vq-button [disabled]="true">Continue</vq-button>',
       desc: "Disable until prerequisites are met.",
     },
-{"title": "Leading icon", "example": "<vq-button icon=\"＋\" shape=\"pill\">Add item</vq-button>", "desc": "Use text glyphs or project SVG with vqStart or vqEnd."},
-{"title": "Icon only", "example": "<vq-button icon=\"✕\" [iconOnly]=\"true\" ariaLabel=\"Close\" variant=\"soft\" shape=\"pill\" />", "desc": "Supply ariaLabel when omitting button text."},
-{"title": "Trailing icon", "example": "<vq-button icon=\"→\" iconPosition=\"end\" variant=\"outline\">Next</vq-button>", "desc": "Use iconPosition to place the glyph after the text."},
+    {
+      title: "Leading icon",
+      example: '<vq-button icon="＋" shape="pill">Add item</vq-button>',
+      desc: "Use text glyphs or project SVG with vqStart or vqEnd.",
+    },
+    {
+      title: "Icon only",
+      example:
+        '<vq-button icon="✕" [iconOnly]="true" ariaLabel="Close" variant="soft" shape="pill" />',
+      desc: "Supply ariaLabel when omitting button text.",
+    },
+    {
+      title: "Trailing icon",
+      example:
+        '<vq-button icon="→" iconPosition="end" variant="outline">Next</vq-button>',
+      desc: "Use iconPosition to place the glyph after the text.",
+    },
   ],
   Accordion: [
     {
@@ -643,7 +657,12 @@ export const recipes: Record<
         '<vq-dialog trigger="Read policy" title="Policy"><p>Read before continuing.</p><p>Changes apply to this workspace.</p></vq-dialog>',
       desc: "Use closed to reset transient state.",
     },
-{"title": "Confirm action", "example": "<vq-dialog trigger=\"Publish\" title=\"Publish changes?\" width=\"26rem\" closeLabel=\"Cancel\" confirmLabel=\"Publish\" [backdropCloses]=\"true\">All team members will see the update.</vq-dialog>", "desc": "Listen for confirmed. Add vqHeader and vqFooter attributes to projected elements for extra controls."},
+    {
+      title: "Confirm action",
+      example:
+        '<vq-dialog trigger="Publish" title="Publish changes?" width="26rem" closeLabel="Cancel" confirmLabel="Publish" [backdropCloses]="true">All team members will see the update.</vq-dialog>',
+      desc: "Listen for confirmed. Add vqHeader and vqFooter attributes to projected elements for extra controls.",
+    },
   ],
   Pagination: [
     {
@@ -718,13 +737,48 @@ export const recipes: Record<
       example: '<vq-alert ><a href="#Input">Check the input</a></vq-alert>',
       desc: "Provide an actionable recovery path.",
     },
-{"title": "Error", "example": "<vq-alert severity=\"error\" heading=\"Error\" [dismissible]=\"true\">Upload failed. Check your connection.</vq-alert>", "desc": "Uses the assertive alert role."},
-{"title": "Warning", "example": "<vq-alert severity=\"warning\" heading=\"Warning\" [dismissible]=\"true\">Only two seats remain.</vq-alert>", "desc": "Use for a potential problem."},
-{"title": "Info", "example": "<vq-alert severity=\"info\" heading=\"Info\" [dismissible]=\"true\">Your draft is private.</vq-alert>", "desc": "A polite status update."},
-{"title": "Attention", "example": "<vq-alert severity=\"attention\" heading=\"Attention\" [dismissible]=\"true\">Review your billing address.</vq-alert>", "desc": "Highlight a pending task."},
-{"title": "Success", "example": "<vq-alert severity=\"success\" heading=\"Success\" [dismissible]=\"true\">Your changes are live.</vq-alert>", "desc": "Confirm a completed action."},
-{"title": "Neutral", "example": "<vq-alert severity=\"neutral\" heading=\"Neutral\" [dismissible]=\"true\">No recent activity.</vq-alert>", "desc": "Use for low priority notices."},
-{"title": "Custom action", "example": "<vq-alert severity=\"custom\" tone=\"#986410\" action=\"Retry\">Waiting for a connection.</vq-alert>", "desc": "Bind (actionPressed) to a retry handler. Control dismissal with [(visible)]."},
+    {
+      title: "Error",
+      example:
+        '<vq-alert severity="error" heading="Error" [dismissible]="true">Upload failed. Check your connection.</vq-alert>',
+      desc: "Uses the assertive alert role.",
+    },
+    {
+      title: "Warning",
+      example:
+        '<vq-alert severity="warning" heading="Warning" [dismissible]="true">Only two seats remain.</vq-alert>',
+      desc: "Use for a potential problem.",
+    },
+    {
+      title: "Info",
+      example:
+        '<vq-alert severity="info" heading="Info" [dismissible]="true">Your draft is private.</vq-alert>',
+      desc: "A polite status update.",
+    },
+    {
+      title: "Attention",
+      example:
+        '<vq-alert severity="attention" heading="Attention" [dismissible]="true">Review your billing address.</vq-alert>',
+      desc: "Highlight a pending task.",
+    },
+    {
+      title: "Success",
+      example:
+        '<vq-alert severity="success" heading="Success" [dismissible]="true">Your changes are live.</vq-alert>',
+      desc: "Confirm a completed action.",
+    },
+    {
+      title: "Neutral",
+      example:
+        '<vq-alert severity="neutral" heading="Neutral" [dismissible]="true">No recent activity.</vq-alert>',
+      desc: "Use for low priority notices.",
+    },
+    {
+      title: "Custom action",
+      example:
+        '<vq-alert severity="custom" tone="#986410" action="Retry">Waiting for a connection.</vq-alert>',
+      desc: "Bind (actionPressed) to a retry handler. Control dismissal with [(visible)].",
+    },
   ],
   Progress: [
     {
@@ -743,7 +797,12 @@ export const recipes: Record<
       example: '<vq-progress label="Complete" [value]="100" />',
       desc: "The scale ends at 100.",
     },
-{"title": "Completion text", "example": "<vq-progress label=\"Deployment\" [value]=\"100\" completeText=\"Published\" tone=\"#12805b\"/>", "desc": "Use completeText at maximum or disable showValue for a track alone."},
+    {
+      title: "Completion text",
+      example:
+        '<vq-progress label="Deployment" [value]="100" completeText="Published" tone="#12805b"/>',
+      desc: "Use completeText at maximum or disable showValue for a track alone.",
+    },
   ],
   Meter: [
     {
@@ -762,7 +821,12 @@ export const recipes: Record<
       example: '<vq-meter label="Capacity" [value]="94" />',
       desc: "Include a visible description for important thresholds.",
     },
-{"title": "Storage units", "example": "<vq-meter label=\"Storage\" [value]=\"74\" [maximum]=\"128\" unit=\"GB\" tone=\"#0c897d\"/>", "desc": "Use unit for the readout and showScale for range labels."},
+    {
+      title: "Storage units",
+      example:
+        '<vq-meter label="Storage" [value]="74" [maximum]="128" unit="GB" tone="#0c897d"/>',
+      desc: "Use unit for the readout and showScale for range labels.",
+    },
   ],
   Spinner: [
     {
@@ -816,6 +880,74 @@ export const recipes: Record<
       title: "Escape",
       example: "<vq-kbd >Esc</vq-kbd>",
       desc: "A key hint does not register a listener.",
+    },
+  ],
+  Tooltip: [
+    {
+      title: "Top",
+      example:
+        '<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>',
+      desc: "The trigger references its description with aria-describedby.",
+    },
+    {
+      title: "Bottom",
+      example:
+        '<vq-tooltip position="bottom" text="Updated every hour">Last update</vq-tooltip>',
+      desc: "Choose bottom near the top edge.",
+    },
+  ],
+  Tabs: [
+    {
+      title: "Line",
+      example:
+        "<vq-tabs [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
+      desc: "Give each tab set a distinct label.",
+    },
+    {
+      title: "Pill",
+      example:
+        "<vq-tabs variant=\"pill\" [selected]=\"1\" [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
+      desc: "Start on the second tab.",
+    },
+    {
+      title: "Template",
+      example:
+        "<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]=\"[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]\"/>",
+      desc: "Pass a local template reference for rich content. Disabled tabs are skipped.",
+    },
+  ],
+  Stepper: [
+    {
+      title: "Linear",
+      example:
+        "<vq-stepper [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
+      desc: "Next moves forward. Back returns to a completed step.",
+    },
+    {
+      title: "Free navigation",
+      example:
+        "<vq-stepper [linear]=\"false\" finishLabel=\"Publish\" [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
+      desc: "Allow direct navigation between steps.",
+    },
+    {
+      title: "Blocked",
+      example:
+        "<vq-stepper [blocked]=\"true\" [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
+      desc: "A blocked step prevents forward movement.",
+    },
+  ],
+  SnackBar: [
+    {
+      title: "Timed",
+      example:
+        '<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>',
+      desc: "Timeout is in milliseconds.",
+    },
+    {
+      title: "Persistent",
+      example:
+        '<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" position="top" [duration]="0"/>',
+      desc: "Duration zero keeps the message visible until dismissed.",
     },
   ],
   Breadcrumb: [

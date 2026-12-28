@@ -19,7 +19,7 @@ try {
   const names = await p
     .locator(".rail a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 32);
+  assert.equal(names.length, 36);
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -55,24 +55,53 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
-    if(hash==='#Accordion'){
-      const button=p.locator('.sample summary')
-      await button.click();await p.waitForSelector('.sample details[open]')
-      await button.click();await p.waitForSelector('.sample details:not([open])')
-      await p.locator('.demo summary').click()
-      await p.waitForSelector('.demo details:not([open])')
+    if (hash === "#Tooltip") {
+      const help = p.locator(".sample .vq-help");
+      await help.focus();
+      await p.locator(".sample [role=tooltip]").waitFor();
+      await help.press("Escape");
+      await p.locator(".sample [role=tooltip]").waitFor({ state: "hidden" });
     }
-    if(hash==='#Pagination'){
-      await p.locator('.sample [aria-label="Last page"]').click()
-      await p.waitForSelector('.sample [aria-label="Page 8"][aria-current]')
-      await p.locator('.sample [aria-label="First page"]').click()
-      await p.waitForSelector('.sample [aria-label="Page 1"][aria-current]')
+    if (hash === "#Tabs") {
+      await p.locator(".sample [role=tab]").first().press("ArrowRight");
+      await p.waitForSelector(
+        ".sample [role=tab]:nth-child(2)[aria-selected=true]",
+      );
     }
-    if(hash==='#Table'){
-      await p.locator('.sample [aria-label="Last page"]').click()
-      await p.waitForFunction(()=>document.querySelector('.sample td').textContent.trim()==='Atlas')
-      await p.locator('.sample select').selectOption('5')
-      await p.waitForFunction(()=>document.querySelectorAll('.sample tbody tr').length===2)
+    if (hash === "#Stepper") {
+      await p.locator(".sample .vq-primary").click();
+      await p.waitForSelector(".sample li:nth-child(2) [aria-current=step]");
+    }
+    if (hash === "#SnackBar") {
+      await p.locator(".sample > button").click();
+      await p.locator(".sample .vq-snack button").first().click();
+      await p.locator(".sample .vq-snack").waitFor({ state: "hidden" });
+    }
+    if (hash === "#Accordion") {
+      const button = p.locator(".sample summary");
+      await button.click();
+      await p.waitForSelector(".sample details[open]");
+      await button.click();
+      await p.waitForSelector(".sample details:not([open])");
+      await p.locator(".demo summary").click();
+      await p.waitForSelector(".demo details:not([open])");
+    }
+    if (hash === "#Pagination") {
+      await p.locator('.sample [aria-label="Last page"]').click();
+      await p.waitForSelector('.sample [aria-label="Page 8"][aria-current]');
+      await p.locator('.sample [aria-label="First page"]').click();
+      await p.waitForSelector('.sample [aria-label="Page 1"][aria-current]');
+    }
+    if (hash === "#Table") {
+      await p.locator('.sample [aria-label="Last page"]').click();
+      await p.waitForFunction(
+        () =>
+          document.querySelector(".sample td").textContent.trim() === "Atlas",
+      );
+      await p.locator(".sample select").selectOption("5");
+      await p.waitForFunction(
+        () => document.querySelectorAll(".sample tbody tr").length === 2,
+      );
     }
     if (["#Password", "#Search", "#Tel"].includes(hash)) {
       await p.locator(".sample .vq-label").click();
@@ -219,7 +248,7 @@ try {
           (await option.getAttribute("aria-pressed")) === "true";
         await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
-      await p.locator(".sample dialog").waitFor({state:"hidden"});
+        await p.locator(".sample dialog").waitFor({ state: "hidden" });
         await p.waitForFunction(
           (remove) =>
             document.querySelector("output").textContent.includes("test") !==
@@ -248,7 +277,7 @@ try {
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();
       await p.keyboard.press("Escape");
-      await p.locator(".sample dialog").waitFor({state:"hidden"});
+      await p.locator(".sample dialog").waitFor({ state: "hidden" });
     }
   }
   await p.setViewportSize({ width: 375, height: 800 });
@@ -257,10 +286,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 143);
+  assert.equal(total, 153);
   assert.deepEqual(errors, []);
   console.log(
-    "32 previews, 143 recipes, 90 binding views, interaction and mobile checks passed",
+    "36 previews, 153 recipes, 90 binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();
