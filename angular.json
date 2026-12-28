@@ -26,18 +26,41 @@
             "browser": "docs/main.ts",
             "tsConfig": "docs/tsconfig.json",
             "index": "docs/index.html",
-            "styles": ["docs/style.css"],
+            "styles": [
+              "docs/style.css"
+            ],
             "outputPath": "dist/docs",
             "outputHashing": "all",
             "optimization": {
-              "styles": { "inlineCritical": false },
+              "styles": {
+                "inlineCritical": false
+              },
               "scripts": true
             }
           }
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "buildTarget": "docs:build" }
+          "options": {
+            "buildTarget": "docs:build"
+          }
+        }
+      }
+    },
+    "consumer-tests": {
+      "root": "tests/consumer",
+      "sourceRoot": "tests/consumer",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/consumer/main.ts",
+            "tsConfig": "tests/consumer/tsconfig.json",
+            "index": "tests/consumer/index.html",
+            "outputPath": "dist/consumer-tests",
+            "outputHashing": "all"
+          }
         }
       }
     }

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs",
+    "test": "node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs && node consumer.mjs",
     "build": "ng build ui && cp lib/README.md LICENSE dist/ui/ && ng build docs && npm pack ./dist/ui --pack-destination dist/docs/browser && cp releases/*.tgz _headers vercel.json dist/docs/browser/",
     "start": "ng serve docs"
   },
