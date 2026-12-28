@@ -27,3 +27,38 @@ export class VqTooltip{
  text=input.required<string>();position=input<'top'|'bottom'>('top');
  hover=signal(false);focus=signal(false);dismissed=signal(false);
 }
+
+export interface VqPanel {
+ label:string;
+ content:string|TemplateRef<unknown>;
+ disabled?:boolean;
+}
+function activeIndex(items:readonly VqPanel[],index:number){
+ return items[index]&&!items[index].disabled?index:items.findIndex(i=>!i.disabled)
+}
+const panel=`@if(items()[active()];as item){@if(asTemplate(item.content);as t){<ng-container [ngTemplateOutlet]="t"/>}@else{ {{item.content}} }}`;
+function asTemplate(value:VqPanel['content']){return typeof value==='string'?null:value}
+
+@Component({selector:'vq-tabs',imports:[NgTemplateOutlet],changeDetection:CD.OnPush,
+styles:[common,`
+ .vq-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--edge);gap:4px}
+ .vq-tab[aria-selected=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent);border-radius:var(--radius) var(--radius) 0 0}
+ .pill{background:var(--wash);padding:4px;border-radius:var(--radius);border:none}
+ .pill .vq-tab[aria-selected=true]{background:var(--paper);box-shadow:0 2px 5px #17193016;border-radius:var(--radius)}
+`],
+template:`<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [attr.aria-label]="label()" (keydown)="move($event,list)">
+@for(item of items();track $index){<button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="active()===$index?0:-1" [id]="id+'-'+$index" [attr.aria-controls]="id" [disabled]="item.disabled" (click)="selected.set($index)">{{item.label}}</button>}
+</div>
+@if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="id+'-'+active()">`+panel+`</section>}`})
+export class VqTabs{
+ readonly id='vq-tabs-'+uid++;asTemplate=asTemplate;
+ items=input.required<readonly VqPanel[]>();selected=model(0);label=input('Tabs');variant=input<'line'|'pill'>('line');
+ active=computed(()=>activeIndex(this.items(),this.selected()));
+ move(e:KeyboardEvent,root:HTMLElement){
+ const tabs=Array.from(root.querySelectorAll<HTMLButtonElement>('button:enabled'));
+ if(!tabs.length||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();const i=tabs.indexOf(e.target as HTMLButtonElement);
+ const next=tabs[e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length];
+ next.focus();next.click()
+ }
+}
