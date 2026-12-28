@@ -1890,13 +1890,13 @@ export class VqButton {
   iconOnly = input(false);
   ariaLabel = input("");
   iconPosition = input<"start" | "end">("start");
-  shape = input<"default" | "pill" | "square">("default");
+  shape: import("@angular/core").InputSignal<VqButtonShape> = input<VqButtonShape>("default");
 
   type = input<"button" | "submit" | "reset">("button");
   disabled = input(false);
   block = input(false);
   danger = input(false);
-  size = input<"small" | "medium" | "large">("medium");
+  size: import("@angular/core").InputSignal<VqButtonSize> = input<VqButtonSize>("medium");
   busy = input(false);
   busyText = input("Working…");
   variant = input<"solid" | "outline" | "quiet" | "soft">("solid");
@@ -2379,3 +2379,5 @@ items=input<readonly {label:string;href?:string}[]>([]);separator=input('›');
   gap = input(12);
 }
 export * from './extras';
+export type VqButtonSize = "small" | "medium" | "large";
+export type VqButtonShape = "default" | "pill" | "square";

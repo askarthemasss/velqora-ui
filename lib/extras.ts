@@ -166,7 +166,7 @@ export class VqTabs {
   items = input.required<readonly VqPanel[]>();
   selected = model(0);
   label = input("Tabs");
-  variant = input<"line" | "pill">("line");
+  variant: import("@angular/core").InputSignal<VqTabVariant> = input<VqTabVariant>("line");
   active = computed(() => activeIndex(this.items(), this.selected()));
   move(e: KeyboardEvent, root: HTMLElement) {
     const tabs = Array.from(
@@ -380,3 +380,4 @@ export class VqSnackBar {
     }
   }
 }
+export type VqTabVariant = "line" | "pill";

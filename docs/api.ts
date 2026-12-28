@@ -308,12 +308,12 @@ export const api: Record<string,string[]> = {
     "iconOnly = input(false);",
     "ariaLabel = input(\"\");",
     "iconPosition = input<\"start\" | \"end\">(\"start\");",
-    "shape = input<\"default\" | \"pill\" | \"square\">(\"default\");",
+    "shape: import(\"@angular/core\").InputSignal<VqButtonShape> = input<VqButtonShape>(\"default\");",
     "type = input<\"button\" | \"submit\" | \"reset\">(\"button\");",
     "disabled = input(false);",
     "block = input(false);",
     "danger = input(false);",
-    "size = input<\"small\" | \"medium\" | \"large\">(\"medium\");",
+    "size: import(\"@angular/core\").InputSignal<VqButtonSize> = input<VqButtonSize>(\"medium\");",
     "busy = input(false);",
     "busyText = input(\"Working…\");",
     "variant = input<\"solid\" | \"outline\" | \"quiet\" | \"soft\">(\"solid\");",
@@ -427,7 +427,7 @@ export const api: Record<string,string[]> = {
     "items = input.required<readonly VqPanel[]>();",
     "selected = model(0);",
     "label = input(\"Tabs\");",
-    "variant = input<\"line\" | \"pill\">(\"line\");"
+    "variant: import(\"@angular/core\").InputSignal<VqTabVariant> = input<VqTabVariant>(\"line\");"
   ],
   "Stepper": [
     "items = input.required<readonly VqPanel[]>();",
