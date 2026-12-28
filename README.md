@@ -37,7 +37,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the version shown here, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned.
+For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.1 candidate**, including the fixes below; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.1.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -71,7 +71,14 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
-### Multiple selection
+### 0.3.1 candidate: binding and navigation fixes
+
+- Signal Forms schema `readonly` now prevents user edits on all 18 field controls; the existing camel-case `[readOnly]` is also supported. Read-only fields still receive external model updates and are distinct from disabled fields. This is a UI behavior, not authorization.
+- Native controls reconcile synchronous CVA rollback to the form's final value without another change notification. Signal Forms `focusBoundControl()` forwards to the inner native field, chosen enabled radio or composite trigger; disabled targets are skipped.
+- The time component uses its native input/picker for seconds-offset or sub-minute step grids; ordinary minute-aligned choices retain the custom hour/minute panel and midnight wrapping.
+- Button `tabindex` (static or bound) and `[tabIndex]` apply to the inner button, not an additional focusable host. Table paging normalizes non-finite and fractional external page/size values without emitting a correction; size zero/non-finite disables pagination.
+
+## Multiple selection
 
 Import `VqMultiSelect` and use either `<vq-multi-select>` or `<vq-select multiple>`. The static `multiple` attribute selects the array control at compile time. Use a string array for the initial value and for resets. Clearing emits `[]`.
 
