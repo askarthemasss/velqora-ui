@@ -103,6 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 small{font-size:.825rem;opacity:.82}
 @media(forced-colors:active){:focus,.vq-frame:focus-within{outline:2px solid Highlight}}
 
+input[type=search]::-webkit-search-cancel-button{appearance:none}
 `;
 @Component({
   selector: "vq-input",
@@ -982,9 +983,7 @@ export class VqEmail
     },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div (focusout)="leave($event,frame)" #frame><div class="vq-label">{{label()}}</div><div class="vq-frame"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input [attr.aria-label]="label()"
         type="search"
         #e
         [placeholder]="placeholder()"
@@ -996,13 +995,13 @@ export class VqEmail
         [tabIndex]="tabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
-        (blur)="blur()"
+        
         [value]="current() ?? ''"
         (input)="
           !$any($event).isComposing && e.value !== current() && commit(e.value)
         "
         (compositionend)="e.value !== current() && commit(e.value)"
-    /></label>
+    />@if(current()&&clearable()&&!readOnly()){<button type="button" class="vq-suffix" aria-label="Clear search" [tabIndex]="tabIndex()" [disabled]="off()" (click)="commit('');e.focus()">×</button>}</div></div>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
@@ -1013,6 +1012,8 @@ export class VqSearch
   extends VqControl<string>
   implements FormValueControl<string>
 {
+clearable=input(true);
+
   placeholder = input("");
   readOnly = input(false);
   limit = input<number>();
