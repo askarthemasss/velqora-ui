@@ -1,5 +1,5 @@
 import {
-  Component, afterNextRender, inject, Injector, ElementRef,
+  Component, afterNextRender, inject, Injector,
   Directive,
   ChangeDetectionStrategy as CD,
   computed,
@@ -1184,7 +1184,7 @@ export class VqDate
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
-          (keydown.alt.arrowdown)="open(); $event.preventDefault()"
+          (keydown.alt.arrowdown)="open(root); $event.preventDefault()"
           [value]="current() ?? ''"
           (input)="!$any($event).isComposing && commit(e.value)"
         /><button
@@ -1195,7 +1195,7 @@ export class VqDate
           [disabled]="off()"
           [attr.aria-expanded]="expanded()"
           aria-label="Open time selector"
-          (click)="expanded() ? hide(trigger) : open()"
+          (click)="expanded() ? hide(trigger) : open(root)"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" />
@@ -1284,15 +1284,14 @@ export class VqTime
       ),
   );
   private injector = inject(Injector);
-  private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  open() {
+  open(root: HTMLElement) {
     const h = (this.current() || "").slice(0, 2);
     this.hour.set(
       this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
     );
     this.expanded.set(true);
     afterNextRender(() => {
-      this.host.nativeElement.querySelectorAll<HTMLElement>('.vq-clock [aria-pressed=true]').forEach(button => {
+      root.querySelectorAll<HTMLElement>('.vq-clock [aria-pressed=true]').forEach(button => {
         const column = button.parentElement!;
         column.scrollTop += button.getBoundingClientRect().top - column.getBoundingClientRect().top - (column.clientHeight - button.offsetHeight) / 2;
       });
