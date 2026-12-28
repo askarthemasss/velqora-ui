@@ -2,7 +2,7 @@
 
 ## Start a change
 
-1. Fork and clone this repository. Install Node 24 and run `npm ci`.
+1. Fork and clone this repository. Install Node 24.24.0 and run `npm ci`.
 2. Create a topic branch such as `git switch -c fix/select-focus`.
 3. Run `npm run build` before starting the studio with `npm start`. Rebuild after library edits because the studio consumes dist/ui.
 4. Reproduce the issue with a small example and add a failing assertion before fixing it.

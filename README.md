@@ -1,4 +1,4 @@
-<p align="center"><img src="media/flow.svg" alt="Velqora UI – Angular application state, bindings and controls" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/flow.svg" alt="Velqora UI – Angular application state, bindings and controls" width="100%"></p>
 
 <h1 align="center">Velqora UI</h1>
 <p align="center">32 standalone components · 130 interactive examples · 5 ways to bind a field</p>
@@ -18,7 +18,7 @@
 
 Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. It also shows the component inputs, outputs, CSS tokens and alternate states.
 
-![Studio preview showing the binding switcher and live model](media/studio.png)
+![Studio preview showing the binding switcher and live model](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/studio.png)
 
 ## Quick start
 
@@ -54,7 +54,7 @@ export class OfficePicker {
 }
 ```
 
-![Search, keyboard, empty and validation examples](media/Select.png)
+![Search, keyboard, empty and validation examples](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Select.png)
 
 Enter chooses the first enabled match. Escape clears the search query. Tab moves between enabled elements. Selected options remain visible during filtering. Keep option IDs unique and stable across API responses. Clear emits an empty string for Select and an empty array for MultiSelect.
 
@@ -70,7 +70,7 @@ Enter chooses the first enabled match. Escape clears the search query. Tab moves
 
 Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText.
 
-![Text field recipes](media/Input.png)
+![Text field recipes](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Input.png)
 
 ## Component directory
 
@@ -85,7 +85,7 @@ Use `<vq-input label="Name" ... />` with one binding above. Add a unique name fo
 
 Open [Table](https://velqora-docs.vercel.app/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
 
-![Paginated table example in dark mode](media/Table.png)
+![Paginated table example in dark mode](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Table.png)
 
 ## Theming and loading
 
