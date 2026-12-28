@@ -35,6 +35,32 @@ for (const Component of Object.values(ui)) {
   assert.equal(touched, 1);
   count++;
 }
+const create = (Component) =>
+  runInInjectionContext(injector, () => new Component());
+const multi = create(ui.VqMultiSelect);
+multi.writeValue(["remote", "old"]);
+multi.read({
+  options: [{ value: "old" }, { value: "new" }],
+  selectedOptions: [{ value: "new" }],
+});
+assert.deepEqual(multi.current(), ["remote", "new"]);
+multi.clear();
+assert.deepEqual(multi.current(), []);
+const pager = create(ui.VqPagination);
+pager.pages = () => 2;
+pager.page.set(8);
+assert.equal(pager.activePage(), 2);
+pager.page.set(-1);
+assert.equal(pager.activePage(), 1);
+const radio = create(ui.VqRadio);
+let blurs = 0;
+radio.registerOnTouched(() => blurs++);
+const inside = {};
+const group = { contains: (node) => node === inside };
+radio.leave({ relatedTarget: inside }, group);
+assert.equal(blurs, 0);
+radio.leave({ relatedTarget: null }, group);
+assert.equal(blurs, 1);
 injector.destroy();
 assert.equal(count, 18);
 console.log(count, "CVA contracts passed");

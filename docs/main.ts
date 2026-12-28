@@ -659,7 +659,7 @@ class Docs {
   code = computed(
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
-  install = "npm i " + location.origin + "/velqora-ui-0.2.0.tgz";
+  install = "npm i " + location.origin + "/velqora-ui-0.2.1.tgz";
   feedback = signal("");
   async copy(value: string) {
     try {
@@ -671,6 +671,7 @@ class Docs {
     setTimeout(() => this.feedback.set(""), 2000);
   }
   @HostListener("window:hashchange") navigate() {
+    this.choice.set(0);
     this.active.set(
       items.find((x) => x.name === location.hash.slice(1)) ?? items[1],
     );

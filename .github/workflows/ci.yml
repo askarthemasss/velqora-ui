@@ -54,15 +54,20 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
           archive="$PWD/dist/docs/browser/velqora-ui-$version.tgz"
           test -s "$archive"
+          (cd dist/docs/browser && sha256sum -c ../../../releases/SHA256SUMS)
+          grep -Fq "velqora-ui-$version.tgz" releases/SHA256SUMS
+          for file in docs/main.ts README.md; do grep -Fq "velqora-ui-$version.tgz" "$file"; done
+          tar -xOf "$archive" package/LICENSE | cmp - LICENSE
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
           cd "$(mktemp -d)"
           npm init -y >/dev/null
           npm install --ignore-scripts --no-audit "$archive"
           test "$(node -p "require('velqora-ui/package.json').version")" = "$version"
-          node -e "require.resolve('velqora-ui')"
+          node -e "require.resolve('velqora-ui'); require('node:assert/strict').equal(require('velqora-ui/package.json').license,'MIT')"
       - name: Keep tested package
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: velqora-ui-${{ github.sha }}
-          path: dist/docs/browser/*.tgz
+          path: ${{ env.ARCHIVE }}
           if-no-files-found: error
           retention-days: 14

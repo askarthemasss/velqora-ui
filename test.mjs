@@ -20,6 +20,34 @@ try {
     .locator(".rail a")
     .evaluateAll((a) => a.map((x) => x.hash));
   assert.equal(names.length, 32);
+  await p.locator('.rail a[href="#Select"]').click();
+  await p.locator(".recipes > nav button").last().click();
+  await p.locator('.rail a[href="#Button"]').click();
+  await p.waitForSelector(".sample vq-button");
+  await p.waitForSelector(".demo vq-button");
+  assert.equal(
+    await p
+      .locator(".recipes > nav button")
+      .first()
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await p.locator('.rail a[href="#Input"]').click();
+  await p.locator(".sample input").evaluate((el) => {
+    el.dispatchEvent(
+      new CompositionEvent("compositionstart", { bubbles: true }),
+    );
+    el.value = "தமிழ்";
+    el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, isComposing: true }),
+    );
+    el.dispatchEvent(
+      new CompositionEvent("compositionend", { bubbles: true, data: el.value }),
+    );
+  });
+  await p.waitForFunction(() =>
+    document.querySelector("output")?.textContent.includes("தமிழ்"),
+  );
   for (const hash of names) {
     await p.locator('.rail a[href="' + hash + '"]').click();
     await p.waitForFunction(

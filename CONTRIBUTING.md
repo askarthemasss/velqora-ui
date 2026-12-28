@@ -17,6 +17,7 @@
 | docs/app.html | Live, statically compiled previews |
 | docs/recipes.ts | Matching template snippets, descriptions and API defaults |
 | docs/style.css | Documentation layout, responsive styles and themes |
+| examples.mjs | Angular compilation of copyable examples |
 | controls.mjs | ControlValueAccessor contract tests |
 | test.mjs | Chromium integration tests |
 | shots.mjs | README screenshots |
@@ -45,11 +46,12 @@ Inspect the mobile layout and contrast in both themes. Update the expected examp
 
 ## Submit a pull request
 
-Stage only the intended changes. Describe the problem, binding modes affected, test results, accessibility impact, screenshots and migration steps. Push your branch and open a pull request against main. Wait for review before merging.
+The release archives above are the only exception to the generated file exclusion. Stage only the intended changes. Describe the problem, binding modes affected, test results, accessibility impact, screenshots and migration steps. Push your branch and open a pull request against main. Wait for review before merging.
 
 ## Maintainer release checklist
 
-- Update the version in lib/package.json and the download links in docs and README together.
+- Before changing the version, save the current production tarball under releases/ and verify it against releases/SHA256SUMS. Never replace a published entry. The build copies these older archives so existing npm lockfiles keep working.
+- Update lib/package.json, docs/main.ts, docs/app.html and README.md together. Build and append the new archive checksum with `(cd dist/docs/browser && sha256sum velqora-ui-NEW_VERSION.tgz) >> releases/SHA256SUMS` using the new version number. Package documentation lives in lib/README.md so studio edits leave package integrity unchanged.
 - Review the diff and package contents. Verify a clean install in a separate consumer project.
 - Merge to main. Each host builds with npm run build and serves dist/docs/browser.
 - Confirm both production deployments point at the same commit. Check the homepage, deep links, browser console and tarball URL.

@@ -65,6 +65,9 @@ export abstract class VqControl<T> implements ControlValueAccessor {
     else this.binding().set(v);
     this.changed(v);
   }
+  leave(ev: FocusEvent, group: HTMLElement) {
+    if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
+  }
   blur() {
     this.touchedFn();
     this.touch.emit();
@@ -108,7 +111,10 @@ small{display:block;margin-top:6px}small[role=alert]{color:#cd394f}.actions{disp
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -250,9 +256,6 @@ export class VqSelect
       this.query.set("");
       this.searchChange.emit("");
     }
-  }
-  leave(ev: FocusEvent, group: HTMLElement) {
-    if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
   }
   accept(ev: Event) {
     if ((ev as KeyboardEvent).isComposing) return;
@@ -403,9 +406,6 @@ export class VqMultiSelect
       this.searchChange.emit("");
     }
   }
-  leave(ev: FocusEvent, group: HTMLElement) {
-    if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
-  }
   accept(ev: Event) {
     if ((ev as KeyboardEvent).isComposing) return;
     ev.preventDefault();
@@ -435,7 +435,14 @@ export class VqMultiSelect
   }
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
-    this.commit(Array.from(e.selectedOptions, (x) => x.value));
+    if (this.loading()) return;
+    // Native selectedOptions has no knowledge of selections on other result pages.
+    const rendered = new Set(Array.from(e.options, (option) => option.value));
+    const retained = [...this.selected()].filter((id) => !rendered.has(id));
+    this.commit([
+      ...retained,
+      ...Array.from(e.selectedOptions, (option) => option.value),
+    ]);
   }
 }
 @Component({
@@ -449,7 +456,7 @@ export class VqMultiSelect
     },
   ],
   styles: [field],
-  template: `<fieldset>
+  template: `<fieldset #radios (focusout)="leave($event, radios)">
       <legend>{{ label() }}</legend>
       @for (x of options(); track x.id) {
         <label
@@ -464,7 +471,6 @@ export class VqMultiSelect
             [tabIndex]="tabIndex()"
             [attr.aria-description]="invalid() ? errorText() : hint()"
             [attr.aria-invalid]="invalid() || null"
-            (blur)="blur()"
           />{{ x.label }}</label
         >
       }
@@ -594,7 +600,10 @@ export class VqCheckbox
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
       ></textarea>
     </label>
     @if (invalid() && errorText()) {
@@ -867,7 +876,10 @@ export class VqColor
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -915,7 +927,10 @@ export class VqPassword
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -963,7 +978,10 @@ export class VqEmail
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1011,7 +1029,10 @@ export class VqSearch
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1059,7 +1080,10 @@ export class VqTel
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="
+          !$any($event).isComposing && e.value !== current() && commit(e.value)
+        "
+        (compositionend)="e.value !== current() && commit(e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1355,15 +1379,15 @@ export class VqDialog {
   template: `<nav aria-label="Pagination">
     <button
       type="button"
-      [disabled]="disabled() || page() <= 1"
-      (click)="page.set(page() - 1)"
+      [disabled]="disabled() || activePage() <= 1"
+      (click)="page.set(activePage() - 1)"
     >
       {{ backLabel() }}</button><small aria-live="polite"
-      >{{ page() }} / {{ pages() }}</small
+      >{{ activePage() }} / {{ pageCount() }}</small
     ><button
       type="button"
-      [disabled]="disabled() || page() >= pages()"
-      (click)="page.set(page() + 1)"
+      [disabled]="disabled() || activePage() >= pageCount()"
+      (click)="page.set(activePage() + 1)"
     >
       {{ nextLabel() }}
     </button>
@@ -1375,6 +1399,14 @@ export class VqPagination {
   nextLabel = input("Next");
   page = model(1);
   pages = input.required<number>();
+  pageCount = computed(() =>
+    Number.isFinite(this.pages()) ? Math.max(1, Math.floor(this.pages())) : 1,
+  );
+  activePage = computed(() =>
+    Number.isFinite(this.page())
+      ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page())))
+      : 1,
+  );
 }
 @Component({
   selector: "vq-card",
