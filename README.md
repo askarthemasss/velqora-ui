@@ -1,11 +1,17 @@
-<p align="center"><img src="https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/flow.svg" alt="Velqora UI – Angular application state, bindings and controls" width="100%"></p>
+<p align="center"><img src="media/flow.svg" alt="Velqora UI – Angular application state, bindings and controls" width="100%"></p>
 
 <h1 align="center">Velqora UI</h1>
-<p align="center"><a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/velqora-ui"><img alt="npm version" src="https://img.shields.io/npm/v/velqora-ui?logo=npm"></a>
+  <a href="https://www.npmjs.com/package/velqora-ui?activeTab=versions"><img alt="Monthly downloads" src="https://img.shields.io/npm/dm/velqora-ui"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-148163"></a>
+  <a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
 <p align="center">36 standalone components · 153 interactive examples · 5 ways to bind a field</p>
 <p align="center">
   <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
+  <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
+  <a href="#component-directory">All components</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -17,17 +23,23 @@
   <img alt="Chromium" src="https://img.shields.io/badge/Chromium-browser_tests-3946a2?logo=googlechrome&amp;logoColor=white">
 </p>
 
+Velqora UI is a collection of standalone Angular components for building forms, tables and application interfaces. Import only the controls you use. Component styles ship with the library, so you can start without a global stylesheet or provider setup.
+
 Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. It also shows the component inputs, outputs, CSS tokens and alternate states.
 
-![Studio preview showing the binding switcher and live model](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/studio.png)
+![Studio preview showing the binding switcher and live model](media/studio.png)
 
 ## Quick start
 
-Use an Angular 22.3 app with matching core, common and forms versions and RxJS 7.8. Version 0.3.0 is distributed as a tarball. The public npm registry release is pending.
+Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui) in your Angular application.
 
 ```sh
-npm install https://velqora-docs.pages.dev/velqora-ui-0.3.0.tgz
+npm install velqora-ui
 ```
+
+For a reproducible install of the version shown here, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned.
+
+**Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
 Create `office-picker.ts` and import OfficePicker in your parent component. Render it with `<office-picker />`.
 
@@ -55,9 +67,33 @@ export class OfficePicker {
 }
 ```
 
-![Search, keyboard, empty and validation examples](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Select.png)
+![Search, keyboard, empty and validation examples](media/Select.png)
 
-Enter chooses the first enabled match. Escape clears the search query. Tab moves between enabled elements. Selected options remain visible during filtering. Keep option IDs unique and stable across API responses. Clear emits an empty string for Select and an empty array for MultiSelect.
+In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
+
+### Multiple selection
+
+Import `VqMultiSelect` and use either `<vq-multi-select>` or `<vq-select multiple>`. The static `multiple` attribute selects the array control at compile time. Use a string array for the initial value and for resets. Clearing emits `[]`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { VqMultiSelect } from 'velqora-ui';
+
+@Component({
+  selector: 'office-filter',
+  imports: [VqMultiSelect],
+  template: `
+    <vq-select multiple label="Offices" placeholder="Pick offices"
+      [options]="offices" [(value)]="selected"
+      [searchable]="true" [clearable]="true" />
+    <p>{{ selected().length }} selected</p>
+  `
+})
+export class OfficeFilter {
+  selected = signal<string[]>(['in']);
+  offices = [{ id: 'in', label: 'Chennai' }, { id: 'sg', label: 'Singapore' }];
+}
+```
 
 ## Choose one binding per field
 
@@ -71,22 +107,82 @@ Enter chooses the first enabled match. Escape clears the search query. Tab moves
 
 Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText.
 
-![Text field recipes](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Input.png)
+### Reactive Forms and Signal Forms
+
+This example shows two independent fields. The email uses the Angular ControlValueAccessor integration. The display name uses Signal Forms. Read each value from the form that owns it.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
+import { VqEmail, VqInput } from 'velqora-ui';
+
+@Component({
+  selector: 'profile-fields',
+  imports: [ReactiveFormsModule, FormField, VqEmail, VqInput],
+  template: `
+    <vq-email label="Work email" [formControl]="email"
+      [invalid]="email.touched && email.invalid"
+      errorText="Enter a valid email address." />
+    <vq-input label="Display name" [formField]="profile.name" />
+    <p>{{ data().name }} · {{ email.value }}</p>
+  `
+})
+export class ProfileFields {
+  email = new FormControl('', {
+    nonNullable: true, validators: [Validators.required, Validators.email]
+  });
+  data = signal({ name: 'Ada' });
+  profile = form(this.data);
+}
+```
+
+![Text field recipes](media/Input.png)
 
 ## Component directory
 
-| Group | Components |
+Each link opens the live preview, recipes, CSS selectors and API reference. For example, [Password](https://velqora-docs.pages.dev/#Password) exports `VqPassword` and renders as `<vq-password>`.
+
+| Group | Open in the studio |
 |---|---|
-| Text | Input · Textarea · Search · Email · Password · Tel · Url |
-| Selection | Select · MultiSelect · Radio · Switch · Checkbox |
-| Values | Number · Slider · Date · Time · Month · Color |
-| Actions and navigation | Button · Breadcrumb · Pagination (Paginator) · Dialog · Tabs · Stepper |
-| Data and layout | Table · Accordion · Card · Divider |
-| Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd · Tooltip · SnackBar |
+| Text | [Input](https://velqora-docs.pages.dev/#Input) · [Textarea](https://velqora-docs.pages.dev/#Textarea) · [Search](https://velqora-docs.pages.dev/#Search) · [Email](https://velqora-docs.pages.dev/#Email) · [Password](https://velqora-docs.pages.dev/#Password) · [Tel](https://velqora-docs.pages.dev/#Tel) · [Url](https://velqora-docs.pages.dev/#Url) |
+| Selection | [Select](https://velqora-docs.pages.dev/#Select) · [MultiSelect](https://velqora-docs.pages.dev/#MultiSelect) · [Radio](https://velqora-docs.pages.dev/#Radio) · [Switch](https://velqora-docs.pages.dev/#Switch) · [Checkbox](https://velqora-docs.pages.dev/#Checkbox) |
+| Values | [Number](https://velqora-docs.pages.dev/#Number) · [Slider](https://velqora-docs.pages.dev/#Slider) · [Date](https://velqora-docs.pages.dev/#Date) · [Time](https://velqora-docs.pages.dev/#Time) · [Month](https://velqora-docs.pages.dev/#Month) · [Color](https://velqora-docs.pages.dev/#Color) |
+| Actions and navigation | [Button](https://velqora-docs.pages.dev/#Button) · [Breadcrumb](https://velqora-docs.pages.dev/#Breadcrumb) · [Pagination (Paginator)](https://velqora-docs.pages.dev/#Pagination) · [Dialog](https://velqora-docs.pages.dev/#Dialog) · [Tabs](https://velqora-docs.pages.dev/#Tabs) · [Stepper](https://velqora-docs.pages.dev/#Stepper) |
+| Data and layout | [Table](https://velqora-docs.pages.dev/#Table) · [Accordion](https://velqora-docs.pages.dev/#Accordion) · [Card](https://velqora-docs.pages.dev/#Card) · [Divider](https://velqora-docs.pages.dev/#Divider) |
+| Feedback | [Badge](https://velqora-docs.pages.dev/#Badge) · [Alert](https://velqora-docs.pages.dev/#Alert) · [Spinner](https://velqora-docs.pages.dev/#Spinner) · [Progress](https://velqora-docs.pages.dev/#Progress) · [Meter](https://velqora-docs.pages.dev/#Meter) · [Kbd](https://velqora-docs.pages.dev/#Kbd) · [Tooltip](https://velqora-docs.pages.dev/#Tooltip) · [SnackBar](https://velqora-docs.pages.dev/#SnackBar) |
+
+### Table pagination
 
 Open [Table](https://velqora-docs.pages.dev/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
 
-![Paginated table example in dark mode](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Table.png)
+Set a positive page size to enable local paging. The page number starts at 1. For a separate paginator, import `VqPagination` and use `<vq-pagination>` or `<vq-paginator>` with the total page count in `[pages]`.
+
+```ts
+import { Component, signal } from '@angular/core';
+import { VqTable } from 'velqora-ui';
+
+@Component({
+  selector: 'office-table',
+  imports: [VqTable],
+  template: `
+    <vq-table caption="Available desks" [columns]="['Office', 'Desks']"
+      [rows]="rows" [searchable]="true" [pageSizes]="[2, 5, 10]"
+      [(page)]="page" [(pageSize)]="size" />
+  `
+})
+export class OfficeTable {
+  page = signal(1);
+  size = signal(2);
+  rows = [
+    { id: 'in', Office: 'Chennai', Desks: 12 },
+    { id: 'sg', Office: 'Singapore', Desks: 7 },
+    { id: 'ae', Office: 'Dubai', Desks: 18 }
+  ];
+}
+```
+
+![Paginated table example in dark mode](media/Table.png)
 
 ## Theming and loading
 
@@ -102,45 +198,7 @@ Scope CSS variables to a feature or set them on the root. Check contrast for bot
 }
 ```
 
-Use `density="compact"` and `appearance="filled"` on form fields. For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
-
-```html
-@defer (on viewport) {
-  <office-picker />
-} @placeholder {
-  <div>Loading offices…</div>
-}
-```
-
-## Development and release
-
-```sh
-git clone https://github.com/askarthemasss/velqora-ui.git
-cd velqora-ui
-npm ci
-npm run build
-npm start
-```
-
-See the [contribution guide](CONTRIBUTING.md) for tests, screenshots, package boundaries and the release checklist.
-
-```mermaid
-flowchart TD
-  A[Pull request] --> B[Review and test]
-  B --> C[Merge to main]
-  C --> D[Vercel build]
-  C --> E[Cloudflare Pages build]
-  D --> F[Docs and installable tarball]
-  E --> G[Mirror and installable tarball]
-```
-
-## Scope and safety
-
-This is an early release. Search filters a keyboard-operated option panel. Import VqMultiSelect for `<vq-select multiple />` with string array bindings. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
-
-Design references include [Angular Signal Forms](https://angular.dev/guide/forms/signals/custom-controls), [PrimeNG Select](https://primeng.org/select), [Angular Material Table](https://material.angular.dev/components/table/overview), and [NG-ZORRO Button](https://ng.ant.design/components/button/en).
-
-## Styling an individual control
+### Styling an individual control
 
 Open **Customize** on any component page for its selectors, CSS variables and a copyable override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
 
@@ -158,4 +216,78 @@ vq-select.office {
 vq-select.office .vq-option[aria-pressed="true"] { font-weight: 700; }
 ```
 
-For array values use VqMultiSelect and the static attribute `<vq-select multiple>` or `<vq-multi-select>`. To style both variants use `:is(vq-select, vq-multi-select).office`. Use VqPagination for either `vq-paginator` or `vq-pagination`.
+### Deferred loading
+
+Use `density="compact"` and `appearance="filled"` on form fields. For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
+
+```html
+@defer (on viewport) {
+  <office-picker />
+} @placeholder {
+  <div>Loading offices…</div>
+}
+```
+
+## Development and release
+
+Use [Node.js 24.24.0](.node-version) for the workspace. Fork the repository for external contributions and substitute your fork URL below.
+
+```sh
+git clone https://github.com/askarthemasss/velqora-ui.git
+cd velqora-ui
+git switch -c docs/my-change
+npm ci
+npm run build
+npm start
+```
+
+Rebuild after library edits because the studio imports `dist/ui`. The development server prints its local URL. To test the production build, serve it in a separate terminal.
+
+```sh
+python3 -m http.server 4174 --bind 127.0.0.1 --directory dist/docs/browser
+```
+
+In another terminal, set `CHROME` to your Chrome or Chromium executable.
+
+```sh
+CHROME=/usr/bin/chromium BASE=http://127.0.0.1:4174 npm test
+npm pack --dry-run ./dist/ui
+```
+
+1. [Open an issue](https://github.com/askarthemasss/velqora-ui/issues/new) with the affected control, binding mode and reproduction steps.
+2. Edit the [core controls](lib/public-api.ts) or [additional components](lib/extras.ts). Update [previews](docs/app.html), [recipes](docs/recipes.ts) and [style hooks](docs/theme.ts) as needed.
+3. Run `node reference.mjs` after changing inputs, outputs or models. Commit the regenerated [API reference](docs/api.ts).
+4. Add a regression test. Check keyboard navigation, narrow screens, light and dark themes, and form resets. Include screenshots for visual changes.
+5. Submit focused commits, link the issue in your pull request and address review comments before closing it.
+
+See the [contribution guide](CONTRIBUTING.md) for tests, screenshots, package boundaries and the release checklist.
+
+```mermaid
+flowchart TD
+  A[Pull request] --> B[Review and test]
+  B --> C[Merge to main]
+  C --> D[Vercel build]
+  C --> E[Cloudflare Pages build]
+  D --> F[Docs and installable tarball]
+  E --> G[Mirror and installable tarball]
+  C --> H[Maintainer verifies release archive]
+  H --> I[Publish and verify on npm]
+```
+
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. Publishing to npm is a separate maintainer action.
+
+## Project links
+
+| Resource | Links |
+|---|---|
+| Package | [npm](https://www.npmjs.com/package/velqora-ui) · [Version history](https://www.npmjs.com/package/velqora-ui?activeTab=versions) · [0.3.0 metadata](https://registry.npmjs.org/velqora-ui/0.3.0) |
+| Live documentation | [Cloudflare Pages](https://velqora-docs.pages.dev/) · [Vercel](https://velqora-docs.vercel.app/) |
+| Download 0.3.0 | [npm archive](https://registry.npmjs.org/velqora-ui/-/velqora-ui-0.3.0.tgz) · [Cloudflare archive](https://velqora-docs.pages.dev/velqora-ui-0.3.0.tgz) · [Vercel archive](https://velqora-docs.vercel.app/velqora-ui-0.3.0.tgz) · [SHA-256 checksums](releases/SHA256SUMS) |
+| Source | [GitHub](https://github.com/askarthemasss/velqora-ui) · [Library](lib/) · [Studio](docs/) · [Commit history](https://github.com/askarthemasss/velqora-ui/commits/main/) |
+| Collaboration | [Issues](https://github.com/askarthemasss/velqora-ui/issues) · [Pull requests](https://github.com/askarthemasss/velqora-ui/pulls) · [CI runs](https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) |
+
+## Scope and safety
+
+This is an early release. Search filters a keyboard-operated option panel. Import VqMultiSelect for `<vq-select multiple />` with string array bindings. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
+
+Design references include [Angular Signal Forms](https://angular.dev/guide/forms/signals/custom-controls), [PrimeNG Select](https://primeng.org/select), [Angular Material Table](https://material.angular.dev/components/table/overview), and [NG-ZORRO Button](https://ng.ant.design/components/button/en).
