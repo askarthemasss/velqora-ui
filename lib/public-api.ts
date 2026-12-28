@@ -1,5 +1,5 @@
 import {
-  Component,
+  Component, afterNextRender, inject, Injector, ElementRef,
   Directive,
   ChangeDetectionStrategy as CD,
   computed,
@@ -1231,7 +1231,7 @@ export class VqDate
           </div>
           <footer>
             <button type="button" (click)="choose('', trigger)">Clear</button
-            ><b>{{ hour() }} : ––</b
+            ><b>{{ hour() }} : {{ current()?.startsWith(hour()+':') ? current()?.slice(3,5) : '––' }}</b
             ><button type="button" (click)="hide(trigger)">Cancel</button>
           </footer>
         </div>
@@ -1274,12 +1274,20 @@ export class VqTime
         this.hours.filter((h) => this.minutes.some((m) => this.allowed(h, m))),
       ),
   );
+  private injector = inject(Injector);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   open() {
     const h = (this.current() || "").slice(0, 2);
     this.hour.set(
       this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
     );
     this.expanded.set(true);
+    afterNextRender(() => {
+      this.host.nativeElement.querySelectorAll<HTMLElement>('.vq-clock [aria-pressed=true]').forEach(button => {
+        const column = button.parentElement!;
+        column.scrollTop += button.getBoundingClientRect().top - column.getBoundingClientRect().top - (column.clientHeight - button.offsetHeight) / 2;
+      });
+    }, { injector: this.injector });
   }
   allowed(h: string, m: string) {
     const seconds = (s: string) => {
