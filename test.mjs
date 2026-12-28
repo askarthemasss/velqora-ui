@@ -55,6 +55,23 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    if (["#Password", "#Search", "#Tel"].includes(hash)) {
+      await p.locator(".sample .vq-label").click();
+      assert(
+        await p
+          .locator(".sample input")
+          .evaluate((e) => document.activeElement === e),
+      );
+    }
+    if (hash === "#Tel") {
+      const phone = p.locator(".sample input");
+      await phone.fill("+91123");
+      await phone.fill("+44123");
+      assert.equal(await phone.inputValue(), "123");
+      await p.waitForFunction(
+        () => document.querySelector(".sample select").value === "+44",
+      );
+    }
     if (hash === "#Password") {
       const password = p.locator(".sample input");
       await password.fill("demo");
@@ -94,6 +111,11 @@ try {
       );
       await p.locator(".demo > *").first().waitFor({ state: "attached" });
     }
+    if (hash === "#Select" || hash === "#MultiSelect") {
+      assert(
+        await p.locator(".demo .vq-trigger").getAttribute("aria-description"),
+      );
+    }
     await choices.first().click();
     if (hash === "#Select" || hash === "#MultiSelect") {
       const trigger = p.locator(".demo .vq-trigger"),
@@ -102,9 +124,14 @@ try {
       await q.fill("singa");
       await q.press("Enter");
       await p.waitForFunction(() =>
-        document.querySelector(".demo").textContent.includes("Singapore"),
+        [
+          ...document.querySelectorAll(".demo .vq-chip, .demo .vq-trigger"),
+        ].some((el) => el.textContent.includes("Singapore")),
       );
-      await p.locator(".demo .vq-clear").first().click();
+      await p
+        .locator(".demo")
+        .getByRole("button", { name: "Clear", exact: true })
+        .click();
       await p.waitForFunction(
         () =>
           !document.querySelector(".demo .vq-chip") &&
@@ -165,17 +192,33 @@ try {
       }
       if (hash === "#Select" || hash === "#MultiSelect") {
         await el.click();
-        const option=p.locator(".sample .vq-option").filter({hasText:"Staging"});
-        const removing=hash==="#MultiSelect" && await option.getAttribute("aria-pressed")==="true";
+        const option = p
+          .locator(".sample .vq-option")
+          .filter({ hasText: "Staging" });
+        const removing =
+          hash === "#MultiSelect" &&
+          (await option.getAttribute("aria-pressed")) === "true";
         await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
-        await p.waitForFunction(remove=>document.querySelector("output").textContent.includes("test")!==remove,removing);
+        await p.waitForFunction(
+          (remove) =>
+            document.querySelector("output").textContent.includes("test") !==
+            remove,
+          removing,
+        );
       }
       if (hash === "#Radio") {
         await p.locator(".sample input").last().check();
         await p.waitForTimeout(50);
         assert.match(await out.innerText(), /prod/);
       }
+    }
+    if (hash === "#Select") {
+      await p.locator(".sample .vq-trigger").click();
+      await p.locator(".sample .vq-empty").click();
+      await p.waitForFunction(
+        () => document.querySelector("output").textContent.trim() === '""',
+      );
     }
     if (hash === "#Table") {
       await p.locator(".sample").getByRole("button", { name: /Build/ }).click();

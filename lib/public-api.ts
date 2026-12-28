@@ -218,6 +218,7 @@ export class VqInput
     </div>
     <button
       class="vq-trigger"
+      [attr.aria-description]="invalid() ? errorText() : hint()"
       #trigger
       type="button"
       [disabled]="off()"
@@ -254,6 +255,18 @@ export class VqInput
         }
 
         <div class="vq-list">
+          @if (
+            !required() && !clearable() && !loading() && !query() && current()
+          ) {
+            <button
+              type="button"
+              class="vq-option vq-empty"
+              [tabIndex]="tabIndex()"
+              (click)="close(trigger); clear()"
+            >
+              {{ placeholder() }}
+            </button>
+          }
           @if (loading()) {
             <small role="status">Loading…</small>
           } @else {
@@ -439,6 +452,7 @@ export class VqSelect
     </div>
     <button
       class="vq-trigger"
+      [attr.aria-description]="invalid() ? errorText() : hint()"
       #trigger
       type="button"
       [disabled]="off()"
@@ -1268,14 +1282,18 @@ export class VqTime
     this.expanded.set(true);
   }
   allowed(h: string, m: string) {
-    const v = h + ":" + m,
-      min = String(this.minimum() || "00:00"),
-      max = String(this.maximum() || "23:59");
-    const seconds = (s: string) =>
-      Number(s.slice(0, 2)) * 3600 + Number(s.slice(3, 5)) * 60;
+    const seconds = (s: string) => {
+      const [h, m, sec = 0] = s.split(":").map(Number);
+      return h * 3600 + m * 60 + sec;
+    };
+    const v = seconds(h + ":" + m),
+      min = seconds(String(this.minimum() || "00:00")),
+      max = seconds(String(this.maximum() || "23:59:59"));
+    const step = this.step() || 60;
+    const units = (v - min) / step;
     return (
       (min <= max ? v >= min && v <= max : v >= min || v <= max) &&
-      (seconds(v) - seconds(min)) % (this.step() || 60) === 0
+      Math.abs(units - Math.round(units)) < 1e-8
     );
   }
 
@@ -1339,7 +1357,7 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <input
           [attr.aria-label]="label()"
@@ -1467,7 +1485,7 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
@@ -1540,7 +1558,7 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <div class="vq-label">{{ label() }}</div>
+      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
       <div class="vq-frame">
         <select
           #country
@@ -1570,9 +1588,9 @@ export class VqSearch
           [attr.aria-invalid]="invalid() || null"
           [value]="local()"
           (input)="
-            !$any($event).isComposing && e.value !== local() && update(e.value)
+            !$any($event).isComposing && e.value !== local() && normalize(e)
           "
-          (compositionend)="e.value !== local() && update(e.value)"
+          (compositionend)="e.value !== local() && normalize(e)"
         />
       </div>
     </div>
@@ -1620,6 +1638,10 @@ export class VqTel
     const n = this.local();
     this.chosen.set(code);
     this.commit(n ? code + n : "");
+  }
+  normalize(el: HTMLInputElement) {
+    this.update(el.value);
+    if (el.value !== this.local()) el.value = this.local();
   }
   update(v: string) {
     this.commit(!v || v.startsWith("+") ? v : this.prefix() + v);
