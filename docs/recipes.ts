@@ -583,9 +583,9 @@ export const recipes: Record<
   ],
   Accordion: [
     {
-      title: "Custom settings",
+      title: "Expand and collapse",
       example:
-        '<vq-accordion title="Shipping" [open]="true" [disabled]="true">Ships within 24 hours.</vq-accordion>',
+        '<vq-accordion title="Shipping" [open]="true" group="shipping">Ships within 24 hours.</vq-accordion>',
       desc: "Change the inputs shown in the template to adapt this example. See the API below for types and defaults.",
     },
     {

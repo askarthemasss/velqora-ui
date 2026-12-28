@@ -1777,6 +1777,16 @@ button.icon-only{padding:.6em;aspect-ratio:1}
 article{box-shadow:var(--shadow);border-top:3px solid var(--vq-card-accent,var(--a))}article p{margin:.3em 0 .9em;opacity:.72}
 kbd{background:var(--vq-surface,Canvas);font-family:ui-monospace,monospace;box-shadow:0 1px 2px #18193312}hr{margin:1em 0}i{border-width:var(--vq-spinner-width,3px)}
 
+
+details.vq-accordion{padding:0;margin:.375em 0;overflow:hidden}
+.vq-accordion summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:1em 1.1em;margin:0;outline-offset:-3px}
+.vq-accordion summary::-webkit-details-marker{display:none}
+.vq-accordion summary[aria-disabled=true]{cursor:default;opacity:.5}
+.vq-accordion summary:after{content:"";width:.52em;height:.52em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-inline:.25em;transition:transform .2s}
+.vq-accordion[open] summary{background:var(--wash);margin:0}
+.vq-accordion[open] summary:after{transform:rotate(225deg)}
+.vq-body{padding:1em 1.1em}
+
 `;
 @Component({
   selector: "vq-button",
@@ -1818,7 +1828,7 @@ icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'st
   selector: "vq-accordion",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<details
+  template: `<details class="vq-accordion"
     [attr.name]="group()"
     [open]="open()"
     (toggle)="open.set(d.open)"
@@ -1831,7 +1841,7 @@ icon=input(''); iconOnly=input(false);ariaLabel=input('');iconPosition=input<'st
     >
       {{ title() }}
     </summary>
-    <ng-content />
+    <section class="vq-body"><ng-content /></section>
   </details>`,
 })
 export class VqAccordion {
