@@ -278,10 +278,12 @@ flowchart TD
   D --> F[Docs and installable tarball]
   E --> G[Mirror and installable tarball]
   C --> H[Maintainer verifies release archive]
-  H --> I[Publish and verify on npm]
+  H --> I[Manual trusted npm staging request]
+  I --> J[Maintainer reviews archive and approves with npm 2FA]
+  J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. Publishing to npm is a separate maintainer action.
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites; the workflow has not been dispatched. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 

@@ -58,6 +58,12 @@ jobs:
           grep -Fq "velqora-ui-$version.tgz" releases/SHA256SUMS
           for file in docs/main.ts README.md; do grep -Fq "velqora-ui-$version.tgz" "$file"; done
           tar -xOf "$archive" package/LICENSE | cmp - LICENSE
+          node --input-type=module - "$archive" "$version" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { verifyArchive } from './scripts/verify-release.mjs';
+          verifyArchive(process.argv[2], JSON.parse(readFileSync('lib/package.json','utf8')),
+            readFileSync('releases/SHA256SUMS','utf8'), process.argv[3]);
+          NODE
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
           cd "$(mktemp -d)"
           npm init -y >/dev/null
