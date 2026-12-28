@@ -22,6 +22,10 @@ const policy={total_count:1,branch_policies:[{type:'branch',name:'main'}]};
 test('require actual owner reviewer and only main branch policy; no unprotected implicit env',()=>{
   validateEnvironment(environment,policy);
   assert.throws(()=>validateEnvironment({...environment,protection_rules:[]},policy));
+  for (const other of [{type:'User',reviewer:{login:'another-user'}},{type:'Team',reviewer:{slug:'another-team'}}]) {
+    const extra={...environment,protection_rules:[{...environment.protection_rules[0],reviewers:[...environment.protection_rules[0].reviewers,other]}]};
+    assert.throws(()=>validateEnvironment(extra,policy),/Only the owner/);
+  }
   assert.throws(()=>validateEnvironment({...environment,deployment_branch_policy:null},policy));
   assert.throws(()=>validateEnvironment(environment,{...policy,branch_policies:[{type:'branch',name:'*'}]}));
 });

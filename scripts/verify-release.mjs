@@ -40,10 +40,13 @@ export function validateRun(run, {sha,runId}) {
 
 export function validateEnvironment(environment, policies) {
   assert.equal(environment.name, 'npm-staging');
-  assert(environment.protection_rules?.some(rule =>
-    rule.type === 'required_reviewers' && rule.reviewers?.some(entry =>
-      entry.type === 'User' && entry.reviewer?.login === 'askarthemasss')),
-    'Configure the owner as a required reviewer on npm-staging');
+  const reviewerRules = environment.protection_rules?.filter(rule => rule.type === 'required_reviewers');
+  assert.equal(reviewerRules?.length, 1, 'Exactly one npm-staging reviewer rule required');
+  const reviewers = reviewerRules[0].reviewers;
+  assert.equal(reviewers?.length, 1, 'Only the owner may approve npm-staging');
+  assert.equal(reviewers[0].type, 'User');
+  assert.equal(reviewers[0].reviewer?.login, 'askarthemasss',
+    'Configure the owner as the sole required reviewer on npm-staging');
   assert.equal(environment.deployment_branch_policy?.custom_branch_policies, true);
   assert.equal(environment.deployment_branch_policy?.protected_branches, false);
   assert.equal(policies.total_count, 1, 'Exactly one permitted deployment branch required');
