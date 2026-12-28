@@ -1,13 +1,12 @@
 import {
   Component, afterNextRender, inject, Injector,
-  Directive,
+  Directive, ElementRef, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
   signal,
   model,
   input,
   output,
-  forwardRef,
   ModelSignal,
 } from "@angular/core";
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from "@angular/forms";
@@ -24,11 +23,19 @@ export interface VqOption {
   host: {
     "[attr.data-density]": "density()",
     "[attr.data-appearance]": "appearance()",
+    // The legacy CVA adapter calls host.focus(); a negative tabindex permits
+    // programmatic focus only. The actual field remains the sole tab stop.
+    "[attr.tabindex]": "off() ? null : -1",
+    "(focus)": "forwardHostFocus($event)",
   },
 })
 export abstract class VqControl<T> implements ControlValueAccessor {
   label = input.required<string>();
   disabled = input(false);
+  readonly = input(false);
+  // Preserve the existing explicit camel-case API while Signal Forms binds readonly.
+  readOnly = input(false);
+  isReadonly = computed(() => this.readonly() || this.readOnly());
   required = input(false);
   invalid = input(false);
   touch = output<void>();
@@ -39,6 +46,28 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   errorText = input("");
   private locked = signal(false);
   off = computed(() => this.locked() || this.disabled());
+  blocked = computed(() => this.off() || this.isReadonly());
+  private host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
+  forwardHostFocus(event: FocusEvent) {
+    // CVA's Signal Forms adapter focuses its host, not its focus() API.
+    // The host has already applied the caller's scroll behavior. Avoid an
+    // additional scroll during delegation and ignore descendant focus events.
+    if (event.target === this.host?.nativeElement) this.focus({ preventScroll: true });
+  }
+  focus(options?: FocusOptions) {
+    if (this.off()) return;
+    const root = this.host?.nativeElement;
+    const target = root?.querySelector<HTMLElement>('input[type=radio]:checked:not(:disabled)')
+      ?? root?.querySelector<HTMLElement>('input[type=tel]:not(:disabled)')
+      ?? root?.querySelector<HTMLElement>('.vq-trigger:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
+    target?.focus?.(options);
+  }
+  preventReadonly(event: Event) {
+    if (this.isReadonly()) event.preventDefault();
+  }
+  preventReadonlyKey(event: KeyboardEvent) {
+    if (this.isReadonly() && [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) event.preventDefault();
+  }
   private external = signal<{ value: T } | null>(null);
   protected abstract binding(): ModelSignal<T>;
   current = computed(() => {
@@ -60,10 +89,24 @@ export abstract class VqControl<T> implements ControlValueAccessor {
     this.locked.set(v);
   }
   commit(v: T) {
-    if (this.off()) return;
+    if (this.blocked()) return;
     if (this.external()) this.external.set({ value: v });
     else this.binding().set(v);
     this.changed(v);
+  }
+  // The browser changes its native property before invoking the CVA. A
+  // synchronous form subscriber may write the previous (or a corrected) value
+  // back before Angular checks bindings; reconcile the actual event target.
+  commitNative(element: HTMLInputElement | HTMLTextAreaElement, value: T) {
+    this.commit(value);
+    const final = this.current();
+    if (!Object.is(final, value)) {
+      if ('checked' in element && element.type === 'checkbox') {
+        element.checked = !!final;
+      } else {
+        element.value = final == null ? '' : String(final);
+      }
+    }
   }
   leave(ev: FocusEvent, group: HTMLElement) {
     if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
@@ -130,7 +173,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-placeholder{opacity:.64}
 
 
-.vq-frame input::-webkit-calendar-picker-indicator{display:none}
+.vq-frame input:not(.vq-native-time)::-webkit-calendar-picker-indicator{display:none}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
 .vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:2.25em;padding:4px;line-height:1.25}
 .vq-nav button{min-width:2.25em}
@@ -161,7 +204,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
         type="text"
         #e
         [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
+        [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
@@ -172,9 +215,9 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
+          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
-        (compositionend)="e.value !== current() && commit(e.value)"
+        (compositionend)="e.value !== current() && commitNative(e, e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -187,7 +230,6 @@ export class VqInput
   implements FormValueControl<string>
 {
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -218,7 +260,7 @@ export class VqInput
           class="vq-clear"
           type="button"
           [tabIndex]="tabIndex()"
-          [disabled]="off() || loading()"
+          [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
           Clear
@@ -227,6 +269,7 @@ export class VqInput
     </div>
     <button
       class="vq-trigger"
+      [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="invalid() ? errorText() : hint()"
       #trigger
       type="button"
@@ -234,7 +277,7 @@ export class VqInput
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
       [tabIndex]="tabIndex()"
-      [attr.aria-expanded]="expanded()"
+      [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
     >
@@ -244,7 +287,7 @@ export class VqInput
       </svg>
     </button>
 
-    @if (expanded() && !off()) {
+    @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
         (keydown)="move($event, root)"
@@ -311,7 +354,7 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  expanded = signal(false);
+  expanded = linkedSignal({ source: this.blocked, computation: () => false });
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(
     () =>
@@ -320,7 +363,7 @@ export class VqSelect
       this.placeholder(),
   );
   show(root: HTMLElement) {
-    if (this.off()) return;
+    if (this.blocked()) return;
     this.expanded.set(true);
     setTimeout(() => {
       if (this.expanded() && root.contains(root.ownerDocument.activeElement))
@@ -381,7 +424,7 @@ export class VqSelect
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.off() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.loading() || x.disabled) return;
     this.commit(x.id);
     this.close(t);
   }
@@ -421,7 +464,7 @@ export class VqSelect
     }
   }
   clear() {
-    if (this.off() || this.loading()) return;
+    if (this.blocked() || this.loading()) return;
     this.commit("");
     this.resetSearch();
     this.cleared.emit();
@@ -452,7 +495,7 @@ export class VqSelect
           class="vq-clear"
           type="button"
           [tabIndex]="tabIndex()"
-          [disabled]="off() || loading()"
+          [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
           Clear
@@ -461,6 +504,7 @@ export class VqSelect
     </div>
     <button
       class="vq-trigger"
+      [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="invalid() ? errorText() : hint()"
       #trigger
       type="button"
@@ -468,7 +512,7 @@ export class VqSelect
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
       [tabIndex]="tabIndex()"
-      [attr.aria-expanded]="expanded()"
+      [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
     >
@@ -483,7 +527,7 @@ export class VqSelect
           type="button"
           class="vq-chip"
           [tabIndex]="tabIndex()"
-          [disabled]="off() || loading() || !!lookup().get(id)?.disabled"
+          [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
           [attr.aria-label]="'Remove ' + (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
         >
@@ -491,7 +535,7 @@ export class VqSelect
         </button>
       }
     </div>
-    @if (expanded() && !off()) {
+    @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
         (keydown)="move($event, root)"
@@ -556,7 +600,7 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
-  expanded = signal(false);
+  expanded = linkedSignal({ source: this.blocked, computation: () => false });
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
@@ -564,7 +608,7 @@ export class VqMultiSelect
       : this.placeholder(),
   );
   show(root: HTMLElement) {
-    if (this.off()) return;
+    if (this.blocked()) return;
     this.expanded.set(true);
     setTimeout(() => {
       if (this.expanded() && root.contains(root.ownerDocument.activeElement))
@@ -625,13 +669,13 @@ export class VqMultiSelect
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.off() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.loading() || x.disabled) return;
     if (this.selected().has(x.id)) this.remove(x.id);
     else this.commit([...this.selected(), x.id]);
   }
   placeholder = input("Choose options…");
   remove(id: string) {
-    if (!this.loading())
+    if (!this.blocked() && !this.loading())
       this.commit([...this.selected()].filter((k) => k !== id));
   }
 
@@ -670,7 +714,7 @@ export class VqMultiSelect
     }
   }
   clear() {
-    if (this.off() || this.loading()) return;
+    if (this.blocked() || this.loading()) return;
     this.commit([]);
     this.resetSearch();
     this.cleared.emit();
@@ -678,7 +722,7 @@ export class VqMultiSelect
   size = input(4);
   bulk = input(false);
   all() {
-    if (!this.off() && !this.loading())
+    if (!this.blocked() && !this.loading())
       this.commit([
         ...new Set([
           ...this.selected(),
@@ -690,7 +734,7 @@ export class VqMultiSelect
   }
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
-    if (this.loading()) return;
+    if (this.blocked() || this.loading()) return;
     // Native selectedOptions has no knowledge of selections on other result pages.
     const rendered = new Set(Array.from(e.options, (option) => option.value));
     const retained = [...this.selected()].filter((id) => !rendered.has(id));
@@ -717,10 +761,13 @@ export class VqMultiSelect
         <label
           ><input
             type="radio"
+        [attr.aria-disabled]="isReadonly() || null"
+        (click)="preventReadonly($event)"
+        (keydown)="preventReadonlyKey($event)"
             [name]="group()"
             [checked]="current() === x.id"
             [value]="x.id"
-            (change)="commit(x.id)"
+            (change)="chooseRadio(x.id, radios)"
             [disabled]="off() || !!x.disabled"
             [required]="required()"
             [tabIndex]="tabIndex()"
@@ -746,6 +793,14 @@ export class VqRadio
   }
   options = input.required<readonly VqOption[]>();
   group = input.required<string>();
+  chooseRadio(id: string, radios: HTMLElement) {
+    this.commit(id);
+    if (this.current() !== id) {
+      for (const element of radios.querySelectorAll<HTMLInputElement>('input[type=radio]')) {
+        element.checked = element.value === this.current();
+      }
+    }
+  }
 }
 @Component({
   selector: "vq-switch",
@@ -762,6 +817,9 @@ export class VqRadio
       ><input
         #e
         type="checkbox"
+        [attr.aria-disabled]="isReadonly() || null"
+        (click)="preventReadonly($event)"
+        (keydown)="preventReadonlyKey($event)"
         role="switch"
         [disabled]="off()"
         [required]="required()"
@@ -770,7 +828,7 @@ export class VqRadio
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
-        (change)="commit(e.checked)"
+        (change)="commitNative(e, e.checked)"
       />{{ label() }}</label
     >
     @if (invalid() && errorText()) {
@@ -803,6 +861,9 @@ export class VqSwitch
       ><input
         #e
         type="checkbox"
+        [attr.aria-disabled]="isReadonly() || null"
+        (click)="preventReadonly($event)"
+        (keydown)="preventReadonlyKey($event)"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="tabIndex()"
@@ -810,7 +871,7 @@ export class VqSwitch
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
-        (change)="commit(e.checked)"
+        (change)="commitNative(e, e.checked)"
       />{{ label() }}</label
     >
     @if (invalid() && errorText()) {
@@ -846,7 +907,7 @@ export class VqCheckbox
         rows="4"
         #e
         [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
+        [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
@@ -857,9 +918,9 @@ export class VqCheckbox
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
+          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
-        (compositionend)="e.value !== current() && commit(e.value)"
+        (compositionend)="e.value !== current() && commitNative(e, e.value)"
       ></textarea>
     </label>
     @if (invalid() && errorText()) {
@@ -873,7 +934,6 @@ export class VqTextarea
   implements FormValueControl<string>
 {
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -896,6 +956,7 @@ export class VqTextarea
       >{{ label()
       }}<input
         type="number"
+        [readOnly]="isReadonly()"
         #e
         [attr.min]="minimum()"
         [attr.max]="maximum()"
@@ -907,7 +968,7 @@ export class VqTextarea
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="commit(e.value === '' ? null : e.valueAsNumber)"
+        (input)="commitNative(e, e.value === '' ? null : e.valueAsNumber)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -942,6 +1003,9 @@ export class VqNumber
       >{{ label()
       }}<input
         type="range"
+        [attr.aria-disabled]="isReadonly() || null"
+        (click)="preventReadonly($event)"
+        (keydown)="preventReadonlyKey($event)"
         #e
         [attr.min]="minimum()"
         [attr.max]="maximum()"
@@ -953,7 +1017,7 @@ export class VqNumber
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="commit(e.valueAsNumber)"
+        (input)="commitNative(e, e.valueAsNumber)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -993,6 +1057,7 @@ export class VqSlider
       <div class="vq-frame">
         <input
           type="date"
+        [readOnly]="isReadonly()"
           #e
           [attr.min]="minimum()"
           [attr.max]="maximum()"
@@ -1005,15 +1070,16 @@ export class VqSlider
           [attr.aria-label]="label()"
           (keydown.alt.arrowdown)="open(); $event.preventDefault()"
           [value]="current() ?? ''"
-          (input)="!$any($event).isComposing && commit(e.value)"
+          (input)="!$any($event).isComposing && commitNative(e, e.value)"
         /><button
           class="vq-suffix"
           type="button"
           #trigger
           [tabIndex]="tabIndex()"
           [disabled]="off()"
-          [attr.aria-expanded]="expanded()"
+          [attr.aria-expanded]="expanded() && !blocked()"
           aria-label="Open calendar"
+          [attr.aria-disabled]="isReadonly() || null"
           (click)="expanded() ? hide(trigger) : open()"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -1021,7 +1087,7 @@ export class VqSlider
           </svg>
         </button>
       </div>
-      @if (expanded() && !off()) {
+      @if (expanded() && !blocked()) {
         <div class="vq-panel" role="group" [attr.aria-label]="label()">
           <div class="vq-nav">
             <button
@@ -1075,7 +1141,7 @@ export class VqDate
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  expanded = signal(false);
+  expanded = linkedSignal({ source: this.blocked, computation: () => false });
   hide(t: HTMLButtonElement) {
     if (this.expanded()) {
       t.focus();
@@ -1120,6 +1186,7 @@ export class VqDate
       .slice(0, 10);
   }
   open() {
+    if (this.blocked()) return;
     let v = this.current() || this.today();
     if (this.minimum() && v < String(this.minimum()))
       v = String(this.minimum());
@@ -1174,6 +1241,8 @@ export class VqDate
       <div class="vq-frame">
         <input
           type="time"
+          [class.vq-native-time]="nativePicker()"
+        [readOnly]="isReadonly()"
           #e
           [attr.min]="minimum()"
           [attr.max]="maximum()"
@@ -1184,25 +1253,27 @@ export class VqDate
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
-          (keydown.alt.arrowdown)="open(root); $event.preventDefault()"
+          (keydown.alt.arrowdown)="open(root, e); $event.preventDefault()"
           [value]="current() ?? ''"
-          (input)="!$any($event).isComposing && commit(e.value)"
+          (input)="!$any($event).isComposing && commitNative(e, e.value)"
         /><button
           class="vq-suffix"
           type="button"
           #trigger
           [tabIndex]="tabIndex()"
           [disabled]="off()"
-          [attr.aria-expanded]="expanded()"
-          aria-label="Open time selector"
-          (click)="expanded() ? hide(trigger) : open(root)"
+          [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
+          [attr.aria-label]="nativePicker() ? 'Open native time picker' : 'Open time selector'"
+          [attr.aria-disabled]="isReadonly() || null"
+          (click)="expanded() ? hide(trigger) : open(root, e)"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" />
           </svg>
         </button>
       </div>
-      @if (expanded() && !off()) {
+      @if (nativePicker()) {<small>Use the native time input for second-precision values.</small>}
+      @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel" role="group" [attr.aria-label]="label()">
           <div class="vq-clock">
             <section>
@@ -1256,7 +1327,7 @@ export class VqTime
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  expanded = signal(false);
+  expanded = linkedSignal({ source: this.blocked, computation: () => false });
   hide(t: HTMLButtonElement) {
     if (this.expanded()) {
       t.focus();
@@ -1284,7 +1355,21 @@ export class VqTime
       ),
   );
   private injector = inject(Injector);
-  open(root: HTMLElement) {
+  // An HH:mm-only grid cannot express fractional, sub-minute or
+  // seconds-offset choices; keep the native control as the accurate editor.
+  nativePicker = computed(() => {
+    const step = this.step() ?? 60;
+    const seconds = Number(String(this.minimum() ?? '00:00').split(':')[2] ?? 0);
+    return (Number.isFinite(step) && step > 0 && step % 60 !== 0) || (Number.isFinite(seconds) && seconds !== 0);
+  });
+  open(root: HTMLElement, element: HTMLInputElement) {
+    if (this.blocked()) return;
+    if (this.nativePicker()) {
+      this.expanded.set(false);
+      element.focus();
+      try { element.showPicker?.(); } catch { /* Native keyboard editing remains available. */ }
+      return;
+    }
     const h = (this.current() || "").slice(0, 2);
     this.hour.set(
       this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
@@ -1336,6 +1421,9 @@ export class VqTime
       >{{ label()
       }}<input
         type="color"
+        [attr.aria-disabled]="isReadonly() || null"
+        (click)="preventReadonly($event)"
+        (keydown)="preventReadonlyKey($event)"
         #e
         [disabled]="off()"
         [required]="required()"
@@ -1344,7 +1432,7 @@ export class VqTime
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="!$any($event).isComposing && commitNative(e, e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1380,7 +1468,7 @@ export class VqColor
           [type]="revealed() ? 'text' : 'password'"
           #e
           [placeholder]="placeholder()"
-          [readOnly]="readOnly()"
+          [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
@@ -1392,9 +1480,9 @@ export class VqColor
           (input)="
             !$any($event).isComposing &&
               e.value !== current() &&
-              commit(e.value)
+              commitNative(e, e.value)
           "
-          (compositionend)="e.value !== current() && commit(e.value)"
+          (compositionend)="e.value !== current() && commitNative(e, e.value)"
         />
         @if (toggleable()) {
           <button
@@ -1430,7 +1518,6 @@ export class VqPassword
   toggleable = input(true);
 
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -1455,7 +1542,7 @@ export class VqPassword
         type="email"
         #e
         [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
+        [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
@@ -1466,9 +1553,9 @@ export class VqPassword
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
+          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
-        (compositionend)="e.value !== current() && commit(e.value)"
+        (compositionend)="e.value !== current() && commitNative(e, e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1481,7 +1568,6 @@ export class VqEmail
   implements FormValueControl<string>
 {
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -1511,7 +1597,7 @@ export class VqEmail
           type="search"
           #e
           [placeholder]="placeholder()"
-          [readOnly]="readOnly()"
+          [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
@@ -1523,11 +1609,11 @@ export class VqEmail
           (input)="
             !$any($event).isComposing &&
               e.value !== current() &&
-              commit(e.value)
+              commitNative(e, e.value)
           "
-          (compositionend)="e.value !== current() && commit(e.value)"
+          (compositionend)="e.value !== current() && commitNative(e, e.value)"
         />
-        @if (current() && clearable() && !readOnly()) {
+        @if (current() && clearable() && !isReadonly()) {
           <button
             type="button"
             class="vq-suffix"
@@ -1554,7 +1640,6 @@ export class VqSearch
   clearable = input(true);
 
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -1581,8 +1666,8 @@ export class VqSearch
           class="vq-country"
           aria-label="Country calling code"
           [tabIndex]="tabIndex()"
-          [disabled]="off() || readOnly()"
-          (change)="choose(country.value)"
+          [disabled]="off() || isReadonly()"
+          (change)="chooseCountry(country)"
         >
           @for (c of countries(); track c.code) {
             <option [value]="c.code" [selected]="prefix() === c.code">
@@ -1594,7 +1679,7 @@ export class VqSearch
           type="tel"
           #e
           [placeholder]="placeholder()"
-          [readOnly]="readOnly()"
+          [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
@@ -1650,7 +1735,12 @@ export class VqTel
       ? v.slice(this.prefix().length).trimStart()
       : v;
   });
+  chooseCountry(element: HTMLSelectElement) {
+    this.choose(element.value);
+    if (element.value !== this.prefix()) element.value = this.prefix();
+  }
   choose(code: string) {
+    if (this.blocked()) return;
     const n = this.local();
     this.chosen.set(code);
     this.commit(n ? code + n : "");
@@ -1664,7 +1754,6 @@ export class VqTel
   }
 
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -1689,7 +1778,7 @@ export class VqTel
         type="url"
         #e
         [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
+        [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
@@ -1700,9 +1789,9 @@ export class VqTel
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
+          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
-        (compositionend)="e.value !== current() && commit(e.value)"
+        (compositionend)="e.value !== current() && commitNative(e, e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1715,7 +1804,6 @@ export class VqUrl
   implements FormValueControl<string>
 {
   placeholder = input("");
-  readOnly = input(false);
   limit = input<number>();
   autocomplete = input<string>();
   value = model<string>("");
@@ -1738,6 +1826,7 @@ export class VqUrl
       >{{ label()
       }}<input
         type="month"
+        [readOnly]="isReadonly()"
         #e
         [attr.min]="minimum()"
         [attr.max]="maximum()"
@@ -1749,7 +1838,7 @@ export class VqUrl
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
+        (input)="!$any($event).isComposing && commitNative(e, e.value)"
     /></label>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -1853,11 +1942,13 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 `;
 @Component({
   selector: "vq-button",
+  host: { "[attr.tabindex]": "null" },
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<button
     [type]="type()"
     [disabled]="disabled() || busy()"
+    [tabIndex]="effectiveTabIndex()"
     [attr.aria-busy]="busy()"
     class="vq-button"
     [class]="variant() + ' ' + shape()"
@@ -1886,6 +1977,12 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
   </button>`,
 })
 export class VqButton {
+  tabIndex = input(0, { transform: numberAttribute });
+  tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });
+  effectiveTabIndex = computed(() => {
+    const value = this.tabindex() ?? this.tabIndex();
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+  });
   icon = input("");
   iconOnly = input(false);
   ariaLabel = input("");
@@ -1981,14 +2078,14 @@ export class VqAccordion {
         }
       </tbody>
     </table>
-    @if (pageSize() > 0) {
+    @if (effectivePageSize() > 0) {
       <footer>
         <small>{{ sorted().length }} rows</small
         ><vq-pagination
           [pages]="pageCount()"
           [page]="activePage()"
           (pageChange)="page.set($event)"
-          [pageSize]="pageSize()"
+          [pageSize]="effectivePageSize()"
           [pageSizes]="pageSizes()"
           (pageSizeChange)="pageSize.set($event); page.set(1)"
         />
@@ -2003,16 +2100,19 @@ export class VqTable {
   pageSize = model(0);
   pageSizes = input<readonly number[]>([5, 10, 25, 50]);
   page = model(1);
+  effectivePageSize = computed(() =>
+    Number.isFinite(this.pageSize()) ? Math.max(0, Math.floor(this.pageSize())) : 0,
+  );
   pageCount = computed(() =>
-    this.pageSize() > 0
-      ? Math.max(1, Math.ceil(this.sorted().length / this.pageSize()))
+    this.effectivePageSize() > 0
+      ? Math.max(1, Math.ceil(this.sorted().length / this.effectivePageSize()))
       : 1,
   );
   activePage = computed(() =>
-    Math.max(1, Math.min(this.pageCount(), this.page())),
+    Number.isFinite(this.page()) ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page()))) : 1,
   );
   displayed = computed(() => {
-    const n = this.pageSize(),
+    const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
     return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
   });

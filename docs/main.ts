@@ -708,7 +708,7 @@ class Docs {
   code = computed(
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
-  install = "npm i " + location.origin + "/velqora-ui-0.3.0.tgz";
+  install = "npm i " + location.origin + "/velqora-ui-0.3.1.tgz";
   feedback = signal("");
   async copy(value: string) {
     try {
