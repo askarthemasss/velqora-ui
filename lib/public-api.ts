@@ -1813,6 +1813,10 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-table tbody tr:hover{background:var(--wash)}
 .vq-table footer{padding:.4em .9em;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 
+
+.vq-alert{--ink:var(--vq-alert-color,var(--severity,var(--a)));display:flex;align-items:flex-start;gap:10px;background:color-mix(in srgb,var(--ink) 8%,var(--vq-surface,Canvas));border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-inline-start:4px solid var(--ink);padding:1em}
+.vq-alert section{flex:1;min-width:0;overflow-wrap:anywhere}.vq-alert strong{display:block;margin-bottom:.2em}.vq-alert button{box-shadow:none;color:inherit;background:none;padding:0 .35em;min-height:1.5em;font-size:.95em}.vq-alert .vq-action{text-decoration:underline;margin-top:.55em;padding:0}
+
 `;
 @Component({
   selector: "vq-button",
@@ -2233,18 +2237,16 @@ export class VqBadge {
   selector: "vq-alert",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `@if (visible()) {
-    <aside [attr.role]="urgent() ? 'alert' : 'status'">
-      <ng-content />
-      @if (dismissible()) {
-        <button type="button" aria-label="Dismiss" (click)="visible.set(false)">
-          ×
-        </button>
-      }
-    </aside>
-  }`,
+  template: `@if(visible()){
+<aside class="vq-alert" [style.--severity]="tone()||palette[severity()]" [attr.data-severity]="severity()" [attr.role]="urgent()||severity()==='error'?'alert':'status'">
+<section>@if(heading()){<strong>{{heading()}}</strong>}<ng-content/>
+@if(action()){<br/><button type="button" class="vq-action" (click)="actionPressed.emit()">{{action()}}</button>}</section>
+@if(dismissible()){<button type="button" aria-label="Dismiss" (click)="visible.set(false)">×</button>}</aside>}`,
 })
 export class VqAlert {
+readonly palette={info:'#3975d5',warning:'#bb7011',attention:'#9851c8',error:'#d04253',success:'#198664',neutral:'#737887',custom:''};
+severity=input<keyof typeof this.palette>('info');tone=input('');heading=input('');action=input('');actionPressed=output<void>();
+
   visible = model(true);
   urgent = input(false);
   dismissible = input(false);
