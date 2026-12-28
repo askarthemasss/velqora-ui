@@ -1787,6 +1787,15 @@ details.vq-accordion{padding:0;margin:.375em 0;overflow:hidden}
 .vq-accordion[open] summary:after{transform:rotate(225deg)}
 .vq-body{padding:1em 1.1em}
 
+
+dialog.vq-dialog{padding:0;border:0;border-radius:var(--vq-dialog-radius,18px);width:min(var(--vq-dialog-width,30rem),calc(100vw - 32px));max-width:none;max-height:85dvh;box-shadow:0 20px 80px #0e102844}
+.vq-dialog::backdrop{background:var(--vq-backdrop,#12172f80);backdrop-filter:blur(4px)}
+.vq-dialog header,.vq-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:.75em;padding:1.2em 1.5em}
+.vq-dialog header{border-top:4px solid var(--a)}.vq-dialog h3{margin:0}
+.vq-dialog .vq-body{padding:0 1.5em 1.6em;overflow-wrap:anywhere}
+.vq-dialog footer{border-top:var(--b);justify-content:flex-end;flex-wrap:wrap}
+.vq-dialog header button{padding:.2em;min-height:1.75em;width:1.75em;font-size:1.2em}
+
 `;
 @Component({
   selector: "vq-button",
@@ -1977,22 +1986,18 @@ export class VqTable {
   selector: "vq-dialog",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<button
-      type="button"
-      [disabled]="disabled()"
-      (click)="box.showModal(); opened.emit()"
-    >
-      {{ trigger() }}
-    </button>
-    <dialog #box [attr.aria-label]="title()" (close)="closed.emit()">
-      <h3>{{ title() }}</h3>
-      <section><ng-content /></section>
-      <br /><button type="button" (click)="box.close()">
-        {{ closeLabel() }}
-      </button>
-    </dialog>`,
+  template: `<button type="button" class="vq-launch" [disabled]="disabled()" (click)="box.showModal();opened.emit()">{{trigger()}}</button>
+<dialog #box class="vq-dialog" [style.--vq-dialog-width]="width()||null" [attr.aria-label]="title()" (close)="closed.emit()" (cancel)="!escapeCloses() && $event.preventDefault()" (click)="backdrop($event,box)">
+<header><h3>{{title()}}</h3><ng-content select="[vqHeader]"/>@if(showClose()){<button type="button" class="quiet" [attr.aria-label]="closeLabel()" (click)="box.close()">×</button>}</header>
+<section class="vq-body"><ng-content/></section>
+<footer><ng-content select="[vqFooter]"/><button type="button" [class.quiet]="!!confirmLabel()" (click)="box.close()">{{closeLabel()}}</button>
+@if(confirmLabel()){<button type="button" [disabled]="confirmDisabled()" (click)="confirmed.emit();box.close()">{{confirmLabel()}}</button>}</footer>
+</dialog>`,
 })
 export class VqDialog {
+width=input('');showClose=input(true);escapeCloses=input(true);backdropCloses=input(false);confirmLabel=input('');confirmDisabled=input(false);confirmed=output<void>();
+backdrop(e:MouseEvent,box:HTMLDialogElement){if(!this.backdropCloses()||e.target!==box)return;const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}
+
   title = input.required<string>();
   closeLabel = input("Close");
   disabled = input(false);
