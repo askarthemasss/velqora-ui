@@ -1,0 +1,103 @@
+name: Stage npm package for maintainer approval
+
+# Nothing is staged or published by a push, merge, PR or tag.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact stable version from lib/package.json
+        required: true
+        type: string
+      ci_run_id:
+        description: Successful Velqora CI run ID on this exact main commit
+        required: true
+        type: string
+      confirm_stage:
+        description: Submit the tested archive to npm staging (not public publishing)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: velqora-npm-stage
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+  CI_RUN_ID: ${{ inputs.ci_run_id }}
+  CONFIRM_STAGE: ${{ inputs.confirm_stage }}
+
+jobs:
+  validate:
+    if: github.repository == 'askarthemasss/velqora-ui' && github.ref == 'refs/heads/main' && github.actor == 'askarthemasss' && github.triggering_actor == 'askarthemasss' && inputs.confirm_stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify successful trusted CI and configured reviewer gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/verify-release.mjs inputs
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" > "$RUNNER_TEMP/ci-run.json"
+          node scripts/verify-release.mjs run "$RUNNER_TEMP/ci-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-staging" > "$RUNNER_TEMP/environment.json"
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-staging/deployment-branch-policies" > "$RUNNER_TEMP/branches.json"
+          node scripts/verify-release.mjs environment "$RUNNER_TEMP/environment.json" "$RUNNER_TEMP/branches.json"
+      - name: Download the tested package and verify exact bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-ui-$GITHUB_SHA" --dir "$RUNNER_TEMP/tested"
+          node scripts/verify-release.mjs archive "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
+          node scripts/verify-release.mjs registry
+
+  stage:
+    needs: validate
+    if: github.repository == 'askarthemasss/velqora-ui' && github.ref == 'refs/heads/main' && github.actor == 'askarthemasss' && github.triggering_actor == 'askarthemasss' && inputs.confirm_stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Preflight above fails if this environment isn't genuinely protected.
+    environment: npm-staging
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Recheck approval policy and CI identity, download exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/verify-release.mjs inputs
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-staging" > "$RUNNER_TEMP/environment.json"
+          gh api "repos/$GITHUB_REPOSITORY/environments/npm-staging/deployment-branch-policies" > "$RUNNER_TEMP/branches.json"
+          node scripts/verify-release.mjs environment "$RUNNER_TEMP/environment.json" "$RUNNER_TEMP/branches.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" > "$RUNNER_TEMP/ci-run.json"
+          node scripts/verify-release.mjs run "$RUNNER_TEMP/ci-run.json"
+          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-ui-$GITHUB_SHA" --dir "$RUNNER_TEMP/tested"
+          node scripts/verify-release.mjs archive "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
+          node scripts/verify-release.mjs registry
+      - name: Stage with OIDC only (maintainer must approve on npm with 2FA)
+        run: |
+          node -e 'const [major,minor]=process.argv[1].split(".").map(Number); if (!(major>11 || major===11 && minor>=15)) throw Error("npm >=11.15 required for staging")' "$(npm --version)"
+          npm stage publish "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz" --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org
