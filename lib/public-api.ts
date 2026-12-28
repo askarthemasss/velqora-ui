@@ -1817,6 +1817,17 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-alert{--ink:var(--vq-alert-color,var(--severity,var(--a)));display:flex;align-items:flex-start;gap:10px;background:color-mix(in srgb,var(--ink) 8%,var(--vq-surface,Canvas));border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-inline-start:4px solid var(--ink);padding:1em}
 .vq-alert section{flex:1;min-width:0;overflow-wrap:anywhere}.vq-alert strong{display:block;margin-bottom:.2em}.vq-alert button{box-shadow:none;color:inherit;background:none;padding:0 .35em;min-height:1.5em;font-size:.95em}.vq-alert .vq-action{text-decoration:underline;margin-top:.55em;padding:0}
 
+
+.vq-scale{display:block;width:100%;--track:var(--vq-track,color-mix(in srgb,currentColor 10%,transparent));--fill:var(--vq-fill,var(--a));font-variant-numeric:tabular-nums}
+.vq-scale header,.vq-scale footer{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.vq-scale header{font-weight:600;font-size:.93em}.vq-scale footer{font-size:.8em;opacity:.75}.vq-scale output{margin:0;font:inherit;color:inherit}.vq-scale output:before{content:none}
+.vq-scale progress,.vq-scale meter{display:block;margin:.65em 0;border:0;background:var(--track);border-radius:99px;overflow:hidden;height:var(--vq-track-height,.65rem);accent-color:var(--fill)}
+.vq-scale progress:determinate,.vq-scale meter{appearance:none}
+.vq-scale progress::-webkit-progress-bar,.vq-scale meter::-webkit-meter-bar{background:var(--track);border:0;border-radius:99px}
+.vq-scale progress::-webkit-progress-value,.vq-scale meter::-webkit-meter-optimum-value{background:var(--fill);border-radius:99px}
+.vq-scale meter::-webkit-meter-suboptimum-value{background:var(--vq-low,#cf8417)}.vq-scale meter::-webkit-meter-even-less-good-value{background:var(--vq-critical,#c7334a)}
+.vq-scale progress::-moz-progress-bar{background:var(--fill)}
+
 `;
 @Component({
   selector: "vq-button",
@@ -2255,11 +2266,12 @@ severity=input<keyof typeof this.palette>('info');tone=input('');heading=input('
   selector: "vq-progress",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<label
-    >{{ label() }}<progress [attr.value]="value()" [max]="maximum()"></progress
-  ></label>`,
+  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null"><header>{{label()}}@if(showValue()){<output>{{value()==null?'':percent()===100?completeText():percent()+'%'}}</output>}</header><progress [attr.aria-label]="label()" [attr.value]="value()" [max]="maximum()"></progress
+  ></section>`,
 })
 export class VqProgress {
+tone=input('');showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})
+
   maximum = input(100);
   label = input.required<string>();
   value = input<number>();
