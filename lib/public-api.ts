@@ -90,6 +90,7 @@ label,legend,.vq-label{font-size:.9rem;font-weight:600;letter-spacing:-.01em}
 input,textarea,select,.vq-frame,.vq-trigger{font:inherit;font-weight:400;color:inherit;min-width:0;max-width:100%;width:100%;padding:.75em .95em;line-height:1.45;border:1px solid var(--edge);border-radius:var(--r);background:var(--paper);box-shadow:0 1px 3px #15193309;transition:border-color .14s,box-shadow .14s}
 input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus{outline:none;border-color:var(--vq-focus,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--vq-focus,var(--a)) 14%,transparent)}
 input:is([type=radio],[type=checkbox]):focus-visible,button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5em;max-height:var(--vq-textarea-height,60vh);max-width:100%}
 input[type=range]{padding:0;border:0;cursor:pointer;min-height:24px}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
 input[role=switch]{width:2.9em;height:1.65em}input[role=switch]:before{box-shadow:0 1px 3px #0003}
 .vq-frame,.vq-trigger{display:flex;align-items:center;gap:.65em;margin-top:7px}
@@ -605,7 +606,7 @@ export class VqCheckbox
   styles: [field],
   template: `<label
       >{{ label()
-      }}<textarea
+      }}<textarea class="vq-textarea"
         rows="4"
         #e
         [placeholder]="placeholder()"

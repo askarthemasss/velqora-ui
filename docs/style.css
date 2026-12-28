@@ -394,3 +394,4 @@ h2 small {
     padding: 12px;
   }
 }
+.sample,.demo{min-width:0;overflow-wrap:anywhere}.demo{max-width:100%}.shell{--vq-surface:var(--panel);--vq-border:var(--edge)}.shell.dark{--vq-border:#535571}
