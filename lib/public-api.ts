@@ -751,9 +751,7 @@ export class VqDate
     },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<section #root (focusout)="leavePanel($event,root)" (keydown.escape)="hide(trigger);$event.stopPropagation()"><span class="vq-label">{{label()}}</span><div class="vq-frame"><input
         type="time"
         #e
         [attr.min]="minimum()"
@@ -764,11 +762,12 @@ export class VqDate
         [tabIndex]="tabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
-        (blur)="blur()"
+        [attr.aria-label]="label()" (keydown.alt.arrowdown)="open();$event.preventDefault()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commit(e.value)"
-    /></label>
-    @if (invalid() && errorText()) {
+    /><button class="vq-suffix" type="button" #trigger [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-expanded]="expanded()" aria-label="Open time selector" (click)="expanded()?hide(trigger):open()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2"/></svg></button></div>
+ @if(expanded()&&!off()){<div class="vq-panel" role="group" [attr.aria-label]="label()"><div class="vq-clock"><section><b>Hour</b><div>@for(h of hours;track h){<button type="button" [attr.aria-label]="'Hour '+h" [attr.aria-pressed]="hour()===h" [disabled]="!enabledHours().has(h)" (click)="hour.set(h)">{{h}}</button>}</div></section><section><b>Minute</b><div>@for(m of minutes;track m){<button type="button" [attr.aria-label]="'Minute '+m" [attr.aria-pressed]="current()===hour()+':'+m" [disabled]="!allowed(hour(),m)" (click)="choose(hour()+':'+m,trigger)">{{m}}</button>}</div></section></div>
+ <footer><button type="button" (click)="choose('',trigger)">Clear</button><b>{{hour()}} : ––</b><button type="button" (click)="hide(trigger)">Cancel</button></footer></div>}</section>    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -778,6 +777,20 @@ export class VqTime
   extends VqControl<string>
   implements FormValueControl<string>
 {
+
+ expanded=signal(false);
+ hide(t:HTMLButtonElement){if(this.expanded()){t.focus();this.expanded.set(false)}}
+ leavePanel(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.blur()}}
+ choose(v:string,t:HTMLButtonElement){this.commit(v);this.hide(t)}
+ 
+ hours=Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
+ minutes=Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
+ hour=signal('00');
+ enabledHours=computed(()=>new Set(this.hours.filter(h=>this.minutes.some(m=>this.allowed(h,m)))));
+ open(){const h=(this.current()||'').slice(0,2);this.hour.set(this.enabledHours().has(h)?h:[...this.enabledHours()][0]||'00');this.expanded.set(true)}
+ allowed(h:string,m:string){const v=h+':'+m,min=String(this.minimum()||'00:00'),max=String(this.maximum()||'23:59');const seconds=(s:string)=>Number(s.slice(0,2))*3600+Number(s.slice(3,5))*60;return (min<=max?v>=min&&v<=max:v>=min||v<=max)&&(seconds(v)-seconds(min))%(this.step()||60)===0}
+ 
+
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
