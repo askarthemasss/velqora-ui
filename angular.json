@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "projects": {
+    "ui": {
+      "root": "lib",
+      "sourceRoot": "lib",
+      "projectType": "library",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "lib/tsconfig.json",
+            "outputPath": "dist/ui"
+          }
+        }
+      }
+    },
+    "docs": {
+      "root": "docs",
+      "sourceRoot": "docs",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "docs/main.ts",
+            "tsConfig": "docs/tsconfig.json",
+            "index": "docs/index.html",
+            "styles": ["docs/style.css"],
+            "outputPath": "dist/docs",
+            "outputHashing": "all",
+            "optimization": {
+              "styles": { "inlineCritical": false },
+              "scripts": true
+            }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "docs:build" }
+        }
+      }
+    }
+  }
+}

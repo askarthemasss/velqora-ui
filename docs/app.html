@@ -1,0 +1,485 @@
+<div
+  class="shell"
+  [class.dark]="dark()"
+  [style.--vq-accent]="tone()"
+  [style.--vq-radius]="round()+'px'"
+>
+  <header>
+    <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu">
+      ☰</button
+    ><a class="brand" href="#Select"
+      ><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#7762ff" d="M0 4h10l8 16-5 10Z" />
+        <path fill="#acfa83" d="M21 4h11L19 30h-6l-2-5Z" /></svg
+      >Velqora <small>UI</small></a
+    ><b>Angular 22</b
+    ><button (click)="dark.set(!dark())">{{dark()?'Light':'Dark'}} mode</button>
+  </header>
+  <aside class="rail" [class.show]="menu()">
+    <input
+      placeholder="Find a component…"
+      aria-label="Search components"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <p>COMPONENTS · {{filtered().length}}</p>
+    @for(x of filtered();track x.name){<a
+      [href]="'#'+x.name"
+      [class.active]="active()===x"
+      (click)="menu.set(false)"
+      >{{x.name}} <small>{{x.key?'':'◇'}}</small></a
+    >}@empty{No matches}
+  </aside>
+  <main>
+    <div class="intro">
+      <div class="ribbon" aria-hidden="true">
+        @for(n of [0,1,2,3,4,5,6,7];track n){<i
+          [style.transform]="'translateX('+n*13+'px) rotate('+(n*8-24)+'deg)'"
+        ></i
+        >}
+      </div>
+      <small>COMPONENT STUDIO　 /　 0.1.0</small>
+      <h1>{{active().name}}</h1>
+      <p>{{active().note}}</p>
+    </div>
+    <div class="install">
+      <code>{{install}}</code
+      ><button (click)="copy(install)">Copy install</button>
+    </div>
+    @if(active().key){
+    <nav class="tabs">
+      @for(m of modes;track m){<button
+        [attr.aria-pressed]="mode()===$index"
+        (click)="mode.set($index)"
+      >
+        {{m}}</button
+      >}
+    </nav>
+    }
+    <section class="canvas">
+      <div class="tools">
+        LIVE PREVIEW <span></span
+        ><label
+          >Accent
+          <input
+            type="color"
+            [ngModel]="tone()"
+            (ngModelChange)="tone.set($event)" /></label
+        ><label
+          >Radius
+          <input
+            type="range"
+            min="0"
+            max="28"
+            [ngModel]="round()"
+            (ngModelChange)="round.set($event)"
+        /></label>
+      </div>
+      <div class="sample">
+        @switch(active().name){ @case('Input'){
+        @switch(mode()){@case(0){<vq-input
+          label="Project name"
+          [(value)]="vInput"
+        /><output>{{vInput() | json}}</output>}@case(1){<vq-input
+          label="Project name"
+          [(value)]="vInputPlain"
+        /><output>{{vInputPlain | json}}</output>}@case(2){<vq-input
+          label="Project name"
+          [formControl]="vInputControl"
+        /><output>{{vInputControl.value | json}}</output>}@case(3){<vq-input
+          label="Project name"
+          [formField]="vInputForm.entry"
+        /><output>{{vInputForm.entry().value() | json}}</output
+        >}@case(4){<vq-input
+          label="Project name"
+          [(ngModel)]="vInputPlain"
+        /><output>{{vInputPlain | json}}</output>}}} @case('Select'){
+        @switch(mode()){@case(0){<vq-select
+          label="Environment"
+          [options]="options"
+          [(value)]="vSelect"
+        /><output>{{vSelect() | json}}</output>}@case(1){<vq-select
+          label="Environment"
+          [options]="options"
+          [(value)]="vSelectPlain"
+        /><output>{{vSelectPlain | json}}</output>}@case(2){<vq-select
+          label="Environment"
+          [options]="options"
+          [formControl]="vSelectControl"
+        /><output>{{vSelectControl.value | json}}</output>}@case(3){<vq-select
+          label="Environment"
+          [options]="options"
+          [formField]="vSelectForm.entry"
+        /><output>{{vSelectForm.entry().value() | json}}</output
+        >}@case(4){<vq-select
+          label="Environment"
+          [options]="options"
+          [(ngModel)]="vSelectPlain"
+        /><output>{{vSelectPlain | json}}</output>}}} @case('MultiSelect'){
+        @switch(mode()){@case(0){<vq-multi-select
+          label="Environments"
+          [options]="options"
+          [(value)]="vMultiSelect"
+        /><output>{{vMultiSelect() | json}}</output>}@case(1){<vq-multi-select
+          label="Environments"
+          [options]="options"
+          [(value)]="vMultiSelectPlain"
+        /><output>{{vMultiSelectPlain | json}}</output
+        >}@case(2){<vq-multi-select
+          label="Environments"
+          [options]="options"
+          [formControl]="vMultiSelectControl"
+        /><output>{{vMultiSelectControl.value | json}}</output
+        >}@case(3){<vq-multi-select
+          label="Environments"
+          [options]="options"
+          [formField]="vMultiSelectForm.entry"
+        /><output>{{vMultiSelectForm.entry().value() | json}}</output
+        >}@case(4){<vq-multi-select
+          label="Environments"
+          [options]="options"
+          [(ngModel)]="vMultiSelectPlain"
+        /><output>{{vMultiSelectPlain | json}}</output>}}} @case('Radio'){
+        @switch(mode()){@case(0){<vq-radio
+          label="Environment"
+          [options]="options"
+          group="stage"
+          [(value)]="vRadio"
+        /><output>{{vRadio() | json}}</output>}@case(1){<vq-radio
+          label="Environment"
+          [options]="options"
+          group="stage"
+          [(value)]="vRadioPlain"
+        /><output>{{vRadioPlain | json}}</output>}@case(2){<vq-radio
+          label="Environment"
+          [options]="options"
+          group="stage"
+          [formControl]="vRadioControl"
+        /><output>{{vRadioControl.value | json}}</output>}@case(3){<vq-radio
+          label="Environment"
+          [options]="options"
+          group="stage"
+          [formField]="vRadioForm.entry"
+        /><output>{{vRadioForm.entry().value() | json}}</output
+        >}@case(4){<vq-radio
+          label="Environment"
+          [options]="options"
+          group="stage"
+          [(ngModel)]="vRadioPlain"
+        /><output>{{vRadioPlain | json}}</output>}}} @case('Switch'){
+        @switch(mode()){@case(0){<vq-switch
+          label="Auto deploy"
+          [(checked)]="vSwitch"
+        /><output>{{vSwitch() | json}}</output>}@case(1){<vq-switch
+          label="Auto deploy"
+          [(checked)]="vSwitchPlain"
+        /><output>{{vSwitchPlain | json}}</output>}@case(2){<vq-switch
+          label="Auto deploy"
+          [formControl]="vSwitchControl"
+        /><output>{{vSwitchControl.value | json}}</output>}@case(3){<vq-switch
+          label="Auto deploy"
+          [formField]="vSwitchForm.entry"
+        /><output>{{vSwitchForm.entry().value() | json}}</output
+        >}@case(4){<vq-switch
+          label="Auto deploy"
+          [(ngModel)]="vSwitchPlain"
+        /><output>{{vSwitchPlain | json}}</output>}}} @case('Checkbox'){
+        @switch(mode()){@case(0){<vq-checkbox
+          label="Send receipt"
+          [(checked)]="vCheckbox"
+        /><output>{{vCheckbox() | json}}</output>}@case(1){<vq-checkbox
+          label="Send receipt"
+          [(checked)]="vCheckboxPlain"
+        /><output>{{vCheckboxPlain | json}}</output>}@case(2){<vq-checkbox
+          label="Send receipt"
+          [formControl]="vCheckboxControl"
+        /><output>{{vCheckboxControl.value | json}}</output
+        >}@case(3){<vq-checkbox
+          label="Send receipt"
+          [formField]="vCheckboxForm.entry"
+        /><output>{{vCheckboxForm.entry().value() | json}}</output
+        >}@case(4){<vq-checkbox
+          label="Send receipt"
+          [(ngModel)]="vCheckboxPlain"
+        /><output>{{vCheckboxPlain | json}}</output>}}} @case('Textarea'){
+        @switch(mode()){@case(0){<vq-textarea
+          label="Notes"
+          [(value)]="vTextarea"
+        /><output>{{vTextarea() | json}}</output>}@case(1){<vq-textarea
+          label="Notes"
+          [(value)]="vTextareaPlain"
+        /><output>{{vTextareaPlain | json}}</output>}@case(2){<vq-textarea
+          label="Notes"
+          [formControl]="vTextareaControl"
+        /><output>{{vTextareaControl.value | json}}</output
+        >}@case(3){<vq-textarea
+          label="Notes"
+          [formField]="vTextareaForm.entry"
+        /><output>{{vTextareaForm.entry().value() | json}}</output
+        >}@case(4){<vq-textarea
+          label="Notes"
+          [(ngModel)]="vTextareaPlain"
+        /><output>{{vTextareaPlain | json}}</output>}}} @case('Number'){
+        @switch(mode()){@case(0){<vq-number
+          label="Seats"
+          [(value)]="vNumber"
+        /><output>{{vNumber() | json}}</output>}@case(1){<vq-number
+          label="Seats"
+          [(value)]="vNumberPlain"
+        /><output>{{vNumberPlain | json}}</output>}@case(2){<vq-number
+          label="Seats"
+          [formControl]="vNumberControl"
+        /><output>{{vNumberControl.value | json}}</output>}@case(3){<vq-number
+          label="Seats"
+          [formField]="vNumberForm.entry"
+        /><output>{{vNumberForm.entry().value() | json}}</output
+        >}@case(4){<vq-number label="Seats" [(ngModel)]="vNumberPlain" /><output
+          >{{vNumberPlain | json}}</output
+        >}}} @case('Slider'){ @switch(mode()){@case(0){<vq-slider
+          label="Volume"
+          [(value)]="vSlider"
+        /><output>{{vSlider() | json}}</output>}@case(1){<vq-slider
+          label="Volume"
+          [(value)]="vSliderPlain"
+        /><output>{{vSliderPlain | json}}</output>}@case(2){<vq-slider
+          label="Volume"
+          [formControl]="vSliderControl"
+        /><output>{{vSliderControl.value | json}}</output>}@case(3){<vq-slider
+          label="Volume"
+          [formField]="vSliderForm.entry"
+        /><output>{{vSliderForm.entry().value() | json}}</output
+        >}@case(4){<vq-slider
+          label="Volume"
+          [(ngModel)]="vSliderPlain"
+        /><output>{{vSliderPlain | json}}</output>}}} @case('Date'){
+        @switch(mode()){@case(0){<vq-date
+          label="Start date"
+          [(value)]="vDate"
+        /><output>{{vDate() | json}}</output>}@case(1){<vq-date
+          label="Start date"
+          [(value)]="vDatePlain"
+        /><output>{{vDatePlain | json}}</output>}@case(2){<vq-date
+          label="Start date"
+          [formControl]="vDateControl"
+        /><output>{{vDateControl.value | json}}</output>}@case(3){<vq-date
+          label="Start date"
+          [formField]="vDateForm.entry"
+        /><output>{{vDateForm.entry().value() | json}}</output
+        >}@case(4){<vq-date
+          label="Start date"
+          [(ngModel)]="vDatePlain"
+        /><output>{{vDatePlain | json}}</output>}}} @case('Time'){
+        @switch(mode()){@case(0){<vq-time
+          label="Start time"
+          [(value)]="vTime"
+        /><output>{{vTime() | json}}</output>}@case(1){<vq-time
+          label="Start time"
+          [(value)]="vTimePlain"
+        /><output>{{vTimePlain | json}}</output>}@case(2){<vq-time
+          label="Start time"
+          [formControl]="vTimeControl"
+        /><output>{{vTimeControl.value | json}}</output>}@case(3){<vq-time
+          label="Start time"
+          [formField]="vTimeForm.entry"
+        /><output>{{vTimeForm.entry().value() | json}}</output
+        >}@case(4){<vq-time
+          label="Start time"
+          [(ngModel)]="vTimePlain"
+        /><output>{{vTimePlain | json}}</output>}}} @case('Color'){
+        @switch(mode()){@case(0){<vq-color
+          label="Accent"
+          [(value)]="vColor"
+        /><output>{{vColor() | json}}</output>}@case(1){<vq-color
+          label="Accent"
+          [(value)]="vColorPlain"
+        /><output>{{vColorPlain | json}}</output>}@case(2){<vq-color
+          label="Accent"
+          [formControl]="vColorControl"
+        /><output>{{vColorControl.value | json}}</output>}@case(3){<vq-color
+          label="Accent"
+          [formField]="vColorForm.entry"
+        /><output>{{vColorForm.entry().value() | json}}</output
+        >}@case(4){<vq-color label="Accent" [(ngModel)]="vColorPlain" /><output
+          >{{vColorPlain | json}}</output
+        >}}} @case('Password'){ @switch(mode()){@case(0){<vq-password
+          label="Password"
+          [(value)]="vPassword"
+        /><output>Masked</output>}@case(1){<vq-password
+          label="Password"
+          [(value)]="vPasswordPlain"
+        /><output>Masked</output>}@case(2){<vq-password
+          label="Password"
+          [formControl]="vPasswordControl"
+        /><output>Masked</output>}@case(3){<vq-password
+          label="Password"
+          [formField]="vPasswordForm.entry"
+        /><output>Masked</output>}@case(4){<vq-password
+          label="Password"
+          [(ngModel)]="vPasswordPlain"
+        /><output>Masked</output>}}} @case('Email'){
+        @switch(mode()){@case(0){<vq-email
+          label="Work email"
+          [(value)]="vEmail"
+        /><output>{{vEmail() | json}}</output>}@case(1){<vq-email
+          label="Work email"
+          [(value)]="vEmailPlain"
+        /><output>{{vEmailPlain | json}}</output>}@case(2){<vq-email
+          label="Work email"
+          [formControl]="vEmailControl"
+        /><output>{{vEmailControl.value | json}}</output>}@case(3){<vq-email
+          label="Work email"
+          [formField]="vEmailForm.entry"
+        /><output>{{vEmailForm.entry().value() | json}}</output
+        >}@case(4){<vq-email
+          label="Work email"
+          [(ngModel)]="vEmailPlain"
+        /><output>{{vEmailPlain | json}}</output>}}} @case('Search'){
+        @switch(mode()){@case(0){<vq-search
+          label="Search projects"
+          [(value)]="vSearch"
+        /><output>{{vSearch() | json}}</output>}@case(1){<vq-search
+          label="Search projects"
+          [(value)]="vSearchPlain"
+        /><output>{{vSearchPlain | json}}</output>}@case(2){<vq-search
+          label="Search projects"
+          [formControl]="vSearchControl"
+        /><output>{{vSearchControl.value | json}}</output>}@case(3){<vq-search
+          label="Search projects"
+          [formField]="vSearchForm.entry"
+        /><output>{{vSearchForm.entry().value() | json}}</output
+        >}@case(4){<vq-search
+          label="Search projects"
+          [(ngModel)]="vSearchPlain"
+        /><output>{{vSearchPlain | json}}</output>}}} @case('Tel'){
+        @switch(mode()){@case(0){<vq-tel
+          label="Phone"
+          [(value)]="vTel"
+        /><output>{{vTel() | json}}</output>}@case(1){<vq-tel
+          label="Phone"
+          [(value)]="vTelPlain"
+        /><output>{{vTelPlain | json}}</output>}@case(2){<vq-tel
+          label="Phone"
+          [formControl]="vTelControl"
+        /><output>{{vTelControl.value | json}}</output>}@case(3){<vq-tel
+          label="Phone"
+          [formField]="vTelForm.entry"
+        /><output>{{vTelForm.entry().value() | json}}</output>}@case(4){<vq-tel
+          label="Phone"
+          [(ngModel)]="vTelPlain"
+        /><output>{{vTelPlain | json}}</output>}}} @case('Url'){
+        @switch(mode()){@case(0){<vq-url
+          label="Website"
+          [(value)]="vUrl"
+        /><output>{{vUrl() | json}}</output>}@case(1){<vq-url
+          label="Website"
+          [(value)]="vUrlPlain"
+        /><output>{{vUrlPlain | json}}</output>}@case(2){<vq-url
+          label="Website"
+          [formControl]="vUrlControl"
+        /><output>{{vUrlControl.value | json}}</output>}@case(3){<vq-url
+          label="Website"
+          [formField]="vUrlForm.entry"
+        /><output>{{vUrlForm.entry().value() | json}}</output>}@case(4){<vq-url
+          label="Website"
+          [(ngModel)]="vUrlPlain"
+        /><output>{{vUrlPlain | json}}</output>}}} @case('Month'){
+        @switch(mode()){@case(0){<vq-month
+          label="Billing month"
+          [(value)]="vMonth"
+        /><output>{{vMonth() | json}}</output>}@case(1){<vq-month
+          label="Billing month"
+          [(value)]="vMonthPlain"
+        /><output>{{vMonthPlain | json}}</output>}@case(2){<vq-month
+          label="Billing month"
+          [formControl]="vMonthControl"
+        /><output>{{vMonthControl.value | json}}</output>}@case(3){<vq-month
+          label="Billing month"
+          [formField]="vMonthForm.entry"
+        /><output>{{vMonthForm.entry().value() | json}}</output
+        >}@case(4){<vq-month
+          label="Billing month"
+          [(ngModel)]="vMonthPlain"
+        /><output>{{vMonthPlain | json}}</output>}}} @case('Button'){<vq-button
+          >Save changes</vq-button
+        >} @case('Accordion'){<vq-accordion title="Deployment details"
+          >Build completed in 23 seconds.</vq-accordion
+        >} @case('Table'){<vq-table
+          caption="Releases"
+          [columns]="['App','Build']"
+          [rows]="[{id:'1',App:'Console',Build:20},{id:'2',App:'Atlas',Build:7}]"
+        ></vq-table
+        >} @case('Dialog'){<vq-dialog
+          title="Release notes"
+          trigger="View release"
+          >Your build is ready.</vq-dialog
+        >} @case('Pagination'){<vq-pagination [pages]="8"></vq-pagination>}
+        @case('Card'){<vq-card title="Production"
+          >Last deployed 8 minutes ago.</vq-card
+        >} @case('Badge'){<vq-badge>Published</vq-badge>}
+        @case('Alert'){<vq-alert>All changes saved.</vq-alert>}
+        @case('Progress'){<vq-progress
+          label="Uploading"
+          [value]="64"
+        ></vq-progress
+        >} @case('Meter'){<vq-meter label="Storage used" [value]="48"></vq-meter
+        >} @case('Spinner'){<vq-spinner label="Saving"></vq-spinner>}
+        @case('Divider'){<vq-divider></vq-divider>} @case('Kbd'){<vq-kbd
+          >Ctrl + K</vq-kbd
+        >} @case('Breadcrumb'){<vq-breadcrumb
+          ><a href="#Input">Components</a> /
+          <strong aria-current="page">Input</strong></vq-breadcrumb
+        >} }
+      </div>
+    </section>
+    <section class="source">
+      <div class="tools">
+        example.ts<span></span><button (click)="copy(code())">Copy code</button>
+      </div>
+      <pre>{{code()}}</pre>
+    </section>
+    @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
+    <h2>Using {{active().name}}</h2>
+    <p>
+      Install the package above in Angular 22.3 with matching core, common and
+      forms packages and RxJS 7.8. Paste the example into a standalone component
+      file. Import Example into its parent and add
+      <code>&lt;app-example /&gt;</code>. No theme import is required.
+    </p>
+    @if(active().key){
+    <p>
+      <code>{{active().key}} · {{active().type}}</code> supports two-way
+      binding. For one-way updates use [{{active().key}}] and
+      ({{active().key}}Change). Use one binding strategy at a time. Label is
+      required. Bind [disabled], [required] and [invalid] for direct use.
+      (touch) fires on blur.
+    </p>
+    @if(active().options){
+    <p>
+      Use immutable options with unique string id, label and optional disabled
+      flag. Replace the array on refresh. A missing selection stays in the model
+      until replaced.
+    </p>
+    }
+    <p>
+      Reactive and template-driven forms use ControlValueAccessor. Set disabled
+      state on the FormControl. Give ngModel a unique name inside a form. Signal
+      Forms use FormField. Define validation rules in the parent and render
+      errors there.
+    </p>
+    }
+    <h2>Theme and loading</h2>
+    <pre class="light">
+:root {{'{'}} --vq-accent: {{tone()}}; --vq-radius: {{round()}}px;
+  --vq-surface: Canvas; --vq-border: #999aaa;
+  --vq-on-accent: white; {{'}'}}</pre>
+    <p>
+      Apply tokens globally or on a wrapper. Check contrast after changing
+      colors. Wrap the example in the parent template below. Keep Example out of
+      eager references in that file so Angular can split the code.
+    </p>
+    <pre class="light">
+&#64;defer (on viewport) {{'{'}}
+  &lt;app-example /&gt;
+{{'}'}} &#64;placeholder {{'{'}} &lt;div&gt;Loading…&lt;/div&gt; {{'}'}}</pre>
+  </main>
+</div>

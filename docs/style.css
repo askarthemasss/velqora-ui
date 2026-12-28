@@ -1,0 +1,333 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+a {
+  cursor: pointer;
+}
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  font-size: 13px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.shell {
+  --bg: #f8f9fc;
+  --panel: white;
+  --edge: #dfe1eb;
+  --muted: #5c6279;
+  --ink: #191935;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.dark {
+  color-scheme: dark;
+  --bg: #151522;
+  --panel: #202035;
+  --edge: #383852;
+  --muted: #bdbfd4;
+  --ink: #f3f3ff;
+  --vq-border: #636585;
+  --vq-surface: #24253a;
+}
+header,
+.tools,
+.install,
+.tabs,
+.brand,
+.rail a,
+.tools label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  height: 68px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #15152b;
+  color: white;
+  padding: 0 3vw;
+}
+.brand {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  gap: 6px;
+  margin-right: auto;
+}
+.brand small {
+  font-weight: 400;
+  color: #bbb4ff;
+}
+header b {
+  font: 12px monospace;
+  color: #baf599;
+}
+header button,
+.source button {
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.rail {
+  position: fixed;
+  top: 68px;
+  bottom: 0;
+  width: 238px;
+  padding: 24px 18px;
+  overflow: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--edge);
+  z-index: 3;
+}
+.rail input {
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  padding: 11px;
+  background: var(--bg);
+  color: inherit;
+  font-size: 14px;
+}
+.rail p,
+.intro small,
+.tools {
+  font: 600 11px monospace;
+  letter-spacing: 1.3px;
+}
+.rail p {
+  margin: 28px 11px 12px;
+  color: var(--muted);
+}
+.rail a {
+  padding: 7px 12px;
+  font-size: 14px;
+  border-radius: 7px;
+  justify-content: space-between;
+}
+.rail a:hover,
+.tabs button:hover {
+  background: var(--bg);
+}
+.rail a.active,
+.tabs button[aria-pressed="true"] {
+  color: #4933c3;
+  background: #eae6ff;
+  font-weight: 650;
+}
+main {
+  margin-left: 238px;
+  padding: 38px max(4vw, calc((100vw - 1190px) / 2)) 90px;
+}
+.intro {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 0;
+}
+.intro small {
+  color: var(--muted);
+}
+h1 {
+  font-size: clamp(36px, 5vw, 62px);
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+  margin: 14px 0;
+}
+p {
+  color: var(--muted);
+}
+.intro p {
+  max-width: 65%;
+  margin: 0 0 12px;
+}
+.ribbon {
+  position: absolute;
+  right: 136px;
+  top: 25px;
+}
+.ribbon i {
+  position: absolute;
+  width: 78px;
+  height: 116px;
+  border-radius: 48%;
+  border: 4px solid #7664ee;
+  background: linear-gradient(50deg, #5945ea29, #a295ff33);
+  box-shadow: inset 0 -10px 14px #6355df55;
+}
+.ribbon i:last-child {
+  border-color: #83cd54;
+}
+.install,
+.canvas,
+.tabs,
+.light {
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.install {
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+.install code {
+  overflow-wrap: anywhere;
+}
+.install button {
+  flex-shrink: 0;
+}
+.tabs {
+  margin-top: 24px;
+  padding: 5px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  padding: 9px 13px;
+  border-radius: 8px;
+}
+.canvas,
+.source {
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.canvas {
+  background:
+    radial-gradient(var(--edge) 1px, transparent 1px) 0 0/15px 15px,
+    var(--panel);
+}
+.tools {
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 18px;
+  flex-wrap: wrap;
+}
+.tools span {
+  flex: 1;
+}
+.tools label {
+  font: 13px system-ui;
+  letter-spacing: 0;
+  gap: 6px;
+}
+.tools input {
+  width: 70px;
+  accent-color: #5946dc;
+}
+.tools input[type="color"] {
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sample {
+  margin: 44px auto;
+  width: min(90%, 440px);
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  box-shadow: 0 8px 26px #1515380b;
+}
+output {
+  display: block;
+  margin-top: 16px;
+  font: 13px monospace;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+output:before {
+  content: "Model  →  ";
+}
+.source,
+.source .tools {
+  background: #17172e;
+  color: #dcd8ff;
+  border-color: #363650;
+}
+.source .tools {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+pre {
+  overflow: auto;
+  padding: 20px;
+  font: 13px/1.7 monospace;
+  margin: 0;
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #baf599;
+  color: #14142a;
+  padding: 12px;
+  border-radius: 10px;
+}
+h2 {
+  margin-top: 35px;
+  letter-spacing: -0.04em;
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 800px) {
+  .mobile {
+    display: block;
+  }
+  .rail {
+    display: none;
+  }
+  .rail.show {
+    display: block;
+  }
+  main {
+    margin: 0;
+    padding: 18px 4vw 64px;
+  }
+  .ribbon,
+  header b {
+    display: none;
+  }
+  .intro p {
+    max-width: none;
+  }
+  .tools {
+    padding: 10px;
+    gap: 5px;
+    letter-spacing: 0;
+  }
+  .sample {
+    margin: 24px auto;
+    padding: 15px;
+  }
+  .install {
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    padding: 7px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+}

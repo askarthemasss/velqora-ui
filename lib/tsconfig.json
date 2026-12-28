@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "files": ["public-api.ts"],
+  "angularCompilerOptions": {
+    "compilationMode": "partial",
+    "strictTemplates": true
+  }
+}
