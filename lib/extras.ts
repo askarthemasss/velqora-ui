@@ -278,6 +278,7 @@ export class VqStepper {
   styles: [
     common,
     `
+      .vq-live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       .vq-snack {
         display: flex;
         align-items: center;
@@ -312,17 +313,18 @@ export class VqStepper {
       }
     `,
   ],
-  template: `@if (open()) {
+  template: `<span class="vq-live" role="status" aria-atomic="true">{{open() ? message() : ''}}</span>
+  @if (open()) {
     <div
       class="vq-snack"
       [class.top]="position() === 'top'"
       (mouseenter)="hover.set(true)"
       (mouseleave)="hover.set(false)"
-      (focusin)="focus.set(true)"
+      (focusin)="remember($event)"
       (focusout)="focus.set(false)"
       (keydown.escape)="dismiss()"
     >
-      <span role="status">{{ message() }}</span>
+      <span aria-hidden="true">{{ message() }}</span>
       @if (action()) {
         <button type="button" (click)="actionPressed.emit(); dismiss()">
           {{ action() }}
@@ -363,8 +365,16 @@ export class VqSnackBar {
       }
     });
   }
+  private previous: HTMLElement | null = null;
+  remember(event: FocusEvent) {
+    const target=event.relatedTarget;
+    if(target instanceof HTMLElement && !(event.currentTarget as HTMLElement).contains(target)) this.previous=target;
+    this.focus.set(true);
+  }
   dismiss() {
     if (this.open()) {
+      if(this.focus() && this.previous?.isConnected) this.previous.focus({preventScroll:true});
+      this.previous=null;
       this.open.set(false);
       this.dismissed.emit();
     }

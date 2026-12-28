@@ -84,9 +84,11 @@ try {
       await p.waitForSelector(".sample li:nth-child(2) [aria-current=step]");
     }
     if (hash === "#SnackBar") {
+      assert.equal(await p.locator(".sample [role=status]").textContent(),"");
       await p.locator(".sample > button").click();
       await p.locator(".sample .vq-snack button").first().click();
       await p.locator(".sample .vq-snack").waitFor({ state: "hidden" });
+      assert.equal(await p.locator(".sample > button:focus").count(),1);
     }
     if (hash === "#Accordion") {
       const button = p.locator(".sample summary");
