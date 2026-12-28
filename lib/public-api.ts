@@ -1796,6 +1796,15 @@ dialog.vq-dialog{padding:0;border:0;border-radius:var(--vq-dialog-radius,18px);w
 .vq-dialog footer{border-top:var(--b);justify-content:flex-end;flex-wrap:wrap}
 .vq-dialog header button{padding:.2em;min-height:1.75em;width:1.75em;font-size:1.2em}
 
+
+nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric:tabular-nums;padding:.6em 0}
+.vq-pager button{background:transparent;color:inherit;min-width:2.1em;min-height:2.1em;padding:0;box-shadow:none;font-size:1.05em}
+.vq-pager svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vq-pager button:hover:enabled,.vq-pager button[aria-current=page]{background:var(--wash);color:var(--a)}
+.vq-pager button:disabled{opacity:.3}
+.vq-pager label{display:flex;align-items:center;gap:6px;margin-inline-end:.6em}
+.vq-pager select,.vq-table input{border:var(--b);border-radius:var(--r);font:inherit;color:inherit;background:var(--vq-surface,Canvas);padding:.5em}
+
 `;
 @Component({
   selector: "vq-button",
@@ -2006,27 +2015,17 @@ backdrop(e:MouseEvent,box:HTMLDialogElement){if(!this.backdropCloses()||e.target
   closed = output<void>();
 }
 @Component({
-  selector: "vq-pagination",
+  selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<nav aria-label="Pagination">
-    <button
-      type="button"
-      [disabled]="disabled() || activePage() <= 1"
-      (click)="page.set(activePage() - 1)"
-    >
-      {{ backLabel() }}</button><small aria-live="polite"
-      >{{ activePage() }} / {{ pageCount() }}</small
-    ><button
-      type="button"
-      [disabled]="disabled() || activePage() >= pageCount()"
-      (click)="page.set(activePage() + 1)"
-    >
-      {{ nextLabel() }}
-    </button>
-  </nav>`,
+  template: `<nav class="vq-pager" aria-label="Pagination">
+@if(pageSize()>0){<label>Rows<select #size [disabled]="disabled()" (change)="pageSize.set(+size.value);page.set(1)">@for(n of sizes();track n){<option [value]="n" [selected]="pageSize()===n">{{n}}</option>}</select></label>}<button type="button" [attr.aria-label]="'First page'" [disabled]="disabled() || activePage()===1" (click)="page.set(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M17 6l-6 6 6 6"/></svg></button><button type="button" [attr.aria-label]="backLabel()" [disabled]="disabled() || activePage()===1" (click)="page.set(activePage()-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>@for(n of windowPages();track n){<button type="button" [disabled]="disabled()" [attr.aria-label]="'Page '+n" [attr.aria-current]="activePage()===n?'page':null" (click)="page.set(n)">{{n}}</button>}<button type="button" [attr.aria-label]="nextLabel()" [disabled]="disabled() || activePage()===pageCount()" (click)="page.set(activePage()+1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" [attr.aria-label]="'Last page'" [disabled]="disabled() || activePage()===pageCount()" (click)="page.set(pageCount())"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M7 6l6 6-6 6"/></svg></button><small aria-live="polite">{{activePage()}} / {{pageCount()}}</small></nav>`,
 })
 export class VqPagination {
+pageSize=model(0);pageSizes=input<readonly number[]>([5,10,25,50]);
+sizes=computed(()=>[...new Set([...this.pageSizes(),this.pageSize()])].filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b));
+windowPages=computed(()=>{const n=Math.min(3,this.pageCount()),first=Math.max(1,Math.min(this.activePage()-1,this.pageCount()-n+1));return Array.from({length:n},(_,i)=>i+first)})
+
   disabled = input(false);
   backLabel = input("Back");
   nextLabel = input("Next");
