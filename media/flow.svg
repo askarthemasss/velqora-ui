@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 236" role="img" aria-label="Velqora UI binding flow">
+<rect width="1000" height="236" fill="#15152b" rx="24"/>
+<path d="M40 34h17l15 28-9 17z" fill="#937cff"/><path d="M78 34h18L74 79H61z" fill="#acfa83"/>
+<g font-family="system-ui,sans-serif" fill="white"><text x="109" y="70" font-weight="700" font-size="38">Velqora UI</text><text x="950" y="63" text-anchor="end" fill="#acfa83" font-size="16">ANGULAR 22   /   COMPONENT STUDIO</text>
+<g fill="#272740" stroke="#575779"><rect x="40" y="104" width="260" height="94" rx="13"/><rect x="370" y="104" width="260" height="94" rx="13"/><rect x="700" y="104" width="260" height="94" rx="13"/></g>
+<path stroke="#acfa83" stroke-width="2" fill="none" d="M310 150h50m-8-8 8 8-8 8m-34-16-8 8 8 8m322-8h50m-8-8 8 8-8 8m-34-16-8 8 8 8"/>
+<g text-anchor="middle" font-size="20" font-weight="600"><text x="170" y="142">Application state</text><text x="500" y="142">Angular binding</text><text x="830" y="142">Velqora control</text></g>
+<g text-anchor="middle" fill="#cccaeb" font-size="15"><text x="170" y="172">Signal · variable · form</text><text x="500" y="172">Model · FormField · CVA</text><text x="830" y="172">Native input · user events</text></g></g></svg>

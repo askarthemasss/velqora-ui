@@ -1,3 +1,4 @@
+import { recipes, api } from "./recipes";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
 import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
@@ -312,18 +313,18 @@ const items = [
     name: "Tel",
     tag: "vq-tel",
     label: "Phone",
-    init: 91,
+    init: "+91",
     note: "Keeps leading zeros and dialing codes.",
     key: "value",
-    type: "number",
+    type: "string",
     options: false,
     attr: 'label="Phone"',
     examples: [
-      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel],\n  template: `<vq-tel label=\"Phone\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<number>(91);\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel],\n  template: `<vq-tel label=\"Phone\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: number = 91;\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, ReactiveFormsModule],\n  template: `<vq-tel label=\"Phone\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<number>(91, {nonNullable:true});\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, FormField],\n  template: `<vq-tel label=\"Phone\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: 91 as number}));\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, FormsModule],\n  template: `<vq-tel label=\"Phone\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: number = 91;\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel],\n  template: `<vq-tel label=\"Phone\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<string>('+91');\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel],\n  template: `<vq-tel label=\"Phone\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = '+91';\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, ReactiveFormsModule],\n  template: `<vq-tel label=\"Phone\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>('+91', {nonNullable:true});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, FormField],\n  template: `<vq-tel label=\"Phone\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: '+91' as string}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTel } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTel, FormsModule],\n  template: `<vq-tel label=\"Phone\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = '+91';\n}",
     ],
   },
   {
@@ -610,10 +611,10 @@ class Docs {
   vSearchPlain: string = "";
   vSearchControl = new FormControl<string>("", { nonNullable: true });
   vSearchForm = form(signal({ entry: "" as string }));
-  vTel = signal<number>(91);
-  vTelPlain: number = 91;
-  vTelControl = new FormControl<number>(91, { nonNullable: true });
-  vTelForm = form(signal({ entry: 91 as number }));
+  vTel = signal<string>("+91");
+  vTelPlain: string = "+91";
+  vTelControl = new FormControl<string>("+91", { nonNullable: true });
+  vTelForm = form(signal({ entry: "+91" as string }));
   vUrl = signal<string>("https://example.com");
   vUrlPlain: string = "https://example.com";
   vUrlControl = new FormControl<string>("https://example.com", {
@@ -630,6 +631,14 @@ class Docs {
     { id: "test", label: "Staging" },
     { id: "prod", label: "Production" },
   ];
+  recipes = recipes;
+  api = api;
+  choice = signal(0);
+  recipe = computed(
+    () =>
+      recipes[this.active().name][this.choice()] ??
+      recipes[this.active().name][0],
+  );
   modes = ["Signal", "Variable", "Reactive", "Signal Forms", "ngModel"];
   mode = signal(0);
   query = signal("");
@@ -650,7 +659,7 @@ class Docs {
   code = computed(
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
-  install = "npm i " + location.origin + "/velqora-ui-0.1.0.tgz";
+  install = "npm i " + location.origin + "/velqora-ui-0.2.0.tgz";
   feedback = signal("");
   async copy(value: string) {
     try {

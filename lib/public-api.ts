@@ -20,13 +20,23 @@ export interface VqOption {
   label: string;
   disabled?: boolean;
 }
-@Directive()
+@Directive({
+  host: {
+    "[attr.data-density]": "density()",
+    "[attr.data-appearance]": "appearance()",
+  },
+})
 export abstract class VqControl<T> implements ControlValueAccessor {
   label = input.required<string>();
   disabled = input(false);
   required = input(false);
   invalid = input(false);
   touch = output<void>();
+  density = input<"compact" | "regular" | "large">("regular");
+  appearance = input<"outline" | "filled">("outline");
+  tabIndex = input(0);
+  hint = input("");
+  errorText = input("");
   private locked = signal(false);
   off = computed(() => this.locked() || this.disabled());
   private external = signal<{ value: T } | null>(null);
@@ -62,14 +72,14 @@ export abstract class VqControl<T> implements ControlValueAccessor {
 }
 const field = `
 :host{display:block;color:inherit;font:inherit;--a:var(--vq-accent,#5344ce)}
-label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
+:host([data-density=compact]){font-size:.85em}:host([data-density=large]){font-size:1.18em}:host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
 input,select,textarea{display:block;background:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;padding:.72em;margin-top:7px;accent-color:var(--a)}
 input:is([type=checkbox],[type=radio]){display:inline;width:1.2em;height:1.2em;vertical-align:middle;margin:0 .5em 0 0}
 input[role=switch]{appearance:none;width:2.6em;height:1.5em;background:#787d90;border:none;padding:3px;border-radius:2em}
 [role=switch]:checked{background:var(--a)}[role=switch]:before{content:"";display:block;height:100%;aspect-ratio:1;background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
 input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
 [aria-invalid=true],:host.ng-invalid.ng-touched :is(input,textarea,select){border-color:#c83648}
-:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
+small{display:block;margin-top:6px}small[role=alert]{color:#cd394f}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
 `;
 @Component({
   selector: "vq-input",
@@ -83,22 +93,37 @@ input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(-
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="text"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="text"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqInput
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -115,28 +140,72 @@ export class VqInput
     },
   ],
   styles: [field],
-  template: `<label
-    >{{ label()
-    }}<select
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      (change)="commit(e.value)"
+  template: `<section (focusout)="leave($event, group)" #group>
+    @if (searchable()) {
+      <input
+        type="search"
+        [attr.aria-label]="'Search ' + label()"
+        [placeholder]="searchPlaceholder()"
+        [disabled]="off()"
+        [tabIndex]="tabIndex()"
+        [value]="query()"
+        (input)="filter($event)"
+        (keydown.arrowdown)="e.focus(); $event.preventDefault()"
+        (keydown.escape)="resetSearch(); $event.preventDefault()"
+        (keydown.enter)="accept($event)"
+      />
+    }
+    <label
+      >{{ label()
+      }}<select
+        #e
+        [disabled]="off() || loading()"
+        [tabIndex]="tabIndex()"
+        [required]="required()"
+        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        (change)="commit(e.value); resetSearch()"
+      >
+        <option value="" [selected]="!current()">{{ placeholder() }}</option>
+        @for (x of visible(); track x.id) {
+          <option
+            [value]="x.id"
+            [disabled]="!!x.disabled"
+            [selected]="selected().has(x.id)"
+          >
+            {{ x.label }}
+          </option>
+        }
+      </select></label
     >
-      <option value="" [selected]="!current()">Choose…</option>
-      @for (x of options(); track x.id) {
-        <option
-          [value]="x.id"
-          [disabled]="!!x.disabled"
-          [selected]="current() === x.id"
+    <div class="actions">
+      @if (clearable()) {
+        <button
+          type="button"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading() || !current()?.length"
+          (click)="clear()"
         >
-          {{ x.label }}
-        </option>
+          Clear
+        </button>
       }
-    </select></label
-  >`,
+
+      @if (searchable() || loading()) {
+        <small role="status">{{
+          loading()
+            ? "Loading…"
+            : matches().length
+              ? matches().length + " matches"
+              : emptyText()
+        }}</small>
+      }
+    </div>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }
+  </section>`,
 })
 export class VqSelect
   extends VqControl<string>
@@ -146,6 +215,60 @@ export class VqSelect
   protected binding() {
     return this.value;
   }
+
+  searchable = input(false);
+  clearable = input(false);
+  loading = input(false);
+  searchPlaceholder = input("Search…");
+  emptyText = input("No matches");
+  searchChange = output<string>();
+  cleared = output<void>();
+  query = signal("");
+  selected = computed(() => new Set<string>([this.current()]));
+  matches = computed(() => {
+    const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
+    return this.options().filter(
+      (o) =>
+        !q ||
+        o.label.toLocaleLowerCase().includes(q) ||
+        o.id.toLocaleLowerCase().includes(q),
+    );
+  });
+  visible = computed(() => {
+    const hits = new Set(this.matches().map((x) => x.id));
+    return this.options().filter(
+      (x) => hits.has(x.id) || this.selected().has(x.id),
+    );
+  });
+  filter(event: Event) {
+    const q = (event.target as HTMLInputElement).value;
+    this.query.set(q);
+    this.searchChange.emit(q);
+  }
+  resetSearch() {
+    if (this.query()) {
+      this.query.set("");
+      this.searchChange.emit("");
+    }
+  }
+  leave(ev: FocusEvent, group: HTMLElement) {
+    if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
+  }
+  accept(ev: Event) {
+    if ((ev as KeyboardEvent).isComposing) return;
+    ev.preventDefault();
+    const x = this.matches().find((o) => !o.disabled);
+    if (!x || this.off() || this.loading()) return;
+    this.commit(x.id);
+    this.resetSearch();
+  }
+  clear() {
+    if (this.off() || this.loading()) return;
+    this.commit("");
+    this.resetSearch();
+    this.cleared.emit();
+  }
+  placeholder = input("Choose…");
   options = input.required<readonly VqOption[]>();
 }
 @Component({
@@ -159,28 +282,82 @@ export class VqSelect
     },
   ],
   styles: [field],
-  template: `<label
-    >{{ label()
-    }}<select
-      #e
-      multiple
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      (change)="read(e)"
+  template: `<section (focusout)="leave($event, group)" #group>
+    @if (searchable()) {
+      <input
+        type="search"
+        [attr.aria-label]="'Search ' + label()"
+        [placeholder]="searchPlaceholder()"
+        [disabled]="off()"
+        [tabIndex]="tabIndex()"
+        [value]="query()"
+        (input)="filter($event)"
+        (keydown.arrowdown)="e.focus(); $event.preventDefault()"
+        (keydown.escape)="resetSearch(); $event.preventDefault()"
+        (keydown.enter)="accept($event)"
+      />
+    }
+    <label
+      >{{ label()
+      }}<select
+        #e
+        multiple
+        [size]="size()"
+        [disabled]="off() || loading()"
+        [tabIndex]="tabIndex()"
+        [required]="required()"
+        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        (change)="read(e)"
+      >
+        @for (x of visible(); track x.id) {
+          <option
+            [value]="x.id"
+            [disabled]="!!x.disabled"
+            [selected]="selected().has(x.id)"
+          >
+            {{ x.label }}
+          </option>
+        }
+      </select></label
     >
-      @for (x of options(); track x.id) {
-        <option
-          [value]="x.id"
-          [disabled]="!!x.disabled"
-          [selected]="(current() || []).includes(x.id)"
+    <div class="actions">
+      @if (clearable()) {
+        <button
+          type="button"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading() || !current()?.length"
+          (click)="clear()"
         >
-          {{ x.label }}
-        </option>
+          Clear
+        </button>
       }
-    </select></label
-  >`,
+      @if (bulk()) {
+        <button
+          type="button"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading()"
+          (click)="all()"
+        >
+          Select matches
+        </button>
+      }
+      @if (searchable() || loading()) {
+        <small role="status">{{
+          loading()
+            ? "Loading…"
+            : matches().length
+              ? matches().length + " matches"
+              : emptyText()
+        }}</small>
+      }
+    </div>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }
+  </section>`,
 })
 export class VqMultiSelect
   extends VqControl<string[]>
@@ -189,6 +366,72 @@ export class VqMultiSelect
   value = model<string[]>([]);
   protected binding() {
     return this.value;
+  }
+
+  searchable = input(false);
+  clearable = input(false);
+  loading = input(false);
+  searchPlaceholder = input("Search…");
+  emptyText = input("No matches");
+  searchChange = output<string>();
+  cleared = output<void>();
+  query = signal("");
+  selected = computed(() => new Set<string>(this.current() || []));
+  matches = computed(() => {
+    const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
+    return this.options().filter(
+      (o) =>
+        !q ||
+        o.label.toLocaleLowerCase().includes(q) ||
+        o.id.toLocaleLowerCase().includes(q),
+    );
+  });
+  visible = computed(() => {
+    const hits = new Set(this.matches().map((x) => x.id));
+    return this.options().filter(
+      (x) => hits.has(x.id) || this.selected().has(x.id),
+    );
+  });
+  filter(event: Event) {
+    const q = (event.target as HTMLInputElement).value;
+    this.query.set(q);
+    this.searchChange.emit(q);
+  }
+  resetSearch() {
+    if (this.query()) {
+      this.query.set("");
+      this.searchChange.emit("");
+    }
+  }
+  leave(ev: FocusEvent, group: HTMLElement) {
+    if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
+  }
+  accept(ev: Event) {
+    if ((ev as KeyboardEvent).isComposing) return;
+    ev.preventDefault();
+    const x = this.matches().find((o) => !o.disabled);
+    if (!x || this.off() || this.loading()) return;
+    this.commit([...new Set([...this.selected(), x.id])]);
+    this.resetSearch();
+  }
+  clear() {
+    if (this.off() || this.loading()) return;
+    this.commit([]);
+    this.resetSearch();
+    this.cleared.emit();
+  }
+  size = input(4);
+  bulk = input(false);
+  all() {
+    if (!this.off() && !this.loading())
+      this.commit([
+        ...new Set([
+          ...this.selected(),
+          ...this.matches()
+            .filter((o) => !o.disabled)
+            .map((o) => o.id),
+        ]),
+      ]);
   }
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
@@ -207,23 +450,30 @@ export class VqMultiSelect
   ],
   styles: [field],
   template: `<fieldset>
-    <legend>{{ label() }}</legend>
-    @for (x of options(); track x.id) {
-      <label
-        ><input
-          type="radio"
-          [name]="group()"
-          [checked]="current() === x.id"
-          [value]="x.id"
-          (change)="commit(x.id)"
-          [disabled]="off() || !!x.disabled"
-          [required]="required()"
-          [attr.aria-invalid]="invalid() || null"
-          (blur)="blur()"
-        />{{ x.label }}</label
-      >
-    }
-  </fieldset>`,
+      <legend>{{ label() }}</legend>
+      @for (x of options(); track x.id) {
+        <label
+          ><input
+            type="radio"
+            [name]="group()"
+            [checked]="current() === x.id"
+            [value]="x.id"
+            (change)="commit(x.id)"
+            [disabled]="off() || !!x.disabled"
+            [required]="required()"
+            [tabIndex]="tabIndex()"
+            [attr.aria-description]="invalid() ? errorText() : hint()"
+            [attr.aria-invalid]="invalid() || null"
+            (blur)="blur()"
+          />{{ x.label }}</label
+        >
+      }
+    </fieldset>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqRadio
   extends VqControl<string>
@@ -248,18 +498,25 @@ export class VqRadio
   ],
   styles: [field],
   template: `<label
-    ><input
-      #e
-      type="checkbox"
-      role="switch"
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [checked]="!!current()"
-      (change)="commit(e.checked)"
-    />{{ label() }}</label
-  >`,
+      ><input
+        #e
+        type="checkbox"
+        role="switch"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [checked]="!!current()"
+        (change)="commit(e.checked)"
+      />{{ label() }}</label
+    >
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqSwitch
   extends VqControl<boolean>
@@ -282,17 +539,24 @@ export class VqSwitch
   ],
   styles: [field],
   template: `<label
-    ><input
-      #e
-      type="checkbox"
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [checked]="!!current()"
-      (change)="commit(e.checked)"
-    />{{ label() }}</label
-  >`,
+      ><input
+        #e
+        type="checkbox"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [checked]="!!current()"
+        (change)="commit(e.checked)"
+      />{{ label() }}</label
+    >
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqCheckbox
   extends VqControl<boolean>
@@ -315,23 +579,38 @@ export class VqCheckbox
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<textarea
-      rows="4"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-    ></textarea>
-  </label>`,
+      >{{ label()
+      }}<textarea
+        rows="4"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+      ></textarea>
+    </label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqTextarea
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -349,22 +628,35 @@ export class VqTextarea
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="number"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="commit(e.value === '' ? null : e.valueAsNumber)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="number"
+        #e
+        [attr.min]="minimum()"
+        [attr.max]="maximum()"
+        [attr.step]="step()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="commit(e.value === '' ? null : e.valueAsNumber)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqNumber
   extends VqControl<number | null>
   implements FormValueControl<number | null>
 {
+  minimum = input<number | string>();
+  maximum = input<number | string>();
+  step = input<number>();
   value = model<number | null>(null);
   protected binding() {
     return this.value;
@@ -382,22 +674,35 @@ export class VqNumber
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="range"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="commit(e.valueAsNumber)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="range"
+        #e
+        [attr.min]="minimum()"
+        [attr.max]="maximum()"
+        [attr.step]="step()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="commit(e.valueAsNumber)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqSlider
   extends VqControl<number>
   implements FormValueControl<number>
 {
+  minimum = input<number | string>();
+  maximum = input<number | string>();
+  step = input<number>();
   value = model<number>(0);
   protected binding() {
     return this.value;
@@ -415,22 +720,35 @@ export class VqSlider
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="date"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="date"
+        #e
+        [attr.min]="minimum()"
+        [attr.max]="maximum()"
+        [attr.step]="step()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqDate
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  minimum = input<number | string>();
+  maximum = input<number | string>();
+  step = input<number>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -448,22 +766,35 @@ export class VqDate
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="time"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="time"
+        #e
+        [attr.min]="minimum()"
+        [attr.max]="maximum()"
+        [attr.step]="step()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqTime
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  minimum = input<number | string>();
+  maximum = input<number | string>();
+  step = input<number>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -481,17 +812,24 @@ export class VqTime
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="color"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="color"
+        #e
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqColor
   extends VqControl<string>
@@ -514,22 +852,37 @@ export class VqColor
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="password"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="password"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -547,22 +900,37 @@ export class VqPassword
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="email"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="email"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqEmail
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -580,22 +948,37 @@ export class VqEmail
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="search"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="search"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqSearch
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -613,23 +996,38 @@ export class VqSearch
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="tel"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="commit(e.valueAsNumber)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="tel"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqTel
-  extends VqControl<number>
-  implements FormValueControl<number>
+  extends VqControl<string>
+  implements FormValueControl<string>
 {
-  value = model<number>(0);
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
+  value = model<string>("");
   protected binding() {
     return this.value;
   }
@@ -646,22 +1044,37 @@ export class VqTel
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="url"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="url"
+        #e
+        [placeholder]="placeholder()"
+        [readOnly]="readOnly()"
+        [attr.maxlength]="limit()"
+        [attr.autocomplete]="autocomplete()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqUrl
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  placeholder = input("");
+  readOnly = input(false);
+  limit = input<number>();
+  autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -679,22 +1092,35 @@ export class VqUrl
   ],
   styles: [field],
   template: `<label
-    >{{ label()
-    }}<input
-      type="month"
-      #e
-      [disabled]="off()"
-      [required]="required()"
-      [attr.aria-invalid]="invalid() || null"
-      (blur)="blur()"
-      [value]="current() ?? ''"
-      (input)="!$any($event).isComposing && commit(e.value)"
-  /></label>`,
+      >{{ label()
+      }}<input
+        type="month"
+        #e
+        [attr.min]="minimum()"
+        [attr.max]="maximum()"
+        [attr.step]="step()"
+        [disabled]="off()"
+        [required]="required()"
+        [tabIndex]="tabIndex()"
+        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-invalid]="invalid() || null"
+        (blur)="blur()"
+        [value]="current() ?? ''"
+        (input)="!$any($event).isComposing && commit(e.value)"
+    /></label>
+    @if (invalid() && errorText()) {
+      <small role="alert">{{ errorText() }}</small>
+    } @else if (hint()) {
+      <small>{{ hint() }}</small>
+    }`,
 })
 export class VqMonth
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  minimum = input<number | string>();
+  maximum = input<number | string>();
+  step = input<number>();
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -703,7 +1129,7 @@ export class VqMonth
 
 const surface = `
 :host{--a:var(--vq-accent,#5344ce);--b:1px solid var(--vq-border,#d4d6df);--r:var(--vq-radius,10px);font:inherit;color:inherit}
-button,summary{font:inherit;cursor:pointer;font-weight:600}button{background:var(--a);color:var(--vq-on-accent,white);padding:.7em 1.1em;border:none;border-radius:var(--r)}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
+button,summary{font:inherit;cursor:pointer;font-weight:600}button{background:var(--a);color:var(--vq-on-accent,white);padding:.7em 1.1em;border:none;border-radius:var(--r)}button.outline,button.quiet{background:transparent;color:var(--a)}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
 article,details,dialog,aside{background:var(--vq-surface,Canvas);color:inherit;border:var(--b);padding:1.1em;border-radius:var(--r)}dialog{max-width:min(85vw,32rem)}dialog::backdrop{background:#11152c77}
 summary{padding:.4em}details[open] summary,h3{margin:0 0 .8em}
 aside{border-inline-start:4px solid var(--a)}span{display:inline-flex;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a);border-radius:3em;font-weight:600}
@@ -718,15 +1144,32 @@ hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-
   styles: [surface],
   template: `<button
     [type]="type()"
-    [disabled]="disabled()"
+    [disabled]="disabled() || busy()"
+    [attr.aria-busy]="busy()"
+    [class]="variant()"
+    [style.width]="block() ? '100%' : null"
+    [style.--a]="danger() ? '#b61b36' : null"
+    [style.font-size]="
+      size() === 'small' ? '.85em' : size() === 'large' ? '1.2em' : null
+    "
     (click)="pressed.emit($event)"
   >
-    <ng-content />
+    @if (busy()) {
+      {{ busyText() }}
+    } @else {
+      <ng-content />
+    }
   </button>`,
 })
 export class VqButton {
   type = input<"button" | "submit" | "reset">("button");
   disabled = input(false);
+  block = input(false);
+  danger = input(false);
+  size = input<"small" | "medium" | "large">("medium");
+  busy = input(false);
+  busyText = input("Working…");
+  variant = input<"solid" | "outline" | "quiet">("solid");
   pressed = output<MouseEvent>();
 }
 @Component({
@@ -739,12 +1182,19 @@ export class VqButton {
     (toggle)="open.set(d.open)"
     #d
   >
-    <summary>{{ title() }}</summary>
+    <summary
+      [attr.aria-disabled]="disabled()"
+      [tabIndex]="disabled() ? -1 : 0"
+      (click)="disabled() && $event.preventDefault()"
+    >
+      {{ title() }}
+    </summary>
     <ng-content />
   </details>`,
 })
 export class VqAccordion {
   title = input.required<string>();
+  disabled = input(false);
   open = model(false);
   group = input<string>();
 }
@@ -753,6 +1203,15 @@ export class VqAccordion {
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<div>
+    @if (searchable()) {
+      <input
+        type="search"
+        [attr.aria-label]="'Filter ' + caption()"
+        [value]="filterText()"
+        #q
+        (input)="filterText.set(q.value); page.set(1)"
+      />
+    }
     <table>
       <caption>
         {{
@@ -776,7 +1235,7 @@ export class VqAccordion {
         </tr>
       </thead>
       <tbody>
-        @for (row of sorted(); track row.id) {
+        @for (row of displayed(); track row.id) {
           <tr>
             @for (c of columns(); track c) {
               <td>{{ row[c] }}</td>
@@ -784,14 +1243,50 @@ export class VqAccordion {
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="columns().length">No records</td>
+            <td [attr.colspan]="columns().length">{{ emptyText() }}</td>
           </tr>
         }
       </tbody>
     </table>
+    @if (pageCount() > 1) {
+      <nav aria-label="Table pages">
+        <button
+          type="button"
+          [disabled]="activePage() === 1"
+          (click)="page.set(activePage() - 1)"
+        >
+          Previous</button
+        >{{ activePage() }} / {{ pageCount()
+        }}<button
+          type="button"
+          [disabled]="activePage() === pageCount()"
+          (click)="page.set(activePage() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
   </div>`,
 })
 export class VqTable {
+  searchable = input(false);
+  filterText = model("");
+  emptyText = input("No records");
+  pageSize = input(0);
+  page = model(1);
+  pageCount = computed(() =>
+    this.pageSize() > 0
+      ? Math.max(1, Math.ceil(this.sorted().length / this.pageSize()))
+      : 1,
+  );
+  activePage = computed(() =>
+    Math.max(1, Math.min(this.pageCount(), this.page())),
+  );
+  displayed = computed(() => {
+    const n = this.pageSize(),
+      i = (this.activePage() - 1) * n;
+    return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
+  });
   caption = input.required<string>();
   columns = input.required<readonly string[]>();
   rows =
@@ -805,32 +1300,51 @@ export class VqTable {
   sorted = computed(() => {
     const k = this.key(),
       dir = this.desc() ? -1 : 1;
+    const q = this.searchable() ? this.filterText().toLowerCase().trim() : "";
+    const data = q
+      ? this.rows().filter((r) =>
+          this.columns().some((c) =>
+            String(r[c] ?? "")
+              .toLowerCase()
+              .includes(q),
+          ),
+        )
+      : this.rows();
     return k
-      ? [...this.rows()].sort(
+      ? [...data].sort(
           (a, b) =>
             dir *
             String(a[k] ?? "").localeCompare(String(b[k] ?? ""), undefined, {
               numeric: true,
             }),
         )
-      : this.rows();
+      : data;
   });
 }
 @Component({
   selector: "vq-dialog",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<button type="button" (click)="box.showModal()">
+  template: `<button
+      type="button"
+      [disabled]="disabled()"
+      (click)="box.showModal(); opened.emit()"
+    >
       {{ trigger() }}
     </button>
     <dialog #box [attr.aria-label]="title()" (close)="closed.emit()">
       <h3>{{ title() }}</h3>
       <section><ng-content /></section>
-      <br /><button type="button" (click)="box.close()">Close</button>
+      <br /><button type="button" (click)="box.close()">
+        {{ closeLabel() }}
+      </button>
     </dialog>`,
 })
 export class VqDialog {
   title = input.required<string>();
+  closeLabel = input("Close");
+  disabled = input(false);
+  opened = output<void>();
   trigger = input.required<string>();
   closed = output<void>();
 }
@@ -841,21 +1355,24 @@ export class VqDialog {
   template: `<nav aria-label="Pagination">
     <button
       type="button"
-      [disabled]="page() <= 1"
+      [disabled]="disabled() || page() <= 1"
       (click)="page.set(page() - 1)"
     >
-      Back</button
-    ><small aria-live="polite">{{ page() }} / {{ pages() }}</small
+      {{ backLabel() }}</button><small aria-live="polite"
+      >{{ page() }} / {{ pages() }}</small
     ><button
       type="button"
-      [disabled]="page() >= pages()"
+      [disabled]="disabled() || page() >= pages()"
       (click)="page.set(page() + 1)"
     >
-      Next
+      {{ nextLabel() }}
     </button>
   </nav>`,
 })
 export class VqPagination {
+  disabled = input(false);
+  backLabel = input("Back");
+  nextLabel = input("Next");
   page = model(1);
   pages = input.required<number>();
 }
@@ -863,37 +1380,65 @@ export class VqPagination {
   selector: "vq-card",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<article>
+  template: `<article
+    [style.box-shadow]="raised() ? '0 6px 22px #16163922' : null"
+  >
     <h3>{{ title() }}</h3>
+    @if (subtitle()) {
+      <p>{{ subtitle() }}</p>
+    }
     <ng-content />
   </article>`,
 })
 export class VqCard {
+  raised = input(false);
+  subtitle = input("");
   title = input.required<string>();
 }
 @Component({
   selector: "vq-badge",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<span><ng-content /></span>`,
+  template: `<span
+    [style.--a]="tone() || null"
+    [style.border-radius]="square() ? '4px' : null"
+    ><ng-content
+  /></span>`,
 })
-export class VqBadge {}
+export class VqBadge {
+  tone = input("");
+  square = input(false);
+}
 @Component({
   selector: "vq-alert",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<aside role="status"><ng-content /></aside>`,
+  template: `@if (visible()) {
+    <aside [attr.role]="urgent() ? 'alert' : 'status'">
+      <ng-content />
+      @if (dismissible()) {
+        <button type="button" aria-label="Dismiss" (click)="visible.set(false)">
+          ×
+        </button>
+      }
+    </aside>
+  }`,
 })
-export class VqAlert {}
+export class VqAlert {
+  visible = model(true);
+  urgent = input(false);
+  dismissible = input(false);
+}
 @Component({
   selector: "vq-progress",
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<label
-    >{{ label() }}<progress [attr.value]="value()" max="100"></progress
+    >{{ label() }}<progress [attr.value]="value()" [max]="maximum()"></progress
   ></label>`,
 })
 export class VqProgress {
+  maximum = input(100);
   label = input.required<string>();
   value = input<number>();
 }
@@ -902,10 +1447,23 @@ export class VqProgress {
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<label
-    >{{ label() }}<meter [value]="value()" max="100"></meter
+    >{{ label()
+    }}<meter
+      [value]="value()"
+      [max]="maximum()"
+      [min]="minimum()"
+      [attr.low]="low()"
+      [attr.high]="high()"
+      [attr.optimum]="optimum()"
+    ></meter
   ></label>`,
 })
 export class VqMeter {
+  maximum = input(100);
+  minimum = input(0);
+  low = input<number>();
+  high = input<number>();
+  optimum = input<number>();
   label = input.required<string>();
   value = input.required<number>();
 }
@@ -913,29 +1471,52 @@ export class VqMeter {
   selector: "vq-spinner",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<i role="status" [attr.aria-label]="label()"></i>`,
+  template: `<i
+    [style.font-size.px]="size()"
+    [style.animation-duration.ms]="duration()"
+    role="status"
+    [attr.aria-label]="label()"
+  ></i>`,
 })
 export class VqSpinner {
+  size = input(16);
+  duration = input(900);
   label = input.required<string>();
 }
 @Component({
   selector: "vq-divider",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<hr />`,
+  template: `<hr
+    [style.border-top-style]="pattern()"
+    [style.border-top-width.px]="weight()"
+  />`,
 })
-export class VqDivider {}
+export class VqDivider {
+  pattern = input<"solid" | "dotted" | "dashed">("solid");
+  weight = input(1);
+}
 @Component({
   selector: "vq-kbd",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<kbd><ng-content /></kbd>`,
+  template: `<kbd [attr.title]="description()" [style.font-size.em]="scale()"
+    ><ng-content
+  /></kbd>`,
 })
-export class VqKbd {}
+export class VqKbd {
+  description = input<string>();
+  scale = input(1);
+}
 @Component({
   selector: "vq-breadcrumb",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<nav aria-label="Breadcrumb"><ng-content /></nav>`,
+  template: `<nav [attr.aria-label]="label()" [style.gap.px]="gap()">
+    <ng-content />
+  </nav>`,
 })
-export class VqBreadcrumb {}
+export class VqBreadcrumb {
+  label = input("Breadcrumb");
+  gap = input(12);
+}

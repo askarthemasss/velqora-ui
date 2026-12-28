@@ -38,7 +38,7 @@
         ></i
         >}
       </div>
-      <small>COMPONENT STUDIO　 /　 0.1.0</small>
+      <small>COMPONENT STUDIO　 /　 0.2.0</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
     </div>
@@ -438,6 +438,606 @@
       <pre>{{code()}}</pre>
     </section>
     @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
+    <h2>Examples <small>{{recipes[active().name].length}}</small></h2>
+    <div class="recipes">
+      <nav aria-label="Examples">
+        @for(r of recipes[active().name];track r.title){<button
+          [attr.aria-pressed]="choice()===$index"
+          (click)="choice.set($index)"
+        >
+          {{r.title}}</button
+        >}
+      </nav>
+      <article>
+        <p>{{recipe().desc}}</p>
+        <div class="demo">
+          @switch(active().name+choice()){ @case('Input0'){<vq-input
+            label="Project name"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Input1'){<vq-input
+            label="Project name"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Input2'){<vq-input
+            label="Project name"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Input3'){<vq-input
+            label="Project name"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Input4'){<vq-input
+            label="Project name"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Select0'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [searchable]="true"
+            [clearable]="true"
+            searchPlaceholder="Find a city"
+            placeholder="Pick a city"
+          />} @case('Select1'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            value="sg"
+            [clearable]="true"
+          />} @case('Select2'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [searchable]="true"
+            [clearable]="true"
+            searchPlaceholder="Find a city"
+            [tabIndex]="0"
+            hint="Tab from search to choices"
+          />} @case('Select3'){<vq-select
+            label="Office"
+            [options]="[]"
+            [loading]="true"
+            [searchable]="true"
+          />} @case('Select4'){<vq-select
+            label="Office"
+            [options]="[]"
+            [searchable]="true"
+            emptyText="No offices found"
+          />} @case('Select5'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Select6'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Select7'){<vq-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('MultiSelect0'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [searchable]="true"
+            [clearable]="true"
+            searchPlaceholder="Find a city"
+            [bulk]="true"
+            [size]="5"
+          />} @case('MultiSelect1'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [value]="['sg']"
+            [clearable]="true"
+          />} @case('MultiSelect2'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [searchable]="true"
+            [clearable]="true"
+            searchPlaceholder="Find a city"
+            [tabIndex]="0"
+            hint="Tab from search to choices"
+          />} @case('MultiSelect3'){<vq-multi-select
+            label="Office"
+            [options]="[]"
+            [loading]="true"
+            [searchable]="true"
+          />} @case('MultiSelect4'){<vq-multi-select
+            label="Office"
+            [options]="[]"
+            [searchable]="true"
+            emptyText="No offices found"
+          />} @case('MultiSelect5'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('MultiSelect6'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('MultiSelect7'){<vq-multi-select
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Radio0'){<vq-radio
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            group="office"
+            value="in"
+          />} @case('Radio1'){<vq-radio
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            group="office"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Radio2'){<vq-radio
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            group="office"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Radio3'){<vq-radio
+            label="Office"
+            [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
+            group="office"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Switch0'){<vq-switch
+            label="Auto deploy"
+            [checked]="true"
+            hint="Press Space to toggle"
+          />} @case('Switch1'){<vq-switch
+            label="Auto deploy"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Switch2'){<vq-switch
+            label="Auto deploy"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Switch3'){<vq-switch
+            label="Auto deploy"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Checkbox0'){<vq-checkbox
+            label="Send receipt"
+            [checked]="true"
+            hint="Press Space to toggle"
+          />} @case('Checkbox1'){<vq-checkbox
+            label="Send receipt"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Checkbox2'){<vq-checkbox
+            label="Send receipt"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Checkbox3'){<vq-checkbox
+            label="Send receipt"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Textarea0'){<vq-textarea
+            label="Notes"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Textarea1'){<vq-textarea
+            label="Notes"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Textarea2'){<vq-textarea
+            label="Notes"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Textarea3'){<vq-textarea
+            label="Notes"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Textarea4'){<vq-textarea
+            label="Notes"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Number0'){<vq-number
+            label="Seats"
+            [minimum]="1"
+            [maximum]="12"
+            [step]="1"
+            [value]="3"
+          />} @case('Number1'){<vq-number
+            label="Seats"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Number2'){<vq-number
+            label="Seats"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Number3'){<vq-number
+            label="Seats"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Slider0'){<vq-slider
+            label="Volume"
+            [minimum]="0"
+            [maximum]="50"
+            [step]="5"
+            [value]="20"
+          />} @case('Slider1'){<vq-slider
+            label="Volume"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Slider2'){<vq-slider
+            label="Volume"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Slider3'){<vq-slider
+            label="Volume"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Date0'){<vq-date
+            label="Start date"
+            minimum="2027-01-01"
+            maximum="2027-12-31"
+            value="2027-01-15"
+          />} @case('Date1'){<vq-date
+            label="Start date"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Date2'){<vq-date
+            label="Start date"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Date3'){<vq-date
+            label="Start date"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Time0'){<vq-time
+            label="Start time"
+            minimum="09:00"
+            maximum="18:00"
+            [step]="900"
+            value="10:30"
+          />} @case('Time1'){<vq-time
+            label="Start time"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Time2'){<vq-time
+            label="Start time"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Time3'){<vq-time
+            label="Start time"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Color0'){<vq-color label="Accent" value="#128056" />}
+          @case('Color1'){<vq-color
+            label="Accent"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Color2'){<vq-color
+            label="Accent"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Color3'){<vq-color
+            label="Accent"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Password0'){<vq-password
+            label="Password"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Password1'){<vq-password
+            label="Password"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Password2'){<vq-password
+            label="Password"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Password3'){<vq-password
+            label="Password"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Password4'){<vq-password
+            label="Password"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Email0'){<vq-email
+            label="Work email"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Email1'){<vq-email
+            label="Work email"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Email2'){<vq-email
+            label="Work email"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Email3'){<vq-email
+            label="Work email"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Email4'){<vq-email
+            label="Work email"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Search0'){<vq-search
+            label="Search projects"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Search1'){<vq-search
+            label="Search projects"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Search2'){<vq-search
+            label="Search projects"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Search3'){<vq-search
+            label="Search projects"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Search4'){<vq-search
+            label="Search projects"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Tel0'){<vq-tel
+            label="Phone"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Tel1'){<vq-tel
+            label="Phone"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Tel2'){<vq-tel
+            label="Phone"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Tel3'){<vq-tel
+            label="Phone"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Tel4'){<vq-tel
+            label="Phone"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Url0'){<vq-url
+            label="Website"
+            placeholder="Enter a value"
+            [limit]="32"
+            autocomplete="off"
+            hint="Up to 32 characters"
+          />} @case('Url1'){<vq-url
+            label="Website"
+            [readOnly]="true"
+            value="Example"
+          />} @case('Url2'){<vq-url
+            label="Website"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Url3'){<vq-url
+            label="Website"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Url4'){<vq-url
+            label="Website"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Month0'){<vq-month
+            label="Billing month"
+            minimum="2027-01"
+            maximum="2027-12"
+            value="2027-04"
+          />} @case('Month1'){<vq-month
+            label="Billing month"
+            density="compact"
+            appearance="filled"
+            hint="Compact layout"
+          />} @case('Month2'){<vq-month
+            label="Billing month"
+            [disabled]="true"
+            hint="Editing is locked"
+          />} @case('Month3'){<vq-month
+            label="Billing month"
+            [required]="true"
+            [invalid]="true"
+            errorText="Review this field"
+          />} @case('Button0'){<vq-button
+            variant="outline"
+            [danger]="true"
+            [block]="true"
+            size="large"
+            >Review</vq-button
+          >} @case('Button1'){<vq-button variant="outline">Review</vq-button>}
+          @case('Button2'){<vq-button [busy]="true" busyText="Saving…"
+            >Save</vq-button
+          >} @case('Button3'){<vq-button [disabled]="true">Continue</vq-button>}
+          @case('Accordion0'){<vq-accordion
+            title="Shipping"
+            [open]="true"
+            [disabled]="true"
+            >Ships within 24 hours.</vq-accordion
+          >} @case('Accordion1'){<vq-accordion title="Shipping" [open]="true"
+            >Ships within 24 hours.</vq-accordion
+          >} @case('Accordion2'){<vq-accordion title="Delivery" group="orders"
+            >Standard shipping</vq-accordion
+          ><vq-accordion title="Returns" group="orders"
+            >Within 30 days</vq-accordion
+          >} @case('Table0'){<vq-table
+            caption="Cities"
+            [searchable]="true"
+            [columns]="['City','Seats']"
+            [rows]="[{id:'a',City:'Chennai',Seats:12},{id:'b',City:'Dubai',Seats:3}]"
+            [pageSize]="1"
+          />} @case('Table1'){<vq-table
+            caption="Cities"
+            [searchable]="true"
+            [columns]="['City','Seats']"
+            [rows]="[{id:'a',City:'Chennai',Seats:12},{id:'b',City:'Dubai',Seats:3}]"
+          />} @case('Table2'){<vq-table
+            caption="Orders"
+            [columns]="['Order']"
+            [rows]="[]"
+            emptyText="No open orders"
+          />} @case('Dialog0'){<vq-dialog
+            trigger="Inspect"
+            title="Build report"
+            closeLabel="Done"
+            ><strong>12 checks passed</strong></vq-dialog
+          >} @case('Dialog1'){<vq-dialog trigger="Inspect" title="Build report"
+            ><strong>12 checks passed</strong></vq-dialog
+          >} @case('Dialog2'){<vq-dialog trigger="Read policy" title="Policy"
+            ><p>Read before continuing.</p>
+            <p>Changes apply to this workspace.</p></vq-dialog
+          >} @case('Pagination0'){<vq-pagination
+            [page]="3"
+            [pages]="5"
+            backLabel="Earlier"
+            nextLabel="Later"
+          />} @case('Pagination1'){<vq-pagination [page]="3" [pages]="5" />}
+          @case('Pagination2'){<vq-pagination [pages]="1" />}
+          @case('Card0'){<vq-card
+            title="Seats"
+            [raised]="true"
+            subtitle="Current availability"
+            ><strong>24 available</strong></vq-card
+          >} @case('Card1'){<vq-card title="Seats"
+            ><strong>24 available</strong></vq-card
+          >} @case('Card2'){<vq-card title="Resources"
+            ><a href="#Table">Explore tables</a></vq-card
+          >} @case('Badge0'){<vq-badge
+            style="--vq-accent: #14805b"
+            [square]="true"
+            tone="#147551"
+            >Ready</vq-badge
+          >} @case('Badge1'){<vq-badge style="--vq-accent: #14805b"
+            >Ready</vq-badge
+          >} @case('Badge2'){<vq-badge>12 unread</vq-badge>}
+          @case('Alert0'){<vq-alert
+            style="--vq-accent: #cc7814"
+            [urgent]="true"
+            [dismissible]="true"
+            >Changes are unsaved.</vq-alert
+          >} @case('Alert1'){<vq-alert style="--vq-accent: #cc7814"
+            >Changes are unsaved.</vq-alert
+          >} @case('Alert2'){<vq-alert
+            ><a href="#Input">Check the input</a></vq-alert
+          >} @case('Progress0'){<vq-progress
+            label="Connecting"
+            [maximum]="200"
+            [value]="50"
+          />} @case('Progress1'){<vq-progress label="Connecting" />}
+          @case('Progress2'){<vq-progress label="Complete" [value]="100" />}
+          @case('Meter0'){<vq-meter
+            label="Storage"
+            [value]="10"
+            [maximum]="120"
+            [low]="20"
+            [high]="90"
+            [optimum]="60"
+          />} @case('Meter1'){<vq-meter label="Storage" [value]="10" />}
+          @case('Meter2'){<vq-meter label="Capacity" [value]="94" />}
+          @case('Spinner0'){<vq-spinner
+            label="Uploading"
+            style="--vq-accent: #128056"
+            [size]="24"
+            [duration]="1400"
+          />} @case('Spinner1'){<vq-spinner
+            label="Uploading"
+            style="--vq-accent: #128056"
+          />} @case('Spinner2'){<vq-spinner
+            label="Refreshing"
+            style="font-size: 26px"
+          />} @case('Divider0'){<vq-divider
+            style="--vq-border: #babbd8"
+            pattern="dashed"
+            [weight]="2"
+          />} @case('Divider1'){<vq-divider style="--vq-border: #babbd8" />}
+          @case('Divider2'){<vq-divider style="--vq-border: #6655e0" />}
+          @case('Kbd0'){<vq-kbd description="Command menu" [scale]="1.25"
+            >⌘ + K</vq-kbd
+          >} @case('Kbd1'){<vq-kbd>⌘ + K</vq-kbd>}
+          @case('Kbd2'){<vq-kbd>Esc</vq-kbd>}
+          @case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
+            ><a href="#Card">Catalog</a> /
+            <span aria-current="page">Details</span></vq-breadcrumb
+          >} @case('Breadcrumb1'){<vq-breadcrumb
+            ><a href="#Card">Catalog</a> /
+            <span aria-current="page">Details</span></vq-breadcrumb
+          >} @case('Breadcrumb2'){<vq-breadcrumb
+            ><a href="#Input">Forms</a> / <a href="#Select">Choice</a> /
+            <span aria-current="page">Multiple</span></vq-breadcrumb
+          >} }
+        </div>
+      </article>
+    </div>
+    <section class="source">
+      <div class="tools">
+        Template · {{recipe().title}}<span></span
+        ><button (click)="copy(recipe().example)">Copy template</button>
+      </div>
+      <pre>{{recipe().example}}</pre>
+    </section>
+    <h2>API reference</h2>
+    <p>
+      Import Vq{{active().name}} from velqora-ui. Inputs marked required must be
+      supplied. Each model also emits a Change event with the property name as
+      its prefix.
+    </p>
+    @for(row of api[active().name];track row){
+    <pre class="light">{{row}}</pre>
+    }@empty{
+    <p>
+      Style the host using CSS variables. This component has no required
+      bindings.
+    </p>
+    }
     <h2>Using {{active().name}}</h2>
     <p>
       Install the package above in Angular 22.3 with matching core, common and

@@ -15,6 +15,7 @@ try {
   });
   await p.goto(process.env.BASE || "http://localhost:4173");
   await p.waitForSelector(".sample");
+  let total = 0;
   const names = await p
     .locator(".rail a")
     .evaluateAll((a) => a.map((x) => x.hash));
@@ -26,6 +27,38 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    const choices = p.locator(".recipes > nav button");
+    for (let i = 0; i < (await choices.count()); i++) {
+      total++;
+      await choices.nth(i).click();
+      await p.waitForSelector(
+        ".recipes > nav button:nth-child(" + (i + 1) + ")[aria-pressed=true]",
+      );
+      await p.locator(".demo > *").first().waitFor({ state: "attached" });
+    }
+    await choices.first().click();
+    if (hash === "#Select" || hash === "#MultiSelect") {
+      const q = p.locator(".demo input[type=search]"),
+        control = p.locator(".demo select");
+      await q.fill("singa");
+      await q.press("Enter");
+      await p.waitForFunction(
+        () => document.querySelector(".demo select").value === "sg",
+      );
+      await q.press("Tab");
+      assert(await control.evaluate((el) => el === document.activeElement));
+      await p.locator(".demo button").first().click();
+      await p.waitForFunction(
+        () => !document.querySelector(".demo select").value,
+      );
+      await q.fill("Dubai");
+      await q.press("Enter");
+      assert.equal(await control.inputValue(), "");
+      await q.press("Escape");
+      await p.waitForFunction(
+        () => document.querySelector(".demo input").value === "",
+      );
+    }
     for (let j = 0; j < (await buttons.count()); j++) {
       await buttons.nth(j).click();
       await p.waitForSelector(
@@ -64,7 +97,7 @@ try {
       }
     }
     if (hash === "#Table") {
-      await p.getByRole("button", { name: /Build/ }).click();
+      await p.locator(".sample").getByRole("button", { name: /Build/ }).click();
       await p.waitForSelector("th[aria-sort=ascending]");
       assert.equal(await p.locator("td").first().innerText(), "Atlas");
     }
@@ -75,13 +108,14 @@ try {
   }
   await p.setViewportSize({ width: 375, height: 800 });
   await p.goto((process.env.BASE || "http://localhost:4173") + "/#MultiSelect");
-  await p.waitForSelector("select");
+  await p.waitForSelector(".sample select");
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
+  assert.equal(total, 130);
   assert.deepEqual(errors, []);
   console.log(
-    "32 previews, 90 binding views, interaction and mobile checks passed",
+    "32 previews, 130 recipes, 90 binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();
