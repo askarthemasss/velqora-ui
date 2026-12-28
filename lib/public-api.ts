@@ -880,10 +880,8 @@ export class VqColor
     },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
-        type="password"
+  template: `<div (focusout)="leave($event,frame)" #frame><div class="vq-label">{{label()}}</div><div class="vq-frame"><input [attr.aria-label]="label()"
+        [type]="revealed()?'text':'password'" 
         #e
         [placeholder]="placeholder()"
         [readOnly]="readOnly()"
@@ -894,13 +892,13 @@ export class VqColor
         [tabIndex]="tabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
-        (blur)="blur()"
+        
         [value]="current() ?? ''"
         (input)="
           !$any($event).isComposing && e.value !== current() && commit(e.value)
         "
         (compositionend)="e.value !== current() && commit(e.value)"
-    /></label>
+    />@if(toggleable()){<button type="button" class="vq-suffix" [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-label]="revealed()?'Hide password':'Show password'" (click)="revealed.set(!revealed())"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>@if(revealed()){<path d="M3 3L21 21"/>}</svg></button>}</div></div>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
@@ -911,6 +909,8 @@ export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
+revealed=signal(false);toggleable=input(true);
+
   placeholder = input("");
   readOnly = input(false);
   limit = input<number>();
