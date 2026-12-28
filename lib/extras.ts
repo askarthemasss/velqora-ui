@@ -25,6 +25,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vq-focus,v
 let uid = 0;
 @Component({
   selector: "vq-tooltip",
+  host: { "(document:keydown.escape)": "escape()" },
   changeDetection: CD.OnPush,
   styles: [
     common,
@@ -69,7 +70,7 @@ let uid = 0;
     class="vq-tip-root"
     (mouseenter)="hover.set(true); dismissed.set(false)"
     (mouseleave)="hover.set(false)"
-    (keydown.escape)="dismissed.set(true)"
+
   >
     <button
       type="button"
@@ -100,6 +101,9 @@ export class VqTooltip {
   hover = signal(false);
   focus = signal(false);
   dismissed = signal(false);
+  escape() {
+    if(this.hover() || this.focus()) this.dismissed.set(true);
+  }
 }
 
 export interface VqPanel {

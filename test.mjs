@@ -64,6 +64,10 @@ try {
     }
     if (hash === "#Tooltip") {
       const help = p.locator(".sample .vq-help");
+      await help.hover();
+      await p.locator(".sample [role=tooltip]").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator(".sample [role=tooltip]").waitFor({state:"hidden"});
       await help.focus();
       await p.locator(".sample [role=tooltip]").waitFor();
       await help.press("Escape");
