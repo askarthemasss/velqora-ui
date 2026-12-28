@@ -1,4 +1,5 @@
-import { recipes, api } from "./recipes";
+import { recipes } from "./recipes";
+import { api } from "./api";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
 import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
