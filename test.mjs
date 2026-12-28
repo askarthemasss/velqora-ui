@@ -54,9 +54,29 @@ try {
       (h) => document.querySelector("h1").textContent === h.slice(1),
       hash,
     );
+    assert.match(await p.locator(".hooks").innerText(), /vq-.*brand-control/);
+    assert.ok(await p.locator(".parts code").count());
     const buttons = p.locator(".tabs button");
+    if (hash === "#Progress" || hash === "#Meter") {
+      const scale = p.locator(".sample .vq-scale");
+      assert.equal(await scale.locator("header").evaluate(e => getComputedStyle(e).position), "static");
+      assert.equal(await scale.evaluate(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())), false);
+    }
+    if(hash==="#Switch"){
+      const box=await p.locator(".sample input").boundingBox();
+      assert.ok(box.width < 80 && box.width > box.height*1.5);
+    }
+    if (hash === "#Slider") {
+      const slider = p.locator(".sample input");
+      await slider.press("ArrowRight");
+      assert.equal(await slider.evaluate(e=>getComputedStyle(e).outlineStyle),"solid");
+    }
     if (hash === "#Tooltip") {
       const help = p.locator(".sample .vq-help");
+      await help.hover();
+      await p.locator(".sample [role=tooltip]").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator(".sample [role=tooltip]").waitFor({state:"hidden"});
       await help.focus();
       await p.locator(".sample [role=tooltip]").waitFor();
       await help.press("Escape");
@@ -73,9 +93,11 @@ try {
       await p.waitForSelector(".sample li:nth-child(2) [aria-current=step]");
     }
     if (hash === "#SnackBar") {
+      assert.equal(await p.locator(".sample [role=status]").textContent(),"");
       await p.locator(".sample > button").click();
       await p.locator(".sample .vq-snack button").first().click();
       await p.locator(".sample .vq-snack").waitFor({ state: "hidden" });
+      assert.equal(await p.locator(".sample > button:focus").count(),1);
     }
     if (hash === "#Accordion") {
       const button = p.locator(".sample summary");

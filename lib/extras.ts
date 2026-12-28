@@ -25,6 +25,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vq-focus,v
 let uid = 0;
 @Component({
   selector: "vq-tooltip",
+  host: { "(document:keydown.escape)": "escape()" },
   changeDetection: CD.OnPush,
   styles: [
     common,
@@ -69,7 +70,7 @@ let uid = 0;
     class="vq-tip-root"
     (mouseenter)="hover.set(true); dismissed.set(false)"
     (mouseleave)="hover.set(false)"
-    (keydown.escape)="dismissed.set(true)"
+
   >
     <button
       type="button"
@@ -100,6 +101,9 @@ export class VqTooltip {
   hover = signal(false);
   focus = signal(false);
   dismissed = signal(false);
+  escape() {
+    if(this.hover() || this.focus()) this.dismissed.set(true);
+  }
 }
 
 export interface VqPanel {
@@ -162,7 +166,7 @@ export class VqTabs {
   items = input.required<readonly VqPanel[]>();
   selected = model(0);
   label = input("Tabs");
-  variant = input<"line" | "pill">("line");
+  variant: import("@angular/core").InputSignal<VqTabVariant> = input<VqTabVariant>("line");
   active = computed(() => activeIndex(this.items(), this.selected()));
   move(e: KeyboardEvent, root: HTMLElement) {
     const tabs = Array.from(
@@ -274,6 +278,7 @@ export class VqStepper {
   styles: [
     common,
     `
+      .vq-live {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       .vq-snack {
         display: flex;
         align-items: center;
@@ -308,17 +313,18 @@ export class VqStepper {
       }
     `,
   ],
-  template: `@if (open()) {
+  template: `<span class="vq-live" role="status" aria-atomic="true">{{open() ? message() : ''}}</span>
+  @if (open()) {
     <div
       class="vq-snack"
       [class.top]="position() === 'top'"
       (mouseenter)="hover.set(true)"
       (mouseleave)="hover.set(false)"
-      (focusin)="focus.set(true)"
+      (focusin)="remember($event)"
       (focusout)="focus.set(false)"
       (keydown.escape)="dismiss()"
     >
-      <span role="status">{{ message() }}</span>
+      <span aria-hidden="true">{{ message() }}</span>
       @if (action()) {
         <button type="button" (click)="actionPressed.emit(); dismiss()">
           {{ action() }}
@@ -359,10 +365,19 @@ export class VqSnackBar {
       }
     });
   }
+  private previous: HTMLElement | null = null;
+  remember(event: FocusEvent) {
+    const target=event.relatedTarget;
+    if(target instanceof HTMLElement && !(event.currentTarget as HTMLElement).contains(target)) this.previous=target;
+    this.focus.set(true);
+  }
   dismiss() {
     if (this.open()) {
+      if(this.focus() && this.previous?.isConnected) this.previous.focus({preventScroll:true});
+      this.previous=null;
       this.open.set(false);
       this.dismissed.emit();
     }
   }
 }
+export type VqTabVariant = "line" | "pill";
