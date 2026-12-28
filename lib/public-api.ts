@@ -120,6 +120,20 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-row{display:flex;align-items:center;gap:6px}
 .vq-placeholder{opacity:.64}
 
+
+.vq-frame input::-webkit-calendar-picker-indicator{display:none}
+.vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
+.vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:2.25em;padding:4px;line-height:1.25}
+.vq-nav button{min-width:2.25em}
+.vq-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+.vq-clock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vq-clock div{display:grid;max-height:13rem;overflow-y:auto;scrollbar-width:thin;gap:3px;padding:4px}
+.vq-panel button:hover:enabled{background:var(--wash)}
+.vq-panel button[aria-pressed=true]:enabled{background:var(--a);color:var(--vq-on-accent,white)}
+.vq-panel button:disabled{opacity:.36}.vq-days small{margin:0;padding:6px 0}
+.vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--a)}
+.vq-panel button:focus-visible{outline-offset:-2px}
+
 `;
 @Component({
   selector: "vq-input",
@@ -674,9 +688,7 @@ export class VqSlider
     },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<section #root (focusout)="leavePanel($event,root)" (keydown.escape)="hide(trigger);$event.stopPropagation()"><span class="vq-label">{{label()}}</span><div class="vq-frame"><input
         type="date"
         #e
         [attr.min]="minimum()"
@@ -687,11 +699,13 @@ export class VqSlider
         [tabIndex]="tabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
-        (blur)="blur()"
+        [attr.aria-label]="label()" (keydown.alt.arrowdown)="open();$event.preventDefault()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commit(e.value)"
-    /></label>
-    @if (invalid() && errorText()) {
+    /><button class="vq-suffix" type="button" #trigger [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-expanded]="expanded()" aria-label="Open calendar" (click)="expanded()?hide(trigger):open()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div>
+ @if(expanded()&&!off()){<div class="vq-panel" role="group" [attr.aria-label]="label()"><div class="vq-nav"><button type="button" aria-label="Previous month" (click)="shift(-1)">‹</button><span aria-live="polite">{{heading()}}</span><button type="button" aria-label="Next month" (click)="shift(1)">›</button></div>
+ <div class="vq-days">@for(w of weekdays;track w){<small>{{w}}</small>}@for(d of days();track d.iso){<button type="button" [style.grid-column-start]="$first?offset():null" [attr.aria-pressed]="current()===d.iso" [attr.aria-label]="d.iso" [disabled]="!valid(d.iso)" (click)="choose(d.iso,trigger)">{{d.day}}</button>}</div>
+ <footer><button type="button" (click)="choose('',trigger)">Clear</button><button type="button" [disabled]="!valid(today())" (click)="choose(today(),trigger)">Today</button></footer></div>}</section>    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -701,6 +715,23 @@ export class VqDate
   extends VqControl<string>
   implements FormValueControl<string>
 {
+
+ expanded=signal(false);
+ hide(t:HTMLButtonElement){if(this.expanded()){t.focus();this.expanded.set(false)}}
+ leavePanel(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.blur()}}
+ choose(v:string,t:HTMLButtonElement){this.commit(v);this.hide(t)}
+ 
+ weekdays=['Su','Mo','Tu','We','Th','Fr','Sa'];
+ month=signal(new Date(0));
+ heading=computed(()=>this.month().toLocaleDateString('en',{month:'long',year:'numeric',timeZone:'UTC'}));
+ offset=computed(()=>this.month().getUTCDay()+1);
+ days=computed(()=>{const m=this.month(),n=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,0)).getUTCDate();return Array.from({length:n},(_,i)=>({day:i+1,iso:m.toISOString().slice(0,8)+String(i+1).padStart(2,'0')}))});
+ today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+ open(){let v=this.current()||this.today();if(this.minimum()&&v<String(this.minimum()))v=String(this.minimum());if(this.maximum()&&v>String(this.maximum()))v=String(this.maximum());const m=new Date(v.slice(0,7)+'-01T00:00:00Z');this.month.set(isNaN(+m)?new Date(0):m);this.expanded.set(true)}
+ shift(delta:number){const d=new Date(this.month());d.setUTCMonth(d.getUTCMonth()+delta);if(d.getUTCFullYear()>0&&d.getUTCFullYear()<10000)this.month.set(d)}
+ valid(v:string){const min=String(this.minimum()||'0001-01-01');return v>=min&&v<=String(this.maximum()||'9999-12-31')&&((Date.parse(v)-Date.parse(String(this.minimum()||'1970-01-01')))/86400000)%(this.step()||1)===0}
+ 
+
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
