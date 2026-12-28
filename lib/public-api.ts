@@ -607,7 +607,8 @@ export class VqCheckbox
   styles: [field],
   template: `<label
       >{{ label()
-      }}<textarea class="vq-textarea"
+      }}<textarea
+        class="vq-textarea"
         rows="4"
         #e
         [placeholder]="placeholder()"
@@ -881,25 +882,50 @@ export class VqColor
     },
   ],
   styles: [field],
-  template: `<div (focusout)="leave($event,frame)" #frame><div class="vq-label">{{label()}}</div><div class="vq-frame"><input [attr.aria-label]="label()"
-        [type]="revealed()?'text':'password'" 
-        #e
-        [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
-        [attr.maxlength]="limit()"
-        [attr.autocomplete]="autocomplete()"
-        [disabled]="off()"
-        [required]="required()"
-        [tabIndex]="tabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        [attr.aria-invalid]="invalid() || null"
-        
-        [value]="current() ?? ''"
-        (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
-        "
-        (compositionend)="e.value !== current() && commit(e.value)"
-    />@if(toggleable()){<button type="button" class="vq-suffix" [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-label]="revealed()?'Hide password':'Show password'" (click)="revealed.set(!revealed())"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>@if(revealed()){<path d="M3 3L21 21"/>}</svg></button>}</div></div>
+  template: `<div (focusout)="leave($event, frame)" #frame>
+      <div class="vq-label">{{ label() }}</div>
+      <div class="vq-frame">
+        <input
+          [attr.aria-label]="label()"
+          [type]="revealed() ? 'text' : 'password'"
+          #e
+          [placeholder]="placeholder()"
+          [readOnly]="readOnly()"
+          [attr.maxlength]="limit()"
+          [attr.autocomplete]="autocomplete()"
+          [disabled]="off()"
+          [required]="required()"
+          [tabIndex]="tabIndex()"
+          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-invalid]="invalid() || null"
+          [value]="current() ?? ''"
+          (input)="
+            !$any($event).isComposing &&
+              e.value !== current() &&
+              commit(e.value)
+          "
+          (compositionend)="e.value !== current() && commit(e.value)"
+        />
+        @if (toggleable()) {
+          <button
+            type="button"
+            class="vq-suffix"
+            [tabIndex]="tabIndex()"
+            [disabled]="off()"
+            [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
+            (click)="revealed.set(!revealed())"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              @if (revealed()) {
+                <path d="M3 3L21 21" />
+              }
+            </svg>
+          </button>
+        }
+      </div>
+    </div>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
@@ -910,7 +936,8 @@ export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
-revealed=signal(false);toggleable=input(true);
+  revealed = signal(false);
+  toggleable = input(true);
 
   placeholder = input("");
   readOnly = input(false);
@@ -983,25 +1010,47 @@ export class VqEmail
     },
   ],
   styles: [field],
-  template: `<div (focusout)="leave($event,frame)" #frame><div class="vq-label">{{label()}}</div><div class="vq-frame"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input [attr.aria-label]="label()"
-        type="search"
-        #e
-        [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
-        [attr.maxlength]="limit()"
-        [attr.autocomplete]="autocomplete()"
-        [disabled]="off()"
-        [required]="required()"
-        [tabIndex]="tabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        [attr.aria-invalid]="invalid() || null"
-        
-        [value]="current() ?? ''"
-        (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
-        "
-        (compositionend)="e.value !== current() && commit(e.value)"
-    />@if(current()&&clearable()&&!readOnly()){<button type="button" class="vq-suffix" aria-label="Clear search" [tabIndex]="tabIndex()" [disabled]="off()" (click)="commit('');e.focus()">×</button>}</div></div>
+  template: `<div (focusout)="leave($event, frame)" #frame>
+      <div class="vq-label">{{ label() }}</div>
+      <div class="vq-frame">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" /></svg
+        ><input
+          [attr.aria-label]="label()"
+          type="search"
+          #e
+          [placeholder]="placeholder()"
+          [readOnly]="readOnly()"
+          [attr.maxlength]="limit()"
+          [attr.autocomplete]="autocomplete()"
+          [disabled]="off()"
+          [required]="required()"
+          [tabIndex]="tabIndex()"
+          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-invalid]="invalid() || null"
+          [value]="current() ?? ''"
+          (input)="
+            !$any($event).isComposing &&
+              e.value !== current() &&
+              commit(e.value)
+          "
+          (compositionend)="e.value !== current() && commit(e.value)"
+        />
+        @if (current() && clearable() && !readOnly()) {
+          <button
+            type="button"
+            class="vq-suffix"
+            aria-label="Clear search"
+            [tabIndex]="tabIndex()"
+            [disabled]="off()"
+            (click)="commit(''); e.focus()"
+          >
+            ×
+          </button>
+        }
+      </div>
+    </div>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
@@ -1012,7 +1061,7 @@ export class VqSearch
   extends VqControl<string>
   implements FormValueControl<string>
 {
-clearable=input(true);
+  clearable = input(true);
 
   placeholder = input("");
   readOnly = input(false);
@@ -1034,27 +1083,43 @@ clearable=input(true);
     },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
-        type="tel"
-        #e
-        [placeholder]="placeholder()"
-        [readOnly]="readOnly()"
-        [attr.maxlength]="limit()"
-        [attr.autocomplete]="autocomplete()"
-        [disabled]="off()"
-        [required]="required()"
-        [tabIndex]="tabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        [attr.aria-invalid]="invalid() || null"
-        (blur)="blur()"
-        [value]="current() ?? ''"
-        (input)="
-          !$any($event).isComposing && e.value !== current() && commit(e.value)
-        "
-        (compositionend)="e.value !== current() && commit(e.value)"
-    /></label>
+  template: `<div (focusout)="leave($event, frame)" #frame>
+      <div class="vq-label">{{ label() }}</div>
+      <div class="vq-frame">
+        <select
+          #country
+          class="vq-country"
+          aria-label="Country calling code"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || readOnly()"
+          (change)="choose(country.value)"
+        >
+          @for (c of countries(); track c.code) {
+            <option [value]="c.code" [selected]="prefix() === c.code">
+              {{ c.flag }} {{ c.code }}
+            </option>
+          }</select
+        ><input
+          [attr.aria-label]="label()"
+          type="tel"
+          #e
+          [placeholder]="placeholder()"
+          [readOnly]="readOnly()"
+          [attr.maxlength]="limit()"
+          [attr.autocomplete]="autocomplete()"
+          [disabled]="off()"
+          [required]="required()"
+          [tabIndex]="tabIndex()"
+          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-invalid]="invalid() || null"
+          [value]="local()"
+          (input)="
+            !$any($event).isComposing && e.value !== local() && update(e.value)
+          "
+          (compositionend)="e.value !== local() && update(e.value)"
+        />
+      </div>
+    </div>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
@@ -1065,6 +1130,45 @@ export class VqTel
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  countries = input<readonly { code: string; flag: string }[]>([
+    { code: "+91", flag: "🇮🇳" },
+    { code: "+971", flag: "🇦🇪" },
+    { code: "+1", flag: "🇺🇸" },
+    { code: "+44", flag: "🇬🇧" },
+    { code: "+65", flag: "🇸🇬" },
+    { code: "+61", flag: "🇦🇺" },
+    { code: "+49", flag: "🇩🇪" },
+    { code: "+33", flag: "🇫🇷" },
+    { code: "+81", flag: "🇯🇵" },
+  ]);
+  defaultCode = input("+91");
+  chosen = signal("");
+  prefix = computed(
+    () =>
+      [...this.countries()]
+        .sort((a, b) => b.code.length - a.code.length)
+        .find((c) => this.current()?.startsWith(c.code))?.code ||
+      this.countries().find(
+        (c) => c.code === (this.chosen() || this.defaultCode()),
+      )?.code ||
+      this.countries()[0]?.code ||
+      "",
+  );
+  local = computed(() => {
+    const v = this.current() || "";
+    return v.startsWith(this.prefix())
+      ? v.slice(this.prefix().length).trimStart()
+      : v;
+  });
+  choose(code: string) {
+    const n = this.local();
+    this.chosen.set(code);
+    this.commit(n ? code + n : "");
+  }
+  update(v: string) {
+    this.commit(!v || v.startsWith("+") ? v : this.prefix() + v);
+  }
+
   placeholder = input("");
   readOnly = input(false);
   limit = input<number>();
