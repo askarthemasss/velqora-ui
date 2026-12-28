@@ -412,7 +412,7 @@
           title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
-        >} @case('Pagination'){<vq-pagination [pages]="8"></vq-pagination>}
+        >} @case('Pagination'){<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>}
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('Badge'){<vq-badge>Published</vq-badge>}

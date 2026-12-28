@@ -1805,6 +1805,14 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-pager label{display:flex;align-items:center;gap:6px;margin-inline-end:.6em}
 .vq-pager select,.vq-table input{border:var(--b);border-radius:var(--r);font:inherit;color:inherit;background:var(--vq-surface,Canvas);padding:.5em}
 
+
+.vq-table{border:var(--b);border-radius:var(--r);background:var(--vq-surface,Canvas);font-size:.93em}
+.vq-table input{margin:12px;width:calc(100% - 24px);padding:.7em}
+.vq-table caption{padding:1em;font-size:1.05em}
+.vq-table th{background:var(--wash);font-size:.9em}.vq-table th button{min-height:0;box-shadow:none}
+.vq-table tbody tr:hover{background:var(--wash)}
+.vq-table footer{padding:.4em .9em;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+
 `;
 @Component({
   selector: "vq-button",
@@ -1872,10 +1880,10 @@ export class VqAccordion {
   selector: "vq-table",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<div>
+  imports:[forwardRef(()=>VqPagination)],template: `<div class="vq-table">
     @if (searchable()) {
       <input
-        type="search"
+        type="search" placeholder="Filter rows…"
         [attr.aria-label]="'Filter ' + caption()"
         [value]="filterText()"
         #q
@@ -1918,31 +1926,14 @@ export class VqAccordion {
         }
       </tbody>
     </table>
-    @if (pageCount() > 1) {
-      <nav aria-label="Table pages">
-        <button
-          type="button"
-          [disabled]="activePage() === 1"
-          (click)="page.set(activePage() - 1)"
-        >
-          Previous</button
-        >{{ activePage() }} / {{ pageCount()
-        }}<button
-          type="button"
-          [disabled]="activePage() === pageCount()"
-          (click)="page.set(activePage() + 1)"
-        >
-          Next
-        </button>
-      </nav>
-    }
-  </div>`,
+@if(pageSize()>0){<footer><small>{{sorted().length}} rows</small><vq-pagination [pages]="pageCount()" [page]="activePage()" (pageChange)="page.set($event)" [pageSize]="pageSize()" [pageSizes]="pageSizes()" (pageSizeChange)="pageSize.set($event);page.set(1)"/></footer>}
+   </div>`,
 })
 export class VqTable {
   searchable = input(false);
   filterText = model("");
   emptyText = input("No records");
-  pageSize = input(0);
+  pageSize = model(0);pageSizes=input<readonly number[]>([5,10,25,50]);
   page = model(1);
   pageCount = computed(() =>
     this.pageSize() > 0
