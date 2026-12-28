@@ -97,7 +97,7 @@ input[role=switch]:checked{background:var(--a)}
 input:is([type=checkbox],[type=radio]){padding:0;cursor:pointer}
 input[type=color]{cursor:pointer;border-radius:var(--r)}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:calc(var(--r) * .65)}
-input[type=range]{accent-color:var(--a);box-shadow:none}
+input[type=range]{accent-color:var(--a)}input[type=range]:not(:focus){box-shadow:none}input[type=range]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
 input:disabled,fieldset label:has(:disabled){cursor:not-allowed}
 :host([data-appearance=filled]) :is(.vq-trigger,.vq-frame){background:var(--wash)}
 :host([data-appearance=filled]) .vq-frame :is(input,select){background:transparent}
