@@ -39,7 +39,7 @@ export const recipes: Record<
       title: "Search and clear",
       example:
         "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\"  [searchable]=\"true\" [clearable]=\"true\" searchPlaceholder=\"Find a city\" placeholder=\"Pick a city\" />",
-      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape resets the search. Selected rows stay visible during filtering. Clear emits an empty string.",
+      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape closes the panel. Filtering keeps existing selections. Clear emits an empty string.",
     },
     {
       title: "Default selection",
@@ -51,7 +51,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down moves from search to the native control. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
     },
     {
       title: "Loading options",
@@ -89,7 +89,7 @@ export const recipes: Record<
       title: "Search and clear",
       example:
         '<vq-multi-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [bulk]="true" [size]="5" />',
-      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape resets the search. Selected rows stay visible during filtering. Clear emits an empty array.",
+      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape closes the panel. Filtering keeps existing selections. Clear emits an empty array.",
     },
     {
       title: "Default selection",
@@ -101,7 +101,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-multi-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down moves from search to the native control. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
     },
     {
       title: "Loading options",

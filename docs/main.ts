@@ -80,7 +80,7 @@ const items = [
     tag: "vq-multi-select",
     label: "Environments",
     init: ["prod", "dev"],
-    note: "Use Ctrl or Command to select multiple IDs in display order.",
+    note: "Toggle options individually or remove a chip. Import VqMultiSelect to use vq-select multiple or vq-multi-select.",
     key: "value",
     type: "string[]",
     options: true,
