@@ -92,7 +92,16 @@ input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus
 input:is([type=radio],[type=checkbox]):focus-visible,button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
 textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5em;max-height:var(--vq-textarea-height,60vh);max-width:100%}
 input[type=range]{padding:0;border:0;cursor:pointer;min-height:24px}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
-input[role=switch]{width:2.9em;height:1.65em}input[role=switch]:before{box-shadow:0 1px 3px #0003}
+input[role=switch]{width:2.9em;height:1.65em;cursor:pointer;transition:background-color .14s}
+input[role=switch]:checked{background:var(--a)}
+input:is([type=checkbox],[type=radio]){padding:0;cursor:pointer}
+input[type=color]{cursor:pointer;border-radius:var(--r)}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:calc(var(--r) * .65)}
+input[type=range]{accent-color:var(--a);box-shadow:none}
+input:disabled,fieldset label:has(:disabled){cursor:not-allowed}
+:host([data-appearance=filled]) :is(.vq-trigger,.vq-frame){background:var(--wash)}
+:host([data-appearance=filled]) .vq-frame :is(input,select){background:transparent}
+input[role=switch]:before{box-shadow:0 1px 3px #0003}
 .vq-frame,.vq-trigger{display:flex;align-items:center;gap:.65em;margin-top:7px}
 .vq-frame input,.vq-frame select{margin:0;padding:0;outline:0;box-shadow:none;background:transparent;border:0;border-radius:0;flex:1}
 .vq-frame select{flex:0 0 auto;width:auto;max-width:48%;border-inline-end:1px solid var(--edge);cursor:pointer;padding-inline-end:6px}
