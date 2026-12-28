@@ -136,6 +136,6 @@ flowchart TD
 
 ## Scope and safety
 
-This is an early release. Search uses a separate native input and native select. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
+This is an early release. Search filters a keyboard-operated option panel. Import VqMultiSelect for `<vq-select multiple />` with string array bindings. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
 
 Design references include [Angular Signal Forms](https://angular.dev/guide/forms/signals/custom-controls), [PrimeNG Select](https://primeng.org/select), [Angular Material Table](https://material.angular.dev/components/table/overview), and [NG-ZORRO Button](https://ng.ant.design/components/button/en).

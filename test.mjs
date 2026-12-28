@@ -165,13 +165,11 @@ try {
       }
       if (hash === "#Select" || hash === "#MultiSelect") {
         await el.click();
-        await p
-          .locator(".sample .vq-option")
-          .filter({ hasText: "Staging" })
-          .click();
+        const option=p.locator(".sample .vq-option").filter({hasText:"Staging"});
+        const removing=hash==="#MultiSelect" && await option.getAttribute("aria-pressed")==="true";
+        await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
-        await p.waitForTimeout(50);
-        assert.match(await out.innerText(), /test/);
+        await p.waitForFunction(remove=>document.querySelector("output").textContent.includes("test")!==remove,removing);
       }
       if (hash === "#Radio") {
         await p.locator(".sample input").last().check();
