@@ -84,3 +84,24 @@ export class VqStepper{
  after=computed(()=>this.items().findIndex((x,i)=>!x.disabled&&i>this.active()));
  advance(){if(this.blocked()||this.active()<0)return;if(this.after()<0)this.finished.emit();else this.step.set(this.after())}
 }
+
+@Component({selector:'vq-snack-bar',changeDetection:CD.OnPush,
+styles:[common,`
+ .vq-snack{display:flex;align-items:center;gap:.55em;position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));z-index:var(--vq-snack-z,1000);background:var(--vq-snack-bg,#212239);color:var(--vq-snack-text,white);padding:10px 14px;border-radius:var(--radius);max-width:calc(100vw - 28px);width:max-content;box-shadow:0 14px 40px #11152835}
+ .vq-snack.top{bottom:auto;top:max(24px,env(safe-area-inset-top))}
+ .vq-snack span{min-width:0;overflow-wrap:anywhere}.vq-snack button{color:var(--vq-snack-action,#c8c1ff);padding:.5em}.vq-snack button:hover{background:#ffffff1a}
+`],
+template:`@if(open()){<div class="vq-snack" [class.top]="position()==='top'" (mouseenter)="hover.set(true)" (mouseleave)="hover.set(false)" (focusin)="focus.set(true)" (focusout)="focus.set(false)" (keydown.escape)="dismiss()">
+<span role="status">{{message()}}</span>
+@if(action()){<button type="button" (click)="actionPressed.emit();dismiss()">{{action()}}</button>}
+<button type="button" aria-label="Dismiss notification" (click)="dismiss()">×</button></div>}`})
+export class VqSnackBar{
+ open=model(false);message=input.required<string>();action=input('');duration=input(5000);position=input<'top'|'bottom'>('bottom');actionPressed=output<void>();dismissed=output<void>();
+ hover=signal(false);focus=signal(false);
+ constructor(){effect(cleanup=>{
+ if(!this.open()){this.hover.set(false);this.focus.set(false);return}
+ const ms=this.duration();this.message();
+ if(ms>0&&!this.hover()&&!this.focus()){const timer=setTimeout(()=>this.dismiss(),ms);cleanup(()=>clearTimeout(timer))}
+ })}
+ dismiss(){if(this.open()){this.open.set(false);this.dismissed.emit()}}
+}
