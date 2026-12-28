@@ -197,22 +197,88 @@ export class VqInput
     },
   ],
   styles: [field],
-  template: `<section #root (focusout)="exitGroup($event,root)" (keydown.escape)="close(trigger);$event.stopPropagation()">
- <div class="vq-row"><span class="vq-label">{{label()}}</span>
- @if(clearable() && current()?.length){<button class="vq-clear" type="button" [tabIndex]="tabIndex()" [disabled]="off()||loading()" (click)="trigger.focus();clear()">Clear</button>}</div>
- <button class="vq-trigger" #trigger type="button" [disabled]="off()" [attr.aria-label]="label()+' '+summary()" [attr.aria-invalid]="invalid()" [tabIndex]="tabIndex()" [attr.aria-expanded]="expanded()" (click)="expanded()?close(trigger):show(root)" (keydown.arrowdown)="show(root);$event.preventDefault()">
- <span [class.vq-placeholder]="!current()?.length">{{summary()}}</span>
- <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
- 
- @if(expanded()&&!off()){
- <div class="vq-panel" (keydown)="move($event,root)" role="group" [attr.aria-label]="label()">
- @if(searchable()){<input type="search" [tabIndex]="tabIndex()" [attr.aria-label]="'Search '+label()" [placeholder]="searchPlaceholder()" [value]="query()" (input)="filter($event)" (keydown.enter)="submitSearch($event,trigger)">}
- 
- <div class="vq-list" >
- @if(loading()){<small role="status">Loading…</small>}@else{
- @for(x of matches();track x.id){<button type="button" class="vq-option" [tabIndex]="tabIndex()" [attr.aria-pressed]="selected().has(x.id)" [disabled]="!!x.disabled" (click)="pick(x,trigger)">{{x.label}} @if(selected().has(x.id)){<b aria-hidden="true">✓</b>}</button>}@empty{<small role="status">{{emptyText()}}</small>}
- }</div></div>}
-     @if (invalid() && errorText()) {
+  template: `<section
+    #root
+    (focusout)="exitGroup($event, root)"
+    (keydown.escape)="close(trigger); $event.stopPropagation()"
+  >
+    <div class="vq-row">
+      <span class="vq-label">{{ label() }}</span>
+      @if (clearable() && current()?.length) {
+        <button
+          class="vq-clear"
+          type="button"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading()"
+          (click)="trigger.focus(); clear()"
+        >
+          Clear
+        </button>
+      }
+    </div>
+    <button
+      class="vq-trigger"
+      #trigger
+      type="button"
+      [disabled]="off()"
+      [attr.aria-label]="label() + ' ' + summary()"
+      [attr.aria-invalid]="invalid()"
+      [tabIndex]="tabIndex()"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded() ? close(trigger) : show(root)"
+      (keydown.arrowdown)="show(root); $event.preventDefault()"
+    >
+      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+
+    @if (expanded() && !off()) {
+      <div
+        class="vq-panel"
+        (keydown)="move($event, root)"
+        role="group"
+        [attr.aria-label]="label()"
+      >
+        @if (searchable()) {
+          <input
+            type="search"
+            [tabIndex]="tabIndex()"
+            [attr.aria-label]="'Search ' + label()"
+            [placeholder]="searchPlaceholder()"
+            [value]="query()"
+            (input)="filter($event)"
+            (keydown.enter)="submitSearch($event, trigger)"
+          />
+        }
+
+        <div class="vq-list">
+          @if (loading()) {
+            <small role="status">Loading…</small>
+          } @else {
+            @for (x of matches(); track x.id) {
+              <button
+                type="button"
+                class="vq-option"
+                [tabIndex]="tabIndex()"
+                [attr.aria-pressed]="selected().has(x.id)"
+                [disabled]="!!x.disabled"
+                (click)="pick(x, trigger)"
+              >
+                {{ x.label }}
+                @if (selected().has(x.id)) {
+                  <b aria-hidden="true">✓</b>
+                }
+              </button>
+            } @empty {
+              <small role="status">{{ emptyText() }}</small>
+            }
+          }
+        </div>
+      </div>
+    }
+    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -223,23 +289,80 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
-
- expanded=signal(false);
- lookup=computed(()=>new Map(this.options().map(o=>[o.id,o])));
- summary=computed(()=>(this.lookup().get(this.current())?.label||this.current()||this.placeholder()));
- show(root:HTMLElement){if(this.off())return;this.expanded.set(true);setTimeout(()=>{if(this.expanded()&&root.contains(root.ownerDocument.activeElement))root.querySelector<HTMLElement>('.vq-panel input,.vq-option:not(:disabled)')?.focus()})}
- close(trigger:HTMLButtonElement){if(this.expanded()){trigger.focus();this.expanded.set(false);this.resetSearch()}}
- exitGroup(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.resetSearch();this.blur()}}
- move(e:KeyboardEvent,root:HTMLElement){
- if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.isComposing)return;
- if((e.target as HTMLElement).tagName==='INPUT'&&['Home','End'].includes(e.key))return;
- const rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)'));
- if(!rows.length)return;e.preventDefault();const i=rows.indexOf(e.target as HTMLElement);
- rows[e.key==='Home'?0:e.key==='End'?rows.length-1:e.key==='ArrowDown'?(i+1)%rows.length:i<=0?rows.length-1:i-1].focus()
- }
- submitSearch(e:Event,t:HTMLButtonElement){if((e as KeyboardEvent).isComposing)return;e.preventDefault();const x=this.matches().find(o=>!o.disabled);if(x)this.pick(x,t)}
- pick(x:VqOption,t:HTMLButtonElement){if(this.off()||this.loading()||x.disabled)return;this.commit(x.id);this.close(t)}
- 
+  expanded = signal(false);
+  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  summary = computed(
+    () =>
+      this.lookup().get(this.current())?.label ||
+      this.current() ||
+      this.placeholder(),
+  );
+  show(root: HTMLElement) {
+    if (this.off()) return;
+    this.expanded.set(true);
+    setTimeout(() => {
+      if (this.expanded() && root.contains(root.ownerDocument.activeElement))
+        root
+          .querySelector<HTMLElement>(
+            ".vq-panel input,.vq-option:not(:disabled)",
+          )
+          ?.focus();
+    });
+  }
+  close(trigger: HTMLButtonElement) {
+    if (this.expanded()) {
+      trigger.focus();
+      this.expanded.set(false);
+      this.resetSearch();
+    }
+  }
+  exitGroup(e: FocusEvent, root: HTMLElement) {
+    if (!root.contains(e.relatedTarget as Node | null)) {
+      this.expanded.set(false);
+      this.resetSearch();
+      this.blur();
+    }
+  }
+  move(e: KeyboardEvent, root: HTMLElement) {
+    if (
+      !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) ||
+      e.isComposing
+    )
+      return;
+    if (
+      (e.target as HTMLElement).tagName === "INPUT" &&
+      ["Home", "End"].includes(e.key)
+    )
+      return;
+    const rows = Array.from(
+      root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"),
+    );
+    if (!rows.length) return;
+    e.preventDefault();
+    const i = rows.indexOf(e.target as HTMLElement);
+    rows[
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? rows.length - 1
+          : e.key === "ArrowDown"
+            ? (i + 1) % rows.length
+            : i <= 0
+              ? rows.length - 1
+              : i - 1
+    ].focus();
+  }
+  submitSearch(e: Event, t: HTMLButtonElement) {
+    if ((e as KeyboardEvent).isComposing) return;
+    e.preventDefault();
+    const x = this.matches().find((o) => !o.disabled);
+    if (x) this.pick(x, t);
+  }
+  pick(x: VqOption, t: HTMLButtonElement) {
+    if (this.off() || this.loading() || x.disabled) return;
+    this.commit(x.id);
+    this.close(t);
+  }
 
   value = model<string>("");
   protected binding() {
@@ -295,22 +418,111 @@ export class VqSelect
     },
   ],
   styles: [field],
-  template: `<section #root (focusout)="exitGroup($event,root)" (keydown.escape)="close(trigger);$event.stopPropagation()">
- <div class="vq-row"><span class="vq-label">{{label()}}</span>
- @if(clearable() && current()?.length){<button class="vq-clear" type="button" [tabIndex]="tabIndex()" [disabled]="off()||loading()" (click)="trigger.focus();clear()">Clear</button>}</div>
- <button class="vq-trigger" #trigger type="button" [disabled]="off()" [attr.aria-label]="label()+' '+summary()" [attr.aria-invalid]="invalid()" [tabIndex]="tabIndex()" [attr.aria-expanded]="expanded()" (click)="expanded()?close(trigger):show(root)" (keydown.arrowdown)="show(root);$event.preventDefault()">
- <span [class.vq-placeholder]="!current()?.length">{{summary()}}</span>
- <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
- <div class="vq-chips">@for(id of selected();track id){<button type="button" class="vq-chip" [tabIndex]="tabIndex()" [disabled]="off()||loading()||!!lookup().get(id)?.disabled" [attr.aria-label]="'Remove '+(lookup().get(id)?.label||id)" (click)="trigger.focus();remove(id)">{{lookup().get(id)?.label||id}} ×</button>}</div>
- @if(expanded()&&!off()){
- <div class="vq-panel" (keydown)="move($event,root)" role="group" [attr.aria-label]="label()">
- @if(searchable()){<input type="search" [tabIndex]="tabIndex()" [attr.aria-label]="'Search '+label()" [placeholder]="searchPlaceholder()" [value]="query()" (input)="filter($event)" (keydown.enter)="submitSearch($event,trigger)">}
- @if(bulk()){<button type="button" class="vq-clear" [tabIndex]="tabIndex()" [disabled]="loading()" (click)="all()">Select matches</button>}
- <div class="vq-list" [style.max-height.em]="size()*3">
- @if(loading()){<small role="status">Loading…</small>}@else{
- @for(x of matches();track x.id){<button type="button" class="vq-option" [tabIndex]="tabIndex()" [attr.aria-pressed]="selected().has(x.id)" [disabled]="!!x.disabled" (click)="pick(x,trigger)">{{x.label}} @if(selected().has(x.id)){<b aria-hidden="true">✓</b>}</button>}@empty{<small role="status">{{emptyText()}}</small>}
- }</div></div>}
-     @if (invalid() && errorText()) {
+  template: `<section
+    #root
+    (focusout)="exitGroup($event, root)"
+    (keydown.escape)="close(trigger); $event.stopPropagation()"
+  >
+    <div class="vq-row">
+      <span class="vq-label">{{ label() }}</span>
+      @if (clearable() && current()?.length) {
+        <button
+          class="vq-clear"
+          type="button"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading()"
+          (click)="trigger.focus(); clear()"
+        >
+          Clear
+        </button>
+      }
+    </div>
+    <button
+      class="vq-trigger"
+      #trigger
+      type="button"
+      [disabled]="off()"
+      [attr.aria-label]="label() + ' ' + summary()"
+      [attr.aria-invalid]="invalid()"
+      [tabIndex]="tabIndex()"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded() ? close(trigger) : show(root)"
+      (keydown.arrowdown)="show(root); $event.preventDefault()"
+    >
+      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+    <div class="vq-chips">
+      @for (id of selected(); track id) {
+        <button
+          type="button"
+          class="vq-chip"
+          [tabIndex]="tabIndex()"
+          [disabled]="off() || loading() || !!lookup().get(id)?.disabled"
+          [attr.aria-label]="'Remove ' + (lookup().get(id)?.label || id)"
+          (click)="trigger.focus(); remove(id)"
+        >
+          {{ lookup().get(id)?.label || id }} ×
+        </button>
+      }
+    </div>
+    @if (expanded() && !off()) {
+      <div
+        class="vq-panel"
+        (keydown)="move($event, root)"
+        role="group"
+        [attr.aria-label]="label()"
+      >
+        @if (searchable()) {
+          <input
+            type="search"
+            [tabIndex]="tabIndex()"
+            [attr.aria-label]="'Search ' + label()"
+            [placeholder]="searchPlaceholder()"
+            [value]="query()"
+            (input)="filter($event)"
+            (keydown.enter)="submitSearch($event, trigger)"
+          />
+        }
+        @if (bulk()) {
+          <button
+            type="button"
+            class="vq-clear"
+            [tabIndex]="tabIndex()"
+            [disabled]="loading()"
+            (click)="all()"
+          >
+            Select matches
+          </button>
+        }
+        <div class="vq-list" [style.max-height.em]="size() * 3">
+          @if (loading()) {
+            <small role="status">Loading…</small>
+          } @else {
+            @for (x of matches(); track x.id) {
+              <button
+                type="button"
+                class="vq-option"
+                [tabIndex]="tabIndex()"
+                [attr.aria-pressed]="selected().has(x.id)"
+                [disabled]="!!x.disabled"
+                (click)="pick(x, trigger)"
+              >
+                {{ x.label }}
+                @if (selected().has(x.id)) {
+                  <b aria-hidden="true">✓</b>
+                }
+              </button>
+            } @empty {
+              <small role="status">{{ emptyText() }}</small>
+            }
+          }
+        </div>
+      </div>
+    }
+    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -321,23 +533,84 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
-
- expanded=signal(false);
- lookup=computed(()=>new Map(this.options().map(o=>[o.id,o])));
- summary=computed(()=>this.selected().size?this.selected().size+' selected':this.placeholder());
- show(root:HTMLElement){if(this.off())return;this.expanded.set(true);setTimeout(()=>{if(this.expanded()&&root.contains(root.ownerDocument.activeElement))root.querySelector<HTMLElement>('.vq-panel input,.vq-option:not(:disabled)')?.focus()})}
- close(trigger:HTMLButtonElement){if(this.expanded()){trigger.focus();this.expanded.set(false);this.resetSearch()}}
- exitGroup(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.resetSearch();this.blur()}}
- move(e:KeyboardEvent,root:HTMLElement){
- if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.isComposing)return;
- if((e.target as HTMLElement).tagName==='INPUT'&&['Home','End'].includes(e.key))return;
- const rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)'));
- if(!rows.length)return;e.preventDefault();const i=rows.indexOf(e.target as HTMLElement);
- rows[e.key==='Home'?0:e.key==='End'?rows.length-1:e.key==='ArrowDown'?(i+1)%rows.length:i<=0?rows.length-1:i-1].focus()
- }
- submitSearch(e:Event,t:HTMLButtonElement){if((e as KeyboardEvent).isComposing)return;e.preventDefault();const x=this.matches().find(o=>!o.disabled);if(x)this.pick(x,t)}
- pick(x:VqOption,t:HTMLButtonElement){if(this.off()||this.loading()||x.disabled)return;if(this.selected().has(x.id))this.remove(x.id);else this.commit([...this.selected(),x.id])}
- placeholder=input("Choose options…");remove(id:string){if(!this.loading())this.commit([...this.selected()].filter(k=>k!==id))}
+  expanded = signal(false);
+  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  summary = computed(() =>
+    this.selected().size
+      ? this.selected().size + " selected"
+      : this.placeholder(),
+  );
+  show(root: HTMLElement) {
+    if (this.off()) return;
+    this.expanded.set(true);
+    setTimeout(() => {
+      if (this.expanded() && root.contains(root.ownerDocument.activeElement))
+        root
+          .querySelector<HTMLElement>(
+            ".vq-panel input,.vq-option:not(:disabled)",
+          )
+          ?.focus();
+    });
+  }
+  close(trigger: HTMLButtonElement) {
+    if (this.expanded()) {
+      trigger.focus();
+      this.expanded.set(false);
+      this.resetSearch();
+    }
+  }
+  exitGroup(e: FocusEvent, root: HTMLElement) {
+    if (!root.contains(e.relatedTarget as Node | null)) {
+      this.expanded.set(false);
+      this.resetSearch();
+      this.blur();
+    }
+  }
+  move(e: KeyboardEvent, root: HTMLElement) {
+    if (
+      !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) ||
+      e.isComposing
+    )
+      return;
+    if (
+      (e.target as HTMLElement).tagName === "INPUT" &&
+      ["Home", "End"].includes(e.key)
+    )
+      return;
+    const rows = Array.from(
+      root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"),
+    );
+    if (!rows.length) return;
+    e.preventDefault();
+    const i = rows.indexOf(e.target as HTMLElement);
+    rows[
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? rows.length - 1
+          : e.key === "ArrowDown"
+            ? (i + 1) % rows.length
+            : i <= 0
+              ? rows.length - 1
+              : i - 1
+    ].focus();
+  }
+  submitSearch(e: Event, t: HTMLButtonElement) {
+    if ((e as KeyboardEvent).isComposing) return;
+    e.preventDefault();
+    const x = this.matches().find((o) => !o.disabled);
+    if (x) this.pick(x, t);
+  }
+  pick(x: VqOption, t: HTMLButtonElement) {
+    if (this.off() || this.loading() || x.disabled) return;
+    if (this.selected().has(x.id)) this.remove(x.id);
+    else this.commit([...this.selected(), x.id]);
+  }
+  placeholder = input("Choose options…");
+  remove(id: string) {
+    if (!this.loading())
+      this.commit([...this.selected()].filter((k) => k !== id));
+  }
 
   value = model<string[]>([]);
   protected binding() {
@@ -688,24 +961,88 @@ export class VqSlider
     },
   ],
   styles: [field],
-  template: `<section #root (focusout)="leavePanel($event,root)" (keydown.escape)="hide(trigger);$event.stopPropagation()"><span class="vq-label">{{label()}}</span><div class="vq-frame"><input
-        type="date"
-        #e
-        [attr.min]="minimum()"
-        [attr.max]="maximum()"
-        [attr.step]="step()"
-        [disabled]="off()"
-        [required]="required()"
-        [tabIndex]="tabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        [attr.aria-invalid]="invalid() || null"
-        [attr.aria-label]="label()" (keydown.alt.arrowdown)="open();$event.preventDefault()"
-        [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
-    /><button class="vq-suffix" type="button" #trigger [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-expanded]="expanded()" aria-label="Open calendar" (click)="expanded()?hide(trigger):open()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg></button></div>
- @if(expanded()&&!off()){<div class="vq-panel" role="group" [attr.aria-label]="label()"><div class="vq-nav"><button type="button" aria-label="Previous month" (click)="shift(-1)">‹</button><span aria-live="polite">{{heading()}}</span><button type="button" aria-label="Next month" (click)="shift(1)">›</button></div>
- <div class="vq-days">@for(w of weekdays;track w){<small>{{w}}</small>}@for(d of days();track d.iso){<button type="button" [style.grid-column-start]="$first?offset():null" [attr.aria-pressed]="current()===d.iso" [attr.aria-label]="d.iso" [disabled]="!valid(d.iso)" (click)="choose(d.iso,trigger)">{{d.day}}</button>}</div>
- <footer><button type="button" (click)="choose('',trigger)">Clear</button><button type="button" [disabled]="!valid(today())" (click)="choose(today(),trigger)">Today</button></footer></div>}</section>    @if (invalid() && errorText()) {
+  template: `<section
+      #root
+      (focusout)="leavePanel($event, root)"
+      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+    >
+      <span class="vq-label">{{ label() }}</span>
+      <div class="vq-frame">
+        <input
+          type="date"
+          #e
+          [attr.min]="minimum()"
+          [attr.max]="maximum()"
+          [attr.step]="step()"
+          [disabled]="off()"
+          [required]="required()"
+          [tabIndex]="tabIndex()"
+          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-invalid]="invalid() || null"
+          [attr.aria-label]="label()"
+          (keydown.alt.arrowdown)="open(); $event.preventDefault()"
+          [value]="current() ?? ''"
+          (input)="!$any($event).isComposing && commit(e.value)"
+        /><button
+          class="vq-suffix"
+          type="button"
+          #trigger
+          [tabIndex]="tabIndex()"
+          [disabled]="off()"
+          [attr.aria-expanded]="expanded()"
+          aria-label="Open calendar"
+          (click)="expanded() ? hide(trigger) : open()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />
+          </svg>
+        </button>
+      </div>
+      @if (expanded() && !off()) {
+        <div class="vq-panel" role="group" [attr.aria-label]="label()">
+          <div class="vq-nav">
+            <button
+              type="button"
+              aria-label="Previous month"
+              (click)="shift(-1)"
+            >
+              ‹</button
+            ><span aria-live="polite">{{ heading() }}</span
+            ><button type="button" aria-label="Next month" (click)="shift(1)">
+              ›
+            </button>
+          </div>
+          <div class="vq-days">
+            @for (w of weekdays; track w) {
+              <small>{{ w }}</small>
+            }
+            @for (d of days(); track d.iso) {
+              <button
+                type="button"
+                [style.grid-column-start]="$first ? offset() : null"
+                [attr.aria-pressed]="current() === d.iso"
+                [attr.aria-label]="d.iso"
+                [disabled]="!valid(d.iso)"
+                (click)="choose(d.iso, trigger)"
+              >
+                {{ d.day }}
+              </button>
+            }
+          </div>
+          <footer>
+            <button type="button" (click)="choose('', trigger)">Clear</button
+            ><button
+              type="button"
+              [disabled]="!valid(today())"
+              (click)="choose(today(), trigger)"
+            >
+              Today
+            </button>
+          </footer>
+        </div>
+      }
+    </section>
+    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -715,22 +1052,76 @@ export class VqDate
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  expanded = signal(false);
+  hide(t: HTMLButtonElement) {
+    if (this.expanded()) {
+      t.focus();
+      this.expanded.set(false);
+    }
+  }
+  leavePanel(e: FocusEvent, root: HTMLElement) {
+    if (!root.contains(e.relatedTarget as Node | null)) {
+      this.expanded.set(false);
+      this.blur();
+    }
+  }
+  choose(v: string, t: HTMLButtonElement) {
+    this.commit(v);
+    this.hide(t);
+  }
 
- expanded=signal(false);
- hide(t:HTMLButtonElement){if(this.expanded()){t.focus();this.expanded.set(false)}}
- leavePanel(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.blur()}}
- choose(v:string,t:HTMLButtonElement){this.commit(v);this.hide(t)}
- 
- weekdays=['Su','Mo','Tu','We','Th','Fr','Sa'];
- month=signal(new Date(0));
- heading=computed(()=>this.month().toLocaleDateString('en',{month:'long',year:'numeric',timeZone:'UTC'}));
- offset=computed(()=>this.month().getUTCDay()+1);
- days=computed(()=>{const m=this.month(),n=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,0)).getUTCDate();return Array.from({length:n},(_,i)=>({day:i+1,iso:m.toISOString().slice(0,8)+String(i+1).padStart(2,'0')}))});
- today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
- open(){let v=this.current()||this.today();if(this.minimum()&&v<String(this.minimum()))v=String(this.minimum());if(this.maximum()&&v>String(this.maximum()))v=String(this.maximum());const m=new Date(v.slice(0,7)+'-01T00:00:00Z');this.month.set(isNaN(+m)?new Date(0):m);this.expanded.set(true)}
- shift(delta:number){const d=new Date(this.month());d.setUTCMonth(d.getUTCMonth()+delta);if(d.getUTCFullYear()>0&&d.getUTCFullYear()<10000)this.month.set(d)}
- valid(v:string){const min=String(this.minimum()||'0001-01-01');return v>=min&&v<=String(this.maximum()||'9999-12-31')&&((Date.parse(v)-Date.parse(String(this.minimum()||'1970-01-01')))/86400000)%(this.step()||1)===0}
- 
+  weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  month = signal(new Date(0));
+  heading = computed(() =>
+    this.month().toLocaleDateString("en", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  );
+  offset = computed(() => this.month().getUTCDay() + 1);
+  days = computed(() => {
+    const m = this.month(),
+      n = new Date(
+        Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 0),
+      ).getUTCDate();
+    return Array.from({ length: n }, (_, i) => ({
+      day: i + 1,
+      iso: m.toISOString().slice(0, 8) + String(i + 1).padStart(2, "0"),
+    }));
+  });
+  today() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+  open() {
+    let v = this.current() || this.today();
+    if (this.minimum() && v < String(this.minimum()))
+      v = String(this.minimum());
+    if (this.maximum() && v > String(this.maximum()))
+      v = String(this.maximum());
+    const m = new Date(v.slice(0, 7) + "-01T00:00:00Z");
+    this.month.set(isNaN(+m) ? new Date(0) : m);
+    this.expanded.set(true);
+  }
+  shift(delta: number) {
+    const d = new Date(this.month());
+    d.setUTCMonth(d.getUTCMonth() + delta);
+    if (d.getUTCFullYear() > 0 && d.getUTCFullYear() < 10000) this.month.set(d);
+  }
+  valid(v: string) {
+    const min = String(this.minimum() || "0001-01-01");
+    return (
+      v >= min &&
+      v <= String(this.maximum() || "9999-12-31") &&
+      ((Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) /
+        86400000) %
+        (this.step() || 1) ===
+        0
+    );
+  }
 
   minimum = input<number | string>();
   maximum = input<number | string>();
@@ -751,23 +1142,88 @@ export class VqDate
     },
   ],
   styles: [field],
-  template: `<section #root (focusout)="leavePanel($event,root)" (keydown.escape)="hide(trigger);$event.stopPropagation()"><span class="vq-label">{{label()}}</span><div class="vq-frame"><input
-        type="time"
-        #e
-        [attr.min]="minimum()"
-        [attr.max]="maximum()"
-        [attr.step]="step()"
-        [disabled]="off()"
-        [required]="required()"
-        [tabIndex]="tabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        [attr.aria-invalid]="invalid() || null"
-        [attr.aria-label]="label()" (keydown.alt.arrowdown)="open();$event.preventDefault()"
-        [value]="current() ?? ''"
-        (input)="!$any($event).isComposing && commit(e.value)"
-    /><button class="vq-suffix" type="button" #trigger [tabIndex]="tabIndex()" [disabled]="off()" [attr.aria-expanded]="expanded()" aria-label="Open time selector" (click)="expanded()?hide(trigger):open()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2"/></svg></button></div>
- @if(expanded()&&!off()){<div class="vq-panel" role="group" [attr.aria-label]="label()"><div class="vq-clock"><section><b>Hour</b><div>@for(h of hours;track h){<button type="button" [attr.aria-label]="'Hour '+h" [attr.aria-pressed]="hour()===h" [disabled]="!enabledHours().has(h)" (click)="hour.set(h)">{{h}}</button>}</div></section><section><b>Minute</b><div>@for(m of minutes;track m){<button type="button" [attr.aria-label]="'Minute '+m" [attr.aria-pressed]="current()===hour()+':'+m" [disabled]="!allowed(hour(),m)" (click)="choose(hour()+':'+m,trigger)">{{m}}</button>}</div></section></div>
- <footer><button type="button" (click)="choose('',trigger)">Clear</button><b>{{hour()}} : ––</b><button type="button" (click)="hide(trigger)">Cancel</button></footer></div>}</section>    @if (invalid() && errorText()) {
+  template: `<section
+      #root
+      (focusout)="leavePanel($event, root)"
+      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+    >
+      <span class="vq-label">{{ label() }}</span>
+      <div class="vq-frame">
+        <input
+          type="time"
+          #e
+          [attr.min]="minimum()"
+          [attr.max]="maximum()"
+          [attr.step]="step()"
+          [disabled]="off()"
+          [required]="required()"
+          [tabIndex]="tabIndex()"
+          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-invalid]="invalid() || null"
+          [attr.aria-label]="label()"
+          (keydown.alt.arrowdown)="open(); $event.preventDefault()"
+          [value]="current() ?? ''"
+          (input)="!$any($event).isComposing && commit(e.value)"
+        /><button
+          class="vq-suffix"
+          type="button"
+          #trigger
+          [tabIndex]="tabIndex()"
+          [disabled]="off()"
+          [attr.aria-expanded]="expanded()"
+          aria-label="Open time selector"
+          (click)="expanded() ? hide(trigger) : open()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" />
+          </svg>
+        </button>
+      </div>
+      @if (expanded() && !off()) {
+        <div class="vq-panel" role="group" [attr.aria-label]="label()">
+          <div class="vq-clock">
+            <section>
+              <b>Hour</b>
+              <div>
+                @for (h of hours; track h) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Hour ' + h"
+                    [attr.aria-pressed]="hour() === h"
+                    [disabled]="!enabledHours().has(h)"
+                    (click)="hour.set(h)"
+                  >
+                    {{ h }}
+                  </button>
+                }
+              </div>
+            </section>
+            <section>
+              <b>Minute</b>
+              <div>
+                @for (m of minutes; track m) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Minute ' + m"
+                    [attr.aria-pressed]="current() === hour() + ':' + m"
+                    [disabled]="!allowed(hour(), m)"
+                    (click)="choose(hour() + ':' + m, trigger)"
+                  >
+                    {{ m }}
+                  </button>
+                }
+              </div>
+            </section>
+          </div>
+          <footer>
+            <button type="button" (click)="choose('', trigger)">Clear</button
+            ><b>{{ hour() }} : ––</b
+            ><button type="button" (click)="hide(trigger)">Cancel</button>
+          </footer>
+        </div>
+      }
+    </section>
+    @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -777,19 +1233,51 @@ export class VqTime
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  expanded = signal(false);
+  hide(t: HTMLButtonElement) {
+    if (this.expanded()) {
+      t.focus();
+      this.expanded.set(false);
+    }
+  }
+  leavePanel(e: FocusEvent, root: HTMLElement) {
+    if (!root.contains(e.relatedTarget as Node | null)) {
+      this.expanded.set(false);
+      this.blur();
+    }
+  }
+  choose(v: string, t: HTMLButtonElement) {
+    this.commit(v);
+    this.hide(t);
+  }
 
- expanded=signal(false);
- hide(t:HTMLButtonElement){if(this.expanded()){t.focus();this.expanded.set(false)}}
- leavePanel(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.blur()}}
- choose(v:string,t:HTMLButtonElement){this.commit(v);this.hide(t)}
- 
- hours=Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
- minutes=Array.from({length:60},(_,i)=>String(i).padStart(2,'0'));
- hour=signal('00');
- enabledHours=computed(()=>new Set(this.hours.filter(h=>this.minutes.some(m=>this.allowed(h,m)))));
- open(){const h=(this.current()||'').slice(0,2);this.hour.set(this.enabledHours().has(h)?h:[...this.enabledHours()][0]||'00');this.expanded.set(true)}
- allowed(h:string,m:string){const v=h+':'+m,min=String(this.minimum()||'00:00'),max=String(this.maximum()||'23:59');const seconds=(s:string)=>Number(s.slice(0,2))*3600+Number(s.slice(3,5))*60;return (min<=max?v>=min&&v<=max:v>=min||v<=max)&&(seconds(v)-seconds(min))%(this.step()||60)===0}
- 
+  hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+  minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+  hour = signal("00");
+  enabledHours = computed(
+    () =>
+      new Set(
+        this.hours.filter((h) => this.minutes.some((m) => this.allowed(h, m))),
+      ),
+  );
+  open() {
+    const h = (this.current() || "").slice(0, 2);
+    this.hour.set(
+      this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
+    );
+    this.expanded.set(true);
+  }
+  allowed(h: string, m: string) {
+    const v = h + ":" + m,
+      min = String(this.minimum() || "00:00"),
+      max = String(this.maximum() || "23:59");
+    const seconds = (s: string) =>
+      Number(s.slice(0, 2)) * 3600 + Number(s.slice(3, 5)) * 60;
+    return (
+      (min <= max ? v >= min && v <= max : v >= min || v <= max) &&
+      (seconds(v) - seconds(min)) % (this.step() || 60) === 0
+    );
+  }
 
   minimum = input<number | string>();
   maximum = input<number | string>();

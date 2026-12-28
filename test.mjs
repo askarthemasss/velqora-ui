@@ -55,26 +55,35 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
-    if(hash==='#Password'){
-      const password=p.locator('.sample input')
-      await password.fill('demo')
-      await p.locator('.sample [aria-label="Show password"]').click()
-      await p.waitForSelector('.sample input[type=text]')
-      assert.equal(await password.inputValue(),'demo')
-      await p.locator('.sample [aria-label="Hide password"]').click()
+    if (hash === "#Password") {
+      const password = p.locator(".sample input");
+      await password.fill("demo");
+      await p.locator('.sample [aria-label="Show password"]').click();
+      await p.waitForSelector(".sample input[type=text]");
+      assert.equal(await password.inputValue(), "demo");
+      await p.locator('.sample [aria-label="Hide password"]').click();
     }
-    if(hash==='#Search'){
-      await p.locator('.sample input').fill('query')
-      await p.locator('.sample [aria-label="Clear search"]').click()
-      await p.waitForFunction(()=>document.querySelector('.sample input').value==='')
+    if (hash === "#Search") {
+      await p.locator(".sample input").fill("query");
+      await p.locator('.sample [aria-label="Clear search"]').click();
+      await p.waitForFunction(
+        () => document.querySelector(".sample input").value === "",
+      );
     }
-    if(hash==='#Tel'){
-      await p.locator('.sample input').fill('01234')
-      await p.locator('.sample select').selectOption('+65')
-      await p.waitForFunction(()=>document.querySelector('output').textContent.includes('+6501234'))
+    if (hash === "#Tel") {
+      await p.locator(".sample input").fill("01234");
+      await p.locator(".sample select").selectOption("+65");
+      await p.waitForFunction(() =>
+        document.querySelector("output").textContent.includes("+6501234"),
+      );
     }
-    if(hash==='#Textarea'){
-      assert.equal(await p.locator('.sample textarea').evaluate(e=>getComputedStyle(e).resize),'vertical')
+    if (hash === "#Textarea") {
+      assert.equal(
+        await p
+          .locator(".sample textarea")
+          .evaluate((e) => getComputedStyle(e).resize),
+        "vertical",
+      );
     }
     const choices = p.locator(".recipes > nav button");
     for (let i = 0; i < (await choices.count()); i++) {
@@ -87,25 +96,43 @@ try {
     }
     await choices.first().click();
     if (hash === "#Select" || hash === "#MultiSelect") {
-      const q = p.locator(".demo input[type=search]"),
-        control = p.locator(".demo select");
+      const trigger = p.locator(".demo .vq-trigger"),
+        q = p.locator(".demo input[type=search]");
+      await trigger.click();
       await q.fill("singa");
       await q.press("Enter");
-      await p.waitForFunction(
-        () => document.querySelector(".demo select").value === "sg",
+      await p.waitForFunction(() =>
+        document.querySelector(".demo").textContent.includes("Singapore"),
       );
-      await q.press("Tab");
-      assert(await control.evaluate((el) => el === document.activeElement));
-      await p.locator(".demo button").first().click();
+      await p.locator(".demo .vq-clear").first().click();
       await p.waitForFunction(
-        () => !document.querySelector(".demo select").value,
+        () =>
+          !document.querySelector(".demo .vq-chip") &&
+          !document
+            .querySelector(".demo .vq-trigger")
+            .textContent.includes("Singapore"),
       );
+      if (!(await q.isVisible())) await trigger.click();
       await q.fill("Dubai");
       await q.press("Enter");
-      assert.equal(await control.inputValue(), "");
+      assert(await p.locator(".demo .vq-option").first().isDisabled());
       await q.press("Escape");
+      await q.waitFor({ state: "hidden" });
+    }
+    if (hash === "#Date") {
+      await p.locator(".demo .vq-suffix").click();
+      await p.locator('.demo [aria-label="2027-01-20"]').click();
       await p.waitForFunction(
-        () => document.querySelector(".demo input").value === "",
+        () => document.querySelector(".demo input").value === "2027-01-20",
+      );
+    }
+    if (hash === "#Time") {
+      await p.locator(".demo .vq-suffix").click();
+      await p.locator('.demo [aria-label="Hour 11"]').click();
+      assert(await p.locator('.demo [aria-label="Minute 01"]').isDisabled());
+      await p.locator('.demo [aria-label="Minute 15"]').click();
+      await p.waitForFunction(
+        () => document.querySelector(".demo input").value === "11:15",
       );
     }
     for (let j = 0; j < (await buttons.count()); j++) {
@@ -115,7 +142,9 @@ try {
       );
       await p.waitForTimeout(25);
       const el = p
-        .locator(".sample input,.sample textarea,.sample select")
+        .locator(
+          ".sample input,.sample textarea,.sample select,.sample .vq-trigger",
+        )
         .first();
       await el.waitFor();
       const out = p.locator("output");
@@ -135,7 +164,12 @@ try {
         assert.equal(await out.innerText(), String(await el.isChecked()));
       }
       if (hash === "#Select" || hash === "#MultiSelect") {
-        await el.selectOption("test");
+        await el.click();
+        await p
+          .locator(".sample .vq-option")
+          .filter({ hasText: "Staging" })
+          .click();
+        if (hash === "#MultiSelect") await p.keyboard.press("Escape");
         await p.waitForTimeout(50);
         assert.match(await out.innerText(), /test/);
       }
@@ -157,7 +191,7 @@ try {
   }
   await p.setViewportSize({ width: 375, height: 800 });
   await p.goto((process.env.BASE || "http://localhost:4173") + "/#MultiSelect");
-  await p.waitForSelector(".sample select");
+  await p.waitForSelector(".sample .vq-trigger");
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
