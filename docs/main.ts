@@ -400,9 +400,9 @@ const items = [
     name: "Dialog",
     note: "Native modal with focus containment and Escape handling. Supply a title and trigger label. Listen to closed for cleanup.",
     tag: "vq-dialog",
-    ex: '<vq-dialog title="Release notes" trigger="View release">Your build is ready.</vq-dialog>',
+    ex: "<vq-dialog confirmLabel=\"Continue\" title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqDialog } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDialog],\n  template: `<vq-dialog title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqDialog } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDialog],\n  template: `<vq-dialog confirmLabel=\"Continue\" title=\"Release notes\" trigger=\"View release\">Your build is ready.</vq-dialog>`\n})\nexport class Example {}",
     ],
   },
   {
@@ -436,9 +436,9 @@ const items = [
     name: "Alert",
     note: "Polite live status. Keep mounted and change the projected message for announcements.",
     tag: "vq-alert",
-    ex: "<vq-alert>All changes saved.</vq-alert>",
+    ex: "<vq-alert severity=\"success\" heading=\"Saved\">All changes saved.</vq-alert>",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqAlert } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqAlert],\n  template: `<vq-alert>All changes saved.</vq-alert>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqAlert } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqAlert],\n  template: `<vq-alert severity=\"success\" heading=\"Saved\">All changes saved.</vq-alert>`\n})\nexport class Example {}",
     ],
   },
   {
@@ -490,9 +490,9 @@ const items = [
     name: "Breadcrumb",
     note: "Project links and mark the current location with aria-current. Supply your own routerLink imports when using the Angular router.",
     tag: "vq-breadcrumb",
-    ex: '<vq-breadcrumb><a href="#Input">Components</a> / <strong aria-current="page">Input</strong></vq-breadcrumb>',
+    ex: "<vq-breadcrumb [items]=\"[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]\" />",
     examples: [
-      "import { Component } from '@angular/core';\nimport { VqBreadcrumb } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqBreadcrumb],\n  template: `<vq-breadcrumb><a href=\"#Input\">Components</a> / <strong aria-current=\"page\">Input</strong></vq-breadcrumb>`\n})\nexport class Example {}",
+      "import { Component } from '@angular/core';\nimport { VqBreadcrumb } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqBreadcrumb],\n  template: `<vq-breadcrumb [items]=\"[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]\" />`\n})\nexport class Example {}",
     ],
   },
   {
