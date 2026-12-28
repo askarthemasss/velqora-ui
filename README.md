@@ -80,9 +80,9 @@ Use `<vq-input label="Name" ... />` with one binding above. Add a unique name fo
 | Text | Input · Textarea · Search · Email · Password · Tel · Url |
 | Selection | Select · MultiSelect · Radio · Switch · Checkbox |
 | Values | Number · Slider · Date · Time · Month · Color |
-| Actions and navigation | Button · Breadcrumb · Pagination · Dialog |
+| Actions and navigation | Button · Breadcrumb · Pagination (Paginator) · Dialog · Tabs · Stepper |
 | Data and layout | Table · Accordion · Card · Divider |
-| Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd |
+| Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd · Tooltip · SnackBar |
 
 Open [Table](https://velqora-docs.vercel.app/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
 
