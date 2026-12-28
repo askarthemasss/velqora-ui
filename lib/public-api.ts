@@ -104,6 +104,22 @@ small{font-size:.825rem;opacity:.82}
 @media(forced-colors:active){:focus,.vq-frame:focus-within{outline:2px solid Highlight}}
 
 input[type=search]::-webkit-search-cancel-button{appearance:none}
+
+.vq-trigger{justify-content:space-between;text-align:start;gap:8px;cursor:pointer}
+.vq-trigger[aria-expanded=true]{border-color:var(--a)}
+.vq-trigger svg{margin-inline-start:auto;color:var(--a)}
+.vq-trigger[aria-expanded=true] .vq-caret{transform:rotate(180deg)}
+.vq-panel{padding:10px;margin-block:8px;border-radius:var(--r);background:var(--paper);border:1px solid var(--edge);box-shadow:var(--vq-shadow,0 8px 24px #18204712)}
+.vq-panel input{margin:0 0 8px}
+.vq-list{overflow:auto;max-height:var(--vq-list-height,16rem);scrollbar-width:thin}
+.vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.65em .8em;text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
+.vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-chip{background:var(--wash);color:var(--a)}
+.vq-option:focus-visible{outline-offset:-2px}.vq-chip{padding:4px 9px;border-radius:999px;font-size:.85em;overflow-wrap:anywhere}
+.vq-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.vq-clear{font-size:.82em;color:var(--a);margin-inline-start:auto}
+.vq-row{display:flex;align-items:center;gap:6px}
+.vq-placeholder{opacity:.64}
+
 `;
 @Component({
   selector: "vq-input",
@@ -157,7 +173,7 @@ export class VqInput
   }
 }
 @Component({
-  selector: "vq-select",
+  selector: "vq-select:not([multiple])",
   changeDetection: CD.OnPush,
   providers: [
     {
@@ -167,67 +183,22 @@ export class VqInput
     },
   ],
   styles: [field],
-  template: `<section (focusout)="leave($event, group)" #group>
-    @if (searchable()) {
-      <input
-        type="search"
-        [attr.aria-label]="'Search ' + label()"
-        [placeholder]="searchPlaceholder()"
-        [disabled]="off()"
-        [tabIndex]="tabIndex()"
-        [value]="query()"
-        (input)="filter($event)"
-        (keydown.arrowdown)="e.focus(); $event.preventDefault()"
-        (keydown.escape)="resetSearch(); $event.preventDefault()"
-        (keydown.enter)="accept($event)"
-      />
-    }
-    <label
-      >{{ label()
-      }}<select
-        #e
-        [disabled]="off() || loading()"
-        [tabIndex]="tabIndex()"
-        [required]="required()"
-        [attr.aria-invalid]="invalid() || null"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
-        (change)="commit(e.value); resetSearch()"
-      >
-        <option value="" [selected]="!current()">{{ placeholder() }}</option>
-        @for (x of visible(); track x.id) {
-          <option
-            [value]="x.id"
-            [disabled]="!!x.disabled"
-            [selected]="selected().has(x.id)"
-          >
-            {{ x.label }}
-          </option>
-        }
-      </select></label
-    >
-    <div class="actions">
-      @if (clearable()) {
-        <button
-          type="button"
-          [tabIndex]="tabIndex()"
-          [disabled]="off() || loading() || !current()?.length"
-          (click)="clear()"
-        >
-          Clear
-        </button>
-      }
-
-      @if (searchable() || loading()) {
-        <small role="status">{{
-          loading()
-            ? "Loading…"
-            : matches().length
-              ? matches().length + " matches"
-              : emptyText()
-        }}</small>
-      }
-    </div>
-    @if (invalid() && errorText()) {
+  template: `<section #root (focusout)="exitGroup($event,root)" (keydown.escape)="close(trigger);$event.stopPropagation()">
+ <div class="vq-row"><span class="vq-label">{{label()}}</span>
+ @if(clearable() && current()?.length){<button class="vq-clear" type="button" [tabIndex]="tabIndex()" [disabled]="off()||loading()" (click)="trigger.focus();clear()">Clear</button>}</div>
+ <button class="vq-trigger" #trigger type="button" [disabled]="off()" [attr.aria-label]="label()+' '+summary()" [attr.aria-invalid]="invalid()" [tabIndex]="tabIndex()" [attr.aria-expanded]="expanded()" (click)="expanded()?close(trigger):show(root)" (keydown.arrowdown)="show(root);$event.preventDefault()">
+ <span [class.vq-placeholder]="!current()?.length">{{summary()}}</span>
+ <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+ 
+ @if(expanded()&&!off()){
+ <div class="vq-panel" (keydown)="move($event,root)" role="group" [attr.aria-label]="label()">
+ @if(searchable()){<input type="search" [tabIndex]="tabIndex()" [attr.aria-label]="'Search '+label()" [placeholder]="searchPlaceholder()" [value]="query()" (input)="filter($event)" (keydown.enter)="submitSearch($event,trigger)">}
+ 
+ <div class="vq-list" >
+ @if(loading()){<small role="status">Loading…</small>}@else{
+ @for(x of matches();track x.id){<button type="button" class="vq-option" [tabIndex]="tabIndex()" [attr.aria-pressed]="selected().has(x.id)" [disabled]="!!x.disabled" (click)="pick(x,trigger)">{{x.label}} @if(selected().has(x.id)){<b aria-hidden="true">✓</b>}</button>}@empty{<small role="status">{{emptyText()}}</small>}
+ }</div></div>}
+     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
     } @else if (hint()) {
       <small>{{ hint() }}</small>
@@ -238,6 +209,24 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
+
+ expanded=signal(false);
+ lookup=computed(()=>new Map(this.options().map(o=>[o.id,o])));
+ summary=computed(()=>(this.lookup().get(this.current())?.label||this.current()||this.placeholder()));
+ show(root:HTMLElement){if(this.off())return;this.expanded.set(true);setTimeout(()=>{if(this.expanded()&&root.contains(root.ownerDocument.activeElement))root.querySelector<HTMLElement>('.vq-panel input,.vq-option:not(:disabled)')?.focus()})}
+ close(trigger:HTMLButtonElement){if(this.expanded()){trigger.focus();this.expanded.set(false);this.resetSearch()}}
+ exitGroup(e:FocusEvent,root:HTMLElement){if(!root.contains(e.relatedTarget as Node|null)){this.expanded.set(false);this.resetSearch();this.blur()}}
+ move(e:KeyboardEvent,root:HTMLElement){
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.isComposing)return;
+ if((e.target as HTMLElement).tagName==='INPUT'&&['Home','End'].includes(e.key))return;
+ const rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)'));
+ if(!rows.length)return;e.preventDefault();const i=rows.indexOf(e.target as HTMLElement);
+ rows[e.key==='Home'?0:e.key==='End'?rows.length-1:e.key==='ArrowDown'?(i+1)%rows.length:i<=0?rows.length-1:i-1].focus()
+ }
+ submitSearch(e:Event,t:HTMLButtonElement){if((e as KeyboardEvent).isComposing)return;e.preventDefault();const x=this.matches().find(o=>!o.disabled);if(x)this.pick(x,t)}
+ pick(x:VqOption,t:HTMLButtonElement){if(this.off()||this.loading()||x.disabled)return;this.commit(x.id);this.close(t)}
+ 
+
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -261,12 +250,6 @@ export class VqSelect
         o.id.toLocaleLowerCase().includes(q),
     );
   });
-  visible = computed(() => {
-    const hits = new Set(this.matches().map((x) => x.id));
-    return this.options().filter(
-      (x) => hits.has(x.id) || this.selected().has(x.id),
-    );
-  });
   filter(event: Event) {
     const q = (event.target as HTMLInputElement).value;
     this.query.set(q);
@@ -277,14 +260,6 @@ export class VqSelect
       this.query.set("");
       this.searchChange.emit("");
     }
-  }
-  accept(ev: Event) {
-    if ((ev as KeyboardEvent).isComposing) return;
-    ev.preventDefault();
-    const x = this.matches().find((o) => !o.disabled);
-    if (!x || this.off() || this.loading()) return;
-    this.commit(x.id);
-    this.resetSearch();
   }
   clear() {
     if (this.off() || this.loading()) return;
