@@ -248,14 +248,14 @@ p {
   background: var(--panel);
   box-shadow: 0 8px 26px #1515380b;
 }
-output {
+.sample > output {
   display: block;
   margin-top: 16px;
   font: 13px monospace;
   overflow-wrap: anywhere;
   color: var(--muted);
 }
-output:before {
+.sample > output:before {
   content: "Model  →  ";
 }
 .source,

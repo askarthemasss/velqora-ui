@@ -1828,6 +1828,12 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-scale meter::-webkit-meter-suboptimum-value{background:var(--vq-low,#cf8417)}.vq-scale meter::-webkit-meter-even-less-good-value{background:var(--vq-critical,#c7334a)}
 .vq-scale progress::-moz-progress-bar{background:var(--fill)}
 
+
+.vq-trail{display:flex;flex-wrap:wrap;font-size:.92em;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.vq-trail a{color:var(--vq-link,var(--a));font-weight:550;text-decoration:none}
+.vq-trail a:hover{text-decoration:underline}.vq-trail strong{font-weight:600}
+.vq-trail .vq-separator{background:transparent;padding:0;opacity:.55;color:inherit}
+
 `;
 @Component({
   selector: "vq-button",
@@ -2346,11 +2352,14 @@ export class VqKbd {
   selector: "vq-breadcrumb",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<nav [attr.aria-label]="label()" [style.gap.px]="gap()">
-    <ng-content />
-  </nav>`,
+  template: `<nav class="vq-trail" [attr.aria-label]="label()" [style.gap.px]="gap()">
+@for(item of items();track $index){@if(!$first){<span class="vq-separator" aria-hidden="true">{{separator()}}</span>}
+@if($last){<strong aria-current="page">{{item.label}}</strong>}@else if(item.href){<a [href]="item.href">{{item.label}}</a>}@else{<b>{{item.label}}</b>}}@empty{<ng-content/>}
+</nav>`,
 })
 export class VqBreadcrumb {
+items=input<readonly {label:string;href?:string}[]>([]);separator=input('›');
+
   label = input("Breadcrumb");
   gap = input(12);
 }

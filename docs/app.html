@@ -416,7 +416,7 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('Badge'){<vq-badge>Published</vq-badge>}
-        @case('Alert'){<vq-alert>All changes saved.</vq-alert>}
+        @case('Alert'){<vq-alert severity="success" heading="Saved">All changes saved.</vq-alert>}
         @case('Progress'){<vq-progress
           label="Uploading"
           [value]="64"
@@ -425,10 +425,7 @@
         >} @case('Spinner'){<vq-spinner label="Saving"></vq-spinner>}
         @case('Divider'){<vq-divider></vq-divider>} @case('Kbd'){<vq-kbd
           >Ctrl + K</vq-kbd
-        >} @case('Breadcrumb'){<vq-breadcrumb
-          ><a href="#Input">Components</a> /
-          <strong aria-current="page">Input</strong></vq-breadcrumb
-        >} }
+        >} @case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>
     </section>
     <section class="source">
