@@ -55,7 +55,7 @@ The release archives above are the only exception to the generated file exclusio
 - Review the diff and package contents. Verify a clean install in a separate consumer project.
 - Merge to main. Each host builds with npm run build and serves dist/docs/browser.
 - Confirm both production deployments point at the same commit. Check the homepage, deep links, browser console and tarball URL.
-- Publish to npm only from an authorized maintainer account after confirming ownership and license terms. A docs deployment does not publish to the registry.
+- Use the approval-gated staging workflow described below only for an authorized release. Review the staged archive and personally approve it on npm with 2FA. A docs deployment does not publish to the registry.
 
 ## GitHub Actions
 
@@ -65,3 +65,21 @@ The job installs from the lockfile, fails on high or critical npm audit findings
 
 The workflow has read-only repository permissions and needs no deployment secrets. It does not publish to npm. Vercel and Cloudflare build independently from GitHub. To enforce CI before merging, require the check named “Angular build, browser tests and package” in the main branch ruleset.
 After changing inputs, models or outputs, run `node reference.mjs` and commit the updated `docs/api.ts`. The test suite checks for drift.
+
+
+## Owner setup for approval-gated npm staging
+
+The [stage workflow](.github/workflows/npm-stage.yml) never runs on PRs, pushes, merges, tags or schedules. It stages an archive through npm trusted publishing, not direct publication. A human maintainer's npm 2FA approval is required after staging. This release path has not been executed.
+
+Configure once the owner is ready to stage an approved release:
+
+1. In [GitHub repository environments](https://github.com/askarthemasss/velqora-ui/settings/environments), create the exact environment `npm-staging`. Add `askarthemasss` as a required reviewer. Select deployment branches/tags → selected branches and tags → add only the branch `main` (no tags, patterns or other branches). GitHub's [environment documentation](https://docs.github.com/en/actions/deployment/targeting-different-environments/managing-environments-for-deployment) describes reviewer rules, which are available for public repositories on GitHub Free. The preflight reads the actual review and branch policies and fails closed if missing. For a sole maintainer, leave prevent-self-review off so the same owner can approve GitHub staging; the separate npm 2FA approval still applies.
+2. In [velqora-ui package settings](https://www.npmjs.com/package/velqora-ui/access), choose Trusted Publisher → GitHub Actions. Enter **askarthemasss** (user), **velqora-ui** (repo), **npm-stage.yml** (filename only), **npm-staging** (environment). Allow **stage publish only**; leave direct publish and dist-tag management off. After verifying the trusted publisher works, npm recommends requiring 2FA and disallowing traditional automation publish tokens. Do not paste npm tokens in GitHub secrets. See [official trusted publishing](https://docs.npmjs.com/trusted-publishers/) and [staged publishing](https://docs.npmjs.com/staged-publishing/). A new npm trusted publisher must be validated within two days; create it only when preparing an authorized release.
+3. Ensure the npm maintainer account has 2FA. The published package identity and `repository.url` must match this public GitHub repository. The unpublished 0.3.1 candidate has the required repository metadata and a refreshed committed checksum; previous published archive checksums are unchanged. The workflow uses Node 24.24.0 with npm >=11.15, no package-manager caching or registry token, and npm's trusted-publishing provenance support for public packages. Verify provenance after actual approval; it is not claimed now.
+
+For a later authorized release:
+
+- Wait for the existing Velqora CI workflow on the exact current main commit to pass. Copy the successful main push or main manual CI run ID and check its artifact (retained 14 days). If expired, run ordinary CI on the same current main again; do not use a PR or old-commit artifact.
+- Open [Stage npm package for maintainer approval](https://github.com/askarthemasss/velqora-ui/actions/workflows/npm-stage.yml), select main, enter the exact version and successful CI run ID, tick `confirm_stage`, and run only when explicitly authorizing staging. Incorrect ref, version, CI identity, package metadata, checksum, missing environment policy or published version stops the workflow. The staging job has the only OIDC permission; it redownloads and rechecks the same CI archive immediately before `npm stage publish`. It never directly publishes.
+- Review the GitHub environment request and approve staging. Then on npmjs.com open Staged Packages, review/download the actual staged archive; verify name, version and SHA-256 against `releases/SHA256SUMS`. Only after separate owner approval use npm's Approve button or `npm stage approve <stage-id>`, completing personal 2FA. Never approve unknown content. A staged package is not publicly installable until this action.
+- After approval, verify the published version, tarball SHA, provenance and a clean install against npm. If the environment or trusted publisher is not configured, keep automated staging disabled; for an explicitly authorized release, the maintainer may personally stage the reviewed archive with an authenticated npm CLI (and personally approve with 2FA). Do not bypass review or use direct unattended publication.
