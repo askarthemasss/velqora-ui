@@ -2363,3 +2363,4 @@ items=input<readonly {label:string;href?:string}[]>([]);separator=input('›');
   label = input("Breadcrumb");
   gap = input(12);
 }
+export * from './extras';
