@@ -173,7 +173,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-placeholder{opacity:.64}
 
 
-.vq-frame input::-webkit-calendar-picker-indicator{display:none}
+.vq-frame input:not(.vq-native-time)::-webkit-calendar-picker-indicator{display:none}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
 .vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:2.25em;padding:4px;line-height:1.25}
 .vq-nav button{min-width:2.25em}
@@ -1241,6 +1241,7 @@ export class VqDate
       <div class="vq-frame">
         <input
           type="time"
+          [class.vq-native-time]="nativePicker()"
         [readOnly]="isReadonly()"
           #e
           [attr.min]="minimum()"
@@ -1252,7 +1253,7 @@ export class VqDate
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
-          (keydown.alt.arrowdown)="open(root); $event.preventDefault()"
+          (keydown.alt.arrowdown)="open(root, e); $event.preventDefault()"
           [value]="current() ?? ''"
           (input)="!$any($event).isComposing && commitNative(e, e.value)"
         /><button
@@ -1261,17 +1262,18 @@ export class VqDate
           #trigger
           [tabIndex]="tabIndex()"
           [disabled]="off()"
-          [attr.aria-expanded]="expanded() && !blocked()"
-          aria-label="Open time selector"
+          [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
+          [attr.aria-label]="nativePicker() ? 'Open native time picker' : 'Open time selector'"
           [attr.aria-disabled]="isReadonly() || null"
-          (click)="expanded() ? hide(trigger) : open(root)"
+          (click)="expanded() ? hide(trigger) : open(root, e)"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" />
           </svg>
         </button>
       </div>
-      @if (expanded() && !blocked()) {
+      @if (nativePicker()) {<small>Use the native time input for second-precision values.</small>}
+      @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel" role="group" [attr.aria-label]="label()">
           <div class="vq-clock">
             <section>
@@ -1353,8 +1355,21 @@ export class VqTime
       ),
   );
   private injector = inject(Injector);
-  open(root: HTMLElement) {
+  // An HH:mm-only grid cannot express fractional, sub-minute or
+  // seconds-offset choices; keep the native control as the accurate editor.
+  nativePicker = computed(() => {
+    const step = this.step() ?? 60;
+    const seconds = Number(String(this.minimum() ?? '00:00').split(':')[2] ?? 0);
+    return (Number.isFinite(step) && step > 0 && step % 60 !== 0) || (Number.isFinite(seconds) && seconds !== 0);
+  });
+  open(root: HTMLElement, element: HTMLInputElement) {
     if (this.blocked()) return;
+    if (this.nativePicker()) {
+      this.expanded.set(false);
+      element.focus();
+      try { element.showPicker?.(); } catch { /* Native keyboard editing remains available. */ }
+      return;
+    }
     const h = (this.current() || "").slice(0, 2);
     this.hour.set(
       this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
