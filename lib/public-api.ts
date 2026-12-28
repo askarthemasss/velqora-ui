@@ -2272,8 +2272,7 @@ severity=input<keyof typeof this.palette>('info');tone=input('');heading=input('
   selector: "vq-progress",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null"><header>{{label()}}@if(showValue()){<output>{{value()==null?'':percent()===100?completeText():percent()+'%'}}</output>}</header><progress [attr.aria-label]="label()" [attr.value]="value()" [max]="maximum()"></progress
-  ></section>`,
+  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null"><header>{{label()}}@if(showValue()){<output>{{value()==null?'':percent()===100?completeText():percent()+'%'}}</output>}</header><progress [attr.aria-label]="label()" [attr.value]="value()" [max]="maximum()"></progress></section>`,
 })
 export class VqProgress {
 tone=input('');showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})

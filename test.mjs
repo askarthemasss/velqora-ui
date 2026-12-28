@@ -55,6 +55,11 @@ try {
       hash,
     );
     const buttons = p.locator(".tabs button");
+    if (hash === "#Progress" || hash === "#Meter") {
+      const scale = p.locator(".sample .vq-scale");
+      assert.equal(await scale.locator("header").evaluate(e => getComputedStyle(e).position), "static");
+      assert.equal(await scale.evaluate(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())), false);
+    }
     if (hash === "#Tooltip") {
       const help = p.locator(".sample .vq-help");
       await help.focus();
