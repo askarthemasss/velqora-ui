@@ -23,10 +23,10 @@ Choose a component, switch between signals and forms, edit its live value and co
 
 ## Quick start
 
-Use an Angular 22.3 app with matching core, common and forms versions and RxJS 7.8. Version 0.2.1 is distributed as a tarball. The public npm registry release is pending.
+Use an Angular 22.3 app with matching core, common and forms versions and RxJS 7.8. Version 0.3.0 is distributed as a tarball. The public npm registry release is pending.
 
 ```sh
-npm install https://velqora-docs.vercel.app/velqora-ui-0.2.1.tgz
+npm install https://velqora-docs.vercel.app/velqora-ui-0.3.0.tgz
 ```
 
 Create `office-picker.ts` and import OfficePicker in your parent component. Render it with `<office-picker />`.

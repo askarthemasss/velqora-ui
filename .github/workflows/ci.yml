@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, "ui/**"]
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * 1'
