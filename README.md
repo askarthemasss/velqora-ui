@@ -4,8 +4,8 @@
 <p align="center"><a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
 <p align="center">36 standalone components · 153 interactive examples · 5 ways to bind a field</p>
 <p align="center">
-  <a href="https://velqora-docs.vercel.app"><strong>Component studio</strong></a> ·
-  <a href="https://velqora-docs.pages.dev">Cloudflare mirror</a> ·
+  <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
+  <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -26,7 +26,7 @@ Choose a component, switch between signals and forms, edit its live value and co
 Use an Angular 22.3 app with matching core, common and forms versions and RxJS 7.8. Version 0.3.0 is distributed as a tarball. The public npm registry release is pending.
 
 ```sh
-npm install https://velqora-docs.vercel.app/velqora-ui-0.3.0.tgz
+npm install https://velqora-docs.pages.dev/velqora-ui-0.3.0.tgz
 ```
 
 Create `office-picker.ts` and import OfficePicker in your parent component. Render it with `<office-picker />`.
@@ -84,7 +84,7 @@ Use `<vq-input label="Name" ... />` with one binding above. Add a unique name fo
 | Data and layout | Table · Accordion · Card · Divider |
 | Feedback | Badge · Alert · Spinner · Progress · Meter · Kbd · Tooltip · SnackBar |
 
-Open [Table](https://velqora-docs.vercel.app/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
+Open [Table](https://velqora-docs.pages.dev/#Table) to try local filtering, numeric-aware sorting and pagination. Pass stable row IDs and replace immutable arrays after updates.
 
 ![Paginated table example in dark mode](https://raw.githubusercontent.com/askarthemasss/velqora-ui/main/media/Table.png)
 
