@@ -2078,14 +2078,14 @@ export class VqAccordion {
         }
       </tbody>
     </table>
-    @if (pageSize() > 0) {
+    @if (effectivePageSize() > 0) {
       <footer>
         <small>{{ sorted().length }} rows</small
         ><vq-pagination
           [pages]="pageCount()"
           [page]="activePage()"
           (pageChange)="page.set($event)"
-          [pageSize]="pageSize()"
+          [pageSize]="effectivePageSize()"
           [pageSizes]="pageSizes()"
           (pageSizeChange)="pageSize.set($event); page.set(1)"
         />
@@ -2100,16 +2100,19 @@ export class VqTable {
   pageSize = model(0);
   pageSizes = input<readonly number[]>([5, 10, 25, 50]);
   page = model(1);
+  effectivePageSize = computed(() =>
+    Number.isFinite(this.pageSize()) ? Math.max(0, Math.floor(this.pageSize())) : 0,
+  );
   pageCount = computed(() =>
-    this.pageSize() > 0
-      ? Math.max(1, Math.ceil(this.sorted().length / this.pageSize()))
+    this.effectivePageSize() > 0
+      ? Math.max(1, Math.ceil(this.sorted().length / this.effectivePageSize()))
       : 1,
   );
   activePage = computed(() =>
-    Math.max(1, Math.min(this.pageCount(), this.page())),
+    Number.isFinite(this.page()) ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page()))) : 1,
   );
   displayed = computed(() => {
-    const n = this.pageSize(),
+    const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
     return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
   });
