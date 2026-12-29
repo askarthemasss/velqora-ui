@@ -85,6 +85,13 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="no-panels" (click)="panels.set([])">Remove panels</button>
  <button id="restore-panels" (click)="panels.set([{label:'Three',content:'Third'}])">Restore panel</button>
  <output id="panel-values">{{tab()}}|{{step()}}|{{tabEvents()}}|{{stepEvents()}}|{{finishEvents()}}</output>
+ <section id="overlay-fixture" style="display:none;position:fixed;left:12px;top:20px;width:300px;height:96px;overflow:hidden;transform:translateZ(0);z-index:1;background:white">
+   <div data-overlay="select"><vq-select label="Overlay select" [options]="options" [searchable]="true"/></div>
+   <div data-overlay="multi"><vq-multi-select label="Overlay multi" [options]="options" [searchable]="true"/></div>
+   <div data-overlay="date"><vq-date label="Overlay date" value="2026-02-01"/></div>
+   <div data-overlay="time"><vq-time label="Overlay time" value="09:00"/></div>
+   <output id="overlay-sentinel">Following field</output>
+ </section>
  `})
 class Consumer {
  locked=signal(true);disabled=signal(false);

@@ -192,6 +192,55 @@ try {
  await click('#no-panels');await expectText('#panel-values','-1|-1|2|2|0');
  await page.locator('#fallback-tabs [role=tabpanel]').waitFor({state:'detached'});
  await click('#restore-panels');await expectText('#panel-values','0|0|3|3|0');
+ // Every custom chooser must overlay the following field, even inside a
+ // transformed clipping ancestor. Check ordinary and narrow/bottom layouts,
+ // movement during an open popup, and actual pointer hit-testing.
+ await page.setViewportSize({width:390,height:500});
+ for(const [kind,trigger,anchor] of [
+  ['select','.vq-trigger','.vq-trigger'],['multi','.vq-trigger','.vq-trigger'],
+  ['date','[aria-label="Open calendar"]','.vq-frame'],
+  ['time','[aria-label="Open time selector"]','.vq-frame']
+ ]){
+  const prefix='#overlay-fixture [data-overlay="'+kind+'"]';
+  for(const direction of ['below','above']){
+   await page.locator('#overlay-fixture').evaluate((fixture,{kind,direction})=>{
+    fixture.style.display='block';
+    fixture.style.top=direction==='below'?'20px':'auto';
+    fixture.style.bottom=direction==='above'?'12px':'auto';
+    fixture.querySelectorAll('[data-overlay]').forEach(node=>node.style.display=node.dataset.overlay===kind?'block':'none');
+   },{kind,direction});
+   const sentinel=page.locator('#overlay-sentinel');
+   const before=await sentinel.boundingBox();
+   const control=page.locator(prefix+' '+trigger);
+   await control.click();
+   const panel=page.locator(prefix+' .vq-panel');
+   await panel.waitFor();
+   await page.waitForFunction(selector=>document.querySelector(selector)?.matches(':popover-open'),prefix+' .vq-panel');
+   const after=await sentinel.boundingBox();
+   assert.equal(after.y,before.y,kind+' should not displace the next field');
+   const field=await page.locator(prefix+' '+anchor).boundingBox();
+   const popup=await panel.boundingBox();
+   assert.ok(Math.abs(field.width-popup.width)<1,kind+' matches anchor width');
+   assert.ok(popup.y>=0&&popup.y+popup.height<=500,kind+' fits available viewport');
+   assert.ok(direction==='below'?popup.y>=field.y+field.height:popup.y+popup.height<=field.y,kind+' '+direction);
+   const fixture=await page.locator('#overlay-fixture').boundingBox();
+   const hit=await panel.evaluate((node,{fixture,direction})=>{
+    const r=node.getBoundingClientRect();
+    const y=direction==='below'?Math.max(r.top+2,fixture.y+fixture.height+2):Math.min(r.bottom-2,fixture.y-2);
+    return y>r.top&&y<r.bottom&&node.contains(document.elementFromPoint(r.left+r.width/2,y));
+   },{fixture,direction});
+   assert.equal(hit,true,kind+' is not clipped by its ancestor');
+   if(direction==='below'){
+    const original=popup.y;
+    await page.locator('#overlay-fixture').evaluate(e=>e.style.top='40px');
+    await page.waitForFunction(([selector,y])=>Math.abs(document.querySelector(selector)?.getBoundingClientRect().top-y-20)<1,[prefix+' .vq-panel',original]);
+   }
+   await page.keyboard.press('Escape');
+   await panel.waitFor({state:'detached'});
+   assert.equal(await control.evaluate(el=>document.activeElement===el),true,kind+' remains focus owner after Escape');
+  }
+ }
+ await page.locator('#overlay-fixture').evaluate(e=>e.style.display='none');
  assert.deepEqual(errors,[]);
  console.log('Compiled Angular consumer: 18-field contracts, rollback, focus, visibility, international input, date steps, nested Escape, table sorting and bound navigation all passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
