@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test scripts/verify-release.test.mjs && node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs && node consumer.mjs",
-    "build": "ng build ui && cp lib/README.md LICENSE dist/ui/ && ng build docs && npm pack ./dist/ui --pack-destination dist/docs/browser && cp releases/*.tgz _headers vercel.json dist/docs/browser/",
+    "test": "node --test scripts/verify-release.test.mjs && node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs && node consumer.mjs && node scripts/test-guides.mjs",
+    "build": "ng build ui && cp lib/README.md LICENSE dist/ui/ && ng build docs && npm pack ./dist/ui --pack-destination dist/docs/browser && cp releases/*.tgz _headers vercel.json dist/docs/browser/ && node scripts/build-guides.mjs",
     "start": "ng serve docs"
   },
   "keywords": [],

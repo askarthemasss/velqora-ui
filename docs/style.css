@@ -401,3 +401,5 @@ h2 small {
 .copy-css {border:1px solid var(--vq-border);font-weight:600}
 
 .tools .preview-heading { margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+
+.guide-links a{ text-decoration:underline; text-underline-offset:.2em; color:inherit; }

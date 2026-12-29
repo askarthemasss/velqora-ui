@@ -11,6 +11,7 @@
   <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
+  <a href="https://velqora-docs.pages.dev/components/">Static component guides</a> ·
   <a href="#component-directory">All components</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
