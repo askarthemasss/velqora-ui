@@ -38,7 +38,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.2 candidate**, including the fixes below; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.2.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
+For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.3 candidate**, including the 0.3.2 fixes below and anchored pickers; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.3.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -71,6 +71,13 @@ export class OfficePicker {
 ![Search, keyboard, empty and validation examples](media/Select.png)
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
+
+### 0.3.3 candidate: anchored picker overlays
+
+- Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.
+- Modern browsers use the native top layer to escape clipping containers, constrain the dropdown to the viewport, and flip above the control when space below is insufficient.
+- The field width, keyboard navigation, nested Escape/focus behavior, and forms binding remain intact. Older browsers retain an out-of-flow CSS fallback.
+- Includes all the fixes in the prior 0.3.2 candidate; the exact 0.3.2 archive is retained.
 
 ### 0.3.2 candidate: dynamic controls and accessibility
 
