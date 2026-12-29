@@ -399,3 +399,5 @@ h2 small {
 .parts {display:flex; flex-wrap:wrap; gap:.5rem}
 .parts code,.copy-css {padding:.4rem .7rem; border-radius:8px; color:inherit; background:color-mix(in srgb,var(--vq-accent) 10%,transparent);overflow-wrap:anywhere}
 .copy-css {border:1px solid var(--vq-border);font-weight:600}
+
+.tools .preview-heading { margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }

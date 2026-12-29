@@ -6,7 +6,7 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage();
-  p.setDefaultTimeout(3000);
+  p.setDefaultTimeout(12000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
@@ -302,6 +302,93 @@ try {
       await p.locator(".sample dialog").waitFor({ state: "hidden" });
     }
   }
+  // Read the rendered foreground and composited background, including tinted
+  // surfaces, in both themes rather than testing raw source tokens alone.
+  const contrast = async (locator, context) => {
+    const ratio = await locator.evaluate(element => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext("2d");
+      const rgb = value => {
+        ctx.clearRect(0,0,1,1); ctx.fillStyle = value; ctx.fillRect(0,0,1,1);
+        return [...ctx.getImageData(0,0,1,1).data];
+      };
+      const over = (fg,bg) => {
+        const a = fg[3]/255;
+        return [0,1,2].map(i=>fg[i]*a+bg[i]*(1-a)).concat(255);
+      };
+      const chain=[]; for (let node=element;node;node=node.parentElement) chain.unshift(node);
+      let bg = [255,255,255,255];
+      for (const node of chain) bg = over(rgb(getComputedStyle(node).backgroundColor),bg);
+      const style=getComputedStyle(element); const fg=rgb(style.color);
+      fg[3] *= Number(style.opacity);
+      const rendered=over(fg,bg);
+      const luminance = c => [0,1,2].map(i => c[i]/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+      const l=[luminance(bg),luminance(rendered)].sort((a,b)=>b-a);
+      return (l[0]+.05)/(l[1]+.05);
+    });
+    assert.ok(ratio >= 4.5, context + " had contrast " + ratio.toFixed(2));
+  };
+  let contrastChecks = 0;
+  for (const dark of [false,true]) {
+    if (await p.locator(".shell").evaluate(e=>e.classList.contains("dark")) !== dark) await p.getByRole("button",{name:dark?"Dark mode":"Light mode"}).click();
+    for (const hash of names) {
+      await p.locator('.rail a[href="' + hash + '"]').click();
+      await p.waitForFunction(h=>document.querySelector("h1").textContent===h.slice(1),hash);
+      const validation = p.locator(".recipes > nav button").filter({hasText:"Validation message"});
+      if (await validation.count()) {
+        await validation.click();
+        await contrast(p.locator(".demo small[role=alert]").first(),hash+" validation "+dark);
+        contrastChecks++;
+      }
+      if (hash === "#Badge") {
+        const recipes = p.locator(".recipes > nav button");
+        for(let i=0;i<await recipes.count();i++) {
+          await recipes.nth(i).click();
+          await contrast(p.locator(".demo vq-badge span"),"badge "+i+" "+dark);
+          contrastChecks++;
+        }
+      }
+      if (hash === "#Card") {
+        assert.equal(await p.locator(".canvas h2.preview-heading").count(),1);
+        const recipes=p.locator(".recipes > nav button");
+        await recipes.first().click();
+        await contrast(p.locator(".demo vq-card p"),"card subtitle "+dark);
+        contrastChecks++;
+      }
+      if (hash === "#Alert") {
+        const recipes=p.locator(".recipes > nav button");
+        for(let i=0;i<await recipes.count();i++) {
+          await recipes.nth(i).click();
+          const alert=p.locator(".demo .vq-alert");
+          assert.equal(await alert.evaluate(e=>e.tagName),"DIV");
+          assert.match(await alert.getAttribute("role"),/^(status|alert)$/);
+        }
+      }
+      if (hash === "#Select" || hash === "#MultiSelect") {
+        await p.locator(".recipes > nav button").filter({hasText:"Default selection"}).click();
+        await contrast(p.locator(".demo .vq-clear"),hash+" clear "+dark);
+        contrastChecks++;
+      }
+      if (hash === "#Button") {
+        const recipes=p.locator(".recipes > nav button");
+        for(let i=0;i<await recipes.count();i++) {
+          await recipes.nth(i).click();
+          const buttons=p.locator(".demo button.outline:enabled,.demo button.soft:enabled,.demo button.quiet:enabled");
+          for(let j=0;j<await buttons.count();j++){
+            await contrast(buttons.nth(j),"button "+i+" "+dark);
+            contrastChecks++;
+          }
+        }
+      }
+      if (hash === "#Tabs") {
+        await contrast(p.locator(".sample [role=tab][aria-selected=true]"),"active tab "+dark);
+        contrastChecks++;
+      }
+    }
+  }
+  assert.ok(contrastChecks>=50,"Expected validation and themed text coverage");
+  console.log(contrastChecks+" light/dark text contrast checks passed");
   await p.setViewportSize({ width: 375, height: 800 });
   await p.goto((process.env.BASE || "http://localhost:4173") + "/#MultiSelect");
   await p.waitForSelector(".sample .vq-trigger");

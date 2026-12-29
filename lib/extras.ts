@@ -135,7 +135,7 @@ function asTemplate(value: VqPanel["content"]) {
         gap: 4px;
       }
       .vq-tab[aria-selected="true"] {
-        color: var(--accent);
+        color: var(--vq-accent-text,light-dark(var(--accent),color-mix(in srgb,var(--accent) 35%,white)));
         box-shadow: inset 0 -3px var(--accent);
         border-radius: var(--radius) var(--radius) 0 0;
       }

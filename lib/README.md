@@ -10,4 +10,6 @@ Schema-driven `readonly` and explicit `[readOnly]` prevent changes while preserv
 
 Password masking is restored when its visibility control is removed. Unrecognized international calling codes are preserved until corrected, rather than guessed. Nested picker Escape closes just the picker first. Tabs and Stepper synchronize the effective bound selection when the supplied model or items change; `-1` means no enabled item.
 
+For themed applications set the ancestor's `color-scheme`; the library separates the action fill from readable accent text. Customize text with `--vq-error-text`, `--vq-accent-text`, `--vq-badge-text` and `--vq-card-subtitle` as needed and test contrast for any custom palette.
+
 Licensed under MIT. See LICENSE.
