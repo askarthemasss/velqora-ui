@@ -158,6 +158,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('#bound-password input')?.tabIndex===0);
  for(const selector of ['#fractional-date','#integer-date','#minimum-date']){
   await page.locator(selector+' button[aria-label="Open calendar"]').click();
+  await page.locator(selector+' .vq-days button').first().waitFor();
   const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons)=>{
    const input=buttons[0].closest('vq-date').querySelector('input');
    const native=document.createElement('input'); native.type='date';native.min=input.min;native.max=input.max;native.step=input.step;
@@ -165,6 +166,7 @@ try {
   });
   assert.deepEqual(mismatches,[],selector);
   await page.keyboard.press('Escape');
+  await page.locator(selector+' .vq-days button').first().waitFor({state:'hidden'});
  }
  for(const [selector,trigger] of [['#dialog-select','.vq-trigger'],['#dialog-multi','.vq-trigger'],['#dialog-date','button[aria-label="Open calendar"]'],['#dialog-time','button[aria-label="Open time selector"]']]){
   await click('#picker-dialog .vq-launch');
@@ -178,9 +180,11 @@ try {
   await page.locator('#picker-dialog dialog[open]').waitFor({state:'hidden'});
  }
  await click('#no-dialog-escape');await click('#picker-dialog .vq-launch');await page.locator('#dialog-select .vq-trigger').click();
+ await page.locator('#dialog-select .vq-panel').waitFor();
  await page.keyboard.press('Escape');await page.locator('#dialog-select .vq-panel').waitFor({state:'hidden'});
  await page.keyboard.press('Escape');assert.equal(await page.locator('#picker-dialog dialog[open]').count(),1);
  await page.locator('#picker-dialog dialog header button').click();
+ await page.locator('#picker-dialog dialog[open]').waitFor({state:'hidden'});
  await click('#disable-panel');
  await expectText('#panel-values','1|1|1|1|0');
  await page.waitForFunction(()=>document.querySelector('#fallback-tabs [aria-selected=true]')?.innerText==='Two');
