@@ -1,6 +1,6 @@
 import {
   Component, afterNextRender, inject, Injector,
-  Directive, ElementRef, linkedSignal, numberAttribute, forwardRef,
+  Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
   signal,
@@ -127,6 +127,80 @@ export abstract class VqControl<T> implements ControlValueAccessor {
     this.touch.emit();
   }
 }
+// Keep the panel inside its original Angular focus group, while the native
+// top layer prevents clipping by scrollable, positioned or transformed
+// ancestors. CSS keeps a locally anchored, out-of-flow fallback.
+@Directive({
+  selector: '[vqPanelAnchor]',
+  standalone: true,
+})
+class PickerPanelOverlay {
+  anchor = input.required<HTMLElement>({ alias: 'vqPanelAnchor' });
+  private readonly panel = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly destroy = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
+
+  constructor() {
+    afterNextRender(() => this.zone.runOutsideAngular(() => this.mount()));
+  }
+
+  private mount() {
+    const panel = this.panel;
+    const win = panel.ownerDocument.defaultView;
+    if (!win || this.destroy.destroyed || !panel.isConnected ||
+        typeof panel.showPopover !== 'function') return;
+    panel.setAttribute('popover', 'manual');
+    try {
+      panel.showPopover();
+    } catch {
+      // Inactive documents cannot show a top-layer element. Retain the CSS
+      // fallback instead of leaving the panel hidden.
+      panel.removeAttribute('popover');
+      return;
+    }
+    const anchor = this.anchor();
+    const viewport = win.visualViewport;
+    const position = () => {
+      if (!panel.isConnected || !anchor.isConnected) return;
+      const rect = anchor.getBoundingClientRect();
+      const left = viewport?.offsetLeft ?? 0;
+      const top = viewport?.offsetTop ?? 0;
+      const right = left + (viewport?.width ?? panel.ownerDocument.documentElement.clientWidth);
+      const bottom = top + (viewport?.height ?? panel.ownerDocument.documentElement.clientHeight);
+      const edge = 6, gap = 6;
+      const width = Math.max(0, Math.min(rect.width, right - left - 2 * edge));
+      const x = Math.max(left + edge, Math.min(rect.left, right - edge - width));
+      panel.style.width = width + 'px';
+      panel.style.left = x + 'px';
+      // scrollHeight measures content even if a preceding placement constrained
+      // the panel; include the borders when comparing available room.
+      const desired = panel.scrollHeight + (panel.offsetHeight - panel.clientHeight);
+      const below = Math.max(0, bottom - edge - rect.bottom - gap);
+      const above = Math.max(0, rect.top - gap - top - edge);
+      const flip = below < desired && above > below;
+      panel.style.maxHeight = (flip ? above : below) + 'px';
+      panel.style.top = (flip ? rect.top - gap - panel.getBoundingClientRect().height : rect.bottom + gap) + 'px';
+    };
+    position();
+    // While open, follow geometry changes (including movement caused by sibling
+    // layout, not just window scroll/resize). Avoid repeated writes when stable,
+    // and stop immediately when the conditional panel is destroyed.
+    let frame = 0;
+    let geometry = '';
+    const follow = () => {
+      if (!panel.isConnected || this.destroy.destroyed) return;
+      const rect = anchor.getBoundingClientRect();
+      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight,
+        viewport?.offsetLeft, viewport?.offsetTop, viewport?.width, viewport?.height,
+        panel.ownerDocument.documentElement.clientWidth,
+        panel.ownerDocument.documentElement.clientHeight].join(',');
+      if (geometry !== key) { geometry = key; position(); }
+      frame = win.requestAnimationFrame(follow);
+    };
+    frame = win.requestAnimationFrame(follow);
+    this.destroy.onDestroy(() => win.cancelAnimationFrame(frame));
+  }
+}
 const field = `
 :host{display:block;color:inherit;font:inherit;--a:var(--vq-accent,#5344ce)}
 :host([data-density=compact]){font-size:.85em}:host([data-density=large]){font-size:1.18em}:host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
@@ -172,7 +246,10 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-trigger[aria-expanded=true]{border-color:var(--a)}
 .vq-trigger svg{margin-inline-start:auto;color:var(--a)}
 .vq-trigger[aria-expanded=true] .vq-caret{transform:rotate(180deg)}
-.vq-panel{padding:10px;margin-block:8px;border-radius:var(--r);background:var(--paper);border:1px solid var(--edge);box-shadow:var(--vq-shadow,0 8px 24px #18204712)}
+section:has(> .vq-panel){position:relative}
+.vq-panel{position:absolute;inset:auto 0 auto 0;z-index:var(--vq-overlay-z-index,1000);padding:10px;margin:6px 0 0;border-radius:var(--r);background:var(--paper);border:1px solid var(--edge);box-shadow:var(--vq-shadow,0 8px 24px #18204712);max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain}
+.vq-panel[popover]{position:fixed;inset:auto;margin:0;width:auto;color:inherit;font:inherit;max-width:none;z-index:auto}
+.vq-panel[popover]::backdrop{background:transparent}
 .vq-panel input{margin:0 0 8px}
 .vq-list{overflow:auto;max-height:var(--vq-list-height,16rem);scrollbar-width:thin}
 .vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.65em .8em;text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
@@ -251,6 +328,7 @@ export class VqInput
 @Component({
   selector: "vq-select:not([multiple])",
   changeDetection: CD.OnPush,
+  imports: [PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -301,6 +379,7 @@ export class VqInput
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
+        [vqPanelAnchor]="trigger"
         (keydown)="move($event, root)"
         role="group"
         [attr.aria-label]="label()"
@@ -486,6 +565,7 @@ export class VqSelect
 @Component({
   selector: "vq-multi-select, vq-select[multiple]",
   changeDetection: CD.OnPush,
+  imports: [PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -549,6 +629,7 @@ export class VqSelect
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
+        [vqPanelAnchor]="trigger"
         (keydown)="move($event, root)"
         role="group"
         [attr.aria-label]="label()"
@@ -1051,6 +1132,7 @@ export class VqSlider
 @Component({
   selector: "vq-date",
   changeDetection: CD.OnPush,
+  imports: [PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -1065,7 +1147,7 @@ export class VqSlider
       (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
-      <div class="vq-frame">
+      <div class="vq-frame" #frame>
         <input
           type="date"
         [readOnly]="isReadonly()"
@@ -1099,7 +1181,7 @@ export class VqSlider
         </button>
       </div>
       @if (expanded() && !blocked()) {
-        <div class="vq-panel" role="group" [attr.aria-label]="label()">
+        <div class="vq-panel" [vqPanelAnchor]="frame" role="group" [attr.aria-label]="label()">
           <div class="vq-nav">
             <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
               type="button"
@@ -1236,6 +1318,7 @@ export class VqDate
 @Component({
   selector: "vq-time",
   changeDetection: CD.OnPush,
+  imports: [PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -1250,7 +1333,7 @@ export class VqDate
       (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
-      <div class="vq-frame">
+      <div class="vq-frame" #frame>
         <input
           type="time"
           [class.vq-native-time]="nativePicker()"
@@ -1286,7 +1369,7 @@ export class VqDate
       </div>
       @if (nativePicker()) {<small>Use the native time input for second-precision values.</small>}
       @if (expanded() && !blocked() && !nativePicker()) {
-        <div class="vq-panel" role="group" [attr.aria-label]="label()">
+        <div class="vq-panel" [vqPanelAnchor]="frame" role="group" [attr.aria-label]="label()">
           <div class="vq-clock">
             <section>
               <b>Hour</b>
