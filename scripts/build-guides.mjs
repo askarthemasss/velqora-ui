@@ -59,6 +59,12 @@ const page = ({title,description,path,body}) => `<!doctype html>
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonicalOrigin + path}">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Velqora UI">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${canonicalOrigin + path}">
+<meta property="og:image" content="${canonicalOrigin}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Velqora UI — Angular 22 component library, examples and API guides">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${canonicalOrigin}/og-image.png"><meta name="twitter:image:alt" content="Velqora UI — Angular 22 component library, examples and API guides">
 <style>${css}</style></head><body><nav aria-label="Primary"><a href="/">Velqora Studio</a><a href="/components/">Component guides</a><a href="https://github.com/askarthemasss/velqora-ui">Repository</a></nav><main>${body}</main><footer>Velqora UI · Angular components · MIT license</footer></body></html>`;
 const intro = 'Standalone Angular components with examples, binding modes, accessibility and API reference. Interactive previews open in the existing studio.';
 const install = `<section><h2>Install and import</h2><p>Install the published package from npm:</p>${code('npm install velqora-ui')}<p>The examples below are generated from the current ${esc(manifest.version)} studio candidate. If the registry release is earlier, use the exact <a href="/velqora-ui-${esc(manifest.version)}.tgz">candidate archive</a> in an Angular consumer instead.</p>${code('npm install ' + canonicalOrigin + '/velqora-ui-' + manifest.version + '.tgz')}</section>`;
