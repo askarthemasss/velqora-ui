@@ -128,8 +128,8 @@ try {
  await expectText('#intl-value','+55119999');
  assert.equal(await value('#intl select'),'');
  await page.locator('#intl select').selectOption('+65');
+ await page.waitForFunction(()=>document.querySelector('#intl select')?.value==='');
  await expectText('#intl-value','+55119999');
- assert.equal(await value('#intl select'),'');
  assert.equal(await value('#intl input'),'+55119999');
  await page.locator('#intl input').fill('+44123');
  await expectText('#intl-value','+44123');
@@ -141,7 +141,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='A\tSecond');
  await click('#reorder-cols');
  await page.waitForFunction(()=>document.querySelector('#sort-table th[aria-sort=ascending]')?.innerText==='city ↑');
- assert.equal(await page.locator('#sort-table tbody tr').first().innerText(),'Second\tA');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='Second\tA');
  await click('#hide-city');
  await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='First');
  assert.equal(await page.locator('#sort-table [aria-sort]').count(),0);
@@ -173,7 +173,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator(selector+' .vq-panel').waitFor({state:'hidden'});
   assert.equal(await page.locator('#picker-dialog dialog[open]').count(),1);
-  assert.equal(await page.locator(selector+' '+trigger).evaluate(e=>document.activeElement===e),true);
+  await page.waitForFunction(selector=>document.querySelector(selector)===document.activeElement,selector+' '+trigger);
   await page.keyboard.press('Escape');
   await page.locator('#picker-dialog dialog[open]').waitFor({state:'hidden'});
  }
@@ -183,10 +183,10 @@ try {
  await page.locator('#picker-dialog dialog header button').click();
  await click('#disable-panel');
  await expectText('#panel-values','1|1|1|1|0');
- assert.equal(await page.locator('#fallback-tabs [aria-selected=true]').innerText(),'Two');
- assert.match(await page.locator('#fallback-stepper [aria-current=step]').innerText(),/Two/);
+ await page.waitForFunction(()=>document.querySelector('#fallback-tabs [aria-selected=true]')?.innerText==='Two');
+ await page.waitForFunction(()=>document.querySelector('#fallback-stepper [aria-current=step]')?.innerText.includes('Two'));
  await click('#no-panels');await expectText('#panel-values','-1|-1|2|2|0');
- assert.equal(await page.locator('#fallback-tabs [role=tabpanel]').count(),0);
+ await page.locator('#fallback-tabs [role=tabpanel]').waitFor({state:'detached'});
  await click('#restore-panels');await expectText('#panel-values','0|0|3|3|0');
  assert.deepEqual(errors,[]);
  console.log('Compiled Angular consumer: 18-field contracts, rollback, focus, visibility, international input, date steps, nested Escape, table sorting and bound navigation all passed.');
