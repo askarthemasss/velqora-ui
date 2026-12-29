@@ -26,6 +26,7 @@
             "browser": "docs/main.ts",
             "tsConfig": "docs/tsconfig.json",
             "index": "docs/index.html",
+            "assets": [{ "glob": "**/*", "input": "docs/public", "output": "/" }],
             "styles": [
               "docs/style.css"
             ],

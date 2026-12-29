@@ -57,6 +57,8 @@ a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 const page = ({title,description,path,body}) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonicalOrigin + path}">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" href="/favicon-64.png" sizes="64x64">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <style>${css}</style></head><body><nav aria-label="Primary"><a href="/">Velqora Studio</a><a href="/components/">Component guides</a><a href="https://github.com/askarthemasss/velqora-ui">Repository</a></nav><main>${body}</main><footer>Velqora UI · Angular components · MIT license</footer></body></html>`;
 const intro = 'Standalone Angular components with examples, binding modes, accessibility and API reference. Interactive previews open in the existing studio.';
 const install = `<section><h2>Install and import</h2><p>Install the published package from npm:</p>${code('npm install velqora-ui')}<p>The examples below are generated from the current ${esc(manifest.version)} studio candidate. If the registry release is earlier, use the exact <a href="/velqora-ui-${esc(manifest.version)}.tgz">candidate archive</a> in an Angular consumer instead.</p>${code('npm install ' + canonicalOrigin + '/velqora-ui-' + manifest.version + '.tgz')}</section>`;
