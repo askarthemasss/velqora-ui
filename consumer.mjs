@@ -116,10 +116,12 @@ try {
  assert.equal(await text('#page-events'),'0');
  // The public 0.3.1 candidate had lost state/visibility in dynamic controls.
  await page.locator('#visibility button').click();
- assert.equal(await page.locator('#visibility input').getAttribute('type'),'text');
+ await page.locator('#visibility input[type=text]').waitFor();
  await click('#password-toggle');
- assert.equal(await page.locator('#visibility input').getAttribute('type'),'password');
+ await page.locator('#visibility button').waitFor({state:'detached'});
+ await page.locator('#visibility input[type=password]').waitFor();
  await click('#password-toggle');
+ await page.locator('#visibility button').waitFor();
  assert.equal(await page.locator('#visibility input').getAttribute('type'),'password');
  assert.equal(await text('#password-value'),'secret');
  await page.locator('#intl input').fill('+55119999');
@@ -136,15 +138,15 @@ try {
  await page.locator('#intl input').fill('');
  await expectText('#intl-value','');
  await page.locator('#sort-table th button').first().click();
- assert.equal(await page.locator('#sort-table tbody tr').first().innerText(),'A\tSecond');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='A\tSecond');
  await click('#reorder-cols');
- assert.equal(await page.locator('#sort-table th[aria-sort=ascending]').innerText(),'city ↑');
+ await page.waitForFunction(()=>document.querySelector('#sort-table th[aria-sort=ascending]')?.innerText==='city ↑');
  assert.equal(await page.locator('#sort-table tbody tr').first().innerText(),'Second\tA');
  await click('#hide-city');
- assert.equal(await page.locator('#sort-table tbody tr').first().innerText(),'First');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='First');
  assert.equal(await page.locator('#sort-table [aria-sort]').count(),0);
  await click('#restore-city');
- assert.equal(await page.locator('#sort-table tbody tr').first().innerText(),'B\tFirst');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='B\tFirst');
  assert.equal(await page.locator('#sort-table [aria-sort]').count(),0);
  // Static lowercase and bound camel-case tabindex both apply to every suffix.
  for(const selector of ['#skip-password input','#skip-password button','#skip-select .vq-trigger','#skip-select .vq-clear','#bound-password input','#bound-password button']){
@@ -153,7 +155,7 @@ try {
  await page.locator('#skip-password input').focus();
  assert.equal(await page.locator('#skip-password input').evaluate(e=>document.activeElement===e),true);
  await click('#restore-tab');
- assert.equal(await page.locator('#bound-password input').evaluate(e=>e.tabIndex),0);
+ await page.waitForFunction(()=>document.querySelector('#bound-password input')?.tabIndex===0);
  for(const selector of ['#fractional-date','#integer-date','#minimum-date']){
   await page.locator(selector+' button[aria-label="Open calendar"]').click();
   const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons)=>{
