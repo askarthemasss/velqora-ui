@@ -18,6 +18,19 @@ for(const path of expected){
   assert.ok(!titles.has(title)&&!descriptions.has(description),path+' duplicated metadata');
   titles.add(title);descriptions.add(description);
   assert.ok(html.includes('rel="canonical" href="'+canonical+path+'"'),path+' missing canonical');
+  for (const asset of ['favicon.ico','favicon.svg','favicon-64.png','apple-touch-icon.png']) {
+    assert.ok(html.includes('href="/'+asset+'"'), path+' missing '+asset);
+  }
+  assert.ok(html.includes('property="og:title" content="'+title+'"'), path+' missing route share title');
+  assert.ok(html.includes('property="og:description" content="'+description+'"'), path+' missing route share description');
+  assert.ok(html.includes('property="og:url" content="'+canonical+path+'"'), path+' missing route share URL');
+  assert.ok(html.includes('name="twitter:title" content="'+title+'"'), path+' missing route Twitter title');
+  assert.ok(html.includes('name="twitter:image" content="'+canonical+'/og-image.png"'), path+' missing share image');
+  if(path==='/') {
+    assert.match(html,/<h1>Velqora UI[^<]+<\/h1>/);
+    assert.match(html,/href="\/components\/">Browse all component guides/);
+    assert.match(html,/"@type":"WebSite"/);
+  }
   if(path!=='/'){
     assert.match(html,/<h1>[^<]+<\/h1>/);
     assert.ok(!html.includes('<vq-docs>'),path+' must not be a generic client-only shell');
@@ -27,6 +40,17 @@ for(const path of expected){
     assert.match(html,/npm install velqora-ui/);
     assert.match(html,/Inputs, models and outputs/);
     assert.match(html,/Usage and accessibility recipes/);
+  }
+}
+for (const [asset,type] of [['favicon.ico',/image/],['favicon.svg',/image\/svg/],['favicon-64.png',/image\/png/],['apple-touch-icon.png',/image\/png/],['og-image.png',/image\/png/]]) {
+  const res=await fetch(base+'/'+asset);
+  assert.equal(res.status,200,asset);
+  assert.match(res.headers.get('content-type')||'',type,asset);
+  const bytes=Buffer.from(await res.arrayBuffer());
+  if(asset==='favicon.ico') {assert.equal(bytes.readUInt16LE(2),1);assert.equal(bytes.readUInt16LE(4),4);}
+  if(asset.endsWith('.png')) {
+    const dimensions={'favicon-64.png':[64,64], 'apple-touch-icon.png':[180,180], 'og-image.png':[1200,630]}[asset];
+    assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],dimensions,asset);
   }
 }
 const robotsResponse=await fetch(base+'/robots.txt');
