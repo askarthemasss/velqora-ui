@@ -41,10 +41,13 @@ export const parts: Record<string, string> = {
 };
 export const tokens: Record<string, string> = {
   Textarea: "textarea-height",
-  Select: "list-height",
+  Select: "list-height accent-text",
+  MultiSelect: "list-height accent-text",
   Dialog: "dialog-width dialog-radius backdrop",
-  Card: "card-accent shadow",
-  Button: "shadow on-accent",
+  Card: "card-accent card-subtitle shadow",
+  Badge: "badge-text",
+  Tabs: "accent-text",
+  Button: "shadow on-accent accent-text",
   Alert: "alert-color",
   Progress: "track track-height fill",
   Meter: "track track-height fill low critical",

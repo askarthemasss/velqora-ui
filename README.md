@@ -11,6 +11,7 @@
   <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
+  <a href="https://velqora-docs.pages.dev/components/">Static component guides</a> ·
   <a href="#component-directory">All components</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -37,7 +38,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.1 candidate**, including the fixes below; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.1.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
+For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.2 candidate**, including the fixes below; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.2.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -70,6 +71,16 @@ export class OfficePicker {
 ![Search, keyboard, empty and validation examples](media/Select.png)
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
+
+### 0.3.2 candidate: dynamic controls and accessibility
+
+- Mask passwords if their visibility control disappears; do not reopen the reveal state.
+- Preserve unrecognized international telephone numbers until the user corrects them.
+- Reset table sorting when the active column disappears; preserve sorting on reorder.
+- Respect fractional native date steps and lowercase `tabindex` on field components.
+- Consume Escape for an open picker without closing its parent dialog; reconcile tab/step selections with the parent model (including `-1` for no enabled item).
+- Use a neutral alert container, clearer validation, badge and subtitle text, and distinct filled-action versus accent-text colors in both studio themes. An ancestor may use `color-scheme: dark`; consumers with custom palettes can override `--vq-error-text`, `--vq-accent-text`, `--vq-badge-text` and `--vq-card-subtitle`.
+- Derive the displayed studio candidate version and archive URL from the library manifest. The previous 0.3.1 docs archive remains byte-identical.
 
 ### 0.3.1 candidate: binding and navigation fixes
 

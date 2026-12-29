@@ -1,3 +1,4 @@
+import manifest from "../lib/package.json";
 import { parts, tokens } from "./theme";
 import { recipes } from "./recipes";
 import { api } from "./api";
@@ -506,7 +507,7 @@ const items = [
   {
     name: "Tabs",
     tag: "vq-tabs",
-    note: "Arrow keys move between enabled tabs. Home and End jump to the edges. Bind [(selected)] to a zero-based index. Content accepts strings or a TemplateRef.",
+    note: "Arrow keys move between enabled tabs. Home and End jump to the edges. Bind [(selected)] to a zero-based index; it reconciles to the first enabled tab or -1 when none remain. Content accepts strings or a TemplateRef.",
     examples: [
       "import { Component } from '@angular/core';\nimport { VqTabs } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqTabs], template:`<vq-tabs [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
     ],
@@ -514,7 +515,7 @@ const items = [
   {
     name: "Stepper",
     tag: "vq-stepper",
-    note: "Bind [(step)] to a zero-based index. Use blocked while validation is pending. Handle (finished) to submit the final step.",
+    note: "Bind [(step)] to a zero-based index; it reconciles to the first enabled step or -1 when none remain. Use blocked while validation is pending. Handle (finished) to submit the final step.",
     examples: [
       "import { Component } from '@angular/core';\nimport { VqStepper } from 'velqora-ui';\n@Component({selector:'app-example', imports:[VqStepper], template:`<vq-stepper [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />`})\nexport class Example {}",
     ],
@@ -708,7 +709,8 @@ class Docs {
   code = computed(
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
-  install = "npm i " + location.origin + "/velqora-ui-0.3.1.tgz";
+  version = manifest.version;
+  install = "npm i " + location.origin + "/velqora-ui-" + this.version + ".tgz";
   feedback = signal("");
   async copy(value: string) {
     try {

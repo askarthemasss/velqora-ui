@@ -56,7 +56,7 @@ jobs:
           test -s "$archive"
           (cd dist/docs/browser && sha256sum -c ../../../releases/SHA256SUMS)
           grep -Fq "velqora-ui-$version.tgz" releases/SHA256SUMS
-          for file in docs/main.ts README.md; do grep -Fq "velqora-ui-$version.tgz" "$file"; done
+          grep -Fq "velqora-ui-$version.tgz" README.md
           tar -xOf "$archive" package/LICENSE | cmp - LICENSE
           node --input-type=module - "$archive" "$version" <<'NODE'
           import { readFileSync } from 'node:fs';

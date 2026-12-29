@@ -38,9 +38,10 @@
         ></i
         >}
       </div>
-      <small>COMPONENT STUDIO　 /　 0.3.0</small>
+      <small>COMPONENT STUDIO　 /　 {{version}} (candidate)</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
+      <p class="guide-links"><a [href]="'/components/'+active().tag.slice(3)+'/'">Read component guide</a> · <a href="/components/">All component guides</a></p>
     </div>
     <div class="install">
       <code>{{install}}</code
@@ -58,7 +59,7 @@
     }
     <section class="canvas">
       <div class="tools">
-        LIVE PREVIEW <span></span
+        <h2 class="preview-heading">LIVE PREVIEW</h2> <span></span
         ><label
           >Accent
           <input

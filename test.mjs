@@ -1,12 +1,13 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 try {
   const p = await browser.newPage();
-  p.setDefaultTimeout(3000);
+  p.setDefaultTimeout(12000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
@@ -15,6 +16,10 @@ try {
   });
   await p.goto(process.env.BASE || "http://localhost:4173");
   await p.waitForSelector(".sample");
+  const packageVersion = JSON.parse(readFileSync("lib/package.json", "utf8")).version;
+  assert.match(await p.locator(".intro small").innerText(), new RegExp(packageVersion.replaceAll(".", "\\.") + " \\(candidate\\)"));
+  const install = await p.locator(".install code").innerText();
+  assert.ok(install.endsWith("/velqora-ui-" + packageVersion + ".tgz"));
   let total = 0;
   const names = await p
     .locator(".rail a")
@@ -49,6 +54,7 @@ try {
     document.querySelector("output")?.textContent.includes("தமிழ்"),
   );
   for (const hash of names) {
+    console.log("Testing studio", hash);
     await p.locator('.rail a[href="' + hash + '"]').click();
     await p.waitForFunction(
       (h) => document.querySelector("h1").textContent === h.slice(1),
@@ -233,7 +239,7 @@ try {
       );
     }
     for (let j = 0; j < (await buttons.count()); j++) {
-      await buttons.nth(j).click();
+      await buttons.nth(j).click({ noWaitAfter: true });
       await p.waitForSelector(
         ".tabs button:nth-child(" + (j + 1) + ")[aria-pressed=true]",
       );

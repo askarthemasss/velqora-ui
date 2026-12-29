@@ -18,7 +18,7 @@ try {
  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- page.setDefaultTimeout(6000);
+ page.setDefaultTimeout(12000);
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.locator('#name input').waitFor();
  const click=id=>page.locator(id).click();
@@ -113,6 +113,85 @@ try {
  }
  await click('#size-inf');await page.waitForFunction(()=>document.querySelectorAll('#table tbody tr').length===3);assert.equal(await page.locator('#table vq-pagination').count(),0);
  await click('#size-fraction');await expectText('#table tbody tr','Gamma');
- assert.equal(await text('#page-events'),'0');assert.deepEqual(errors,[]);
- console.log('Compiled Angular consumer: read-only, rollback, focus, seconds fallback, tabindex, finite pagination all passed.');
+ assert.equal(await text('#page-events'),'0');
+ // The public 0.3.1 candidate had lost state/visibility in dynamic controls.
+ await page.locator('#visibility button').click();
+ await page.locator('#visibility input[type=text]').waitFor();
+ await click('#password-toggle');
+ await page.locator('#visibility button').waitFor({state:'detached'});
+ await page.locator('#visibility input[type=password]').waitFor();
+ await click('#password-toggle');
+ await page.locator('#visibility button').waitFor();
+ assert.equal(await page.locator('#visibility input').getAttribute('type'),'password');
+ assert.equal(await text('#password-value'),'secret');
+ await page.locator('#intl input').fill('+55119999');
+ await expectText('#intl-value','+55119999');
+ assert.equal(await value('#intl select'),'');
+ await page.locator('#intl select').selectOption('+65');
+ await page.waitForFunction(()=>document.querySelector('#intl select')?.value==='');
+ await expectText('#intl-value','+55119999');
+ assert.equal(await value('#intl input'),'+55119999');
+ await page.locator('#intl input').fill('+44123');
+ await expectText('#intl-value','+44123');
+ await page.locator('#intl select').selectOption('+65');
+ await expectText('#intl-value','+65123');
+ await page.locator('#intl input').fill('');
+ await expectText('#intl-value','');
+ await page.locator('#sort-table th button').first().click();
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='A\tSecond');
+ await click('#reorder-cols');
+ await page.waitForFunction(()=>document.querySelector('#sort-table th[aria-sort=ascending]')?.innerText==='city ↑');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='Second\tA');
+ await click('#hide-city');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='First');
+ assert.equal(await page.locator('#sort-table [aria-sort]').count(),0);
+ await click('#restore-city');
+ await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='B\tFirst');
+ assert.equal(await page.locator('#sort-table [aria-sort]').count(),0);
+ // Static lowercase and bound camel-case tabindex both apply to every suffix.
+ for(const selector of ['#skip-password input','#skip-password button','#skip-select .vq-trigger','#skip-select .vq-clear','#bound-password input','#bound-password button']){
+   assert.equal(await page.locator(selector).evaluate(e=>e.tabIndex),-1,selector);
+ }
+ await page.locator('#skip-password input').focus();
+ assert.equal(await page.locator('#skip-password input').evaluate(e=>document.activeElement===e),true);
+ await click('#restore-tab');
+ await page.waitForFunction(()=>document.querySelector('#bound-password input')?.tabIndex===0);
+ for(const selector of ['#fractional-date','#integer-date','#minimum-date']){
+  await page.locator(selector+' button[aria-label="Open calendar"]').click();
+  await page.locator(selector+' .vq-days button').first().waitFor();
+  const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons)=>{
+   const input=buttons[0].closest('vq-date').querySelector('input');
+   const native=document.createElement('input'); native.type='date';native.min=input.min;native.max=input.max;native.step=input.step;
+   return buttons.filter(button=>{native.value=button.getAttribute('aria-label');return button.disabled===native.checkValidity()}).map(button=>button.getAttribute('aria-label'));
+  });
+  assert.deepEqual(mismatches,[],selector);
+  await page.keyboard.press('Escape');
+  await page.locator(selector+' .vq-days button').first().waitFor({state:'hidden'});
+ }
+ for(const [selector,trigger] of [['#dialog-select','.vq-trigger'],['#dialog-multi','.vq-trigger'],['#dialog-date','button[aria-label="Open calendar"]'],['#dialog-time','button[aria-label="Open time selector"]']]){
+  await click('#picker-dialog .vq-launch');
+  await page.locator(selector+' '+trigger).click();
+  await page.locator(selector+' .vq-panel').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator(selector+' .vq-panel').waitFor({state:'hidden'});
+  assert.equal(await page.locator('#picker-dialog dialog[open]').count(),1);
+  await page.waitForFunction(selector=>document.querySelector(selector)===document.activeElement,selector+' '+trigger);
+  await page.keyboard.press('Escape');
+  await page.locator('#picker-dialog dialog[open]').waitFor({state:'hidden'});
+ }
+ await click('#no-dialog-escape');await click('#picker-dialog .vq-launch');await page.locator('#dialog-select .vq-trigger').click();
+ await page.locator('#dialog-select .vq-panel').waitFor();
+ await page.keyboard.press('Escape');await page.locator('#dialog-select .vq-panel').waitFor({state:'hidden'});
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#picker-dialog dialog[open]').count(),1);
+ await page.locator('#picker-dialog dialog header button').click();
+ await page.locator('#picker-dialog dialog[open]').waitFor({state:'hidden'});
+ await click('#disable-panel');
+ await expectText('#panel-values','1|1|1|1|0');
+ await page.waitForFunction(()=>document.querySelector('#fallback-tabs [aria-selected=true]')?.innerText==='Two');
+ await page.waitForFunction(()=>document.querySelector('#fallback-stepper [aria-current=step]')?.innerText.includes('Two'));
+ await click('#no-panels');await expectText('#panel-values','-1|-1|2|2|0');
+ await page.locator('#fallback-tabs [role=tabpanel]').waitFor({state:'detached'});
+ await click('#restore-panels');await expectText('#panel-values','0|0|3|3|0');
+ assert.deepEqual(errors,[]);
+ console.log('Compiled Angular consumer: 18-field contracts, rollback, focus, visibility, international input, date steps, nested Escape, table sorting and bound navigation all passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

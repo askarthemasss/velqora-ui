@@ -41,7 +41,12 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   touch = output<void>();
   density = input<"compact" | "regular" | "large">("regular");
   appearance = input<"outline" | "filled">("outline");
-  tabIndex = input(0);
+  tabIndex = input(0, { transform: numberAttribute });
+  tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });
+  effectiveTabIndex = computed(() => {
+    const value = this.tabindex() ?? this.tabIndex();
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+  });
   hint = input("");
   errorText = input("");
   private locked = signal(false);
@@ -61,6 +66,12 @@ export abstract class VqControl<T> implements ControlValueAccessor {
       ?? root?.querySelector<HTMLElement>('input[type=tel]:not(:disabled)')
       ?? root?.querySelector<HTMLElement>('.vq-trigger:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
     target?.focus?.(options);
+  }
+  consumeEscape(event: Event, expanded: boolean): boolean {
+    if (!expanded || this.blocked()) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
   }
   preventReadonly(event: Event) {
     if (this.isReadonly()) event.preventDefault();
@@ -125,7 +136,7 @@ input[role=switch]{appearance:none;width:2.6em;height:1.5em;background:#787d90;b
 [role=switch]:checked{background:var(--a)}[role=switch]:before{content:"";display:block;width:calc(1.65em - 6px);height:calc(1.65em - 6px);background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
 input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
 [aria-invalid=true],:host.ng-invalid.ng-touched :is(input,textarea,select){border-color:#c83648}
-small{display:block;margin-top:6px}small[role=alert]{color:#cd394f}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
+small{display:block;margin-top:6px}small[role=alert]{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
 
 :host{--edge:var(--vq-border,#ccd2dd);--paper:var(--vq-surface,Canvas);--r:var(--vq-radius,11px);--wash:color-mix(in srgb,var(--a) 9%,var(--paper));min-width:0;max-width:100%;line-height:1.5}
 *,*:before,*:after{box-sizing:border-box}
@@ -152,7 +163,7 @@ input[role=switch]:before{box-shadow:0 1px 3px #0003}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}button:disabled{cursor:default}
 .vq-suffix{display:inline-grid;place-items:center;min-width:26px;color:inherit}.vq-suffix:hover{color:var(--a)}
 .vq-frame:has([aria-invalid=true]),.vq-trigger[aria-invalid=true]{border-color:#cb354a}
-small{font-size:.825rem;opacity:.82}
+small{font-size:.825rem;opacity:.82}small[role=alert]{opacity:1}
 @media(forced-colors:active){:focus,.vq-frame:focus-within{outline:2px solid Highlight}}
 
 input[type=search]::-webkit-search-cancel-button{appearance:none}
@@ -165,10 +176,10 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-panel input{margin:0 0 8px}
 .vq-list{overflow:auto;max-height:var(--vq-list-height,16rem);scrollbar-width:thin}
 .vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.65em .8em;text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
-.vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-chip{background:var(--wash);color:var(--a)}
+.vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-chip{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-option:focus-visible{outline-offset:-2px}.vq-chip{padding:4px 9px;border-radius:999px;font-size:.85em;overflow-wrap:anywhere}
 .vq-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
-.vq-clear{font-size:.82em;color:var(--a);margin-inline-start:auto}
+.vq-clear{font-size:.82em;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));margin-inline-start:auto}
 .vq-row{display:flex;align-items:center;gap:6px}
 .vq-placeholder{opacity:.64}
 
@@ -183,7 +194,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-panel button:hover:enabled{background:var(--wash)}
 .vq-panel button[aria-pressed=true]:enabled{background:var(--a);color:var(--vq-on-accent,white)}
 .vq-panel button:disabled{opacity:.36}.vq-days small{margin:0;padding:6px 0}
-.vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--a)}
+.vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-panel button:focus-visible{outline-offset:-2px}
 
 `;
@@ -209,7 +220,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -251,7 +262,7 @@ export class VqInput
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
-    (keydown.escape)="close(trigger); $event.stopPropagation()"
+    (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     <div class="vq-row">
       <span class="vq-label">{{ label() }}</span>
@@ -259,7 +270,7 @@ export class VqInput
         <button
           class="vq-clear"
           type="button"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
@@ -276,7 +287,7 @@ export class VqInput
       [disabled]="off()"
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
-      [tabIndex]="tabIndex()"
+      [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
@@ -297,7 +308,7 @@ export class VqInput
         @if (searchable()) {
           <input
             type="search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-label]="'Search ' + label()"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
@@ -313,7 +324,7 @@ export class VqInput
             <button
               type="button"
               class="vq-option vq-empty"
-              [tabIndex]="tabIndex()"
+              [tabIndex]="effectiveTabIndex()"
               (click)="close(trigger); clear()"
             >
               {{ placeholder() }}
@@ -326,7 +337,7 @@ export class VqInput
               <button
                 type="button"
                 class="vq-option"
-                [tabIndex]="tabIndex()"
+                [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
@@ -486,7 +497,7 @@ export class VqSelect
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
-    (keydown.escape)="close(trigger); $event.stopPropagation()"
+    (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     <div class="vq-row">
       <span class="vq-label">{{ label() }}</span>
@@ -494,7 +505,7 @@ export class VqSelect
         <button
           class="vq-clear"
           type="button"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
@@ -511,7 +522,7 @@ export class VqSelect
       [disabled]="off()"
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
-      [tabIndex]="tabIndex()"
+      [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
@@ -526,7 +537,7 @@ export class VqSelect
         <button
           type="button"
           class="vq-chip"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
           [attr.aria-label]="'Remove ' + (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
@@ -545,7 +556,7 @@ export class VqSelect
         @if (searchable()) {
           <input
             type="search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-label]="'Search ' + label()"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
@@ -557,7 +568,7 @@ export class VqSelect
           <button
             type="button"
             class="vq-clear"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="loading()"
             (click)="all()"
           >
@@ -572,7 +583,7 @@ export class VqSelect
               <button
                 type="button"
                 class="vq-option"
-                [tabIndex]="tabIndex()"
+                [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
@@ -770,7 +781,7 @@ export class VqMultiSelect
             (change)="chooseRadio(x.id, radios)"
             [disabled]="off() || !!x.disabled"
             [required]="required()"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-description]="invalid() ? errorText() : hint()"
             [attr.aria-invalid]="invalid() || null"
           />{{ x.label }}</label
@@ -823,7 +834,7 @@ export class VqRadio
         role="switch"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -866,7 +877,7 @@ export class VqSwitch
         (keydown)="preventReadonlyKey($event)"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -912,7 +923,7 @@ export class VqCheckbox
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -963,7 +974,7 @@ export class VqTextarea
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1012,7 +1023,7 @@ export class VqNumber
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1051,7 +1062,7 @@ export class VqSlider
   template: `<section
       #root
       (focusout)="leavePanel($event, root)"
-      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
       <div class="vq-frame">
@@ -1064,7 +1075,7 @@ export class VqSlider
           [attr.step]="step()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
@@ -1075,7 +1086,7 @@ export class VqSlider
           class="vq-suffix"
           type="button"
           #trigger
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off()"
           [attr.aria-expanded]="expanded() && !blocked()"
           aria-label="Open calendar"
@@ -1090,14 +1101,14 @@ export class VqSlider
       @if (expanded() && !blocked()) {
         <div class="vq-panel" role="group" [attr.aria-label]="label()">
           <div class="vq-nav">
-            <button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
               type="button"
               aria-label="Previous month"
               (click)="shift(-1)"
             >
               ‹</button
             ><span aria-live="polite">{{ heading() }}</span
-            ><button type="button" aria-label="Next month" (click)="shift(1)">
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Next month" (click)="shift(1)">
               ›
             </button>
           </div>
@@ -1106,7 +1117,7 @@ export class VqSlider
               <small>{{ w }}</small>
             }
             @for (d of days(); track d.iso) {
-              <button
+              <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                 type="button"
                 [style.grid-column-start]="$first ? offset() : null"
                 [attr.aria-pressed]="current() === d.iso"
@@ -1119,8 +1130,8 @@ export class VqSlider
             }
           </div>
           <footer>
-            <button type="button" (click)="choose('', trigger)">Clear</button
-            ><button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
               type="button"
               [disabled]="!valid(today())"
               (click)="choose(today(), trigger)"
@@ -1203,14 +1214,15 @@ export class VqDate
   }
   valid(v: string) {
     const min = String(this.minimum() || "0001-01-01");
-    return (
-      v >= min &&
-      v <= String(this.maximum() || "9999-12-31") &&
-      ((Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) /
-        86400000) %
-        (this.step() || 1) ===
-        0
-    );
+    if (v < min || v > String(this.maximum() || "9999-12-31")) return false;
+    const supplied = this.step();
+    const step = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied : 1;
+    const days = (Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) / 86400000;
+    const intervals = days / step;
+    // Native date steps are measured in days. Decimal step sizes such as
+    // 0.1 cause floating-point remainder error with integer day offsets.
+    return Number.isFinite(intervals) &&
+      Math.abs(intervals - Math.round(intervals)) <= Number.EPSILON * Math.max(1, Math.abs(intervals)) * 4;
   }
 
   minimum = input<number | string>();
@@ -1235,7 +1247,7 @@ export class VqDate
   template: `<section
       #root
       (focusout)="leavePanel($event, root)"
-      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
       <div class="vq-frame">
@@ -1249,7 +1261,7 @@ export class VqDate
           [attr.step]="step()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
@@ -1260,7 +1272,7 @@ export class VqDate
           class="vq-suffix"
           type="button"
           #trigger
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off()"
           [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
           [attr.aria-label]="nativePicker() ? 'Open native time picker' : 'Open time selector'"
@@ -1280,7 +1292,7 @@ export class VqDate
               <b>Hour</b>
               <div>
                 @for (h of hours; track h) {
-                  <button
+                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                     type="button"
                     [attr.aria-label]="'Hour ' + h"
                     [attr.aria-pressed]="hour() === h"
@@ -1296,7 +1308,7 @@ export class VqDate
               <b>Minute</b>
               <div>
                 @for (m of minutes; track m) {
-                  <button
+                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                     type="button"
                     [attr.aria-label]="'Minute ' + m"
                     [attr.aria-pressed]="current() === hour() + ':' + m"
@@ -1310,9 +1322,9 @@ export class VqDate
             </section>
           </div>
           <footer>
-            <button type="button" (click)="choose('', trigger)">Clear</button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
             ><b>{{ hour() }} : {{ current()?.startsWith(hour()+':') ? current()?.slice(3,5) : '––' }}</b
-            ><button type="button" (click)="hide(trigger)">Cancel</button>
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
           </footer>
         </div>
       }
@@ -1427,7 +1439,7 @@ export class VqTime
         #e
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1473,7 +1485,7 @@ export class VqColor
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
@@ -1488,7 +1500,7 @@ export class VqColor
           <button
             type="button"
             class="vq-suffix"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
             [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
             (click)="revealed.set(!revealed())"
@@ -1514,8 +1526,8 @@ export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  revealed = signal(false);
   toggleable = input(true);
+  revealed = linkedSignal({ source: this.toggleable, computation: () => false });
 
   placeholder = input("");
   limit = input<number>();
@@ -1547,7 +1559,7 @@ export class VqPassword
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1602,7 +1614,7 @@ export class VqEmail
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
@@ -1618,7 +1630,7 @@ export class VqEmail
             type="button"
             class="vq-suffix"
             aria-label="Clear search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
             (click)="commit(''); e.focus()"
           >
@@ -1665,10 +1677,13 @@ export class VqSearch
           #country
           class="vq-country"
           aria-label="Country calling code"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off() || isReadonly()"
           (change)="chooseCountry(country)"
         >
+          @if (unknownInternational()) {
+            <option value="" selected>Unknown calling code</option>
+          }
           @for (c of countries(); track c.code) {
             <option [value]="c.code" [selected]="prefix() === c.code">
               {{ c.flag }} {{ c.code }}
@@ -1684,7 +1699,7 @@ export class VqSearch
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="local()"
@@ -1718,11 +1733,16 @@ export class VqTel
   ]);
   defaultCode = input("+91");
   chosen = signal("");
+  matchedCode = computed(() =>
+    [...this.countries()]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((c) => this.current()?.startsWith(c.code))?.code || "",
+  );
+  unknownInternational = computed(() =>
+    !!this.current()?.startsWith("+") && !this.matchedCode(),
+  );
   prefix = computed(
-    () =>
-      [...this.countries()]
-        .sort((a, b) => b.code.length - a.code.length)
-        .find((c) => this.current()?.startsWith(c.code))?.code ||
+    () => this.unknownInternational() ? "" : this.matchedCode() ||
       this.countries().find(
         (c) => c.code === (this.chosen() || this.defaultCode()),
       )?.code ||
@@ -1740,7 +1760,8 @@ export class VqTel
     if (element.value !== this.prefix()) element.value = this.prefix();
   }
   choose(code: string) {
-    if (this.blocked()) return;
+    // Do not guess the length of an unrecognized international code.
+    if (this.blocked() || this.unknownInternational()) return;
     const n = this.local();
     this.chosen.set(code);
     this.commit(n ? code + n : "");
@@ -1750,7 +1771,8 @@ export class VqTel
     if (el.value !== this.local()) el.value = this.local();
   }
   update(v: string) {
-    this.commit(!v || v.startsWith("+") ? v : this.prefix() + v);
+    const fallback = this.countries().find(c => c.code === (this.chosen() || this.defaultCode()))?.code || this.countries()[0]?.code || "";
+    this.commit(!v || v.startsWith("+") ? v : (this.prefix() || fallback) + v);
   }
 
   placeholder = input("");
@@ -1783,7 +1805,7 @@ export class VqTel
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1833,7 +1855,7 @@ export class VqUrl
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1861,10 +1883,10 @@ export class VqMonth
 
 const surface = `
 :host{--a:var(--vq-accent,#5344ce);--b:1px solid var(--vq-border,#d4d6df);--r:var(--vq-radius,10px);font:inherit;color:inherit}
-button,summary{font:inherit;cursor:pointer;font-weight:600}button{background:var(--a);color:var(--vq-on-accent,white);padding:.7em 1.1em;border:none;border-radius:var(--r)}button.outline,button.quiet{background:transparent;color:var(--a)}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
-article,details,dialog,aside{background:var(--vq-surface,Canvas);color:inherit;border:var(--b);padding:1.1em;border-radius:var(--r)}dialog{max-width:min(85vw,32rem)}dialog::backdrop{background:#11152c77}
+button,summary{font:inherit;cursor:pointer;font-weight:600}button{background:var(--a);color:var(--vq-on-accent,white);padding:.7em 1.1em;border:none;border-radius:var(--r)}button.outline,button.quiet{background:transparent;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
+article,details,dialog,aside,.vq-alert{background:var(--vq-surface,Canvas);color:inherit;border:var(--b);padding:1.1em;border-radius:var(--r)}dialog{max-width:min(85vw,32rem)}dialog::backdrop{background:#11152c77}
 summary{padding:.4em}details[open] summary,h3{margin:0 0 .8em}
-aside{border-inline-start:4px solid var(--a)}span{display:inline-flex;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a);border-radius:3em;font-weight:600}
+aside{border-inline-start:4px solid var(--a)}span{display:inline-flex;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a);border-radius:3em;font-weight:600}.vq-badge{color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)))}
 div{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:.8em;border-bottom:var(--b)}th button{background:none;color:inherit;padding:0}caption{text-align:start;font-weight:600;padding:.6em}
 progress,meter{accent-color:var(--a);width:100%}nav{display:flex;gap:1em;align-items:center;flex-wrap:wrap}
 i{display:inline-block;border:3px solid #9995;border-top-color:var(--a);border-radius:50%;width:1.3em;height:1.3em;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){i{animation:none}}
@@ -1875,11 +1897,11 @@ hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-
 button{display:inline-flex;justify-content:center;align-items:center;gap:.55em;min-height:2.55em;line-height:1.3;box-shadow:var(--shadow);transition:background .15s,transform .15s}
 button:active:enabled{transform:translateY(1px)}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
 button.quiet,button.outline,button.soft{box-shadow:none}
-button.soft,button.quiet:hover,button.outline:hover{background:var(--wash);color:var(--a)}
+button.soft,button.quiet:hover,button.outline:hover{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 button.pill{border-radius:99px}button.square{border-radius:4px}
 button.icon-only{padding:.6em;aspect-ratio:1}
 .vq-icon{font-size:1.15em;font-style:normal;line-height:1}
-article{box-shadow:var(--shadow);border-top:3px solid var(--vq-card-accent,var(--a))}article p{margin:.3em 0 .9em;opacity:.72}
+article{box-shadow:var(--shadow);border-top:3px solid var(--vq-card-accent,var(--a))}article p{margin:.3em 0 .9em;color:var(--vq-card-subtitle,currentColor)}
 kbd{background:var(--vq-surface,Canvas);font-family:ui-monospace,monospace;box-shadow:0 1px 2px #18193312}hr{margin:1em 0}i{border-width:var(--vq-spinner-width,3px)}
 
 
@@ -1919,7 +1941,7 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-table footer{padding:.4em .9em;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 
 
-.vq-alert{--ink:var(--vq-alert-color,var(--severity,var(--a)));display:flex;align-items:flex-start;gap:10px;background:color-mix(in srgb,var(--ink) 8%,var(--vq-surface,Canvas));border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-inline-start:4px solid var(--ink);padding:1em}
+.vq-alert{overflow:visible;--ink:var(--vq-alert-color,var(--severity,var(--a)));display:flex;align-items:flex-start;gap:10px;background:color-mix(in srgb,var(--ink) 8%,var(--vq-surface,Canvas));border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-inline-start:4px solid var(--ink);padding:1em}
 .vq-alert section{flex:1;min-width:0;overflow-wrap:anywhere}.vq-alert strong{display:block;margin-bottom:.2em}.vq-alert button{box-shadow:none;color:inherit;background:none;padding:0 .35em;min-height:1.5em;font-size:.95em}.vq-alert .vq-action{text-decoration:underline;margin-top:.55em;padding:0}
 
 
@@ -2120,7 +2142,11 @@ export class VqTable {
   columns = input.required<readonly string[]>();
   rows =
     input.required<readonly ({ id: string } & Record<string, unknown>)[]>();
-  key = signal("");
+  key = linkedSignal<readonly string[], string>({
+    source: () => this.columns(),
+    computation: (columns, previous) =>
+      columns.includes(previous?.value ?? "") ? (previous?.value ?? "") : "",
+  });
   desc = signal(false);
   sort(c: string) {
     this.desc.set(this.key() === c && !this.desc());
@@ -2356,7 +2382,7 @@ export class VqCard {
   selector: "vq-badge",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<span
+  template: `<span class="vq-badge"
     [style.--a]="tone() || null"
     [style.border-radius]="square() ? '4px' : null"
     ><ng-content
@@ -2371,10 +2397,10 @@ export class VqBadge {
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `@if(visible()){
-<aside class="vq-alert" [style.--severity]="tone()||palette[severity()]" [attr.data-severity]="severity()" [attr.role]="urgent()||severity()==='error'?'alert':'status'">
+<div class="vq-alert" [style.--severity]="tone()||palette[severity()]" [attr.data-severity]="severity()" [attr.role]="urgent()||severity()==='error'?'alert':'status'">
 <section>@if(heading()){<strong>{{heading()}}</strong>}<ng-content/>
 @if(action()){<br/><button type="button" class="vq-action" (click)="actionPressed.emit()">{{action()}}</button>}</section>
-@if(dismissible()){<button type="button" aria-label="Dismiss" (click)="visible.set(false)">×</button>}</aside>}`,
+@if(dismissible()){<button type="button" aria-label="Dismiss" (click)="visible.set(false)">×</button>}</div>}`,
 })
 export class VqAlert {
 readonly palette={info:'#3975d5',warning:'#bb7011',attention:'#9851c8',error:'#d04253',success:'#198664',neutral:'#737887',custom:''};
