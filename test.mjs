@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -15,6 +16,10 @@ try {
   });
   await p.goto(process.env.BASE || "http://localhost:4173");
   await p.waitForSelector(".sample");
+  const packageVersion = JSON.parse(readFileSync("lib/package.json", "utf8")).version;
+  assert.match(await p.locator(".intro small").innerText(), new RegExp(packageVersion.replaceAll(".", "\\.") + " \\(candidate\\)"));
+  const install = await p.locator(".install code").innerText();
+  assert.ok(install.endsWith("/velqora-ui-" + packageVersion + ".tgz"));
   let total = 0;
   const names = await p
     .locator(".rail a")
