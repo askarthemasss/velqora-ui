@@ -14,7 +14,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -38,7 +39,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -64,7 +66,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -81,7 +84,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -96,7 +100,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -111,7 +116,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -129,7 +135,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -147,7 +154,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -165,7 +173,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -183,7 +192,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -201,7 +211,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -216,7 +227,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -235,7 +247,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -253,7 +266,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -272,7 +286,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -292,7 +307,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -310,7 +326,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],
@@ -328,7 +345,8 @@ export const api: Record<string,string[]> = {
     "touch = output<void>();",
     "density = input<\"compact\" | \"regular\" | \"large\">(\"regular\");",
     "appearance = input<\"outline\" | \"filled\">(\"outline\");",
-    "tabIndex = input(0);",
+    "tabIndex = input(0, { transform: numberAttribute });",
+    "tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });",
     "hint = input(\"\");",
     "errorText = input(\"\");"
   ],

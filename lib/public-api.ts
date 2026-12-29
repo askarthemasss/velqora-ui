@@ -41,7 +41,12 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   touch = output<void>();
   density = input<"compact" | "regular" | "large">("regular");
   appearance = input<"outline" | "filled">("outline");
-  tabIndex = input(0);
+  tabIndex = input(0, { transform: numberAttribute });
+  tabindex = input(undefined, { transform: (value: unknown) => value == null ? undefined : numberAttribute(value) });
+  effectiveTabIndex = computed(() => {
+    const value = this.tabindex() ?? this.tabIndex();
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+  });
   hint = input("");
   errorText = input("");
   private locked = signal(false);
@@ -61,6 +66,12 @@ export abstract class VqControl<T> implements ControlValueAccessor {
       ?? root?.querySelector<HTMLElement>('input[type=tel]:not(:disabled)')
       ?? root?.querySelector<HTMLElement>('.vq-trigger:not(:disabled), input:not(:disabled), textarea:not(:disabled)');
     target?.focus?.(options);
+  }
+  consumeEscape(event: Event, expanded: boolean): boolean {
+    if (!expanded || this.blocked()) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
   }
   preventReadonly(event: Event) {
     if (this.isReadonly()) event.preventDefault();
@@ -209,7 +220,7 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -251,7 +262,7 @@ export class VqInput
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
-    (keydown.escape)="close(trigger); $event.stopPropagation()"
+    (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     <div class="vq-row">
       <span class="vq-label">{{ label() }}</span>
@@ -259,7 +270,7 @@ export class VqInput
         <button
           class="vq-clear"
           type="button"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
@@ -276,7 +287,7 @@ export class VqInput
       [disabled]="off()"
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
-      [tabIndex]="tabIndex()"
+      [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
@@ -297,7 +308,7 @@ export class VqInput
         @if (searchable()) {
           <input
             type="search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-label]="'Search ' + label()"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
@@ -313,7 +324,7 @@ export class VqInput
             <button
               type="button"
               class="vq-option vq-empty"
-              [tabIndex]="tabIndex()"
+              [tabIndex]="effectiveTabIndex()"
               (click)="close(trigger); clear()"
             >
               {{ placeholder() }}
@@ -326,7 +337,7 @@ export class VqInput
               <button
                 type="button"
                 class="vq-option"
-                [tabIndex]="tabIndex()"
+                [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
@@ -486,7 +497,7 @@ export class VqSelect
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
-    (keydown.escape)="close(trigger); $event.stopPropagation()"
+    (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     <div class="vq-row">
       <span class="vq-label">{{ label() }}</span>
@@ -494,7 +505,7 @@ export class VqSelect
         <button
           class="vq-clear"
           type="button"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
@@ -511,7 +522,7 @@ export class VqSelect
       [disabled]="off()"
       [attr.aria-label]="label() + ' ' + summary()"
       [attr.aria-invalid]="invalid()"
-      [tabIndex]="tabIndex()"
+      [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
@@ -526,7 +537,7 @@ export class VqSelect
         <button
           type="button"
           class="vq-chip"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
           [attr.aria-label]="'Remove ' + (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
@@ -545,7 +556,7 @@ export class VqSelect
         @if (searchable()) {
           <input
             type="search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-label]="'Search ' + label()"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
@@ -557,7 +568,7 @@ export class VqSelect
           <button
             type="button"
             class="vq-clear"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="loading()"
             (click)="all()"
           >
@@ -572,7 +583,7 @@ export class VqSelect
               <button
                 type="button"
                 class="vq-option"
-                [tabIndex]="tabIndex()"
+                [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
@@ -770,7 +781,7 @@ export class VqMultiSelect
             (change)="chooseRadio(x.id, radios)"
             [disabled]="off() || !!x.disabled"
             [required]="required()"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [attr.aria-description]="invalid() ? errorText() : hint()"
             [attr.aria-invalid]="invalid() || null"
           />{{ x.label }}</label
@@ -823,7 +834,7 @@ export class VqRadio
         role="switch"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -866,7 +877,7 @@ export class VqSwitch
         (keydown)="preventReadonlyKey($event)"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -912,7 +923,7 @@ export class VqCheckbox
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -963,7 +974,7 @@ export class VqTextarea
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1012,7 +1023,7 @@ export class VqNumber
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1051,7 +1062,7 @@ export class VqSlider
   template: `<section
       #root
       (focusout)="leavePanel($event, root)"
-      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
       <div class="vq-frame">
@@ -1064,7 +1075,7 @@ export class VqSlider
           [attr.step]="step()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
@@ -1075,7 +1086,7 @@ export class VqSlider
           class="vq-suffix"
           type="button"
           #trigger
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off()"
           [attr.aria-expanded]="expanded() && !blocked()"
           aria-label="Open calendar"
@@ -1090,14 +1101,14 @@ export class VqSlider
       @if (expanded() && !blocked()) {
         <div class="vq-panel" role="group" [attr.aria-label]="label()">
           <div class="vq-nav">
-            <button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
               type="button"
               aria-label="Previous month"
               (click)="shift(-1)"
             >
               ‹</button
             ><span aria-live="polite">{{ heading() }}</span
-            ><button type="button" aria-label="Next month" (click)="shift(1)">
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Next month" (click)="shift(1)">
               ›
             </button>
           </div>
@@ -1106,7 +1117,7 @@ export class VqSlider
               <small>{{ w }}</small>
             }
             @for (d of days(); track d.iso) {
-              <button
+              <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                 type="button"
                 [style.grid-column-start]="$first ? offset() : null"
                 [attr.aria-pressed]="current() === d.iso"
@@ -1119,8 +1130,8 @@ export class VqSlider
             }
           </div>
           <footer>
-            <button type="button" (click)="choose('', trigger)">Clear</button
-            ><button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
               type="button"
               [disabled]="!valid(today())"
               (click)="choose(today(), trigger)"
@@ -1203,14 +1214,15 @@ export class VqDate
   }
   valid(v: string) {
     const min = String(this.minimum() || "0001-01-01");
-    return (
-      v >= min &&
-      v <= String(this.maximum() || "9999-12-31") &&
-      ((Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) /
-        86400000) %
-        (this.step() || 1) ===
-        0
-    );
+    if (v < min || v > String(this.maximum() || "9999-12-31")) return false;
+    const supplied = this.step();
+    const step = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied : 1;
+    const days = (Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) / 86400000;
+    const intervals = days / step;
+    // Native date steps are measured in days. Decimal step sizes such as
+    // 0.1 cause floating-point remainder error with integer day offsets.
+    return Number.isFinite(intervals) &&
+      Math.abs(intervals - Math.round(intervals)) <= Number.EPSILON * Math.max(1, Math.abs(intervals)) * 4;
   }
 
   minimum = input<number | string>();
@@ -1235,7 +1247,7 @@ export class VqDate
   template: `<section
       #root
       (focusout)="leavePanel($event, root)"
-      (keydown.escape)="hide(trigger); $event.stopPropagation()"
+      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
     >
       <span class="vq-label">{{ label() }}</span>
       <div class="vq-frame">
@@ -1249,7 +1261,7 @@ export class VqDate
           [attr.step]="step()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [attr.aria-label]="label()"
@@ -1260,7 +1272,7 @@ export class VqDate
           class="vq-suffix"
           type="button"
           #trigger
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off()"
           [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
           [attr.aria-label]="nativePicker() ? 'Open native time picker' : 'Open time selector'"
@@ -1280,7 +1292,7 @@ export class VqDate
               <b>Hour</b>
               <div>
                 @for (h of hours; track h) {
-                  <button
+                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                     type="button"
                     [attr.aria-label]="'Hour ' + h"
                     [attr.aria-pressed]="hour() === h"
@@ -1296,7 +1308,7 @@ export class VqDate
               <b>Minute</b>
               <div>
                 @for (m of minutes; track m) {
-                  <button
+                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                     type="button"
                     [attr.aria-label]="'Minute ' + m"
                     [attr.aria-pressed]="current() === hour() + ':' + m"
@@ -1310,9 +1322,9 @@ export class VqDate
             </section>
           </div>
           <footer>
-            <button type="button" (click)="choose('', trigger)">Clear</button
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
             ><b>{{ hour() }} : {{ current()?.startsWith(hour()+':') ? current()?.slice(3,5) : '––' }}</b
-            ><button type="button" (click)="hide(trigger)">Cancel</button>
+            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
           </footer>
         </div>
       }
@@ -1427,7 +1439,7 @@ export class VqTime
         #e
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1473,7 +1485,7 @@ export class VqColor
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
@@ -1488,7 +1500,7 @@ export class VqColor
           <button
             type="button"
             class="vq-suffix"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
             [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
             (click)="revealed.set(!revealed())"
@@ -1514,8 +1526,8 @@ export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  revealed = signal(false);
   toggleable = input(true);
+  revealed = linkedSignal({ source: this.toggleable, computation: () => false });
 
   placeholder = input("");
   limit = input<number>();
@@ -1547,7 +1559,7 @@ export class VqPassword
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1602,7 +1614,7 @@ export class VqEmail
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
@@ -1618,7 +1630,7 @@ export class VqEmail
             type="button"
             class="vq-suffix"
             aria-label="Clear search"
-            [tabIndex]="tabIndex()"
+            [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
             (click)="commit(''); e.focus()"
           >
@@ -1665,10 +1677,13 @@ export class VqSearch
           #country
           class="vq-country"
           aria-label="Country calling code"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [disabled]="off() || isReadonly()"
           (change)="chooseCountry(country)"
         >
+          @if (unknownInternational()) {
+            <option value="" selected>Unknown calling code</option>
+          }
           @for (c of countries(); track c.code) {
             <option [value]="c.code" [selected]="prefix() === c.code">
               {{ c.flag }} {{ c.code }}
@@ -1684,7 +1699,7 @@ export class VqSearch
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
-          [tabIndex]="tabIndex()"
+          [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="invalid() ? errorText() : hint()"
           [attr.aria-invalid]="invalid() || null"
           [value]="local()"
@@ -1718,11 +1733,16 @@ export class VqTel
   ]);
   defaultCode = input("+91");
   chosen = signal("");
+  matchedCode = computed(() =>
+    [...this.countries()]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((c) => this.current()?.startsWith(c.code))?.code || "",
+  );
+  unknownInternational = computed(() =>
+    !!this.current()?.startsWith("+") && !this.matchedCode(),
+  );
   prefix = computed(
-    () =>
-      [...this.countries()]
-        .sort((a, b) => b.code.length - a.code.length)
-        .find((c) => this.current()?.startsWith(c.code))?.code ||
+    () => this.unknownInternational() ? "" : this.matchedCode() ||
       this.countries().find(
         (c) => c.code === (this.chosen() || this.defaultCode()),
       )?.code ||
@@ -1740,7 +1760,8 @@ export class VqTel
     if (element.value !== this.prefix()) element.value = this.prefix();
   }
   choose(code: string) {
-    if (this.blocked()) return;
+    // Do not guess the length of an unrecognized international code.
+    if (this.blocked() || this.unknownInternational()) return;
     const n = this.local();
     this.chosen.set(code);
     this.commit(n ? code + n : "");
@@ -1750,7 +1771,8 @@ export class VqTel
     if (el.value !== this.local()) el.value = this.local();
   }
   update(v: string) {
-    this.commit(!v || v.startsWith("+") ? v : this.prefix() + v);
+    const fallback = this.countries().find(c => c.code === (this.chosen() || this.defaultCode()))?.code || this.countries()[0]?.code || "";
+    this.commit(!v || v.startsWith("+") ? v : (this.prefix() || fallback) + v);
   }
 
   placeholder = input("");
@@ -1783,7 +1805,7 @@ export class VqTel
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -1833,7 +1855,7 @@ export class VqUrl
         [attr.step]="step()"
         [disabled]="off()"
         [required]="required()"
-        [tabIndex]="tabIndex()"
+        [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="invalid() ? errorText() : hint()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
@@ -2120,7 +2142,11 @@ export class VqTable {
   columns = input.required<readonly string[]>();
   rows =
     input.required<readonly ({ id: string } & Record<string, unknown>)[]>();
-  key = signal("");
+  key = linkedSignal<readonly string[], string>({
+    source: () => this.columns(),
+    computation: (columns, previous) =>
+      columns.includes(previous?.value ?? "") ? (previous?.value ?? "") : "",
+  });
   desc = signal(false);
   sort(c: string) {
     this.desc.set(this.key() === c && !this.desc());

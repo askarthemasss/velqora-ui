@@ -168,6 +168,11 @@ export class VqTabs {
   label = input("Tabs");
   variant: import("@angular/core").InputSignal<VqTabVariant> = input<VqTabVariant>("line");
   active = computed(() => activeIndex(this.items(), this.selected()));
+  // Report the same effective index to the bound model as the visible panel.
+  private readonly reconcile = effect(() => {
+    const index = this.active();
+    if (this.selected() !== index) this.selected.set(index);
+  });
   move(e: KeyboardEvent, root: HTMLElement) {
     const tabs = Array.from(
       root.querySelectorAll<HTMLButtonElement>("button:enabled"),
@@ -256,6 +261,11 @@ export class VqStepper {
   backLabel = input("Back");
   finishLabel = input("Finish");
   active = computed(() => activeIndex(this.items(), this.step()));
+  // Report the same effective index to the bound model as the visible panel.
+  private readonly reconcile = effect(() => {
+    const index = this.active();
+    if (this.step() !== index) this.step.set(index);
+  });
   before = computed(() =>
     this.items()
       .slice(0, this.active())

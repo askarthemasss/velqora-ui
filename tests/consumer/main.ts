@@ -2,10 +2,10 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { form, FormField, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper],
  template:`
  <button id="toggle-lock" (click)="locked.update(v=>!v)">Toggle readonly</button>
  <button id="toggle-disable" (click)="disabled.update(v=>!v)">Toggle disabled</button>
@@ -56,6 +56,35 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="large" (click)="page.set(999)">Out of range</button><button id="size-inf" (click)="size.set(inf)">Infinite size</button>
  <button id="size-fraction" (click)="size.set(1.9)">Fractional size</button>
  <output id="page-events">{{pageEvents()}}</output>
+ <vq-password id="visibility" label="Visibility" [toggleable]="togglePassword()" [(value)]="password"/>
+ <button id="password-toggle" (click)="togglePassword.update(v=>!v)">Toggle visibility affordance</button>
+ <output id="password-value">{{password()}}</output>
+ <vq-tel id="intl" label="International number" [(value)]="intl"/>
+ <output id="intl-value">{{intl()}}</output>
+ <vq-table id="sort-table" caption="Sortable" [columns]="sortColumns()" [rows]="sortRows"/>
+ <button id="reorder-cols" (click)="sortColumns.set(['name','city'])">Reorder columns</button>
+ <button id="hide-city" (click)="sortColumns.set(['name'])">Hide city</button>
+ <button id="restore-city" (click)="sortColumns.set(['city','name'])">Restore city</button>
+ <vq-password id="skip-password" label="Skip password" tabindex="-1"/>
+ <vq-select id="skip-select" label="Skip select" tabindex="-1" [options]="options" value="a" [clearable]="true" [searchable]="true"/>
+ <vq-password id="bound-password" label="Bound password" [tabIndex]="passwordTab()"/>
+ <button id="restore-tab" (click)="passwordTab.set(0)">Restore focus order</button>
+ <vq-date id="fractional-date" label="Decimal step" value="2026-02-01" [step]="0.1"/>
+ <vq-date id="integer-date" label="Integer step" value="2026-02-01" [step]="3"/>
+ <vq-date id="minimum-date" label="Minimum step" value="2026-02-01" minimum="2026-02-01" [step]="2"/>
+ <vq-dialog id="picker-dialog" title="Edit" trigger="Open" [escapeCloses]="dialogEscape()">
+   <vq-select id="dialog-select" label="Pick" [options]="options" [searchable]="true"/>
+   <vq-multi-select id="dialog-multi" label="Pick many" [options]="options" [searchable]="true"/>
+   <vq-date id="dialog-date" label="Pick date" value="2026-02-01"/>
+   <vq-time id="dialog-time" label="Pick time" value="09:00"/>
+ </vq-dialog>
+ <button id="no-dialog-escape" (click)="dialogEscape.set(false)">Keep dialog on Escape</button>
+ <vq-tabs id="fallback-tabs" [items]="panels()" [(selected)]="tab" (selectedChange)="tabEvents.update(n=>n+1)"/>
+ <vq-stepper id="fallback-stepper" [items]="panels()" [(step)]="step" (stepChange)="stepEvents.update(n=>n+1)" (finished)="finishEvents.update(n=>n+1)"/>
+ <button id="disable-panel" (click)="panels.set([{label:'One',content:'First',disabled:true},{label:'Two',content:'Second'}])">Disable first panel</button>
+ <button id="no-panels" (click)="panels.set([])">Remove panels</button>
+ <button id="restore-panels" (click)="panels.set([{label:'Three',content:'Third'}])">Restore panel</button>
+ <output id="panel-values">{{tab()}}|{{step()}}|{{tabEvents()}}|{{stepEvents()}}|{{finishEvents()}}</output>
  `})
 class Consumer {
  locked=signal(true);disabled=signal(false);
@@ -83,6 +112,13 @@ class Consumer {
  seconds=signal('09:00:30');minutes=signal('23:30');
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];
+ togglePassword=signal(true);password=signal('secret');
+ intl=signal('');
+ sortColumns=signal<readonly string[]>(['city','name']);
+ sortRows=[{id:'a',city:'B',name:'First'},{id:'b',city:'A',name:'Second'}];
+ passwordTab=signal(-1);dialogEscape=signal(true);
+ panels=signal<readonly {label:string;content:string;disabled?:boolean}[]>([{label:'One',content:'First'},{label:'Two',content:'Second'}]);
+ tab=signal(0);step=signal(0);tabEvents=signal(0);stepEvents=signal(0);finishEvents=signal(0);
  page=signal(3);size=signal(1);pageEvents=signal(0);nan=NaN;inf=Infinity;
 }
 bootstrapApplication(Consumer);
