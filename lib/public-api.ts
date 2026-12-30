@@ -1501,7 +1501,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   panelWidth = input<number>();
   nativePicker = computed(() => this.pickerMode() === "native");
   expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
-  draft = linkedSignal(() => this.current() ?? "");
+  draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
   draftError = computed(() => {
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -1512,6 +1512,10 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   private validatorChanged = () => {};
   validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
   registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  // Form resets/writes must discard an invalid draft even if the value equals
+  // the previous model. Signal Forms invokes reset() for its UI state.
+  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
+  reset() { this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
   ngOnChanges() { this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
@@ -1688,7 +1692,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   panelWidth = input<number>();
   nativePicker = computed(() => this.pickerMode() === "native");
   expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
-  draft = linkedSignal(() => this.current() ?? "");
+  draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
   draftError = computed(() => {
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -1699,6 +1703,10 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   private validatorChanged = () => {};
   validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
   registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  // Form resets/writes must discard an invalid draft even if the value equals
+  // the previous model. Signal Forms invokes reset() for its UI state.
+  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
+  reset() { this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
   ngOnChanges() { this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;

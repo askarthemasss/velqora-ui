@@ -126,6 +126,10 @@ try {
  await page.waitForFunction(()=>document.querySelector('#date-control-state')?.textContent.includes('2026-02-03|true|'));
  await click('#write-date');await expectText('#date-control-state','2026-02-09|false|true');
  assert.equal(await date.inputValue(),'2026-02-09');
+ await date.fill('2026-02-30');
+ await page.waitForFunction(()=>document.querySelector('#date-control-state')?.textContent==='2026-02-09|true|true');
+ await click('#write-date');await expectText('#date-control-state','2026-02-09|false|true');
+ assert.equal(await date.inputValue(),'2026-02-09');
  await page.locator('#custom-date .vq-suffix').click();
  const datePanel=page.locator('#custom-date .vq-panel.custom-calendar');
  await datePanel.waitFor();assert.ok(Math.abs((await datePanel.boundingBox()).width-260)<1);
