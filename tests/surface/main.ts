@@ -27,7 +27,7 @@ import {
       [sortableColumns]="['name']" [cellText]="format" [cellTemplates]="{amount}" [pageSize]="2" [showRowCount]="false"
       (sortChanged)="sort.set($event.column+':'+$event.direction)"/>
     <output id="sort">{{sort()}}</output>
-    <vq-dialog id="dialog" trigger="" triggerAriaLabel="Edit" triggerIcon="✎" ariaLabel="Edit settings" closeLabel="Exit" closeIcon="✕" [showFooter]="false" [showClose]="false" [escapeCloses]="false" (closed)="closed.update(n=>n+1)">
+    <vq-dialog id="dialog" trigger="" triggerAriaLabel="Edit" triggerIcon="✎" ariaLabel="Edit settings" closeLabel="Exit" closeIcon="✕" [showFooter]="false" [showClose]="false" [escapeCloses]="false" [backdropCloses]="true" (closed)="closed.update(n=>n+1)">
       <b vqTrigger>Open</b><b vqHeader>Custom header</b>Dialog body
     </vq-dialog><output id="closed">{{closed()}}</output>
     <vq-pagination id="pagination" [pages]="10" [(page)]="page" [windowSize]="5" label="Results pages" pageLabel="Result page"

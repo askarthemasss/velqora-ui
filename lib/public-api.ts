@@ -2686,7 +2686,7 @@ export class VqTable {
       <header>
         @if (title()) { <h3>{{ title() }}</h3> }
         <ng-content select="[vqHeader]" />
-        @if (showClose() || (!showFooter() && !escapeCloses() && !backdropCloses())) {
+        @if (showClose() || (!showFooter() && !escapeCloses())) {
           <button
             type="button"
             class="quiet"

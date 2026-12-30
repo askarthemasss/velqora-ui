@@ -50,7 +50,8 @@ try {
     await page.getByRole('button',{name:'Edit',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Edit settings'});await dialog.waitFor();
     assert.equal(await dialog.locator('footer').count(),0);assert.equal(await dialog.locator('h3').count(),0);
-    await dialog.getByRole('button',{name:'Exit'}).click();await expectText('#closed','1');
+    await page.keyboard.press('Escape');assert.equal(await dialog.evaluate(e=>e.open),true);
+    const exit=dialog.getByRole('button',{name:'Exit'});await exit.focus();await exit.press('Enter');await expectText('#closed','1');
     assert.equal(await loc('#pagination button').count(),7);assert.equal(await loc('#pagination small,#pagination select').count(),0);
     await loc('#pagination').getByRole('button',{name:'Next'}).click();await expectText('#page','5');
     assert.equal(await loc('#card h3').count(),0);assert.equal(await loc('#card footer').innerText(),'Footer');
