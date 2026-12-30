@@ -204,6 +204,12 @@ try {
  await page.locator('#custom-date .vq-suffix').click();
  const datePanel=page.locator('#custom-date .vq-panel.custom-calendar');
  await datePanel.waitFor();assert.ok(Math.abs((await datePanel.boundingBox()).width-260)<1);
+ // A programmatic same-value CVA write must dismiss the obsolete calendar.
+ await page.locator('#write-date').evaluate(e=>e.click());
+ await datePanel.waitFor({state:'detached'});
+ assert.equal(await date.inputValue(),'2026-02-09');
+ await page.locator('#custom-date .vq-suffix').click();
+ await datePanel.waitFor();
  await datePanel.getByRole('button',{name:'Clear',exact:true}).click();
  await expectText('#date-control-state','|false|true');
  // Native mode is exclusive and uses browser-native attributes and editor.
