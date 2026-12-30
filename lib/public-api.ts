@@ -3033,3 +3033,5 @@ export interface VqBreadcrumbItem { label: string; href?: string; icon?: string;
 export * from './extras';
 export type VqButtonSize = "small" | "medium" | "large";
 export type VqButtonShape = "default" | "pill" | "square";
+
+export * from './enterprise';
