@@ -331,9 +331,11 @@ section:has(> .vq-panel){position:relative}
 :host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
 :host{max-width:100%}
 label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,0)}
+label>input[type=range]{min-height:var(--vq-control-height,24px)}
+label>textarea.vq-textarea{min-height:var(--vq-control-height,5em)}
 .vq-affix-frame:not(.vq-frame){display:contents}
 :host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>input{margin-top:0}
-.vq-affix{flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
+.vq-affix{display:inline-flex;align-items:center;gap:.35em;flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
 .vq-suffix-icon{font-size:1.1em;line-height:1}
 .vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
 .vq-frame input,.vq-frame select{min-height:0}
@@ -377,7 +379,7 @@ const fieldMessages = `@if (invalid() && errorText()) {
   template: `<label
       >{{ label()
       }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
-      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -404,7 +406,7 @@ const fieldMessages = `@if (invalid() && errorText()) {
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
-      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
     ${fieldMessages}`,
 })
@@ -1257,7 +1259,7 @@ export class VqTextarea
   template: `<label
       >{{ label()
       }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
-      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -1279,7 +1281,7 @@ export class VqTextarea
         [value]="current() ?? ''"
         (input)="commitNative(e, e.value === '' ? null : e.valueAsNumber)"
     />
-      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
     ${fieldMessages}`,
 })
@@ -1947,7 +1949,7 @@ export class VqPassword
   template: `<label
       >{{ label()
       }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
-      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -1974,7 +1976,7 @@ export class VqPassword
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
-      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
     ${fieldMessages}`,
 })
@@ -2231,7 +2233,7 @@ export class VqTel
   template: `<label
       >{{ label()
       }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
-      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -2258,7 +2260,7 @@ export class VqTel
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
-      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
     ${fieldMessages}`,
 })
