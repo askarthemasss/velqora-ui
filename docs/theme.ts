@@ -1,5 +1,9 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Skeleton: "div span",
+  Empty: "section button",
+  TooltipDirective: "button [role=tooltip]",
+  Autocomplete: "input .vq-panel .vq-option",
   Input: field,
   Number: field,
   Email: field,
@@ -40,6 +44,10 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  "Skeleton": "",
+  "Empty": "",
+  "TooltipDirective": "tooltip-bg tooltip-text tooltip-radius tooltip-padding tooltip-width",
+  "Autocomplete": "accent radius option-gap",
   "Input": "control-width control-height accent border surface text focus radius error-text warning-text affix-color",
   "Number": "control-width control-height accent border surface text focus radius error-text warning-text affix-color",
   "Email": "control-width control-height accent border surface text focus radius error-text warning-text affix-color",

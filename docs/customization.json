@@ -178,5 +178,25 @@
     "example": "import { Component, signal } from '@angular/core';\nimport { VqSnackBar } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSnackBar],\n  template: `<button type=\"button\" (click)=\"visible.set(true)\">Show notification</button><vq-snack-bar class=\"brand-control\" message=\"Draft saved\" action=\"Undo\" [duration]=\"6000\" position=\"top\" dismissLabel=\"Dismiss notification\" dismissIcon=\"×\" [showDismiss]=\"true\" [(open)]=\"visible\" (actionPressed)=\"undo()\" (dismissed)=\"dismissed = true\" />`\n})\nexport class Example {\n  visible = signal(false);\n  dismissed = false;\n  undo() { this.visible.set(false); }\n}\n",
     "css": "vq-snack-bar.brand-control {\n  max-width: 100%;\n  --vq-accent: #6241ba;\n  --vq-focus: #7455cd;\n  --vq-radius: 12px;\n  --vq-snack-bg: #30274a;\n  --vq-snack-text: white;\n  --vq-snack-action: #d5c6ff;\n  --vq-snack-padding: .9rem;\n  --vq-snack-width: 23rem;\n}\nvq-snack-bar.brand-control .vq-snack button { font-weight: 700; }\n",
     "note": "Keep notification timing and actions configurable. The open model and dismissed event are distinct. The dismiss control can be shown or hidden separately from the action."
+  },
+  "Skeleton": {
+    "example": "import { Component } from '@angular/core';\nimport { VqSkeleton } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqSkeleton],\n template: `<vq-skeleton class=\"brand-control\" shape=\"rect\" width=\"min(100%, 24rem)\" height=\"100px\" radius=\"18px\" tone=\"#94a3b8\" [animated]=\"false\" label=\"Loading invoice summary\" />`\n})\nexport class Example {}",
+    "css": "vq-skeleton.brand-control { display:block; max-width:100%; }",
+    "note": "Loading placeholders reserve layout; provide one accessible status per loading region. Decorative placeholders do not make duplicate announcements."
+  },
+  "Empty": {
+    "example": "import { Component } from '@angular/core';\nimport { VqEmpty } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqEmpty],\n template: `<vq-empty class=\"brand-control\" heading=\"No invoices\" description=\"Create your first invoice\" actionLabel=\"Create invoice\" align=\"start\" tone=\"#5344ce\" (actionPressed)=\"created = true\"><span vqEmptyIcon aria-hidden=\"true\">★</span></vq-empty><p>{{ created ? 'Requested' : 'Ready' }}</p>`\n})\nexport class Example { created = false; }",
+    "css": "vq-empty.brand-control { display:block; max-width:100%; }",
+    "note": "Use an explicit empty result instead of a fabricated row; optional action emits a typed event. Supply contextual explanation and retry/create actions."
+  },
+  "TooltipDirective": {
+    "example": "import { Component } from '@angular/core';\nimport { VqTooltipDirective } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqTooltipDirective],\n template: `<button class=\"brand-control\" type=\"button\" vqTooltip=\"Export all rows\" vqTooltipPosition=\"bottom\">Export</button>`\n})\nexport class Example {}",
+    "css": "button.brand-control[vqTooltip] { --vq-tooltip-bg:#123456; --vq-tooltip-text:white; --vq-tooltip-radius:10px; }",
+    "note": "Attach a noninteractive tooltip to an existing focusable element without a wrapper. Hover or focus opens it and Escape dismisses it."
+  },
+  "Autocomplete": {
+    "example": "import { Component } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete class=\"brand-control\" label=\"Fruit\" [(value)]=\"entry\" [suggestions]=\"[{value:'apple',label:'Apple'},{value:'banana',label:'Banana'}]\" [clearable]=\"true\" prefixIcon=\"⌕\" [minQueryLength]=\"1\" panelClass=\"brand-suggestions\" optionGap=\"6px\" (queryChange)=\"query = $event\" (suggestionSelected)=\"last = $event.value\" />`\n})\nexport class Example { entry = ''; query = ''; last = ''; }",
+    "css": "vq-autocomplete.brand-control { --vq-accent:#6241ba; --vq-radius:12px; --vq-option-gap:6px; }",
+    "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID."
   }
 }

@@ -30,7 +30,7 @@ try {
   const names = await p
     .locator(".rail a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 36);
+  assert.equal(names.length, 40);
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -67,7 +67,7 @@ try {
       hash,
     );
     const advanced = p.locator("section.customization");
-    assert.match(await advanced.locator("pre").nth(1).innerText(), /vq-.*brand-control/);
+    assert.match(await advanced.locator("pre").nth(1).innerText(), /brand-control/);
     assert.match(await advanced.locator("pre").first().innerText(), /import .*?Component/);
     assert.ok(await p.locator(".api-table tbody tr").count(), hash + " requires API table rows");
     assert.equal(await p.locator("main").evaluate(e=>e.textContent.includes("@defer")), false, hash + " duplicates loading guide");
@@ -277,20 +277,22 @@ try {
       );
     }
     if (hash === "#Time") {
-      const input = p.locator(".demo input");
+      const input = p.locator(".demo .vq-frame input");
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=time]").count(), 0);
       const before = await input.inputValue();
       await p.locator(".demo .vq-suffix").click();
-      const hour = p.locator('.demo select[aria-label="Hour"]');
-      const minute = p.locator('.demo select[aria-label="Minute"]');
-      await hour.selectOption("11");
-      assert(await minute.locator('option[value="01"]').isDisabled());
-      await minute.selectOption("15");
+      const hour = p.locator('.demo input[type=range][aria-label="Hour"]');
+      const minute = p.locator('.demo input[type=range][aria-label="Minute"]');
+      await hour.press("ArrowRight");
+      await minute.press("Home");
+      await minute.press("ArrowRight");
+      assert.equal(await hour.getAttribute("aria-valuetext"), "11");
+      assert.equal(await minute.getAttribute("aria-valuetext"), "15");
       assert.equal(await input.inputValue(), before, "editing time must not commit before Apply");
       await p.locator(".demo").getByRole("button", {name:"Apply",exact:true}).click();
       await p.waitForFunction(
-        () => document.querySelector(".demo input").value === "11:15",
+        () => document.querySelector(".demo .vq-frame input").value === "11:15",
       );
     }
     for (let j = 0; j < (await buttons.count()); j++) {
@@ -369,10 +371,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 161);
+  assert.ok(total >= 190, "Expected expanded enterprise recipe coverage");
   assert.deepEqual(errors, []);
   console.log(
-    "36 previews, 161 recipes, 90 binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, 90 field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();

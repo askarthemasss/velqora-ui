@@ -41,7 +41,7 @@
       <small>COMPONENT STUDIO　 /　 {{version}} · {{isCandidate ? 'candidate' : 'published'}}</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
-      <p class="guide-links"><a [href]="'/components/'+active().tag.slice(3)+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a> · <a href="/release-notes/">Release notes</a></p>
+      <p class="guide-links"><a [href]="'/components/'+guidePath()+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a> · <a href="/release-notes/">Release notes</a></p>
     </div>
     <div class="install">
       <code>{{install}}</code
@@ -435,6 +435,10 @@
         >} @case('Tooltip'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
 @case('Tabs'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Skeleton'){<vq-skeleton shape="text" [lines]="3" width="100%" label="Loading invoices" />}
+@case('Empty'){<vq-empty heading="No invoices" description="Create your first invoice." actionLabel="Create invoice" />}
+@case('TooltipDirective'){<button type="button" vqTooltip="Export all rows">Export</button>}
+@case('Autocomplete'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]" />}
 @case('SnackBar'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
 @case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>
@@ -459,7 +463,7 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input0'){<vq-input
+          @switch(active().name+choice()){ @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input6'){<vq-input label="Project name" [required]="true" validationMode="always" [validationMessages]="{required:'Enter a project name.'}" />} @case('Input0'){<vq-input
             label="Project name"
             placeholder="Enter a value"
             [limit]="32"
@@ -483,7 +487,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Select8'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select0'){<vq-select
+          />} @case('Select8'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select9'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('Select0'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -530,7 +534,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('MultiSelect8'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect0'){<vq-multi-select
+          />} @case('MultiSelect8'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect9'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect0'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -578,7 +582,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Radio4'){<vq-radio label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" group="boxed-office" value="sg" radioStyle="boxed" orientation="vertical" optionGap="8px" />} @case('Radio0'){<vq-radio
+          />} @case('Radio4'){<vq-radio label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" group="boxed-office" value="sg" radioStyle="boxed" orientation="vertical" optionGap="8px" />} @case('Radio5'){<vq-radio label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" group="required-environment" [required]="true" validationMode="always" />} @case('Radio0'){<vq-radio
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             group="office"
@@ -603,7 +607,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Switch4'){<vq-switch ariaLabel="Enable reminders" [checked]="true" width="auto" accentColor="#147551" tooltip="Receive scheduled reminders" />} @case('Switch0'){<vq-switch
+          />} @case('Switch4'){<vq-switch ariaLabel="Enable reminders" [checked]="true" width="auto" accentColor="#147551" tooltip="Receive scheduled reminders" />} @case('Switch5'){<vq-switch label="Confirm notification" [checked]="false" [required]="true" validationMode="always" />} @case('Switch0'){<vq-switch
             label="Auto deploy"
             [checked]="true"
             hint="Press Space to toggle"
@@ -621,7 +625,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Checkbox4'){<vq-checkbox ariaLabel="Select all releases" [indeterminate]="true" width="auto" accentColor="#147551" warningText="Some releases are selected" warningIcon="!" />} @case('Checkbox0'){<vq-checkbox
+          />} @case('Checkbox4'){<vq-checkbox ariaLabel="Select all releases" [indeterminate]="true" width="auto" accentColor="#147551" warningText="Some releases are selected" warningIcon="!" />} @case('Checkbox5'){<vq-checkbox label="Accept the terms" [checked]="false" [required]="true" validationMode="always" />} @case('Checkbox0'){<vq-checkbox
             label="Send receipt"
             [checked]="true"
             hint="Press Space to toggle"
@@ -639,7 +643,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Textarea0'){<vq-textarea
+          />} @case('Textarea5'){<vq-textarea label="Review notes" [required]="true" validationMode="always" />} @case('Textarea0'){<vq-textarea
             label="Notes"
             placeholder="Enter a value"
             [limit]="32"
@@ -683,7 +687,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Slider0'){<vq-slider
+          />} @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider
             label="Volume"
             [minimum]="0"
             [maximum]="50"
@@ -703,7 +707,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
@@ -722,13 +726,12 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"
             [step]="900"
             value="10:30"
-            pickerVariant="list"
           />} @case('Time1'){<vq-time
             label="Start time"
             density="compact"
@@ -758,7 +761,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Password0'){<vq-password
+          />} @case('Password5'){<vq-password label="Sample password" [minLength]="12" value="short" validationMode="always" [validationMessages]="{minLength:'Use at least 12 characters.'}" />} @case('Password0'){<vq-password
             label="Password"
             placeholder="Enter a value"
             [limit]="32"
@@ -806,7 +809,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Search0'){<vq-search
+          />} @case('Search5'){<vq-search label="Search projects" [required]="true" validationMode="always" />} @case('Search0'){<vq-search
             label="Search projects"
             placeholder="Enter a value"
             [limit]="32"
@@ -830,7 +833,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Tel0'){<vq-tel
+          />} @case('Tel5'){<vq-tel label="Phone number" value="+91123" nativePattern="[0-9]{10}" validationMode="always" [validationMessages]="{pattern:'Enter a 10-digit local number.'}" />} @case('Tel0'){<vq-tel
             label="Phone"
             placeholder="Enter a value"
             [limit]="32"
@@ -854,7 +857,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Url0'){<vq-url
+          />} @case('Url5'){<vq-url label="Homepage" value="not a URL" validationMode="always" />} @case('Url0'){<vq-url
             label="Website"
             placeholder="Enter a value"
             [limit]="32"
@@ -878,7 +881,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Month0'){<vq-month
+          />} @case('Month4'){<vq-month label="Billing month" minimum="2027-01" value="2026-12" validationMode="always" />} @case('Month0'){<vq-month
             label="Billing month"
             minimum="2027-01"
             maximum="2027-12"
@@ -1034,6 +1037,20 @@
 @case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Skeleton0'){<vq-skeleton shape="text" [lines]="4" width="320px" height="1rem" />}
+@case('Skeleton1'){<vq-skeleton shape="circle" width="48px" [animated]="false" [decorative]="true" />}
+@case('Skeleton2'){<vq-skeleton shape="rect" width="260px" height="100px" radius="16px" tone="#94a3b8" controlClass="brand-placeholder" />}
+@case('Empty0'){<vq-empty heading="No results" description="Try a different search." />}
+@case('Empty1'){<vq-empty heading="No invoices" actionLabel="Create invoice" [actionDisabled]="true" description="You need permission to create invoices." />}
+@case('Empty2'){<vq-empty icon="" align="start" heading="No invoices"><span vqEmptyIcon aria-hidden="true">★</span>Check your filters.</vq-empty>}
+@case('TooltipDirective0'){<button type="button" vqTooltip="Export all rows" vqTooltipPosition="end">Export</button>}
+@case('TooltipDirective1'){<button type="button" vqTooltip="Not shown" [vqTooltipDisabled]="true">No tooltip</button>}
+@case('TooltipDirective2'){<button type="button" vqTooltip="Export CSV" vqTooltipPosition="bottom" style="--vq-tooltip-bg:#123456;--vq-tooltip-text:white">Export CSV</button>}
+@case('Autocomplete0'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]" placeholder="Search or enter a fruit" />}
+@case('Autocomplete1'){<vq-autocomplete label="Search customer" filterMode="external" [loading]="true" loadingText="Searching…" [suggestions]="[]" />}
+@case('Autocomplete2'){<vq-autocomplete label="Search customer" filterMode="external" loadError="Customer service unavailable" [suggestions]="[]" />}
+@case('Autocomplete3'){<vq-autocomplete ariaLabel="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'}]" [clearable]="true" optionGap="6px" panelClass="custom-suggestions" width="100%" radius="12px" />}
+@case('Autocomplete4'){<vq-autocomplete label="Fruit" [required]="true" validationMode="always" [suggestions]="[{value:'Apple'},{value:'Banana'}]" />}
 @case('SnackBar0'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
 @case('SnackBar1'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" position="top" [duration]="0"/>}
 @case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
@@ -1070,7 +1087,7 @@
         <pre>{{advanced().css}}</pre>
       </div>
       <h3>Available elements and classes</h3>
-      <p>Scope selectors to <code>{{active().tag}}.brand-control</code>. Some parts appear only when the corresponding feature is enabled.</p>
+      <p>Scope selectors to <code>{{active().name === 'TooltipDirective' ? 'button.brand-control[vqTooltip]' : active().tag+'.brand-control'}}</code>. Some parts appear only when the corresponding feature is enabled.</p>
       <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
       @if(tokens[active().name]; as keys){
         <h3>Component-specific CSS variables</h3>

@@ -46,6 +46,10 @@ import {
   VqTabs,
   VqStepper,
   VqSnackBar,
+  VqSkeleton,
+  VqEmpty,
+  VqTooltipDirective,
+  VqAutocomplete,
 } from "velqora-ui";
 const items = [
   {
@@ -530,6 +534,40 @@ const items = [
       'import { Component } from \'@angular/core\';\nimport { VqSnackBar } from \'velqora-ui\';\n@Component({selector:\'app-example\', imports:[VqSnackBar], template:`<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>`})\nexport class Example {}',
     ],
   },
+
+  {
+    "name": "Skeleton",
+    "tag": "vq-skeleton",
+    "note": "Loading placeholders reserve layout; provide one accessible status per loading region. Decorative placeholders do not make duplicate announcements.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqSkeleton } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqSkeleton],\n template: `<vq-skeleton shape=\"text\" [lines]=\"3\" width=\"100%\" label=\"Loading invoices\" />`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "Empty",
+    "tag": "vq-empty",
+    "note": "Use an explicit empty result instead of a fabricated row; optional action emits a typed event. Supply contextual explanation and retry/create actions.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqEmpty } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqEmpty],\n template: `<vq-empty heading=\"No invoices\" description=\"Create your first invoice.\" actionLabel=\"Create invoice\" />`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "TooltipDirective",
+    "tag": "[vqTooltip]",
+    "note": "Attach a noninteractive tooltip to an existing focusable element without a wrapper. Hover or focus opens it and Escape dismisses it.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqTooltipDirective } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqTooltipDirective],\n template: `<button type=\"button\" vqTooltip=\"Export all rows\">Export</button>`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "Autocomplete",
+    "tag": "vq-autocomplete",
+    "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" />`\n})\nexport class Example {}"
+    ]
+  }
+,
 ] as {
   label?: string;
   attr?: string;
@@ -586,6 +624,10 @@ const items = [
     VqTabs,
     VqStepper,
     VqSnackBar,
+    VqSkeleton,
+    VqEmpty,
+    VqTooltipDirective,
+    VqAutocomplete,
   ],
   templateUrl: "./app.html",
 })
@@ -681,6 +723,7 @@ class Docs {
   parts = parts;
   tokens = tokens;
   customization = customizationData as Record<string, { example: string; css: string; note: string }>;
+  guidePath = computed(() => this.active().name === "TooltipDirective" ? "tooltip-directive" : this.active().tag.slice(3));
   advanced = computed(() => this.customization[this.active().name]);
   apiRows = computed(() => (api[this.active().name] ?? []).map(declaration => {
     const name = declaration.match(/^\w+/)?.[0] ?? declaration;

@@ -8,7 +8,9 @@
       "The custom time picker defaults to sliders for hour and minute selection; the original list UI is available through pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
       "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
       "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
-      "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory."
+      "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
+      "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators.",
+      "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions."
     ],
     "migration": "The candidate archive and its examples are separate from the published npm package. Custom picker, radio and field validation defaults change; verify your existing visual overrides, form validation display, and keyboard behavior before upgrading."
   },

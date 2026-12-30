@@ -38,6 +38,7 @@ export const recipes: Record<
       example: "<vq-input label=\"Project name\" value=\"Orbit\" prefixIcon=\"✦\" suffixIcon=\"✓\" width=\"100%\" height=\"2.75rem\" radius=\"12px\" accentColor=\"#6241ba\" warningText=\"Review before publishing\" warningIcon=\"!\" tooltip=\"Project names appear in the public catalog.\" helpIcon=\"?\" controlClass=\"field-inner\" />",
       desc: "Visible warning text is nonblocking; the keyboard-accessible help icon shows contextual information. The parent owns custom validation.",
     },
+    { title: "Actual validation and correction", example: "<vq-input label=\"Project name\" [required]=\"true\" validationMode=\"always\" [validationMessages]=\"{required:'Enter a project name.'}\" />", desc: "Enter a project name to satisfy the required rule." },
   ],
   Select: [
     {
@@ -93,6 +94,7 @@ export const recipes: Record<
       example: "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" [panelWidth]=\"320\" optionGap=\"6px\" panelClass=\"office-panel\" selectedIcon=\"✓\" caretIcon=\"⌄\" [clearable]=\"true\" clearText=\"Reset\" value=\"in\" />",
       desc: "The panel remains anchored while the width, spacing, glyphs and clear label change independently.",
     },
+    { title: "Actual validation and correction", example: "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select an office to satisfy the required rule." },
   ],
   MultiSelect: [
     {
@@ -148,6 +150,7 @@ export const recipes: Record<
       example: "<vq-multi-select label=\"Offices\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" [value]=\"['in','sg']\" optionGap=\"8px\" summaryMode=\"labels\" chipClass=\"office-chip\" chipRemoveIcon=\"×\" removeLabel=\"Remove office\" [showChips]=\"true\" />",
       desc: "Separate selected options, choose a label summary, and customize the chip removal affordance.",
     },
+    { title: "Actual validation and correction", example: "<vq-multi-select label=\"Offices\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select at least one office; removing all values restores the required message." },
   ],
   Radio: [
     {
@@ -179,6 +182,7 @@ export const recipes: Record<
       example: "<vq-radio label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" group=\"boxed-office\" value=\"sg\" radioStyle=\"boxed\" orientation=\"vertical\" optionGap=\"8px\" />",
       desc: "Plain borderless radios are the default; boxed choices and vertical orientation are opt-in.",
     },
+    { title: "Actual validation and correction", example: "<vq-radio label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]\" group=\"required-environment\" [required]=\"true\" validationMode=\"always\" />", desc: "Select an environment to satisfy the required rule." },
   ],
   Switch: [
     {
@@ -210,6 +214,7 @@ export const recipes: Record<
       example: "<vq-switch ariaLabel=\"Enable reminders\" [checked]=\"true\" width=\"auto\" accentColor=\"#147551\" tooltip=\"Receive scheduled reminders\" />",
       desc: "Omit the visible label when surrounding UI already explains the setting; keep an explicit accessible name.",
     },
+    { title: "Actual validation and correction", example: "<vq-switch label=\"Confirm notification\" [checked]=\"false\" [required]=\"true\" validationMode=\"always\" />", desc: "Enable the setting to satisfy the sample required rule." },
   ],
   Checkbox: [
     {
@@ -241,6 +246,7 @@ export const recipes: Record<
       example: "<vq-checkbox ariaLabel=\"Select all releases\" [indeterminate]=\"true\" width=\"auto\" accentColor=\"#147551\" warningText=\"Some releases are selected\" warningIcon=\"!\" />",
       desc: "The checkbox can stand alone without a visible label. An accessible name is still required for the control, and the mixed state is distinct from checked.",
     },
+    { title: "Actual validation and correction", example: "<vq-checkbox label=\"Accept the terms\" [checked]=\"false\" [required]=\"true\" validationMode=\"always\" />", desc: "Accept the terms to dismiss the actual required message." },
   ],
   Textarea: [
     {
@@ -273,6 +279,7 @@ export const recipes: Record<
         '<vq-textarea label="Notes" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-textarea label=\"Review notes\" [required]=\"true\" validationMode=\"always\" />", desc: "Enter review notes to satisfy the required rule." },
   ],
   Number: [
     {
@@ -327,6 +334,7 @@ export const recipes: Record<
         '<vq-slider label="Volume" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-slider label=\"Capacity\" [minimum]=\"10\" [maximum]=\"100\" [value]=\"0\" validationMode=\"always\" />", desc: "The external model is below the minimum. Move the slider to an allowed value." },
   ],
   Date: [
     {
@@ -359,12 +367,13 @@ export const recipes: Record<
       desc: "The calendar and editable ISO field use a single custom picker. Native mode is available explicitly with pickerMode=\"native\".",
     },
     { title: "Native picker", example: "<vq-date label=\"Local calendar\" value=\"2027-01-15\" pickerMode=\"native\" />", desc: "Native mode is exclusive; the custom calendar is not shown." },
+    { title: "Actual validation and correction", example: "<vq-date label=\"Start date\" minimum=\"2027-01-01\" value=\"2026-12-30\" validationMode=\"always\" />", desc: "The initial committed date precedes the allowed minimum. Choose a date on or after 2027-01-01." },
   ],
   Time: [
     {
       title: "Bounds and increments",
       example:
-        '<vq-time label="Start time" minimum="09:00" maximum="18:00" [step]="900" value="10:30" pickerVariant="list" />',
+        '<vq-time label="Start time" minimum="09:00" maximum="18:00" [step]="900" value="10:30" />',
       desc: "Time constraints use local time strings and steps in seconds. Custom mode supports precision without opening the native picker; validate business rules in Angular.",
     },
     {
@@ -393,6 +402,8 @@ export const recipes: Record<
     { title: "Slider and custom labels", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"slider\" minimum=\"08:00\" maximum=\"18:00\" [step]=\"900\" [pickerLabels]=\"{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}\" />", desc: "Sliders are the default in custom mode and represent only available choices. Apply commits the draft, while Cancel preserves the previous value. Explicit labels customize localization." },
     { title: "Native picker", example: "<vq-time label=\"Local time\" value=\"09:30\" pickerMode=\"native\" />", desc: "Use native mode when system picker appearance is appropriate. It never opens the custom panel." },
     { title: "Second-precision input", example: "<vq-time label=\"Scheduled instant (local)\" value=\"09:30:15\" minimum=\"09:00:15\" [step]=\"30\" pickerVariant=\"slider\" />", desc: "Use HH:mm:ss for precise local-time values. The exact editor remains available when sub-minute steps cannot be represented by hour/minute sliders." },
+    { title: "Actual validation and correction", example: "<vq-time label=\"Start time\" minimum=\"09:00\" maximum=\"18:00\" value=\"08:30\" validationMode=\"always\" />", desc: "The initial value precedes business hours. Choose an allowed time and apply." },
+    { title: "Original list picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"list\" />", desc: "Opt back into the original list layout without changing the model, constraints or commit behavior." },
   ],
   Color: [
     {
@@ -450,6 +461,7 @@ export const recipes: Record<
         '<vq-password label="Password" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-password label=\"Sample password\" [minLength]=\"12\" value=\"short\" validationMode=\"always\" [validationMessages]=\"{minLength:'Use at least 12 characters.'}\" />", desc: "This synthetic sample has too few characters. Enter a longer sample; never enter actual credentials in the studio." },
   ],
   Email: [
     {
@@ -516,6 +528,7 @@ export const recipes: Record<
         '<vq-search label="Search projects" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-search label=\"Search projects\" [required]=\"true\" validationMode=\"always\" />", desc: "Enter a search term to satisfy the required rule." },
   ],
   Tel: [
     {
@@ -547,6 +560,7 @@ export const recipes: Record<
         '<vq-tel label="Phone" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-tel label=\"Phone number\" value=\"+91123\" nativePattern=\"[0-9]{10}\" validationMode=\"always\" [validationMessages]=\"{pattern:'Enter a 10-digit local number.'}\" />", desc: "This scheme-specific local-number pattern is only an example, not a general phone validity rule." },
   ],
   Url: [
     {
@@ -578,6 +592,7 @@ export const recipes: Record<
         '<vq-url label="Website" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-url label=\"Homepage\" value=\"not a URL\" validationMode=\"always\" />", desc: "Enter an absolute URL such as https://example.com to clear the format error." },
   ],
   Month: [
     {
@@ -604,6 +619,7 @@ export const recipes: Record<
         '<vq-month label="Billing month" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual validation and correction", example: "<vq-month label=\"Billing month\" minimum=\"2027-01\" value=\"2026-12\" validationMode=\"always\" />", desc: "The initial billing month precedes the minimum; choose an allowed month." },
   ],
   Button: [
     {
@@ -1018,4 +1034,82 @@ export const recipes: Record<
       desc: "Keep intermediate destinations navigable.",
     },
   ],
+  Skeleton: [
+  {
+    "title": "Text loading",
+    "example": "<vq-skeleton shape=\"text\" [lines]=\"4\" width=\"320px\" height=\"1rem\" />",
+    "desc": "Four lines with bounded layout."
+  },
+  {
+    "title": "Static circle",
+    "example": "<vq-skeleton shape=\"circle\" width=\"48px\" [animated]=\"false\" [decorative]=\"true\" />",
+    "desc": "Decorative avatar placeholder: no extra status or motion."
+  },
+  {
+    "title": "Custom appearance",
+    "example": "<vq-skeleton shape=\"rect\" width=\"260px\" height=\"100px\" radius=\"16px\" tone=\"#94a3b8\" controlClass=\"brand-placeholder\" />",
+    "desc": "Customize dimensions, radius and tone without a separate theme provider."
+  }
+],
+  Empty: [
+  {
+    "title": "No results",
+    "example": "<vq-empty heading=\"No results\" description=\"Try a different search.\" />",
+    "desc": "Distinguish empty results from a loading state."
+  },
+  {
+    "title": "Disabled action",
+    "example": "<vq-empty heading=\"No invoices\" actionLabel=\"Create invoice\" [actionDisabled]=\"true\" description=\"You need permission to create invoices.\" />",
+    "desc": "Explain why an action is unavailable."
+  },
+  {
+    "title": "Projected icon and content",
+    "example": "<vq-empty icon=\"\" align=\"start\" heading=\"No invoices\"><span vqEmptyIcon aria-hidden=\"true\">★</span>Check your filters.</vq-empty>",
+    "desc": "Project a decorative icon or body text; use an accessible heading."
+  }
+],
+  TooltipDirective: [
+  {
+    "title": "Existing button",
+    "example": "<button type=\"button\" vqTooltip=\"Export all rows\" vqTooltipPosition=\"end\">Export</button>",
+    "desc": "Hover or keyboard-focus an existing button. Tooltip supplements its name."
+  },
+  {
+    "title": "Disabled tooltip",
+    "example": "<button type=\"button\" vqTooltip=\"Not shown\" [vqTooltipDisabled]=\"true\">No tooltip</button>",
+    "desc": "Disables only the tooltip, not the host action."
+  },
+  {
+    "title": "Custom colors",
+    "example": "<button type=\"button\" vqTooltip=\"Export CSV\" vqTooltipPosition=\"bottom\" style=\"--vq-tooltip-bg:#123456;--vq-tooltip-text:white\">Export CSV</button>",
+    "desc": "Customize placement and tooltip colors using scoped variables. Check contrast."
+  }
+],
+  Autocomplete: [
+  {
+    "title": "Local suggestions",
+    "example": "<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]\" placeholder=\"Search or enter a fruit\" />",
+    "desc": "Filter local suggestions and skip disabled choices; free text remains allowed."
+  },
+  {
+    "title": "External loading",
+    "example": "<vq-autocomplete label=\"Search customer\" filterMode=\"external\" [loading]=\"true\" loadingText=\"Searching…\" [suggestions]=\"[]\" />",
+    "desc": "For remote providers, bind loading and supply options through your query handler; this example does not make network calls."
+  },
+  {
+    "title": "External results error",
+    "example": "<vq-autocomplete label=\"Search customer\" filterMode=\"external\" loadError=\"Customer service unavailable\" [suggestions]=\"[]\" />",
+    "desc": "An external failure is distinct from an empty matching result."
+  },
+  {
+    "title": "Accessible custom field",
+    "example": "<vq-autocomplete ariaLabel=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'}]\" [clearable]=\"true\" optionGap=\"6px\" panelClass=\"custom-suggestions\" width=\"100%\" radius=\"12px\" />",
+    "desc": "Provide an accessible name when no visible label is used."
+  },
+  {
+    "title": "Required and correction",
+    "example": "<vq-autocomplete label=\"Fruit\" [required]=\"true\" validationMode=\"always\" [suggestions]=\"[{value:'Apple'},{value:'Banana'}]\" />",
+    "desc": "Enter free text or choose a suggestion to satisfy required validation."
+  }
+],
 };

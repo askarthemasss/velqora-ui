@@ -59,9 +59,9 @@ function theme(key, obj) {
   return node ? resolveString(node) : '';
 }
 
-const slug = item => item.tag.replace(/^vq-/, '');
+const slug = item => item.name==='TooltipDirective' ? 'tooltip-directive' : item.tag.replace(/^vq-/, '');
 const route = item => '/components/' + slug(item) + '/';
-assert.equal(items.length, 36);
+assert.equal(items.length, 40);
 assert.equal(new Set(items.map(route)).size, items.length);
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const code = x => '<pre><code>' + esc(x) + '</code></pre>';
@@ -117,7 +117,7 @@ for (const item of items) {
   const tokenList = theme(item.name, themeTokens).split(' ').filter(Boolean).map(x => '<code>--vq-'+esc(x)+'</code>').join(' · ');
   const advancedSection = `<section><h2>Customize ${esc(item.name)}</h2><p>${esc(advanced.note)}</p><h3>Advanced standalone Angular example</h3>${code(advanced.example)}<h3>Scoped styles.scss</h3><p>Host variables inherit. Put descendant overrides in the global stylesheet under the shown host class. Avoid disabling focus indicators; test contrast and keyboard states in both themes.</p>${code(advanced.css)}<h3>Available elements and classes</h3><p>${selectorList}</p>${tokenList ? '<h3>Component-specific CSS variables</h3><p>'+tokenList+'</p>' : ''}</section>`;
   const body = `<h1>${esc(item.name)} · Angular component</h1><p><code>${esc(item.tag)}</code>: ${esc(item.note)}</p><p><a href="${studio(item)}">Try ${esc(item.name)} in the interactive studio</a></p>
-${install}<section><h2>Complete binding examples</h2>${examples}</section><section><h2>Usage and accessibility recipes</h2>${recipes}</section>${advancedSection}<section><h2>Inputs, models and outputs</h2><p>Declarations show the exact defaults and payload types. Models also emit Change events. Inputs without an initializer are undefined until supplied.</p><div class="table-scroll"><table><caption>Component API</caption><thead><tr><th scope="col">Binding</th><th scope="col">Kind</th><th scope="col">Type and default declaration</th></tr></thead><tbody>${list}</tbody></table></div></section><p><a href="/components/">Browse all 36 components</a> · <a href="/components/#performance">Loading and performance</a></p>`;
+${install}<section><h2>Complete binding examples</h2>${examples}</section><section><h2>Usage and accessibility recipes</h2>${recipes}</section>${advancedSection}<section><h2>Inputs, models and outputs</h2><p>Declarations show the exact defaults and payload types. Models also emit Change events. Inputs without an initializer are undefined until supplied.</p><div class="table-scroll"><table><caption>Component API</caption><thead><tr><th scope="col">Binding</th><th scope="col">Kind</th><th scope="col">Type and default declaration</th></tr></thead><tbody>${list}</tbody></table></div></section><p><a href="/components/">Browse all components and directives</a> · <a href="/components/#performance">Loading and performance</a></p>`;
   write(route(item), page({title:`${item.name} Angular component | Velqora UI`,description:item.name + ': ' + item.note,path:route(item),body}));
 }
 write('/components/', page({title:'Angular component guides | Velqora UI',description:intro,path:'/components/',body:`<h1>Angular component guides</h1><p>${esc(intro)}</p><p><a href="#performance">Loading and performance</a></p><ul>${items.map(i=>`<li><a href="${route(i)}">${esc(i.name)}</a> · ${esc(i.note)}</li>`).join('')}</ul><section id="performance"><h2>Loading and performance</h2><p>Load only the standalone components your feature imports. For a deferred feature, import its standalone component into the parent but avoid eager references to it in that same template. Angular can then split its code; use an accessible placeholder and test the resulting interaction. Deferral belongs to the consuming application, not every field.</p>${code('@defer (on viewport) {\n  <app-example />\n} @placeholder {\n  <div>Loading your feature…</div>\n}')}<p>For more information, see <a href="https://angular.dev/guide/templates/defer">Angular deferred loading</a>.</p></section>` }));

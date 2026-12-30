@@ -29,7 +29,7 @@ function collect(node) {
 try {
   collect(source);
   const advanced = JSON.parse(readFileSync("docs/customization.json", "utf8"));
-  assert.equal(Object.keys(advanced).length, 36);
+  assert.equal(Object.keys(advanced).length, 40);
   for (const [component, { example, css, note }] of Object.entries(advanced)) {
     assert.ok(example && css && note, component + " missing customization");
     const name = "advanced-" + component + ".ts";
