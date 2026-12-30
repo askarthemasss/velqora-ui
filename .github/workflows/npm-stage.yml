@@ -62,6 +62,14 @@ jobs:
           gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-ui-$GITHUB_SHA" --dir "$RUNNER_TEMP/tested"
           node scripts/verify-release.mjs archive "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
           node scripts/verify-release.mjs registry
+          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-consumer-lock-$GITHUB_SHA" --dir "$RUNNER_TEMP/consumer"
+          cp "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz" "$RUNNER_TEMP/consumer/"
+      - name: Recheck current advisories for reviewed workspace and consumer locks
+        run: |
+          node scripts/verify-dependencies.mjs workspace .
+          node scripts/verify-dependencies.mjs consumer "$RUNNER_TEMP/consumer" "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
+          node scripts/verify-dependencies.mjs audit . "$RUNNER_TEMP/workspace-audit.json"
+          node scripts/verify-dependencies.mjs audit "$RUNNER_TEMP/consumer" "$RUNNER_TEMP/consumer-audit.json"
 
   stage:
     needs: validate
@@ -97,6 +105,14 @@ jobs:
           gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-ui-$GITHUB_SHA" --dir "$RUNNER_TEMP/tested"
           node scripts/verify-release.mjs archive "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
           node scripts/verify-release.mjs registry
+          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "velqora-consumer-lock-$GITHUB_SHA" --dir "$RUNNER_TEMP/consumer"
+          cp "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz" "$RUNNER_TEMP/consumer/"
+      - name: Recheck current advisories for reviewed workspace and consumer locks
+        run: |
+          node scripts/verify-dependencies.mjs workspace .
+          node scripts/verify-dependencies.mjs consumer "$RUNNER_TEMP/consumer" "$RUNNER_TEMP/tested/velqora-ui-$RELEASE_VERSION.tgz"
+          node scripts/verify-dependencies.mjs audit . "$RUNNER_TEMP/workspace-audit.json"
+          node scripts/verify-dependencies.mjs audit "$RUNNER_TEMP/consumer" "$RUNNER_TEMP/consumer-audit.json"
       - name: Stage with OIDC only (maintainer must approve on npm with 2FA)
         run: |
           node -e 'const [major,minor]=process.argv[1].split(".").map(Number); if (!(major>11 || major===11 && minor>=15)) throw Error("npm >=11.15 required for staging")' "$(npm --version)"
