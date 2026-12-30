@@ -1,5 +1,5 @@
 import {
-  Component, afterNextRender, inject, Injector, ApplicationRef, APP_ID,
+  Component, afterNextRender, inject, Injector, APP_ID,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
@@ -11,7 +11,7 @@ import {
 } from "@angular/core";
 import { NG_VALUE_ACCESSOR, NG_VALIDATORS, ControlValueAccessor, Validator } from "@angular/forms";
 import type { TemplateRef } from "@angular/core";
-import { NgTemplateOutlet } from "@angular/common";
+import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -3190,11 +3190,11 @@ export interface VqAutocompleteSuggestion {
   readonly disabled?: boolean;
 }
 
-const autocompleteIds = new WeakMap<ApplicationRef, number>();
+const autocompleteIds = new WeakMap<Document, number>();
 function nextAutocompleteId(): string {
-  const app = inject(ApplicationRef);
-  const n = (autocompleteIds.get(app) ?? 0) + 1;
-  autocompleteIds.set(app, n);
+  const document = inject(DOCUMENT);
+  const n = (autocompleteIds.get(document) ?? 0) + 1;
+  autocompleteIds.set(document, n);
   return inject(APP_ID) + '-vq-autocomplete-' + n;
 }
 
@@ -3230,6 +3230,7 @@ function nextAutocompleteId(): string {
         [value]="current() ?? ''" [disabled]="off()" [readOnly]="isReadonly()"
         [required]="required()" [tabIndex]="effectiveTabIndex()"
         (focus)="openOnFocus() ? show() : null"
+        (blur)="close()"
         (click)="show()"
         (input)="typeText(e, $event)" (compositionend)="typeText(e, $event)"
         (keydown)="key($event)" />
