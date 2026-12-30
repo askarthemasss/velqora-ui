@@ -92,6 +92,10 @@ try {
         const recipes=p.locator(".recipes > nav button");
         for(let i=0;i<await recipes.count();i++) {
           await recipes.nth(i).click();
+          // Count only the requested recipe's rendered controls. A disabled or
+          // solid-only recipe can legitimately have zero sampled variants.
+          await p.waitForFunction(index=>document.querySelectorAll('.recipes > nav button')[index]?.getAttribute('aria-pressed')==='true',i);
+          await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const buttons=p.locator(".demo button.outline:enabled,.demo button.soft:enabled,.demo button.quiet:enabled");
           for(let j=0;j<await buttons.count();j++){
             await contrast(buttons.nth(j),"button "+i+" "+dark);
