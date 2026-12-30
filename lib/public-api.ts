@@ -33,6 +33,9 @@ const cssColor = (value: string | undefined) => cssValue(value, 'color');
 const cssWidth = (value: string | undefined) => cssValue(value, 'width');
 const cssHeight = (value: string | undefined) => cssValue(value, 'min-height');
 const cssRadius = (value: string | undefined) => cssValue(value, 'border-radius');
+const optionalTone = (value: string | undefined) => cssColor(value) ?? '';
+const optionalWidth = (value: string | undefined) => cssWidth(value) ?? '';
+const optionalHeight = (value: string | undefined) => cssHeight(value) ?? '';
 @Directive({
   host: {
     "[attr.data-density]": "density()",
@@ -261,7 +264,7 @@ const field = `
 input,select,textarea{display:block;background:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;padding:.72em;margin-top:7px;accent-color:var(--a)}
 input:is([type=checkbox],[type=radio]){display:inline;width:1.2em;height:1.2em;vertical-align:middle;margin:0 .5em 0 0}
 input[role=switch]{appearance:none;width:2.6em;height:1.5em;background:#787d90;border:none;padding:3px;border-radius:2em}
-[role=switch]:checked{background:var(--a)}[role=switch]:before{content:"";display:block;width:calc(1.65em - 6px);height:calc(1.65em - 6px);background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
+[role=switch]:checked{background-color:var(--a)}[role=switch]:before{content:"";display:block;width:calc(1.65em - 6px);height:calc(1.65em - 6px);background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
 input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
 [aria-invalid=true],:host.ng-invalid.ng-touched :is(input,textarea,select){border-color:#c83648}
 small{display:block;margin-top:6px}small[role=alert]{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
@@ -275,7 +278,7 @@ input:is([type=radio],[type=checkbox]):focus-visible,button:focus-visible{outlin
 textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5em;max-height:var(--vq-textarea-height,60vh);max-width:100%}
 input[type=range]{padding:0;border:0;cursor:pointer;min-height:24px}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
 input[type=checkbox][role=switch]{display:inline-block;width:2.9em;height:1.65em;padding:3px;cursor:pointer;transition:background-color .14s}
-input[role=switch]:checked{background:var(--a)}
+input[role=switch]:checked{background-color:var(--a)}
 input:is([type=checkbox],[type=radio]){padding:0;cursor:pointer}
 input[type=color]{cursor:pointer;border-radius:var(--r)}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:calc(var(--r) * .65)}
@@ -323,7 +326,7 @@ section:has(> .vq-panel){position:relative}
 .vq-clock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vq-clock div{display:grid;max-height:13rem;overflow-y:auto;scrollbar-width:thin;gap:3px;padding:4px}
 .vq-panel button:hover:enabled{background:var(--wash)}
-.vq-panel button[aria-pressed=true]:enabled{background:var(--a);color:var(--vq-on-accent,white)}
+.vq-panel button[aria-pressed=true]:enabled{background-color:var(--a);color:var(--vq-on-accent,white)}
 .vq-panel button:disabled{opacity:.36}.vq-days small{margin:0;padding:6px 0}
 .vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-panel button:focus-visible{outline-offset:-2px}
@@ -1087,7 +1090,7 @@ export class VqRadio
     .vq-check-label input{margin:0;flex:none}
     .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
     .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
-    .vq-check-label input[role=switch]:checked{background:var(--a)}
+    .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
   template: `<label class="vq-check-label">
@@ -1140,7 +1143,7 @@ export class VqSwitch
     .vq-check-label input{margin:0;flex:none}
     .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
     .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
-    .vq-check-label input[role=switch]:checked{background:var(--a)}
+    .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
   template: `<label class="vq-check-label">
@@ -1373,8 +1376,8 @@ const pickerField = `
 .vq-picker-panel .vq-picker-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .vq-picker-actions button{padding:6px 10px;border-radius:calc(var(--r)*.6)}
 .vq-picker-actions button:first-child{margin-inline-end:auto}
-.vq-picker-actions .vq-picker-apply{background:var(--a);color:var(--vq-on-accent,white);font-weight:600}
-.vq-picker-actions .vq-picker-apply:hover:enabled{background:var(--a);filter:brightness(.92)}
+.vq-picker-actions .vq-picker-apply{background-color:var(--a);color:var(--vq-on-accent,white);font-weight:600}
+.vq-picker-actions .vq-picker-apply:hover:enabled{background-color:var(--a);filter:brightness(.92)}
 .vq-picker-actions button:disabled{opacity:.45}
 .vq-picker-panel .vq-picker-preview{display:block;text-align:center;margin:0 0 10px;font-weight:650;font-size:var(--vq-picker-preview-size,1.15em)}
 .vq-precision-editor input{margin:5px 0 0}
@@ -2335,7 +2338,7 @@ export class VqMonth
 
 const surface = `
 :host{--a:var(--vq-accent,#5344ce);--b:1px solid var(--vq-border,#d4d6df);--r:var(--vq-radius,10px);font:inherit;color:inherit}
-button,summary{font:inherit;cursor:pointer;font-weight:600}button{background:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,.7em 1.1em);border:none;border-radius:var(--vq-button-radius,var(--r))}button.outline,button.quiet{background:transparent;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
+button,summary{font:inherit;cursor:pointer;font-weight:600}button{background-color:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,.7em 1.1em);border:none;border-radius:var(--vq-button-radius,var(--r))}button.outline,button.quiet{background:transparent;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
 article,details,dialog,aside,.vq-alert{background:var(--vq-surface,Canvas);color:inherit;border:var(--b);padding:var(--vq-surface-padding,1.1em);border-radius:var(--r)}dialog{max-width:min(85vw,32rem)}dialog::backdrop{background:#11152c77}
 summary{padding:.4em}details[open] summary,h3{margin:0 0 .8em}
 aside{border-inline-start:4px solid var(--a)}span{display:inline-flex;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a);border-radius:3em;font-weight:600}.vq-badge{color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)))}
@@ -2404,9 +2407,9 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-scale progress,.vq-scale meter{display:block;margin:.65em 0;border:0;background:var(--track);border-radius:var(--vq-track-radius,99px);overflow:hidden;height:var(--vq-track-height,.65rem);accent-color:var(--fill)}
 .vq-scale progress:determinate,.vq-scale meter{appearance:none}
 .vq-scale progress::-webkit-progress-bar,.vq-scale meter::-webkit-meter-bar{background:var(--track);border:0;border-radius:99px}
-.vq-scale progress::-webkit-progress-value,.vq-scale meter::-webkit-meter-optimum-value{background:var(--fill);border-radius:99px}
+.vq-scale progress::-webkit-progress-value,.vq-scale meter::-webkit-meter-optimum-value{background-color:var(--fill);border-radius:99px}
 .vq-scale meter::-webkit-meter-suboptimum-value{background:var(--vq-low,#cf8417)}.vq-scale meter::-webkit-meter-even-less-good-value{background:var(--vq-critical,#c7334a)}
-.vq-scale progress::-moz-progress-bar{background:var(--fill)}
+.vq-scale progress::-moz-progress-bar{background-color:var(--fill)}
 
 
 .vq-trail{display:flex;flex-wrap:wrap;font-size:.92em;align-items:center;max-width:100%;overflow-wrap:anywhere}
@@ -2467,9 +2470,9 @@ export class VqButton {
   iconOnly = input(false);
   label = input("");
   tooltip = input("");
-  width = input("");
-  height = input("");
-  tone = input("");
+  width = input("", { transform: optionalWidth });
+  height = input("", { transform: optionalHeight });
+  tone = input("", { transform: optionalTone });
   ariaLabel = input("");
   iconPosition = input<"start" | "end">("start");
   shape: import("@angular/core").InputSignal<VqButtonShape> = input<VqButtonShape>("default");
@@ -2719,7 +2722,7 @@ export class VqTable {
     </dialog>`,
 })
 export class VqDialog {
-  width = input("");
+  width = input("", { transform: optionalWidth });
   showClose = input(true);
   escapeCloses = input(true);
   backdropCloses = input(false);
@@ -2886,7 +2889,7 @@ export class VqCard {
     >@if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}{{label()}}<ng-content /></span>`,
 })
 export class VqBadge {
-  tone = input("");
+  tone = input("", { transform: optionalTone });
   square = input(false);
   label = input("");
   icon = input("");
@@ -2904,7 +2907,7 @@ export class VqBadge {
 })
 export class VqAlert {
 readonly palette={info:'#3975d5',warning:'#bb7011',attention:'#9851c8',error:'#d04253',success:'#198664',neutral:'#737887',custom:''};
-severity=input<keyof typeof this.palette>('info');tone=input('');heading=input('');action=input('');actionPressed=output<void>();
+severity=input<keyof typeof this.palette>('info');tone=input('', {transform: optionalTone});heading=input('');action=input('');actionPressed=output<void>();
 
   visible = model(true);
   urgent = input(false);
@@ -2921,7 +2924,7 @@ severity=input<keyof typeof this.palette>('info');tone=input('');heading=input('
   template: `<section class="vq-scale" [style.--vq-fill]="tone()||null">@if(label()||showValue()){<header>{{label()}}@if(showValue()){<output>{{valueText() ?? (value()==null?'':percent()===100?completeText():percent()+'%')}}</output>}</header>}<progress [attr.aria-label]="ariaLabel() || label() || 'Progress'" [attr.value]="value()" [max]="maximum()"></progress></section>`,
 })
 export class VqProgress {
-tone=input('');showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})
+tone=input('', {transform: optionalTone});showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})
 
   maximum = input(100);
   label = input("");
@@ -2944,7 +2947,7 @@ tone=input('');showValue=input(true);completeText=input('Complete');percent=comp
   >@if(showScale()){<footer><small>{{minimum()}}</small><small>{{maximum()}}</small></footer>}</section>`,
 })
 export class VqMeter {
-tone=input('');showValue=input(true);showScale=input(true);unit=input('');
+tone=input('', {transform: optionalTone});showValue=input(true);showScale=input(true);unit=input('');
 
   maximum = input(100);
   minimum = input(0);
@@ -2973,7 +2976,7 @@ export class VqSpinner {
   size = input(16);
   duration = input(900);
   label = input("Loading");
-  tone = input("");
+  tone = input("", { transform: optionalTone });
   decorative = input(false);
 }
 @Component({
@@ -2995,7 +2998,7 @@ export class VqDivider {
   pattern = input<"solid" | "dotted" | "dashed">("solid");
   weight = input(1);
   orientation = input<"horizontal" | "vertical">("horizontal");
-  tone = input("");
+  tone = input("", { transform: optionalTone });
 }
 @Component({
   selector: "vq-kbd",

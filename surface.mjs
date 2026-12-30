@@ -33,6 +33,8 @@ try {
     assert.equal(await button.getAttribute('title'),'Save settings');
     const style=await button.evaluate(el=>{const s=getComputedStyle(el);return [s.width,s.height,s.borderRadius,s.backgroundColor]});
     assert.deepEqual(style,['140px','48px','4px','rgb(18, 52, 86)']);
+    assert.equal(await loc('#invalid-tone button').evaluate(el=>el.style.getPropertyValue('--a')), '');
+    for (const id of ['#invalid-tone button', '#variable-tone button']) assert.equal(await loc(id).evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     await page.getByRole('button',{name:'Save'}).click();
     await expectText('#button-events','1');
     await loc('#accordion summary').click();await expectText('#expanded','true');assert.equal(await loc('#accordion details').getAttribute('open'),'');

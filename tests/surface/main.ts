@@ -19,6 +19,8 @@ import {
     <vq-button id="button" label="Save" icon="✓" tooltip="Save settings" width="140px" height="48px" tone="#123456"
       style="--vq-button-radius:4px" (pressed)="buttonEvents.update(n=>n+1)"/>
     <output id="button-events">{{buttonEvents()}}</output>
+    <vq-button id="invalid-tone" label="Reject image" tone="url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"/>
+    <vq-button id="variable-tone" label="Color token only" tone="var(--not-a-color)" style="--not-a-color:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"/>
     <vq-accordion id="accordion" ariaLabel="More details" icon="⌄" [(open)]="expanded"><b vqSummary>Details</b>Body</vq-accordion>
     <output id="expanded">{{expanded()}}</output>
     <ng-template #amount let-value="value" let-row><b class="amount">{{row.id}}:{{value}}</b></ng-template>
