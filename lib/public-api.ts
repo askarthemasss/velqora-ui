@@ -326,7 +326,12 @@ section:has(> .vq-panel){position:relative}
 
 :host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
 :host{max-width:100%}
-label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,0)}
+label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,0)}
+.vq-affix-frame:not(.vq-frame){display:contents}
+:host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>input{margin-top:0}
+.vq-affix{flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
+.vq-suffix-icon{font-size:1.1em;line-height:1}
+.vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
 .vq-frame input,.vq-frame select{min-height:0}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
 .vq-warning-icon{margin-inline-end:.25em}
@@ -367,17 +372,26 @@ const fieldMessages = `@if (invalid() && errorText()) {
   styles: [field],
   template: `<label
       >{{ label()
-      }}<input
+      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      <input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="text"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -385,19 +399,25 @@ const fieldMessages = `@if (invalid() && errorText()) {
           !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
-    /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    />
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      </span></label>
+    ${fieldMessages}`,
 })
 export class VqInput
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  prefixIcon = input("");
+  suffixIcon = input("");
+  prefixText = input("");
+  suffixText = input("");
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1074,17 +1094,24 @@ export class VqCheckbox
   template: `<label
       >{{ label()
       }}<textarea
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         class="vq-textarea"
-        rows="4"
+        [rows]="rows()"
+        [style.resize]="resize()"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.inputmode]="inputMode()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1094,18 +1121,19 @@ export class VqCheckbox
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
       ></textarea>
     </label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqTextarea
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  rows = input(4);
+  resize = input<"none" | "vertical" | "horizontal" | "both">("vertical");
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1125,8 +1153,15 @@ export class VqTextarea
   styles: [field],
   template: `<label
       >{{ label()
-      }}<input
+      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      <input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="number"
+        [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         #e
         [attr.min]="minimum()"
@@ -1135,22 +1170,26 @@ export class VqTextarea
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="commitNative(e, e.value === '' ? null : e.valueAsNumber)"
-    /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    />
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      </span></label>
+    ${fieldMessages}`,
 })
 export class VqNumber
   extends VqControl<number | null>
   implements FormValueControl<number | null>
 {
+  inputId = input("");
+  prefixIcon = input("");
+  suffixIcon = input("");
+  prefixText = input("");
+  suffixText = input("");
+  placeholder = input("");
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
@@ -1173,6 +1212,10 @@ export class VqNumber
   template: `<label
       >{{ label()
       }}<input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="range"
         [attr.aria-disabled]="isReadonly() || null"
         (click)="preventReadonly($event)"
@@ -1184,22 +1227,21 @@ export class VqNumber
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="commitNative(e, e.valueAsNumber)"
-    /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    />@if (showValue()) { <output class="vq-slider-value" aria-hidden="true">{{ current() }}{{ unit() }}</output> }</label>
+    ${fieldMessages}`,
 })
 export class VqSlider
   extends VqControl<number>
   implements FormValueControl<number>
 {
+  inputId = input("");
+  showValue = input(false);
+  unit = input("");
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
@@ -1594,6 +1636,10 @@ export class VqTime
   template: `<label
       >{{ label()
       }}<input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="color"
         [attr.aria-disabled]="isReadonly() || null"
         (click)="preventReadonly($event)"
@@ -1602,22 +1648,19 @@ export class VqTime
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
     /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqColor
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
   value = model<string>("");
   protected binding() {
     return this.value;
@@ -1635,20 +1678,25 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
-      <div class="vq-frame">
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      <div class="vq-frame" [class]="controlClass()">
         <input
-          [attr.aria-label]="label()"
+          [attr.aria-label]="accessibleName()"
+          [attr.aria-labelledby]="ariaLabelledBy() || null"
+          [attr.id]="inputId() || null"
           [type]="revealed() ? 'text' : 'password'"
           #e
           [placeholder]="placeholder()"
           [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
-          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-description]="statusDescription()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -1664,35 +1712,45 @@ export class VqColor
             class="vq-suffix"
             [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
-            [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
-            (click)="revealed.set(!revealed())"
+            [attr.aria-label]="revealed() ? hideLabel() : showLabel()"
+            (click)="toggleVisibility()"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
+            @if ((revealed() ? hideIcon() : showIcon())) { <span class="vq-suffix-icon" aria-hidden="true">{{ revealed() ? hideIcon() : showIcon() }}</span> } @else { <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
               <circle cx="12" cy="12" r="3" />
               @if (revealed()) {
                 <path d="M3 3L21 21" />
               }
-            </svg>
+            </svg> }
           </button>
         }
       </div>
     </div>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqPassword
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  showLabel = input("Show password");
+  hideLabel = input("Hide password");
+  showIcon = input("");
+  hideIcon = input("");
+  visibilityChanged = output<boolean>();
+  toggleVisibility() {
+    if (this.off() || !this.toggleable()) return;
+    this.revealed.set(!this.revealed());
+    this.visibilityChanged.emit(this.revealed());
+  }
   toggleable = input(true);
   revealed = linkedSignal({ source: this.toggleable, computation: () => false });
 
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1712,17 +1770,26 @@ export class VqPassword
   styles: [field],
   template: `<label
       >{{ label()
-      }}<input
+      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      <input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="email"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1730,19 +1797,25 @@ export class VqPassword
           !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
-    /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    />
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      </span></label>
+    ${fieldMessages}`,
 })
 export class VqEmail
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  prefixIcon = input("");
+  suffixIcon = input("");
+  prefixText = input("");
+  suffixText = input("");
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1761,23 +1834,27 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
-      <div class="vq-frame">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      <div class="vq-frame" [class]="controlClass()">
+        @if (showSearchIcon()) { @if (searchIcon()) { <span class="vq-suffix-icon" aria-hidden="true">{{ searchIcon() }}</span> } @else { <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" /></svg
-        ><input
-          [attr.aria-label]="label()"
+          <path d="m15 15 6 6" /></svg> } }<input
+          [attr.aria-label]="accessibleName()"
+          [attr.aria-labelledby]="ariaLabelledBy() || null"
+          [attr.id]="inputId() || null"
           type="search"
           #e
           [placeholder]="placeholder()"
           [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
-          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-description]="statusDescription()"
           [attr.aria-invalid]="invalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -1791,30 +1868,41 @@ export class VqEmail
           <button
             type="button"
             class="vq-suffix"
-            aria-label="Clear search"
+            [attr.aria-label]="clearLabel()"
             [tabIndex]="effectiveTabIndex()"
             [disabled]="off()"
-            (click)="commit(''); e.focus()"
+            (click)="clearSearch(e)"
           >
-            ×
+            {{ clearIcon() }}
           </button>
         }
       </div>
     </div>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqSearch
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  showSearchIcon = input(true);
+  searchIcon = input("");
+  clearIcon = input("×");
+  clearLabel = input("Clear search");
+  cleared = output<void>();
+  clearSearch(element: HTMLInputElement) {
+    const before = this.current();
+    this.commit("");
+    if (before && this.current() === "") this.cleared.emit();
+    element.focus();
+  }
   clearable = input(true);
 
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1833,36 +1921,41 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      <label class="vq-label" (click)="e.focus()">{{ label() }}</label>
-      <div class="vq-frame">
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      <div class="vq-frame" [class]="controlClass()">
         <select
           #country
           class="vq-country"
-          aria-label="Country calling code"
+          [attr.aria-label]="countryLabel()"
           [tabIndex]="effectiveTabIndex()"
           [disabled]="off() || isReadonly()"
           (change)="chooseCountry(country)"
         >
           @if (unknownInternational()) {
-            <option value="" selected>Unknown calling code</option>
+            <option value="" selected>{{ unknownCodeLabel() }}</option>
           }
           @for (c of countries(); track c.code) {
             <option [value]="c.code" [selected]="prefix() === c.code">
-              {{ c.flag }} {{ c.code }}
+              {{ showFlags() ? c.flag + ' ' : '' }}{{ c.code }}
             </option>
           }</select
         ><input
-          [attr.aria-label]="label()"
+          [attr.aria-label]="accessibleName()"
+          [attr.aria-labelledby]="ariaLabelledBy() || null"
+          [attr.id]="inputId() || null"
           type="tel"
           #e
           [placeholder]="placeholder()"
           [readOnly]="isReadonly()"
           [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
           [attr.autocomplete]="autocomplete()"
           [disabled]="off()"
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
-          [attr.aria-description]="invalid() ? errorText() : hint()"
+          [attr.aria-description]="statusDescription()"
           [attr.aria-invalid]="invalid() || null"
           [value]="local()"
           (input)="
@@ -1872,16 +1965,16 @@ export class VqSearch
         />
       </div>
     </div>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqTel
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  countryLabel = input("Country calling code");
+  unknownCodeLabel = input("Unknown calling code");
+  showFlags = input(true);
   countries = input<readonly { code: string; flag: string }[]>([
     { code: "+91", flag: "🇮🇳" },
     { code: "+971", flag: "🇦🇪" },
@@ -1939,6 +2032,9 @@ export class VqTel
 
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -1958,17 +2054,26 @@ export class VqTel
   styles: [field],
   template: `<label
       >{{ label()
-      }}<input
+      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+      @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">{{ prefixIcon() }}{{ prefixText() }}</span> }
+      <input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="url"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         [attr.maxlength]="limit()"
+        [attr.minlength]="minLength()"
+        [attr.pattern]="nativePattern()"
+        [attr.inputmode]="inputMode()"
         [attr.autocomplete]="autocomplete()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1976,19 +2081,25 @@ export class VqTel
           !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
-    /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    />
+      @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">{{ suffixText() }}{{ suffixIcon() }}</span> }
+      </span></label>
+    ${fieldMessages}`,
 })
 export class VqUrl
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
+  prefixIcon = input("");
+  suffixIcon = input("");
+  prefixText = input("");
+  suffixText = input("");
   placeholder = input("");
   limit = input<number>();
+  minLength = input<number>();
+  inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
+  nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
   protected binding() {
@@ -2009,6 +2120,10 @@ export class VqUrl
   template: `<label
       >{{ label()
       }}<input
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.id]="inputId() || null"
+        [class]="controlClass()"
         type="month"
         [readOnly]="isReadonly()"
         #e
@@ -2018,22 +2133,19 @@ export class VqUrl
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
     /></label>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqMonth
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
