@@ -93,7 +93,7 @@ try {
     assert.equal(await multi.locator(".vq-chips").count(),0);
     await multi.locator(".vq-trigger").click();
     assert.equal(await multi.getByRole("button",{name:"Select visible"}).count(),1);
-    await multi.getByRole("button",{name:"Alpha"}).click();
+    await multi.getByRole("button",{name:"Alpha",exact:true}).click();
     await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="b");
     await p.keyboard.press("Escape");
     await p.locator("#choice-toggle-chips").click();
