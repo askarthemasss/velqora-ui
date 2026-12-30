@@ -81,6 +81,23 @@
           }
         }
       }
+    },
+    "enterprise-tests": {
+      "root": "tests/enterprise",
+      "sourceRoot": "tests/enterprise",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/enterprise/main.ts",
+            "tsConfig": "tests/enterprise/tsconfig.json",
+            "index": "tests/enterprise/index.html",
+            "outputPath": "dist/enterprise-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }
