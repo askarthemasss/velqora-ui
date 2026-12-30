@@ -194,8 +194,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       return issue("required", errorDefaults.required);
     return null;
   }
-  protected intrinsicIssue(value: T): VqValidationIssue | null {
-    if (this.off()) return null;
+  protected intrinsicIssue(value: T, respectUiDisabled = true): VqValidationIssue | null {
+    if (respectUiDisabled && this.off()) return null;
     const builtIn = this.validationIssue(value);
     if (builtIn) return builtIn;
     const custom = this.validateValue()?.(value);
@@ -239,7 +239,10 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     return invalid ? this.errorText() || "Check the entered value." : "";
   });
   validate(control: AbstractControl): ValidationErrors | null {
-    const fault = this.intrinsicIssue(control.value as T);
+    // A legacy FormControl enables and validates before the accessor receives
+    // setDisabledState(false). Its actual disabled state is authoritative here.
+    if (control.disabled || this.disabled()) return null;
+    const fault = this.intrinsicIssue(control.value as T, false);
     return fault ? { vqValidation: { kind: fault.kind, message: this.localizedIssue(fault) } } : null;
   }
   registerOnValidatorChange(fn: () => void) { this.constraintChanged = fn; }
@@ -2641,7 +2644,12 @@ export class VqTel
   value = model<string>("");
   protected override validationIssue(value: string): VqValidationIssue | null {
     const base = super.validationIssue(value); if (base) return base;
-    return textConstraint(value?.startsWith(this.prefix()) ? value.slice(this.prefix().length).trimStart() : value, this.minLength(), this.limit(), this.nativePattern());
+    // Angular may validate an incoming model value before the UI has received
+    // it. Compute the calling prefix from the candidate, not the old UI state.
+    const code = [...this.countries()].sort((a,b)=>b.code.length-a.code.length).find(c=>value?.startsWith(c.code))?.code;
+    const local = code ? value.slice(code.length).trimStart() : value;
+    if (this.required() && !local) return issue("required", errorDefaults.required);
+    return textConstraint(local, this.minLength(), this.limit(), this.nativePattern());
   }
   protected binding() {
     return this.value;
