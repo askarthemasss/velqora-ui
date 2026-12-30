@@ -15,12 +15,12 @@ import { NgTemplateOutlet } from "@angular/common";
 const common = `
 :host{display:block;--accent:var(--vq-accent,#5848d4);--paper:var(--vq-surface,Canvas);--edge:var(--vq-border,#cdd1e0);--wash:color-mix(in srgb,var(--accent) 10%,var(--paper));--radius:var(--vq-radius,10px);color:inherit;line-height:1.55}
 *,*:before,*:after{box-sizing:border-box}
-button{font:inherit;color:inherit;font-size:.94em;font-weight:550;padding:.65em .95em;border:0;background:transparent;border-radius:var(--radius);cursor:pointer}
+button{font:inherit;color:inherit;font-size:.94em;font-weight:550;padding:var(--vq-extra-button-padding,.65em .95em);border:0;background:transparent;border-radius:var(--radius);cursor:pointer}
 button:hover:enabled{background:var(--wash)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vq-focus,var(--accent));outline-offset:-2px}
 .vq-primary,.vq-primary:hover:enabled{background:var(--accent);color:var(--vq-on-accent,white)}
-.vq-content{padding:1.15em .5em;overflow-wrap:anywhere}
+.vq-content{padding:var(--vq-panel-padding,1.15em .5em);overflow-wrap:anywhere}
 `;
 let uid = 0;
 @Component({
@@ -47,13 +47,13 @@ let uid = 0;
         inset-inline-start: 0;
         bottom: 100%;
         width: max-content;
-        max-width: min(16rem, 80vw);
-        padding: 0.5rem 0.8rem;
+        max-width: min(var(--vq-tip-width,16rem), 80vw);
+        padding: var(--vq-tip-padding,0.5rem 0.8rem);
         background: var(--vq-tip-bg, #202136);
         color: var(--vq-tip-text, #fff);
         font-size: 0.85rem;
-        border-radius: 8px;
-        z-index: 5;
+        border-radius: var(--vq-tip-radius,8px);
+        z-index: var(--vq-tip-z,5);
         box-shadow: 0 4px 18px #17193026;
         overflow-wrap: anywhere;
       }
@@ -68,28 +68,30 @@ let uid = 0;
   ],
   template: `<span
     class="vq-tip-root"
-    (mouseenter)="hover.set(true); dismissed.set(false)"
+    (mouseenter)="!disabled() && hover.set(true); dismissed.set(false)"
     (mouseleave)="hover.set(false)"
 
   >
     <button
       type="button"
       class="vq-help"
-      [attr.aria-describedby]="id"
+      [attr.aria-describedby]="disabled() ? null : id"
+      [attr.aria-label]="ariaLabel() || null"
+      [disabled]="disabled()"
       (focus)="focus.set(true); dismissed.set(false)"
       (blur)="focus.set(false)"
       (click)="
         dismissed.set(false); $any($event.target).closest('button').focus()
       "
     >
-      <ng-content />
+      @if(icon()) { <b aria-hidden="true">{{icon()}}</b> }<ng-content />
     </button>
     <span
       [id]="id"
       role="tooltip"
       class="vq-tip"
       [class.below]="position() === 'bottom'"
-      [hidden]="dismissed() || (!focus() && !hover())"
+      [hidden]="disabled() || dismissed() || (!focus() && !hover())"
       >{{ text() }}</span
     ></span
   >`,
@@ -97,6 +99,9 @@ let uid = 0;
 export class VqTooltip {
   readonly id = "vq-tip-" + uid++;
   text = input.required<string>();
+  ariaLabel = input("");
+  icon = input("");
+  disabled = input(false);
   position = input<"top" | "bottom">("top");
   hover = signal(false);
   focus = signal(false);
@@ -110,6 +115,8 @@ export interface VqPanel {
   label: string;
   content: string | TemplateRef<unknown>;
   disabled?: boolean;
+  icon?: string;
+  tooltip?: string;
 }
 function activeIndex(items: readonly VqPanel[], index: number) {
   return items[index] && !items[index].disabled
@@ -132,8 +139,11 @@ function asTemplate(value: VqPanel["content"]) {
         display: flex;
         flex-wrap: wrap;
         border-bottom: 1px solid var(--edge);
-        gap: 4px;
+        gap: var(--vq-tab-gap,4px);
       }
+      .vq-tabs.vertical { flex-direction:column; align-items:stretch; border-bottom:0; border-inline-start:1px solid var(--edge); }
+      .vq-tabs.vertical .vq-tab { text-align:start; }
+      .vq-tabs.vertical .vq-tab[aria-selected="true"] { box-shadow:inset 3px 0 var(--accent); border-radius:var(--radius); }
       .vq-tab[aria-selected="true"] {
         color: var(--vq-accent-text,light-dark(var(--accent),color-mix(in srgb,var(--accent) 35%,white)));
         box-shadow: inset 0 -3px var(--accent);
@@ -153,8 +163,8 @@ function asTemplate(value: VqPanel["content"]) {
     `,
   ],
   template:
-    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [attr.aria-label]="label()" (keydown)="move($event,list)">
-@for(item of items();track $index){<button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="active()===$index?0:-1" [id]="id+'-'+$index" [attr.aria-controls]="id" [disabled]="item.disabled" (click)="selected.set($index)">{{item.label}}</button>}
+    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)">
+@for(item of items();track $index){<button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="active()===$index?0:-1" [id]="id+'-'+$index" [attr.aria-controls]="id" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (click)="selected.set($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>}
 </div>
 @if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="id+'-'+active()">` +
     panel +
@@ -166,6 +176,7 @@ export class VqTabs {
   items = input.required<readonly VqPanel[]>();
   selected = model(0);
   label = input("Tabs");
+  orientation = input<"horizontal" | "vertical">("horizontal");
   variant: import("@angular/core").InputSignal<VqTabVariant> = input<VqTabVariant>("line");
   active = computed(() => activeIndex(this.items(), this.selected()));
   // Report the same effective index to the bound model as the visible panel.
@@ -177,11 +188,9 @@ export class VqTabs {
     const tabs = Array.from(
       root.querySelectorAll<HTMLButtonElement>("button:enabled"),
     );
-    if (
-      !tabs.length ||
-      !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)
-    )
-      return;
+    const backward = this.orientation() === "vertical" ? "ArrowUp" : "ArrowLeft";
+    const forward = this.orientation() === "vertical" ? "ArrowDown" : "ArrowRight";
+    if (!tabs.length || ![backward, forward, "Home", "End"].includes(e.key)) return;
     e.preventDefault();
     const i = tabs.indexOf(e.target as HTMLButtonElement);
     const next =
@@ -190,7 +199,7 @@ export class VqTabs {
           ? 0
           : e.key === "End"
             ? tabs.length - 1
-            : (i + (e.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length
+            : (i + (e.key === backward ? -1 : 1) + tabs.length) % tabs.length
       ];
     next.focus();
     next.click();
@@ -207,7 +216,7 @@ export class VqTabs {
       .vq-steps {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: var(--vq-step-gap,6px);
         padding: 0;
         margin: 0;
         list-style: none;
@@ -242,12 +251,12 @@ export class VqTabs {
   ],
   template:
     `<ol class="vq-steps" [attr.aria-label]="label()">
-@for(item of items();track $index){<li><button type="button" [disabled]="item.disabled||($index>active()&&(linear()||blocked()))" [attr.aria-current]="active()===$index?'step':null" (click)="step.set($index)"><b>{{$index+1}}</b>{{item.label}}</button></li>}
+@for(item of items();track $index){<li><button type="button" [disabled]="item.disabled||($index>active()&&(linear()||blocked()))" [attr.aria-current]="active()===$index?'step':null" (click)="step.set($index)" [attr.title]="item.tooltip || null">@if(item.icon || showNumbers()){<b aria-hidden="true">{{item.icon || ($index+1)}}</b>}{{item.label}}</button></li>}
 </ol>@if(active()>=0){<section class="vq-content" aria-live="polite">` +
     panel +
     `</section>
-<footer><button type="button" [disabled]="before()<0" (click)="step.set(before())">{{backLabel()}}</button>
-<button type="button" class="vq-primary" [disabled]="blocked()" (click)="advance()">{{after()<0?finishLabel():nextLabel()}}</button></footer>}`,
+@if(showNavigation()){<footer><button type="button" [disabled]="before()<0" (click)="step.set(before())">{{backLabel()}}</button>
+<button type="button" class="vq-primary" [disabled]="blocked()" (click)="advance()">{{after()<0?finishLabel():nextLabel()}}</button></footer>}}`,
 })
 export class VqStepper {
   asTemplate = asTemplate;
@@ -260,6 +269,8 @@ export class VqStepper {
   nextLabel = input("Next");
   backLabel = input("Back");
   finishLabel = input("Finish");
+  showNumbers = input(true);
+  showNavigation = input(true);
   active = computed(() => activeIndex(this.items(), this.step()));
   // Report the same effective index to the bound model as the visible panel.
   private readonly reconcile = effect(() => {
@@ -300,9 +311,9 @@ export class VqStepper {
         z-index: var(--vq-snack-z, 1000);
         background: var(--vq-snack-bg, #212239);
         color: var(--vq-snack-text, white);
-        padding: 10px 14px;
+        padding: var(--vq-snack-padding,10px 14px);
         border-radius: var(--radius);
-        max-width: calc(100vw - 28px);
+        max-width: min(var(--vq-snack-width,100vw),calc(100vw - 28px));
         width: max-content;
         box-shadow: 0 14px 40px #11152835;
       }
@@ -340,13 +351,11 @@ export class VqStepper {
           {{ action() }}
         </button>
       }
-      <button
+      @if(showDismiss()){<button
         type="button"
-        aria-label="Dismiss notification"
+        [attr.aria-label]="dismissLabel()"
         (click)="dismiss()"
-      >
-        ×
-      </button>
+      >{{dismissIcon()}}</button>}
     </div>
   }`,
 })
@@ -354,6 +363,9 @@ export class VqSnackBar {
   open = model(false);
   message = input.required<string>();
   action = input("");
+  dismissLabel = input("Dismiss notification");
+  dismissIcon = input("×");
+  showDismiss = input(true);
   duration = input(5000);
   position = input<"top" | "bottom">("bottom");
   actionPressed = output<void>();
