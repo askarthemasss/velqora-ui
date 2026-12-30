@@ -1373,6 +1373,15 @@ const pickerField = `
 .vq-time-choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--vq-picker-gap,12px)}
 .vq-time-choices label{display:block;margin:0;min-width:0}
 .vq-time-choices select{margin-top:5px}
+.vq-time-wheel select{padding:4px;scrollbar-width:thin}
+.vq-time-wheel option{padding:var(--vq-time-wheel-option-padding,6px 8px)}
+.vq-time-sliders{display:grid;gap:var(--vq-time-slider-gap,12px);padding:5px 2px 8px}
+.vq-time-sliders label{display:block;min-width:0}
+.vq-time-slider-label,.vq-time-slider-bounds{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vq-time-slider-label b{font-variant-numeric:tabular-nums;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
+.vq-time-slider-bounds{font-size:.8em;font-weight:400;opacity:.82}
+.vq-time-sliders input[type=range]{margin:2px 0;min-height:var(--vq-time-slider-height,32px);background:transparent}
+.vq-time-sliders input[type=range]:focus-visible{outline-offset:0}
 .vq-picker-panel .vq-picker-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .vq-picker-actions button{padding:6px 10px;border-radius:calc(var(--r)*.6)}
 .vq-picker-actions button:first-child{margin-inline-end:auto}
@@ -1604,6 +1613,29 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   value = model<string>("");
   protected binding() { return this.value; }
 }
+export interface VqTimePickerLabels {
+  hour: string;
+  minute: string;
+  selectedTime: string;
+  clear: string;
+  cancel: string;
+  apply: string;
+  noTime: string;
+  open: string;
+}
+const defaultTimePickerLabels: VqTimePickerLabels = {
+  hour: "Hour", minute: "Minute", selectedTime: "Selected time", clear: "Clear",
+  cancel: "Cancel", apply: "Apply", noTime: "No available time", open: "Open time selector",
+};
+const millisToLocalTime = (millis: number) => {
+  const hour = Math.floor(millis / 3600000);
+  const minute = Math.floor(millis / 60000) % 60;
+  const second = Math.floor(millis / 1000) % 60;
+  const fraction = millis % 1000;
+  const two = (value: number) => String(value).padStart(2, "0");
+  return two(hour) + ":" + two(minute) + ":" + two(second) +
+    (fraction ? "." + String(fraction).padStart(3, "0") : "");
+};
 @Component({
   selector: "vq-time",
   changeDetection: CD.OnPush,
@@ -1643,7 +1675,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
           [tabIndex]="nativePicker() ? -1 : effectiveTabIndex()"
           [disabled]="off() || nativePicker()"
           [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
-          [attr.aria-label]="accessibleName() ? 'Open time selector for ' + accessibleName() : 'Open time selector'"
+          [attr.aria-label]="accessibleName() ? labels().open + ': ' + accessibleName() : labels().open"
           [attr.aria-disabled]="isReadonly() || null"
           (click)="expanded() ? hide(trigger) : open()">
           <ng-content select="[vq-picker-icon]">
@@ -1654,7 +1686,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
       @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Time') + ' selector'">
           @if (precise()) {
-            <label class="vq-precision-editor">Selected time
+            <label class="vq-precision-editor">{{ labels().selectedTime }}
               <input type="text" inputmode="decimal" autocomplete="off" placeholder="HH:mm:ss"
                 [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                 [value]="preciseDraft()" [attr.aria-invalid]="!!preciseError() || null"
@@ -1663,26 +1695,73 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
                 (keydown.enter)="apply(trigger); $event.preventDefault()" />
             </label>
             @if (preciseError()) { <small role="alert">{{ preciseError() }}</small> }
+            @if (pickerVariant() === 'slider' && precisionSlotCount() > 0) {
+              <div class="vq-time-sliders vq-precise-slider">
+                <label>
+                  <span class="vq-time-slider-label">{{ labels().selectedTime }} <b aria-hidden="true">{{ precisionValueAt(precisionIndex()) }}</b></span>
+                  <input type="range" min="0" step="1"
+                    [attr.max]="precisionSlotCount() - 1"
+                    [attr.aria-label]="labels().selectedTime + ' slider'"
+                    [attr.aria-valuetext]="precisionValueAt(precisionIndex())"
+                    [disabled]="precisionSlotCount() <= 1"
+                    [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
+                    [value]="precisionIndex()"
+                    (input)="setPrecisionIndex($any($event.target).valueAsNumber)" />
+                  <span class="vq-time-slider-bounds" aria-hidden="true"><span>{{ precisionValueAt(0) }}</span><span>{{ precisionValueAt(precisionSlotCount()-1) }}</span></span>
+                </label>
+              </div>
+            }
           } @else {
-            <output class="vq-picker-preview" aria-live="polite">{{ selectedTime() || 'No available time' }}</output>
-            <div class="vq-time-choices">
-              <label>Hour
-                <select aria-label="Hour" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="hour()" (change)="setHour($any($event.target).value)">
-                  @for (h of hours; track h) { <option [value]="h" [selected]="hour() === h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
-                </select>
-              </label>
-              <label>Minute
-                <select aria-label="Minute" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="minute()" (change)="minute.set($any($event.target).value)">
-                  @for (m of minutes; track m) { <option [value]="m" [selected]="minute() === m" [disabled]="!allowed(hour(), m)">{{ m }}</option> }
-                </select>
-              </label>
-            </div>
+            <output class="vq-picker-preview" aria-live="polite">{{ selectedTime() || labels().noTime }}</output>
+            @if (pickerVariant() === 'slider') {
+              <div class="vq-time-sliders">
+                <label>
+                  <span class="vq-time-slider-label">{{ labels().hour }} <b aria-hidden="true">{{ selectedHour() || '—' }}</b></span>
+                  <input type="range" min="0" step="1"
+                    [attr.max]="hourChoices().length > 1 ? hourChoices().length - 1 : 0"
+                    [attr.aria-label]="labels().hour"
+                    [attr.aria-valuetext]="selectedHour() || labels().noTime"
+                    [disabled]="hourChoices().length <= 1"
+                    [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
+                    [value]="hourIndex()" (input)="setHourIndex($any($event.target).valueAsNumber)" />
+                  @if (hourChoices().length) {
+                    <span class="vq-time-slider-bounds" aria-hidden="true"><span>{{ hourChoices()[0] }}</span><span>{{ hourChoices()[hourChoices().length-1] }}</span></span>
+                  }
+                </label>
+                <label>
+                  <span class="vq-time-slider-label">{{ labels().minute }} <b aria-hidden="true">{{ selectedMinute() || '—' }}</b></span>
+                  <input type="range" min="0" step="1"
+                    [attr.max]="minuteChoices().length > 1 ? minuteChoices().length - 1 : 0"
+                    [attr.aria-label]="labels().minute"
+                    [attr.aria-valuetext]="selectedMinute() || labels().noTime"
+                    [disabled]="minuteChoices().length <= 1"
+                    [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
+                    [value]="minuteIndex()" (input)="setMinuteIndex($any($event.target).valueAsNumber)" />
+                  @if (minuteChoices().length) {
+                    <span class="vq-time-slider-bounds" aria-hidden="true"><span>{{ minuteChoices()[0] }}</span><span>{{ minuteChoices()[minuteChoices().length-1] }}</span></span>
+                  }
+                </label>
+              </div>
+            } @else {
+              <div class="vq-time-choices" [class.vq-time-wheel]="pickerVariant() === 'wheel'">
+                <label>{{ labels().hour }}
+                  <select [attr.aria-label]="labels().hour" [attr.size]="pickerVariant() === 'wheel' ? 5 : null" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="selectedHour()" (change)="setHour($any($event.target).value)">
+                    @for (h of hours; track h) { <option [value]="h" [selected]="selectedHour() === h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
+                  </select>
+                </label>
+                <label>{{ labels().minute }}
+                  <select [attr.aria-label]="labels().minute" [attr.size]="pickerVariant() === 'wheel' ? 5 : null" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="selectedMinute()" (change)="setMinute($any($event.target).value)">
+                    @for (m of minutes; track m) { <option [value]="m" [selected]="selectedMinute() === m" [disabled]="!allowed(selectedHour(), m)">{{ m }}</option> }
+                  </select>
+                </label>
+              </div>
+            }
           }
           <footer class="vq-picker-actions">
-            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button>
-            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">{{ labels().clear }}</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">{{ labels().cancel }}</button>
             <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" class="vq-picker-apply" type="button"
-              [disabled]="!selectedTime() || !valid(selectedTime())" (click)="apply(trigger)">Apply</button>
+              [disabled]="!selectedTime() || !valid(selectedTime())" (click)="apply(trigger)">{{ labels().apply }}</button>
           </footer>
         </div>
       }
@@ -1692,6 +1771,17 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
   pickerMode = input<"custom" | "native">("custom");
+  pickerVariant = input<"slider" | "list" | "wheel">("slider");
+  pickerLabels = input<Partial<VqTimePickerLabels>>({});
+  labels = computed(() => {
+    const custom = this.pickerLabels();
+    const defaults = defaultTimePickerLabels;
+    const keys = Object.keys(defaults) as (keyof VqTimePickerLabels)[];
+    return Object.fromEntries(keys.map(key => {
+      const value = custom?.[key];
+      return [key, typeof value === "string" && value.trim() ? value : defaults[key]];
+    })) as unknown as VqTimePickerLabels;
+  });
   placeholder = input<string>();
   panelClass = input("");
   panelWidth = input<number>();
@@ -1762,14 +1852,73 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     return !value ? "Enter a valid time (HH:mm:ss)." : !this.valid(value) ? "Choose a time within the allowed range and step." : "";
   });
   enabledHours = computed(() => new Set(this.hours.filter(h => this.minutes.some(m => this.allowed(h, m)))));
+  hourChoices = computed(() => [...this.enabledHours()]);
+  selectedHour = computed(() => this.enabledHours().has(this.hour()) ? this.hour() : this.hourChoices()[0] || "");
+  minuteChoices = computed(() => this.selectedHour() ? this.minutes.filter(m => this.allowed(this.selectedHour(), m)) : []);
+  selectedMinute = computed(() => this.minuteChoices().includes(this.minute()) ? this.minute() : this.minuteChoices()[0] || "");
+  hourIndex = computed(() => Math.max(0, this.hourChoices().indexOf(this.selectedHour())));
+  minuteIndex = computed(() => Math.max(0, this.minuteChoices().indexOf(this.selectedMinute())));
   setHour(h: string) {
-    if (!this.enabledHours().has(h)) return;
+    if (this.blocked() || !this.enabledHours().has(h)) return;
     this.hour.set(h);
     if (!this.allowed(h, this.minute())) this.minute.set(this.minutes.find(m => this.allowed(h, m)) || "00");
   }
+  setMinute(m: string) {
+    if (!this.blocked() && this.minuteChoices().includes(m)) this.minute.set(m);
+  }
+  setHourIndex(index: number) {
+    const hour = this.hourChoices()[index]; if (hour !== undefined) this.setHour(hour);
+  }
+  setMinuteIndex(index: number) {
+    const minute = this.minuteChoices()[index]; if (minute !== undefined) this.setMinute(minute);
+  }
+  // For exact second/millisecond grids, calculate at most two arithmetic
+  // intervals instead of allocating a slot for every millisecond of a day.
+  // Non-integer-millisecond steps remain supported by the typed editor.
+  private precisionRanges = computed(() => {
+    const supplied = this.step();
+    const rawStep = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied * 1000 : 60000;
+    const step = Math.round(rawStep);
+    if (!Number.isSafeInteger(step) || step <= 0 || Math.abs(step - rawStep) > Number.EPSILON * Math.max(1, rawStep) * 8) return [];
+    const min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
+    const base = min ?? 0;
+    const dayEnd = 86400000 - 1;
+    const spans = min !== null && max !== null && min > max ?
+      [[0, max], [min, dayEnd]] : [[min ?? 0, max ?? dayEnd]];
+    return spans.flatMap(([lower, upper]) => {
+      const first = base + Math.ceil((lower - base) / step) * step;
+      const count = Math.floor((upper - first) / step) + 1;
+      return count > 0 && first >= lower && first <= upper ? [{first, step, count}] : [];
+    });
+  });
+  precisionSlotCount = computed(() => this.precisionRanges().reduce((count, range) => count + range.count, 0));
+  precisionIndex = computed(() => {
+    const millis = timeMillis(this.preciseDraft());
+    if (millis === null) return 0;
+    let offset = 0;
+    for (const range of this.precisionRanges()) {
+      const index = (millis - range.first) / range.step;
+      if (Number.isInteger(index) && index >= 0 && index < range.count) return offset + index;
+      offset += range.count;
+    }
+    return 0;
+  });
+  precisionValueAt(index: number) {
+    if (!Number.isInteger(index) || index < 0) return "";
+    for (const range of this.precisionRanges()) {
+      if (index < range.count) return millisToLocalTime(range.first + index * range.step);
+      index -= range.count;
+    }
+    return "";
+  }
+  setPrecisionIndex(index: number) {
+    const value = this.precisionValueAt(index);
+    if (!this.blocked() && value && this.valid(value)) this.preciseDraft.set(value);
+  }
   selectedTime = computed(() => {
     if (this.precise()) return normalizedTime(this.preciseDraft()) || "";
-    return this.allowed(this.hour(), this.minute()) ? this.hour() + ":" + this.minute() : "";
+    const hour = this.selectedHour(), minute = this.selectedMinute();
+    return hour && minute && this.allowed(hour, minute) ? hour + ":" + minute : "";
   });
   openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
   open() {
@@ -1777,7 +1926,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const value = normalizedTime(this.current() ?? "");
     if (this.precise()) {
       const min = normalizedTime(String(this.minimum() ?? ""));
-      this.preciseDraft.set(value || min || "");
+      this.preciseDraft.set(value && this.valid(value) ? value : min && this.valid(min) ? min : this.precisionValueAt(0) || value || "");
     } else {
       const h = value?.slice(0, 2) || "";
       const hour = this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00";
