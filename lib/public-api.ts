@@ -187,6 +187,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private observedControl: AbstractControl | null = null;
   private observedSubscription?: Subscription;
   private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean } | null>(null);
+  private formSyncPending = false;
   private constraintChanged = () => {};
   /** Bind to [invalid]/errorText for application-owned validation state. */
   private externalInvalid = computed(() => this.forceInvalid() || this.invalid() || !!this.signalField()?.state().invalid());
@@ -264,14 +265,37 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       this.formDirective = sf ? null : this.formInjector.get(NgControl, null, { self: true });
     }
     const control = this.formDirective?.control ?? null;
-    if (control !== this.observedControl) {
+    const controlChanged = control !== this.observedControl;
+    if (controlChanged) {
       this.observedSubscription?.unsubscribe();
       this.observedControl = control;
-      this.formState.set(control ? { errors: control.errors, touched: control.touched, dirty: control.dirty } : null);
-      if (control) {
-        this.observedSubscription = control.events.subscribe(() => this.formState.set({ errors: control.errors, touched: control.touched, dirty: control.dirty }));
-      }
+      this.observedSubscription = control?.events.subscribe(() => this.syncLegacyFormState());
     }
+    // emitEvent:false intentionally skips the subscription, so reconcile once
+    // on each actual host check even when the FormControl instance is unchanged.
+    if (control || controlChanged) this.syncLegacyFormState();
+  }
+  private syncLegacyFormState() {
+    const control = this.observedControl;
+    this.formState.update(previous => {
+      if (!control) return null;
+      const { errors, touched, dirty } = control;
+      // Keep the identical signal value when nothing changed; checking a form
+      // must not repeatedly invalidate OnPush views or cause form emissions.
+      return previous && previous.errors === errors && previous.touched === touched && previous.dirty === dirty
+        ? previous : { errors, touched, dirty };
+    });
+  }
+  private syncLegacyFormStateAfterWrite() {
+    if (!this.observedControl || this.formSyncPending) return;
+    this.formSyncPending = true;
+    // CVA writeValue runs before the FormControl has finished revalidating.
+    // Coalesce a single post-write snapshot, including silent updates to a
+    // child whose OnPush host may not itself be checked on this render.
+    queueMicrotask(() => {
+      this.formSyncPending = false;
+      if (!this.lifecycle.destroyed) this.syncLegacyFormState();
+    });
   }
   constructor() { this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe()); }
   protected markEdited() { this.localDirty.set(true); }
@@ -314,6 +338,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   writeValue(value: T) {
     this.external.set({ value });
     this.localTouched.set(false); this.localDirty.set(false);
+    this.syncLegacyFormStateAfterWrite();
   }
   registerOnChange(fn: (v: T) => void) {
     this.changed = fn;
@@ -323,6 +348,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   }
   setDisabledState(v: boolean) {
     this.locked.set(v);
+    this.syncLegacyFormStateAfterWrite();
   }
   commit(v: T) {
     if (this.blocked()) return;
