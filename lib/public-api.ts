@@ -1500,7 +1500,7 @@ export class VqNumber
     return this.step() ?? (precision !== undefined && Number.isInteger(precision) && precision >= 0 && precision <= 15 ? 10 ** -precision : "any");
   });
   numberDescription = computed(() => [this.format() === "percent" ? this.percentUnitLabel() : "", this.statusDescription()].filter(Boolean).join(". ") || null);
-  private badNumber = signal(false);
+  private badNumber = linkedSignal({ source: this.current, computation: () => false });
   private readonly numberHost = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
   protected override validationIssue(value: number | null): VqValidationIssue | null {
     if (this.badNumber()) return issue("number", errorDefaults.number);
