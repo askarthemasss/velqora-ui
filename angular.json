@@ -48,6 +48,23 @@
         }
       }
     },
+    "surface-tests": {
+      "root": "tests/surface",
+      "sourceRoot": "tests/surface",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/surface/main.ts",
+            "tsConfig": "tests/surface/tsconfig.json",
+            "index": "tests/surface/index.html",
+            "outputPath": "dist/surface-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
     "consumer-tests": {
       "root": "tests/consumer",
       "sourceRoot": "tests/consumer",

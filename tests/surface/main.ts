@@ -1,0 +1,77 @@
+import { Component, signal } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import {
+  VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
+  VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
+  VqTooltip, VqTabs, VqStepper, VqSnackBar,
+  type VqTableRow,
+} from 'velqora-ui';
+
+@Component({
+  selector: 'test-surface',
+  imports: [
+    VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
+    VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
+    VqTooltip, VqTabs, VqStepper, VqSnackBar,
+  ],
+  styles: [':host{display:grid;gap:20px;max-width:100%;font:16px system-ui}'],
+  template: `
+    <vq-button id="button" label="Save" icon="✓" tooltip="Save settings" width="140px" height="48px" tone="#123456"
+      style="--vq-button-radius:4px" (pressed)="buttonEvents.update(n=>n+1)"/>
+    <output id="button-events">{{buttonEvents()}}</output>
+    <vq-accordion id="accordion" ariaLabel="More details" icon="⌄" [(open)]="expanded"><b vqSummary>Details</b>Body</vq-accordion>
+    <output id="expanded">{{expanded()}}</output>
+    <ng-template #amount let-value="value" let-row><b class="amount">{{row.id}}:{{value}}</b></ng-template>
+    <vq-table id="table" ariaLabel="Orders" [columns]="['name','amount']" [headings]="{name:'Customer',amount:'Price'}"
+      [rows]="rows" [searchable]="true" searchPlaceholder="Find customer" searchLabel="Search orders"
+      [sortableColumns]="['name']" [cellText]="format" [cellTemplates]="{amount}" [pageSize]="2" [showRowCount]="false"
+      (sortChanged)="sort.set($event.column+':'+$event.direction)"/>
+    <output id="sort">{{sort()}}</output>
+    <vq-dialog id="dialog" trigger="" triggerAriaLabel="Edit" triggerIcon="✎" ariaLabel="Edit settings" closeLabel="Exit" closeIcon="✕" [showFooter]="false" [showClose]="false" [escapeCloses]="false" (closed)="closed.update(n=>n+1)">
+      <b vqTrigger>Open</b><b vqHeader>Custom header</b>Dialog body
+    </vq-dialog><output id="closed">{{closed()}}</output>
+    <vq-pagination id="pagination" [pages]="10" [(page)]="page" [windowSize]="5" label="Results pages" pageLabel="Result page"
+      [showFirstLast]="false" [showPageSize]="false" [showSummary]="false" nextIcon="→" backIcon="←"/>
+    <output id="page">{{page()}}</output>
+    <vq-card id="card"><b vqHeader>Projected title</b>Card contents<b vqFooter>Footer</b></vq-card>
+    <vq-badge id="badge" label="Active" icon="●" tooltip="Current status" style="--vq-badge-radius:6px"/>
+    <vq-alert id="alert" severity="warning" icon="!" [dismissible]="true" dismissLabel="Close warning" dismissIcon="×" action="Retry"
+      (dismissed)="dismissed.update(n=>n+1)" (actionPressed)="actioned.update(n=>n+1)">Review required</vq-alert>
+    <output id="alert-events">{{dismissed()}}:{{actioned()}}</output>
+    <vq-progress id="progress" ariaLabel="Upload status" [value]="30" valueText="3 of 10" style="--vq-track-height:12px"/>
+    <vq-meter id="meter" ariaLabel="CPU usage" [value]="25" valueText="Quarter full" [showScale]="false"/>
+    <vq-spinner id="spinner" [decorative]="true" tone="#123456"/><vq-spinner id="spinner-default"/>
+    <vq-divider id="divider" orientation="vertical" tone="#123456" [weight]="2" style="--vq-divider-length:20px"/>
+    <vq-kbd id="kbd" label="Ctrl" description="Control key"/>
+    <vq-breadcrumb id="breadcrumb" [items]="crumbs" separator="/" (itemPressed)="$event.event.preventDefault(); crumb.set($event.item.label)" />
+    <output id="crumb">{{crumb()}}</output>
+    <vq-tooltip id="tooltip" text="More information" icon="?" ariaLabel="Help" position="bottom"/>
+    <vq-tooltip id="tooltip-disabled" text="Unavailable" [disabled]="true">Disabled help</vq-tooltip>
+    <vq-tabs id="tabs" orientation="vertical" [items]="panels" [(selected)]="tab"/>
+    <output id="tab">{{tab()}}</output>
+    <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
+    <output id="step">{{step()}}</output>
+    <button id="snack-open" (click)="snack.set(true)">Open notification</button>
+    <vq-snack-bar id="snack" [(open)]="snack" message="Saved" [duration]="0" dismissLabel="Close notice" dismissIcon="✕" (dismissed)="snackEvents.update(v=>v+1)"/>
+    <output id="snack-events">{{snackEvents()}}</output>
+  `,
+})
+class SurfaceTest {
+  buttonEvents = signal(0);
+  expanded = signal(false);
+  rows: readonly VqTableRow[] = [{id:'2',name:'Bob',amount:20},{id:'1',name:'Alice',amount:10}];
+  format = (value: unknown) => String(value).toUpperCase();
+  sort = signal('');
+  closed = signal(0);
+  page = signal(4);
+  dismissed = signal(0);
+  actioned = signal(0);
+  crumbs = [{label:'Projects',href:'#projects',icon:'⌂',tooltip:'Project list'},{label:'Settings'}];
+  crumb = signal('');
+  panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
+  tab = signal(0);
+  step = signal(0);
+  snack = signal(false);
+  snackEvents = signal(0);
+}
+bootstrapApplication(SurfaceTest).catch(console.error);
