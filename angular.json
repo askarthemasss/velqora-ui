@@ -98,6 +98,23 @@
           }
         }
       }
+    },
+    "autocomplete-tests": {
+      "root": "tests/autocomplete",
+      "sourceRoot": "tests/autocomplete",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/autocomplete/main.ts",
+            "tsConfig": "tests/autocomplete/tsconfig.json",
+            "index": "tests/autocomplete/index.html",
+            "outputPath": "dist/autocomplete-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }
