@@ -1,5 +1,5 @@
 import {
-  Component, afterNextRender, inject, Injector,
+  Component, afterNextRender, inject, Injector, ApplicationRef, APP_ID,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
@@ -3179,6 +3179,240 @@ items=input<readonly VqBreadcrumbItem[]>([]);separator=input('›');
   gap = input(12);
 }
 export interface VqBreadcrumbItem { label: string; href?: string; icon?: string; tooltip?: string; }
+
+/** Value is exactly the free-text string committed when the suggestion is picked.
+ * Labels are display-only; use VqSelect when the model must hold a strict ID.
+ * Duplicate values are ignored (first occurrence wins).
+ */
+export interface VqAutocompleteSuggestion {
+  readonly value: string;
+  readonly label?: string;
+  readonly disabled?: boolean;
+}
+
+const autocompleteIds = new WeakMap<ApplicationRef, number>();
+function nextAutocompleteId(): string {
+  const app = inject(ApplicationRef);
+  const n = (autocompleteIds.get(app) ?? 0) + 1;
+  autocompleteIds.set(app, n);
+  return inject(APP_ID) + '-vq-autocomplete-' + n;
+}
+
+@Component({
+  selector: 'vq-autocomplete',
+  changeDetection: CD.OnPush,
+  imports: [PickerPanelOverlay],
+  providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
+  styles: [field, `
+    .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}
+    .vq-autocomplete-options .vq-option{min-height:2.5em;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+    .vq-autocomplete-options .vq-option[aria-disabled=true]{cursor:not-allowed;opacity:.6}
+    .vq-autocomplete-options .vq-option[aria-selected=true],
+    .vq-autocomplete-options .vq-option:not([aria-disabled=true]):hover{background-color:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
+    .vq-autocomplete-options .vq-option[data-active=true]{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
+    .vq-autocomplete-status{margin:.25rem .5rem}
+    .vq-autocomplete-clear{font-size:1.25rem}
+    @media(forced-colors:active){.vq-autocomplete-options .vq-option[data-active=true]{outline-color:Highlight}}
+  `],
+  template: `<section #root (focusout)="exitGroup($event,root)">
+    <label [attr.for]="comboboxId()">{{ label() }}</label>
+    <div class="vq-frame" #anchor>
+      @if(prefixIcon()){<span class="vq-affix" aria-hidden="true">{{prefixIcon()}}</span>}
+      <input #e type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+        [id]="comboboxId()" [class]="controlClass()" [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.aria-description]="statusDescription()"
+        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-expanded]="isExpanded()"
+        [attr.aria-controls]="isExpanded() ? listboxId() : null"
+        [attr.aria-activedescendant]="activeId()"
+        [placeholder]="placeholder()" [attr.autocomplete]="autocomplete()"
+        [value]="current() ?? ''" [disabled]="off()" [readOnly]="isReadonly()"
+        [required]="required()" [tabIndex]="effectiveTabIndex()"
+        (focus)="openOnFocus() ? show() : null"
+        (click)="show()"
+        (input)="typeText(e, $event)" (compositionend)="typeText(e, $event)"
+        (keydown)="key($event)" />
+      @if(clearable() && current()){
+        <button type="button" class="vq-suffix vq-autocomplete-clear" [disabled]="blocked()"
+          [attr.aria-label]="clearLabel()" [tabIndex]="effectiveTabIndex()"
+          (mousedown)="$event.preventDefault()" (click)="clear(e)">×</button>
+      }
+      @if(suffixIcon()){<span class="vq-affix" aria-hidden="true">{{suffixIcon()}}</span>}
+    </div>
+    @if(isExpanded()){
+      <div class="vq-panel" [class]="panelClass()" [vqPanelAnchor]="anchor" [vqPanelWidth]="panelWidth()">
+        @if(loading()){<small class="vq-autocomplete-status" role="status">{{loadingText()}}</small>}
+        @else if(loadError()){<small class="vq-autocomplete-status" role="alert">{{loadError()}}</small>}
+        @else if(!matches().length){<small class="vq-autocomplete-status" role="status">{{emptyText()}}</small>}
+        <div role="listbox" [id]="listboxId()" class="vq-list vq-autocomplete-options"
+          [attr.aria-label]="(accessibleName() || 'Autocomplete') + ' suggestions'" [attr.aria-busy]="loading() || null"
+          [style.gap]="optionGap()">
+          @if(!loading() && !loadError()){
+            @for(item of matches(); track item.value; let i=$index){
+              <div role="option" [id]="optionId(i)" class="vq-option" [class]="optionClass()"
+                [attr.aria-disabled]="item.disabled || null" [attr.aria-selected]="activeIndex() === i"
+                [attr.data-active]="activeIndex() === i" (mousedown)="$event.preventDefault()"
+                (click)="pick(item)">
+                {{ item.label ?? item.value }}
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+    ${fieldMessages}
+  </section>`,
+})
+export class VqAutocomplete extends VqControl<string> implements FormValueControl<string> {
+  inputId = input('');
+  placeholder = input('');
+  autocomplete = input('off');
+  value = model<string>('');
+  suggestions = input<readonly VqAutocompleteSuggestion[]>([]);
+  filterMode = input<'local' | 'external'>('local');
+  openOnFocus = input(true);
+  minQueryLength = input(0);
+  loading = input(false);
+  loadError = input('');
+  loadingText = input('Loading suggestions…');
+  emptyText = input('No suggestions');
+  clearable = input(true);
+  clearLabel = input('Clear text');
+  prefixIcon = input('');
+  suffixIcon = input('');
+  panelWidth = input<number>();
+  panelClass = input('');
+  optionClass = input('');
+  optionGap = input<string | undefined, string | undefined>(undefined, { transform: cssWidth });
+
+  /** Accepted user input/clear only; programmatic writes and a selection do not emit it. */
+  queryChange = output<string>();
+  /** Accepted user selection only, retaining the caller's original suggestion. */
+  suggestionSelected = output<VqAutocompleteSuggestion>();
+  expandedChange = output<boolean>();
+
+  protected binding() { return this.value; }
+  private defaultId = nextAutocompleteId();
+  comboboxId = computed(() => {
+    const id = this.inputId().trim();
+    return id && !/\s/.test(id) ? id : this.defaultId;
+  });
+  listboxId = computed(() => this.comboboxId() + '-listbox');
+  optionId(index: number) { return this.listboxId() + '-option-' + index; }
+  private thresholdMet = computed(() => {
+    const threshold = this.minQueryLength();
+    return (this.current() ?? '').length >= (Number.isFinite(threshold) ? Math.max(0, Math.ceil(threshold)) : 0);
+  });
+  expanded = linkedSignal({
+    source: () => this.blocked() || !this.thresholdMet(),
+    computation: () => false,
+  });
+  isExpanded = computed(() => this.expanded() && !this.blocked() && this.thresholdMet());
+  matches = computed(() => {
+    const q = (this.current() ?? '').toLowerCase();
+    const seen = new Set<string>();
+    return this.suggestions().filter(item => {
+      if (seen.has(item.value)) return false;
+      seen.add(item.value);
+      return this.filterMode() === 'external' || !q ||
+        item.value.toLowerCase().includes(q) || (item.label ?? '').toLowerCase().includes(q);
+    });
+  });
+  private activeValue = signal<string | null>(null);
+  activeIndex = computed(() => {
+    if (!this.isExpanded() || this.loading() || !!this.loadError() || this.activeValue() == null) return -1;
+    return this.matches().findIndex(item => item.value === this.activeValue() && !item.disabled);
+  });
+  activeId = computed(() => this.activeIndex() < 0 ? null : this.optionId(this.activeIndex()));
+  private element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  // Never let a stale option remain active when the dropdown is reopened.
+  show() {
+    if (this.blocked() || !this.thresholdMet() || this.isExpanded()) return;
+    this.activeValue.set(null);
+    this.expanded.set(true);
+    this.expandedChange.emit(true);
+  }
+  close() {
+    if (this.expanded()) {
+      this.expanded.set(false);
+      this.expandedChange.emit(false);
+    }
+    this.activeValue.set(null);
+  }
+  exitGroup(event: FocusEvent, group: HTMLElement) {
+    if (!group.contains(event.relatedTarget as Node | null)) {
+      this.close();
+      this.blur();
+    }
+  }
+  typeText(element: HTMLInputElement, event: Event) {
+    if ((event as InputEvent).isComposing || this.blocked()) return;
+    this.activeValue.set(null);
+    const before = this.current();
+    const wasExpanded = this.isExpanded();
+    if (element.value !== before) this.commitNative(element, element.value);
+    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (this.thresholdMet()) this.show();
+    else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
+  }
+  clear(element: HTMLInputElement) {
+    if (this.blocked()) return;
+    element.focus();
+    const before = this.current(), wasExpanded = this.isExpanded();
+    this.activeValue.set(null);
+    this.commitNative(element, '');
+    // commitNative reconciles rollback; otherwise explicitly clear the real input.
+    element.value = this.current() ?? '';
+    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (this.thresholdMet()) this.show();
+    else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
+  }
+  pick(item: VqAutocompleteSuggestion) {
+    if (!this.isExpanded() || this.loading() || this.loadError() || item.disabled || this.blocked() || !this.matches().includes(item)) return;
+    this.close();
+    this.commit(item.value);
+    if (this.current() === item.value) this.suggestionSelected.emit(item);
+  }
+  key(event: KeyboardEvent) {
+    if (this.blocked() || event.isComposing) return;
+    if (event.key === 'Escape' && this.consumeEscape(event, this.isExpanded())) {
+      this.close();
+      return;
+    }
+    if (event.key === 'Enter' && this.activeIndex() >= 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.pick(this.matches()[this.activeIndex()]);
+      return;
+    }
+    const arrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    const endpoint = (event.key === 'Home' || event.key === 'End') && this.activeIndex() >= 0;
+    // Home/End are ordinary text editing keys until list navigation has started.
+    // Modifier keys always retain normal editable-text behavior.
+    if (!(arrow || endpoint) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.thresholdMet()) return;
+    event.preventDefault();
+    if (!this.isExpanded()) this.show();
+    if (this.loading() || this.loadError()) return;
+    const enabled = this.matches().filter(item => !item.disabled);
+    if (!enabled.length) return;
+    const index = enabled.findIndex(item => item.value === this.activeValue());
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1
+      : event.key === 'ArrowDown' ? Math.min(enabled.length - 1, index + 1)
+      : index < 0 ? enabled.length - 1 : Math.max(0, index - 1);
+    this.activeValue.set(enabled[next].value);
+    // No focus shift: active descendant is kept in view after Angular renders
+    // the panel/ARIA update. Resolve the still-current ID rather than capturing
+    // an index that could be replaced by asynchronous suggestions.
+    const win = this.element.ownerDocument.defaultView;
+    win?.requestAnimationFrame(() => {
+      const id = this.activeId();
+      if (id) this.element.ownerDocument.getElementById(id)?.scrollIntoView({ block:'nearest' });
+    });
+  }
+}
+
 export * from './extras';
 export type VqButtonSize = "small" | "medium" | "large";
 export type VqButtonShape = "default" | "pill" | "square";
