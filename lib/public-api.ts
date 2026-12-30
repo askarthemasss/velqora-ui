@@ -9,7 +9,7 @@ import {
   output,
   ModelSignal,
 } from "@angular/core";
-import { NG_VALUE_ACCESSOR, ControlValueAccessor } from "@angular/forms";
+import { NG_VALUE_ACCESSOR, NG_VALIDATORS, ControlValueAccessor, Validator } from "@angular/forms";
 import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import type {
@@ -188,6 +188,7 @@ export abstract class VqControl<T> implements ControlValueAccessor {
 })
 class PickerPanelOverlay {
   anchor = input.required<HTMLElement>({ alias: 'vqPanelAnchor' });
+  preferredWidth = input<number | undefined>(undefined, { alias: 'vqPanelWidth' });
   private readonly panel = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
@@ -220,7 +221,8 @@ class PickerPanelOverlay {
       const right = left + (viewport?.width ?? panel.ownerDocument.documentElement.clientWidth);
       const bottom = top + (viewport?.height ?? panel.ownerDocument.documentElement.clientHeight);
       const edge = 6, gap = 6;
-      const width = Math.max(0, Math.min(rect.width, right - left - 2 * edge));
+      const preferred = this.preferredWidth();
+      const width = Math.max(0, Math.min(preferred !== undefined && Number.isFinite(preferred) && preferred > 0 ? preferred : rect.width, right - left - 2 * edge));
       const x = Math.max(left + edge, Math.min(rect.left, right - edge - width));
       panel.style.width = width + 'px';
       panel.style.left = x + 'px';
@@ -242,7 +244,7 @@ class PickerPanelOverlay {
     const follow = () => {
       if (!panel.isConnected || this.destroy.destroyed) return;
       const rect = anchor.getBoundingClientRect();
-      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight,
+      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight, this.preferredWidth(),
         viewport?.offsetLeft, viewport?.offsetTop, viewport?.width, viewport?.height,
         panel.ownerDocument.documentElement.clientWidth,
         panel.ownerDocument.documentElement.clientHeight].join(',');
@@ -1252,377 +1254,440 @@ export class VqSlider
     return this.value;
   }
 }
+// Custom pickers always use a text editor. A native date/time input may open
+// its OS picker even with its indicator hidden (notably WebKit). Selecting
+// native mode instead renders only that native editor, never a custom panel.
+const pickerField = `
+.vq-picker-frame .vq-suffix[hidden]{display:none}
+.vq-picker-frame .vq-suffix{min-width:var(--vq-picker-icon-size,28px);min-height:28px}
+.vq-picker-frame input{min-width:0}
+.vq-picker-panel{padding:var(--vq-picker-padding,12px);font-variant-numeric:tabular-nums}
+.vq-picker-panel .vq-nav button{border:1px solid var(--edge);border-radius:calc(var(--r)*.65)}
+.vq-picker-panel .vq-days button{min-height:var(--vq-picker-day-height,2.35em)}
+.vq-picker-panel .vq-days button.vq-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--a)}
+.vq-picker-panel [role=alert]{margin:6px 0 0}
+.vq-time-choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--vq-picker-gap,12px)}
+.vq-time-choices label{display:block;margin:0;min-width:0}
+.vq-time-choices select{margin-top:5px}
+.vq-picker-panel .vq-picker-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.vq-picker-actions button{padding:6px 10px;border-radius:calc(var(--r)*.6)}
+.vq-picker-actions button:first-child{margin-inline-end:auto}
+.vq-picker-actions .vq-picker-apply{background:var(--a);color:var(--vq-on-accent,white);font-weight:600}
+.vq-picker-actions .vq-picker-apply:hover:enabled{background:var(--a);filter:brightness(.92)}
+.vq-picker-actions button:disabled{opacity:.45}
+.vq-picker-panel .vq-picker-preview{display:block;text-align:center;margin:0 0 10px;font-weight:650;font-size:var(--vq-picker-preview-size,1.15em)}
+.vq-precision-editor input{margin:5px 0 0}
+`;
+const dateDay = (value: string): number | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
+  const ms = Date.parse(value + "T00:00:00Z");
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value ? ms / 86400000 : null;
+};
+const normalizedDate = (raw: string): string | null => {
+  const value = raw.trim();
+  const iso = /^\d{8}$/.test(value) ? value.slice(0, 4) + "-" + value.slice(4, 6) + "-" + value.slice(6) : value;
+  return dateDay(iso) === null ? null : iso;
+};
+const normalizedTime = (raw: string): string | null => {
+  const value = raw.trim();
+  const compact = /^(\d{2})(\d{2})(?:(\d{2})(\.\d{1,3})?)?$/.exec(value);
+  const iso = compact ? compact[1] + ":" + compact[2] + (compact[3] === undefined ? "" : ":" + compact[3] + (compact[4] ?? "")) : value;
+  const parts = /^(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?$/.exec(iso);
+  return parts && +parts[1] < 24 && +parts[2] < 60 && (parts[3] === undefined || +parts[3] < 60) ? iso : null;
+};
+const timeSeconds = (value: string): number | null => {
+  const iso = normalizedTime(value);
+  if (iso === null) return null;
+  const [h, m, sec = '0'] = iso.split(':');
+  return +h * 3600 + +m * 60 + +sec;
+};
+const stepMatches = (difference: number, supplied: number | undefined, fallback: number) => {
+  const step = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied : fallback;
+  const intervals = difference / step;
+  return Number.isFinite(intervals) && Math.abs(intervals - Math.round(intervals)) <= Number.EPSILON * Math.max(1, Math.abs(intervals)) * 8;
+};
 @Component({
   selector: "vq-date",
   changeDetection: CD.OnPush,
   imports: [PickerPanelOverlay],
   providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      multi: true,
-      useExisting: forwardRef(() => VqDate),
-    },
+    { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqDate) },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqDate) },
   ],
-  styles: [field],
+  styles: [field, pickerField],
   template: `<section
       #root
       (focusout)="leavePanel($event, root)"
-      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
+      (keydown.escape)="escapePicker($event, trigger, e)"
     >
-      <span class="vq-label">{{ label() }}</span>
-      <div class="vq-frame" #frame>
+      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
-          type="date"
-        [readOnly]="isReadonly()"
+          [type]="nativePicker() ? 'date' : 'text'"
+          [class.vq-native-time]="nativePicker()"
+          [attr.inputmode]="nativePicker() ? null : 'numeric'"
+          [attr.placeholder]="nativePicker() ? null : placeholder()"
+          [attr.autocomplete]="nativePicker() ? null : 'off'"
+          [readOnly]="isReadonly()"
           #e
-          [attr.min]="minimum()"
-          [attr.max]="maximum()"
-          [attr.step]="step()"
+          [attr.min]="nativePicker() ? minimum() : null"
+          [attr.max]="nativePicker() ? maximum() : null"
+          [attr.step]="nativePicker() ? step() : null"
           [disabled]="off()"
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
-          [attr.aria-description]="invalid() ? errorText() : hint()"
-          [attr.aria-invalid]="invalid() || null"
-          [attr.aria-label]="label()"
-          (keydown.alt.arrowdown)="open(); $event.preventDefault()"
-          [value]="current() ?? ''"
-          (input)="!$any($event).isComposing && commitNative(e, e.value)"
+          [attr.aria-description]="description()"
+          [attr.aria-invalid]="invalid() || !!draftError() || null"
+          [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
+          [attr.aria-labelledby]="ariaLabelledBy() || null"
+          (keydown.alt.arrowdown)="openFromKey($event)"
+          [value]="nativePicker() ? (current() ?? '') : draft()"
+          (input)="edit(e, $event)"
+          (compositionend)="edit(e, $event)"
         /><button
           class="vq-suffix"
           type="button"
           #trigger
-          [tabIndex]="effectiveTabIndex()"
-          [disabled]="off()"
-          [attr.aria-expanded]="expanded() && !blocked()"
-          aria-label="Open calendar"
+          [hidden]="nativePicker()"
+          [tabIndex]="nativePicker() ? -1 : effectiveTabIndex()"
+          [disabled]="off() || nativePicker()"
+          [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
+          [attr.aria-label]="accessibleName() ? 'Open calendar for ' + accessibleName() : 'Open calendar'"
           [attr.aria-disabled]="isReadonly() || null"
           (click)="expanded() ? hide(trigger) : open()"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" />
-          </svg>
+          <ng-content select="[vq-picker-icon]">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" /></svg>
+          </ng-content>
         </button>
       </div>
-      @if (expanded() && !blocked()) {
-        <div class="vq-panel" [vqPanelAnchor]="frame" role="group" [attr.aria-label]="label()">
+      @if (expanded() && !blocked() && !nativePicker()) {
+        <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Date') + ' calendar'">
           <div class="vq-nav">
-            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
-              type="button"
-              aria-label="Previous month"
-              (click)="shift(-1)"
-            >
-              ‹</button
-            ><span aria-live="polite">{{ heading() }}</span
-            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Next month" (click)="shift(1)">
-              ›
-            </button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Previous month" [disabled]="!canShift(-1)" (click)="shift(-1)">‹</button>
+            <span aria-live="polite">{{ heading() }}</span>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Next month" [disabled]="!canShift(1)" (click)="shift(1)">›</button>
           </div>
           <div class="vq-days">
-            @for (w of weekdays; track w) {
-              <small>{{ w }}</small>
-            }
+            @for (w of weekdays; track w) { <small aria-hidden="true">{{ w }}</small> }
             @for (d of days(); track d.iso) {
               <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
                 type="button"
                 [style.grid-column-start]="$first ? offset() : null"
                 [attr.aria-pressed]="current() === d.iso"
+                [attr.aria-current]="d.iso === today() ? 'date' : null"
+                [class.vq-today]="d.iso === today()"
                 [attr.aria-label]="d.iso"
                 [disabled]="!valid(d.iso)"
                 (click)="choose(d.iso, trigger)"
-              >
-                {{ d.day }}
-              </button>
+              >{{ d.day }}</button>
             }
           </div>
-          <footer>
-            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
-            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
-              type="button"
-              [disabled]="!valid(today())"
-              (click)="choose(today(), trigger)"
-            >
-              Today
-            </button>
+          <footer class="vq-picker-actions">
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" [disabled]="!valid(today())" (click)="choose(today(), trigger)">Today</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
           </footer>
         </div>
       }
     </section>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    @if (draftError() && !(invalid() && errorText())) { <small role="alert">{{ draftError() }}</small> }
+    ${fieldMessages}`,
 })
-export class VqDate
-  extends VqControl<string>
-  implements FormValueControl<string>
-{
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
+  pickerMode = input<"custom" | "native">("custom");
+  placeholder = input("YYYY-MM-DD");
+  panelClass = input("");
+  panelWidth = input<number>();
+  nativePicker = computed(() => this.pickerMode() === "native");
+  expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
+  draft = linkedSignal(() => this.current() ?? "");
+  draftError = computed(() => {
+    const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
+    if (!raw) return "";
+    const iso = normalizedDate(raw);
+    return !iso ? "Enter a valid date (YYYY-MM-DD)." : !this.valid(iso) ? "Choose a date within the allowed range and step." : "";
+  });
+  description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
+  private validatorChanged = () => {};
+  validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
+  registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  ngOnChanges() { this.validatorChanged(); }
+  edit(e: HTMLInputElement, event: Event) {
+    if ((event as InputEvent).isComposing || this.blocked()) return;
+    if (this.nativePicker()) {
+      if (e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
+    } else {
+      this.draft.set(e.value);
+      const value = e.value ? normalizedDate(e.value) : "";
+      if (value !== null && (!value || this.valid(value))) {
+        if (value !== (this.current() ?? "")) this.commit(value);
+        this.draft.set(this.current() ?? "");
+        e.value = this.draft();
+      }
+    }
+    this.validatorChanged();
+  }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) {
-      t.focus();
-      this.expanded.set(false);
+    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+  }
+  escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
+    if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
+    if (!this.nativePicker() && this.draft() !== (this.current() ?? "") && this.consumeEscape(event, true)) {
+      this.draft.set(this.current() ?? ""); e.value = this.draft(); this.validatorChanged();
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.expanded.set(false);
-      this.blur();
-    }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
-    this.commit(v);
-    this.hide(t);
+    if (this.blocked() || (v && !this.valid(v))) return;
+    if (v !== (this.current() ?? "")) this.commit(v);
+    this.draft.set(this.current() ?? ""); this.validatorChanged(); this.hide(t);
   }
 
   weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
   month = signal(new Date(0));
-  heading = computed(() =>
-    this.month().toLocaleDateString("en", {
-      month: "long",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
-  );
+  heading = computed(() => this.month().toLocaleDateString("en", {month: "long", year: "numeric", timeZone: "UTC"}));
   offset = computed(() => this.month().getUTCDay() + 1);
   days = computed(() => {
-    const m = this.month(),
-      n = new Date(
-        Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 0),
-      ).getUTCDate();
-    return Array.from({ length: n }, (_, i) => ({
-      day: i + 1,
-      iso: m.toISOString().slice(0, 8) + String(i + 1).padStart(2, "0"),
+    const m = this.month(), end = new Date(m);
+    end.setUTCMonth(end.getUTCMonth() + 1, 0);
+    return Array.from({length: end.getUTCDate()}, (_, i) => ({
+      day: i + 1, iso: m.toISOString().slice(0, 8) + String(i + 1).padStart(2, "0"),
     }));
   });
   today() {
     const d = new Date();
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
+  openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
   open() {
-    if (this.blocked()) return;
-    let v = this.current() || this.today();
-    if (this.minimum() && v < String(this.minimum()))
-      v = String(this.minimum());
-    if (this.maximum() && v > String(this.maximum()))
-      v = String(this.maximum());
-    const m = new Date(v.slice(0, 7) + "-01T00:00:00Z");
-    this.month.set(isNaN(+m) ? new Date(0) : m);
+    if (this.blocked() || this.nativePicker()) return;
+    let v = normalizedDate(this.current() ?? "") || this.today();
+    const min = normalizedDate(String(this.minimum() ?? ""));
+    const max = normalizedDate(String(this.maximum() ?? ""));
+    if (min && v < min) v = min;
+    if (max && v > max) v = max;
+    this.month.set(new Date(v.slice(0, 7) + "-01T00:00:00Z"));
     this.expanded.set(true);
   }
+  canShift(delta: number) {
+    const d = new Date(this.month()); d.setUTCMonth(d.getUTCMonth() + delta);
+    if (d.getUTCFullYear() < 1 || d.getUTCFullYear() > 9999) return false;
+    const month = d.toISOString().slice(0, 7);
+    const min = normalizedDate(String(this.minimum() ?? ""))?.slice(0, 7);
+    const max = normalizedDate(String(this.maximum() ?? ""))?.slice(0, 7);
+    return (!min || month >= min) && (!max || month <= max);
+  }
   shift(delta: number) {
-    const d = new Date(this.month());
-    d.setUTCMonth(d.getUTCMonth() + delta);
-    if (d.getUTCFullYear() > 0 && d.getUTCFullYear() < 10000) this.month.set(d);
+    if (!this.canShift(delta)) return;
+    const d = new Date(this.month()); d.setUTCMonth(d.getUTCMonth() + delta); this.month.set(d);
   }
   valid(v: string) {
-    const min = String(this.minimum() || "0001-01-01");
-    if (v < min || v > String(this.maximum() || "9999-12-31")) return false;
-    const supplied = this.step();
-    const step = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied : 1;
-    const days = (Date.parse(v) - Date.parse(String(this.minimum() || "1970-01-01"))) / 86400000;
-    const intervals = days / step;
-    // Native date steps are measured in days. Decimal step sizes such as
-    // 0.1 cause floating-point remainder error with integer day offsets.
-    return Number.isFinite(intervals) &&
-      Math.abs(intervals - Math.round(intervals)) <= Number.EPSILON * Math.max(1, Math.abs(intervals)) * 4;
+    const day = dateDay(v); if (day === null) return false;
+    const min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
+    return (min === null || day >= min) && (max === null || day <= max) && stepMatches(day - (min ?? 0), this.step(), 1);
   }
-
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
   value = model<string>("");
-  protected binding() {
-    return this.value;
-  }
+  protected binding() { return this.value; }
 }
 @Component({
   selector: "vq-time",
   changeDetection: CD.OnPush,
   imports: [PickerPanelOverlay],
   providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      multi: true,
-      useExisting: forwardRef(() => VqTime),
-    },
+    { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqTime) },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTime) },
   ],
-  styles: [field],
-  template: `<section
-      #root
-      (focusout)="leavePanel($event, root)"
-      (keydown.escape)="consumeEscape($event, expanded()) ? hide(trigger) : null"
-    >
-      <span class="vq-label">{{ label() }}</span>
-      <div class="vq-frame" #frame>
+  styles: [field, pickerField],
+  template: `<section #root (focusout)="leavePanel($event, root)" (keydown.escape)="escapePicker($event, trigger, e)">
+      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
-          type="time"
+          [type]="nativePicker() ? 'time' : 'text'"
           [class.vq-native-time]="nativePicker()"
-        [readOnly]="isReadonly()"
+          [attr.inputmode]="nativePicker() ? null : precise() ? 'decimal' : 'numeric'"
+          [attr.placeholder]="nativePicker() ? null : placeholder() || (precise() ? 'HH:mm:ss' : 'HH:mm')"
+          [attr.autocomplete]="nativePicker() ? null : 'off'"
+          [readOnly]="isReadonly()"
           #e
-          [attr.min]="minimum()"
-          [attr.max]="maximum()"
-          [attr.step]="step()"
+          [attr.min]="nativePicker() ? minimum() : null"
+          [attr.max]="nativePicker() ? maximum() : null"
+          [attr.step]="nativePicker() ? step() : null"
           [disabled]="off()"
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
-          [attr.aria-description]="invalid() ? errorText() : hint()"
-          [attr.aria-invalid]="invalid() || null"
-          [attr.aria-label]="label()"
-          (keydown.alt.arrowdown)="open(root, e); $event.preventDefault()"
-          [value]="current() ?? ''"
-          (input)="!$any($event).isComposing && commitNative(e, e.value)"
-        /><button
-          class="vq-suffix"
-          type="button"
-          #trigger
-          [tabIndex]="effectiveTabIndex()"
-          [disabled]="off()"
+          [attr.aria-description]="description()"
+          [attr.aria-invalid]="invalid() || !!draftError() || null"
+          [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
+          [attr.aria-labelledby]="ariaLabelledBy() || null"
+          (keydown.alt.arrowdown)="openFromKey($event)"
+          [value]="nativePicker() ? (current() ?? '') : draft()"
+          (input)="edit(e, $event)"
+          (compositionend)="edit(e, $event)"
+        /><button class="vq-suffix" type="button" #trigger
+          [hidden]="nativePicker()"
+          [tabIndex]="nativePicker() ? -1 : effectiveTabIndex()"
+          [disabled]="off() || nativePicker()"
           [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
-          [attr.aria-label]="nativePicker() ? 'Open native time picker' : 'Open time selector'"
+          [attr.aria-label]="accessibleName() ? 'Open time selector for ' + accessibleName() : 'Open time selector'"
           [attr.aria-disabled]="isReadonly() || null"
-          (click)="expanded() ? hide(trigger) : open(root, e)"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" />
-          </svg>
+          (click)="expanded() ? hide(trigger) : open()">
+          <ng-content select="[vq-picker-icon]">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" /></svg>
+          </ng-content>
         </button>
       </div>
-      @if (nativePicker()) {<small>Use the native time input for second-precision values.</small>}
       @if (expanded() && !blocked() && !nativePicker()) {
-        <div class="vq-panel" [vqPanelAnchor]="frame" role="group" [attr.aria-label]="label()">
-          <div class="vq-clock">
-            <section>
-              <b>Hour</b>
-              <div>
-                @for (h of hours; track h) {
-                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
-                    type="button"
-                    [attr.aria-label]="'Hour ' + h"
-                    [attr.aria-pressed]="hour() === h"
-                    [disabled]="!enabledHours().has(h)"
-                    (click)="hour.set(h)"
-                  >
-                    {{ h }}
-                  </button>
-                }
-              </div>
-            </section>
-            <section>
-              <b>Minute</b>
-              <div>
-                @for (m of minutes; track m) {
-                  <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
-                    type="button"
-                    [attr.aria-label]="'Minute ' + m"
-                    [attr.aria-pressed]="current() === hour() + ':' + m"
-                    [disabled]="!allowed(hour(), m)"
-                    (click)="choose(hour() + ':' + m, trigger)"
-                  >
-                    {{ m }}
-                  </button>
-                }
-              </div>
-            </section>
-          </div>
-          <footer>
-            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button
-            ><b>{{ hour() }} : {{ current()?.startsWith(hour()+':') ? current()?.slice(3,5) : '––' }}</b
-            ><button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
+        <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Time') + ' selector'">
+          @if (precise()) {
+            <label class="vq-precision-editor">Selected time
+              <input type="text" inputmode="decimal" autocomplete="off" placeholder="HH:mm:ss"
+                [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
+                [value]="preciseDraft()" [attr.aria-invalid]="!!preciseError() || null"
+                [attr.aria-description]="preciseError() || 'Hours, minutes, seconds and optional milliseconds'"
+                (input)="preciseDraft.set($any($event.target).value)"
+                (keydown.enter)="apply(trigger); $event.preventDefault()" />
+            </label>
+            @if (preciseError()) { <small role="alert">{{ preciseError() }}</small> }
+          } @else {
+            <output class="vq-picker-preview" aria-live="polite">{{ selectedTime() || 'No available time' }}</output>
+            <div class="vq-time-choices">
+              <label>Hour
+                <select aria-label="Hour" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="hour()" (change)="setHour($any($event.target).value)">
+                  @for (h of hours; track h) { <option [value]="h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
+                </select>
+              </label>
+              <label>Minute
+                <select aria-label="Minute" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="minute()" (change)="minute.set($any($event.target).value)">
+                  @for (m of minutes; track m) { <option [value]="m" [disabled]="!allowed(hour(), m)">{{ m }}</option> }
+                </select>
+              </label>
+            </div>
+          }
+          <footer class="vq-picker-actions">
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="choose('', trigger)">Clear</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" (click)="hide(trigger)">Cancel</button>
+            <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" class="vq-picker-apply" type="button"
+              [disabled]="!selectedTime() || !valid(selectedTime())" (click)="apply(trigger)">Apply</button>
           </footer>
         </div>
       }
     </section>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    @if (draftError() && !(invalid() && errorText())) { <small role="alert">{{ draftError() }}</small> }
+    ${fieldMessages}`,
 })
-export class VqTime
-  extends VqControl<string>
-  implements FormValueControl<string>
-{
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
+  pickerMode = input<"custom" | "native">("custom");
+  placeholder = input<string>();
+  panelClass = input("");
+  panelWidth = input<number>();
+  nativePicker = computed(() => this.pickerMode() === "native");
+  expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
+  draft = linkedSignal(() => this.current() ?? "");
+  draftError = computed(() => {
+    const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
+    if (!raw) return "";
+    const iso = normalizedTime(raw);
+    return !iso ? "Enter a valid time (HH:mm or HH:mm:ss)." : !this.valid(iso) ? "Choose a time within the allowed range and step." : "";
+  });
+  description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
+  private validatorChanged = () => {};
+  validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
+  registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  ngOnChanges() { this.validatorChanged(); }
+  edit(e: HTMLInputElement, event: Event) {
+    if ((event as InputEvent).isComposing || this.blocked()) return;
+    if (this.nativePicker()) {
+      if (e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
+    } else {
+      this.draft.set(e.value);
+      const value = e.value ? normalizedTime(e.value) : "";
+      if (value !== null && (!value || this.valid(value))) {
+        if (value !== (this.current() ?? "")) this.commit(value);
+        this.draft.set(this.current() ?? ""); e.value = this.draft();
+      }
+    }
+    this.validatorChanged();
+  }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) {
-      t.focus();
-      this.expanded.set(false);
+    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+  }
+  escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
+    if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
+    if (!this.nativePicker() && this.draft() !== (this.current() ?? "") && this.consumeEscape(event, true)) {
+      this.draft.set(this.current() ?? ""); e.value = this.draft(); this.validatorChanged();
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.expanded.set(false);
-      this.blur();
-    }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
-    this.commit(v);
-    this.hide(t);
+    if (this.blocked() || (v && !this.valid(v))) return;
+    if (v !== (this.current() ?? "")) this.commit(v);
+    this.draft.set(this.current() ?? ""); this.validatorChanged(); this.hide(t);
   }
-
-  hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-  minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+  hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, "0"));
+  minutes = Array.from({length: 60}, (_, i) => String(i).padStart(2, "0"));
   hour = signal("00");
-  enabledHours = computed(
-    () =>
-      new Set(
-        this.hours.filter((h) => this.minutes.some((m) => this.allowed(h, m))),
-      ),
-  );
-  private injector = inject(Injector);
-  // An HH:mm-only grid cannot express fractional, sub-minute or
-  // seconds-offset choices; keep the native control as the accurate editor.
-  nativePicker = computed(() => {
+  minute = signal("00");
+  preciseDraft = signal("");
+  precise = computed(() => {
     const step = this.step() ?? 60;
-    const seconds = Number(String(this.minimum() ?? '00:00').split(':')[2] ?? 0);
-    return (Number.isFinite(step) && step > 0 && step % 60 !== 0) || (Number.isFinite(seconds) && seconds !== 0);
+    const minimum = timeSeconds(String(this.minimum() ?? ""));
+    const current = timeSeconds(this.current() ?? "");
+    return (Number.isFinite(step) && step > 0 && step % 60 !== 0) ||
+      (minimum !== null && minimum % 60 !== 0) || (current !== null && current % 60 !== 0);
   });
-  open(root: HTMLElement, element: HTMLInputElement) {
-    if (this.blocked()) return;
-    if (this.nativePicker()) {
-      this.expanded.set(false);
-      element.focus();
-      try { element.showPicker?.(); } catch { /* Native keyboard editing remains available. */ }
-      return;
+  preciseError = computed(() => {
+    if (!this.preciseDraft()) return "";
+    const value = normalizedTime(this.preciseDraft());
+    return !value ? "Enter a valid time (HH:mm:ss)." : !this.valid(value) ? "Choose a time within the allowed range and step." : "";
+  });
+  enabledHours = computed(() => new Set(this.hours.filter(h => this.minutes.some(m => this.allowed(h, m)))));
+  setHour(h: string) {
+    if (!this.enabledHours().has(h)) return;
+    this.hour.set(h);
+    if (!this.allowed(h, this.minute())) this.minute.set(this.minutes.find(m => this.allowed(h, m)) || "00");
+  }
+  selectedTime = computed(() => {
+    if (this.precise()) return normalizedTime(this.preciseDraft()) || "";
+    return this.allowed(this.hour(), this.minute()) ? this.hour() + ":" + this.minute() : "";
+  });
+  openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
+  open() {
+    if (this.blocked() || this.nativePicker()) return;
+    const value = normalizedTime(this.current() ?? "");
+    if (this.precise()) {
+      const min = normalizedTime(String(this.minimum() ?? ""));
+      this.preciseDraft.set(value || min || "");
+    } else {
+      const h = value?.slice(0, 2) || "";
+      const hour = this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00";
+      this.minute.set(value?.slice(3, 5) || "00"); this.setHour(hour);
+      if (!this.enabledHours().size) this.hour.set(hour);
     }
-    const h = (this.current() || "").slice(0, 2);
-    this.hour.set(
-      this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00",
-    );
     this.expanded.set(true);
-    afterNextRender(() => {
-      root.querySelectorAll<HTMLElement>('.vq-clock [aria-pressed=true]').forEach(button => {
-        const column = button.parentElement!;
-        column.scrollTop += button.getBoundingClientRect().top - column.getBoundingClientRect().top - (column.clientHeight - button.offsetHeight) / 2;
-      });
-    }, { injector: this.injector });
   }
-  allowed(h: string, m: string) {
-    const seconds = (s: string) => {
-      const [h, m, sec = 0] = s.split(":").map(Number);
-      return h * 3600 + m * 60 + sec;
-    };
-    const v = seconds(h + ":" + m),
-      min = seconds(String(this.minimum() || "00:00")),
-      max = seconds(String(this.maximum() || "23:59:59"));
-    const step = this.step() || 60;
-    const units = (v - min) / step;
-    return (
-      (min <= max ? v >= min && v <= max : v >= min || v <= max) &&
-      Math.abs(units - Math.round(units)) < 1e-8
-    );
+  apply(t: HTMLButtonElement) {
+    const value = this.selectedTime(); if (value && this.valid(value)) this.choose(value, t);
   }
-
+  valid(v: string) {
+    const seconds = timeSeconds(v); if (seconds === null) return false;
+    const min = timeSeconds(String(this.minimum() ?? "")), max = timeSeconds(String(this.maximum() ?? ""));
+    const range = min !== null && max !== null && min > max ? seconds >= min || seconds <= max : (min === null || seconds >= min) && (max === null || seconds <= max);
+    return range && stepMatches(seconds - (min ?? 0), this.step(), 60);
+  }
+  allowed(h: string, m: string) { return this.valid(h + ":" + m); }
   minimum = input<number | string>();
   maximum = input<number | string>();
   step = input<number>();
   value = model<string>("");
-  protected binding() {
-    return this.value;
-  }
+  protected binding() { return this.value; }
 }
 @Component({
   selector: "vq-color",
