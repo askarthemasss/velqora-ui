@@ -145,8 +145,14 @@ try {
  await p.locator('#reset-growth').click();await noError('percent-custom');
  assert.equal(await field('percent-custom').inputValue(),'125.5');
  // Bad numeric draft stays invalid, preserves model, then reset restores input.
- await field('percent-custom').fill(''); await field('percent-custom').press('e'); await blur();
+ await field('percent-custom').fill('');
+ await p.waitForFunction(()=>document.querySelector('#growth-state')?.textContent?.startsWith('|false||'));
+ await field('percent-custom').press('e'); await blur();
+ // The native event precedes Angular's rendered form-state output.
+ // Await the exact invalid number state without changing its assertions.
+ await p.waitForFunction(()=>/^\|true\|number\|\d+$/.test(document.querySelector('#growth-state')?.textContent??''));
  assert.match(await p.locator('#growth-state').textContent(),/\|true\|number\|/);
+ await assertError('percent-custom','Enter a valid number.');
  await p.locator('#reset-growth').click(); await noError('percent-custom');
  assert.equal(await field('percent-custom').inputValue(),'125.5');
  assert.equal(await message('numeric').count(),0);
