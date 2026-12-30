@@ -403,3 +403,16 @@ h2 small {
 .tools .preview-heading { margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
 
 .guide-links a{ text-decoration:underline; text-underline-offset:.2em; color:inherit; }
+
+.api-scroll { overflow-x: auto; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+.api-table { border-collapse: collapse; width: 100%; font-size: .88rem; text-align: start; }
+.api-table caption { color: var(--muted); padding: .75rem 1rem; text-align: start; }
+.api-table th, .api-table td { padding: .65rem .8rem; vertical-align: top; border-top: 1px solid var(--edge); text-align: start; }
+.api-table thead { background: var(--bg); }
+.api-table th[scope="row"] { font-weight: 500; }
+.api-table code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.api-table td:nth-child(2) { min-width: 8rem; }
+.api-table th:first-child { min-width: 8rem; }
+.release-note { margin: .5rem 0; }
+.candidate-install { border-style: dashed; }
+.customization h3 { margin-top: 1.5rem; }

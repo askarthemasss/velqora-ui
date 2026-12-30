@@ -26,7 +26,7 @@
 
 Velqora UI is a collection of standalone Angular components for building forms, tables and application interfaces. Import only the controls you use. Component styles ship with the library, so you can start without a global stylesheet or provider setup.
 
-Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. It also shows the component inputs, outputs, CSS tokens and alternate states.
+Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. Each component page shows its required and optional inputs, typed outputs, models, copyable advanced standalone example, scoped CSS overrides and alternate states. The static guides contain the same customization examples.
 
 ![Studio preview showing the binding switcher and live model](media/studio.png)
 
@@ -38,7 +38,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.3 candidate**, including the 0.3.2 fixes below and anchored pickers; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.3.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
+For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -72,7 +72,7 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
-### 0.3.3 candidate: anchored picker overlays
+### 0.3.3 published: anchored picker overlays
 
 - Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.
 - Modern browsers use the native top layer to escape clipping containers, constrain the dropdown to the viewport, and flip above the control when space below is insufficient.
@@ -225,7 +225,7 @@ Scope CSS variables to a feature or set them on the root. Check contrast for bot
 
 ### Styling an individual control
 
-Open **Customize** on any component page for its selectors, CSS variables and a copyable override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
+Open **Customize** on any component page for its component-specific standalone TypeScript example, exact input/output API table, selectors, CSS variables and copyable scoped override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
 
 ```html
 <vq-select class="office" label="Office" [options]="offices" [(value)]="office" />
@@ -243,7 +243,7 @@ vq-select.office .vq-option[aria-pressed="true"] { font-weight: 700; }
 
 ### Deferred loading
 
-Use `density="compact"` and `appearance="filled"` on form fields. For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
+Use `density="compact"` and `appearance="filled"` on form fields. See the centralized [loading and performance guide](https://velqora-docs.pages.dev/components/#performance). For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
 
 ```html
 @defer (on viewport) {
@@ -301,7 +301,7 @@ flowchart TD
   J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites; the workflow has not been dispatched. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 

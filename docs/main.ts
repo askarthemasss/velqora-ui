@@ -2,6 +2,8 @@ import manifest from "../lib/package.json";
 import { parts, tokens } from "./theme";
 import { recipes } from "./recipes";
 import { api } from "./api";
+import customizationData from "./customization.json";
+import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
 import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
@@ -678,11 +680,19 @@ class Docs {
   api = api;
   parts = parts;
   tokens = tokens;
-  override = computed(() => {
-    const { tag, name } = this.active();
-    return tag + ".brand-control { --vq-accent: #6241ba; --vq-radius: 12px; }\n" +
-      tag + ".brand-control " + parts[name].split(" ")[0] + " { box-shadow: 0 0 0 1px #8963e455; }";
-  });
+  customization = customizationData as Record<string, { example: string; css: string; note: string }>;
+  advanced = computed(() => this.customization[this.active().name]);
+  apiRows = computed(() => (api[this.active().name] ?? []).map(declaration => {
+    const name = declaration.match(/^\w+/)?.[0] ?? declaration;
+    const kind = / = input\.required</.test(declaration) ? "Required input"
+      : / = model(?:<|\()/.test(declaration) ? "Two-way model"
+      : / = output(?:<|\()/.test(declaration) ? "Output"
+      : "Optional input";
+    const binding = kind === "Output" ? "(" + name + ")"
+      : kind === "Two-way model" ? "[(" + name + ")] or [" + name + "] + (" + name + "Change)"
+      : "[" + name + "]";
+    return { name, kind, binding, declaration };
+  }));
   choice = signal(0);
   recipe = computed(
     () =>
@@ -710,7 +720,10 @@ class Docs {
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
   version = manifest.version;
-  install = "npm i " + location.origin + "/velqora-ui-" + this.version + ".tgz";
+  publishedVersion = release.publishedVersion;
+  isCandidate = this.version !== this.publishedVersion;
+  install = "npm install velqora-ui@" + this.publishedVersion;
+  archive = "npm install " + location.origin + "/velqora-ui-" + this.version + ".tgz";
   feedback = signal("");
   async copy(value: string) {
     try {

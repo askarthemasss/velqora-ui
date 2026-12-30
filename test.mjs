@@ -17,9 +17,15 @@ try {
   await p.goto(process.env.BASE || "http://localhost:4173");
   await p.waitForSelector(".sample");
   const packageVersion = JSON.parse(readFileSync("lib/package.json", "utf8")).version;
-  assert.match(await p.locator(".intro small").innerText(), new RegExp(packageVersion.replaceAll(".", "\\.") + " \\(candidate\\)"));
-  const install = await p.locator(".install code").innerText();
-  assert.ok(install.endsWith("/velqora-ui-" + packageVersion + ".tgz"));
+  const { publishedVersion } = JSON.parse(readFileSync("docs/release.json", "utf8"));
+  const intro = await p.locator(".intro small").innerText();
+  assert.ok(intro.includes(packageVersion));
+  assert.ok(intro.includes(packageVersion === publishedVersion ? "published" : "candidate"));
+  const install = await p.locator(".install:not(.candidate-install) code").innerText();
+  assert.equal(install, "npm install velqora-ui@" + publishedVersion);
+  if (packageVersion !== publishedVersion) {
+    assert.ok((await p.locator(".candidate-install code").innerText()).endsWith("/velqora-ui-" + packageVersion + ".tgz"));
+  }
   let total = 0;
   const names = await p
     .locator(".rail a")
@@ -60,7 +66,11 @@ try {
       (h) => document.querySelector("h1").textContent === h.slice(1),
       hash,
     );
-    assert.match(await p.locator(".hooks").innerText(), /vq-.*brand-control/);
+    const advanced = p.locator("section.customization");
+    assert.match(await advanced.locator("pre").nth(1).innerText(), /vq-.*brand-control/);
+    assert.match(await advanced.locator("pre").first().innerText(), /import .*?Component/);
+    assert.ok(await p.locator(".api-table tbody tr").count(), hash + " requires API table rows");
+    assert.equal(await p.locator("main").evaluate(e=>e.textContent.includes("@defer")), false, hash + " duplicates loading guide");
     assert.ok(await p.locator(".parts code").count());
     const buttons = p.locator(".tabs button");
     if (hash === "#Progress" || hash === "#Meter") {

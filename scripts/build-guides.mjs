@@ -38,6 +38,26 @@ const items = arr(declaration('docs/main.ts', 'items')).map(item => ({
 const recipeData = declaration('docs/recipes.ts', 'recipes');
 const apiData = declaration('docs/api.ts','api');
 const manifest = JSON.parse(readFileSync('lib/package.json','utf8'));
+const release = JSON.parse(readFileSync('docs/release.json','utf8'));
+const customization = JSON.parse(readFileSync('docs/customization.json','utf8'));
+const candidate = manifest.version !== release.publishedVersion;
+const themeParts = declaration('docs/theme.ts', 'parts');
+const themeTokens = declaration('docs/theme.ts', 'tokens');
+const themeSource = source('docs/theme.ts');
+function resolveString(node) {
+  if (ts.isIdentifier(node)) {
+    const literal = themeSource.statements.filter(ts.isVariableStatement)
+      .flatMap(s => [...s.declarationList.declarations])
+      .find(d => ts.isIdentifier(d.name) && d.name.text === node.text)?.initializer;
+    return str(literal);
+  }
+  return str(node);
+}
+function theme(key, obj) {
+  const node = property(obj,key);
+  return node ? resolveString(node) : '';
+}
+
 const slug = item => item.tag.replace(/^vq-/, '');
 const route = item => '/components/' + slug(item) + '/';
 assert.equal(items.length, 36);
@@ -51,7 +71,8 @@ const css = `
 a{color:var(--accent);text-underline-offset:.2em}nav{display:flex;flex-wrap:wrap;gap:1rem;border-bottom:1px solid GrayText;padding:.6rem 0}
 h1,h2,h3{line-height:1.25}h1{font-size:clamp(1.8rem,5vw,2.7rem)}h2{margin-top:2rem}
 pre{padding:1rem;border:1px solid GrayText;border-radius:.5rem;max-width:100%;overflow:auto}
-code{font-family:ui-monospace,monospace}li{margin-block:.4rem}section{margin-block:1.5rem}footer{border-top:1px solid GrayText;margin-top:3rem;padding:1rem 0}
+code{font-family:ui-monospace,monospace}li{margin-block:.4rem}section{margin-block:1.5rem}
+.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem;text-align:start}th,td{padding:.6rem;vertical-align:top;border:1px solid GrayText;text-align:start}td code,th code{overflow-wrap:anywhere}caption{text-align:start;padding:.5rem}footer{border-top:1px solid GrayText;margin-top:3rem;padding:1rem 0}
 a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 `;
 const page = ({title,description,path,body}) => `<!doctype html>
@@ -67,7 +88,8 @@ const page = ({title,description,path,body}) => `<!doctype html>
 <meta name="twitter:image" content="${canonicalOrigin}/og-image.png"><meta name="twitter:image:alt" content="Velqora UI — Angular 22 component library, examples and API guides">
 <style>${css}</style></head><body><nav aria-label="Primary"><a href="/">Velqora Studio</a><a href="/components/">Component guides</a><a href="https://github.com/askarthemasss/velqora-ui">Repository</a></nav><main>${body}</main><footer>Velqora UI · Angular components · MIT license</footer></body></html>`;
 const intro = 'Standalone Angular components with examples, binding modes, accessibility and API reference. Interactive previews open in the existing studio.';
-const install = `<section><h2>Install and import</h2><p>Install the published package from npm:</p>${code('npm install velqora-ui')}<p>The examples below are generated from the current ${esc(manifest.version)} studio candidate. If the registry release is earlier, use the exact <a href="/velqora-ui-${esc(manifest.version)}.tgz">candidate archive</a> in an Angular consumer instead.</p>${code('npm install ' + canonicalOrigin + '/velqora-ui-' + manifest.version + '.tgz')}</section>`;
+const install = `<section><h2>Install and import</h2><p>Install the verified published version from npm:</p>${code('npm install velqora-ui@' + release.publishedVersion)}
+${candidate ? `<p>These examples target the unreleased ${esc(manifest.version)} candidate. They may use APIs absent from the published version above. Use the <a href="/velqora-ui-${esc(manifest.version)}.tgz">exact preview archive</a> to run these examples.</p>${code('npm install ' + canonicalOrigin + '/velqora-ui-' + manifest.version + '.tgz')}` : `<p>The studio corresponds to published version ${esc(manifest.version)}.</p>`}</section>`;
 const write = (path, html) => {
   const dir = join(browser, path);
   mkdirSync(dir, {recursive:true});
@@ -79,15 +101,24 @@ for (const item of items) {
     title: str(property(recipe,'title')), example: str(property(recipe,'example')), desc: str(property(recipe,'desc'))
   }));
   const api = arr(property(apiData,item.name)).map(str);
-  assert.ok(item.examples.length && variants.length && api.length, item.name + ' data incomplete');
+  const advanced = customization[item.name];
+  assert.ok(item.examples.length && variants.length && api.length && advanced?.example && advanced.css && advanced.note, item.name + ' data incomplete');
   const examples = item.examples.map((example,i) => '<h3>' + esc(item.examples.length===1?'Standalone Angular example':modes[i]??'Example '+(i+1)) + '</h3>' + code(example)).join('');
   const recipes = variants.map(v => '<h3>'+esc(v.title)+'</h3><p>'+esc(v.desc)+'</p>'+code(v.example)).join('');
-  const list = api.map(row => '<li><code>'+esc(row)+'</code></li>').join('');
+  const list = api.map(row => {
+    const name = row.match(/^\w+/)?.[0] ?? row;
+    const kind = / = input\.required</.test(row) ? 'Required input' : / = model(?:<|\()/.test(row) ? 'Two-way model' : / = output(?:<|\()/.test(row) ? 'Output' : 'Optional input';
+    const binding = kind === 'Output' ? '(' + name + ')' : kind === 'Two-way model' ? '[(' + name + ')] or [' + name + '] + (' + name + 'Change)' : '[' + name + ']';
+    return '<tr><th scope="row"><code>'+esc(binding)+'</code></th><td>'+esc(kind)+'</td><td><code>'+esc(row)+'</code></td></tr>';
+  }).join('');
+  const selectorList = theme(item.name, themeParts).split(' ').filter(Boolean).map(x => '<code>'+esc(x)+'</code>').join(' · ');
+  const tokenList = theme(item.name, themeTokens).split(' ').filter(Boolean).map(x => '<code>--vq-'+esc(x)+'</code>').join(' · ');
+  const advancedSection = `<section><h2>Customize ${esc(item.name)}</h2><p>${esc(advanced.note)}</p><h3>Advanced standalone Angular example</h3>${code(advanced.example)}<h3>Scoped styles.scss</h3><p>Host variables inherit. Put descendant overrides in the global stylesheet under the shown host class. Avoid disabling focus indicators; test contrast and keyboard states in both themes.</p>${code(advanced.css)}<h3>Available elements and classes</h3><p>${selectorList}</p>${tokenList ? '<h3>Component-specific CSS variables</h3><p>'+tokenList+'</p>' : ''}</section>`;
   const body = `<h1>${esc(item.name)} · Angular component</h1><p><code>${esc(item.tag)}</code>: ${esc(item.note)}</p><p><a href="${studio(item)}">Try ${esc(item.name)} in the interactive studio</a></p>
-${install}<section><h2>Complete binding examples</h2>${examples}</section><section><h2>Usage and accessibility recipes</h2>${recipes}</section><section><h2>Inputs, models and outputs</h2><ul>${list}</ul></section><p><a href="/components/">Browse all 36 components</a></p>`;
+${install}<section><h2>Complete binding examples</h2>${examples}</section><section><h2>Usage and accessibility recipes</h2>${recipes}</section>${advancedSection}<section><h2>Inputs, models and outputs</h2><p>Declarations show the exact defaults and payload types. Models also emit Change events. Inputs without an initializer are undefined until supplied.</p><div class="table-scroll"><table><caption>Component API</caption><thead><tr><th scope="col">Binding</th><th scope="col">Kind</th><th scope="col">Type and default declaration</th></tr></thead><tbody>${list}</tbody></table></div></section><p><a href="/components/">Browse all 36 components</a> · <a href="/components/#performance">Loading and performance</a></p>`;
   write(route(item), page({title:`${item.name} Angular component | Velqora UI`,description:item.name + ': ' + item.note,path:route(item),body}));
 }
-write('/components/', page({title:'Angular component guides | Velqora UI',description:intro,path:'/components/',body:`<h1>Angular component guides</h1><p>${esc(intro)}</p><ul>${items.map(i=>`<li><a href="${route(i)}">${esc(i.name)}</a> · ${esc(i.note)}</li>`).join('')}</ul>`}));
+write('/components/', page({title:'Angular component guides | Velqora UI',description:intro,path:'/components/',body:`<h1>Angular component guides</h1><p>${esc(intro)}</p><p><a href="#performance">Loading and performance</a></p><ul>${items.map(i=>`<li><a href="${route(i)}">${esc(i.name)}</a> · ${esc(i.note)}</li>`).join('')}</ul><section id="performance"><h2>Loading and performance</h2><p>Load only the standalone components your feature imports. For a deferred feature, import its standalone component into the parent but avoid eager references to it in that same template. Angular can then split its code; use an accessible placeholder and test the resulting interaction. Deferral belongs to the consuming application, not every field.</p>${code('@defer (on viewport) {\n  <app-example />\n} @placeholder {\n  <div>Loading your feature…</div>\n}')}<p>For more information, see <a href="https://angular.dev/guide/templates/defer">Angular deferred loading</a>.</p></section>` }));
 const paths=['/','/components/',...items.map(route)];
 mkdirSync(browser,{recursive:true});
 writeFileSync(join(browser,'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: '+canonicalOrigin+'/sitemap.xml\n');

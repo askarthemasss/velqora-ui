@@ -38,15 +38,21 @@
         ></i
         >}
       </div>
-      <small>COMPONENT STUDIO　 /　 {{version}} (candidate)</small>
+      <small>COMPONENT STUDIO　 /　 {{version}} · {{isCandidate ? 'candidate' : 'published'}}</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
-      <p class="guide-links"><a [href]="'/components/'+active().tag.slice(3)+'/'">Read component guide</a> · <a href="/components/">All component guides</a></p>
+      <p class="guide-links"><a [href]="'/components/'+active().tag.slice(3)+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a></p>
     </div>
     <div class="install">
       <code>{{install}}</code
       ><button (click)="copy(install)">Copy install</button>
     </div>
+    @if(isCandidate){
+      <p class="release-note">The published package above is {{publishedVersion}}. This studio and its examples use {{version}}, an unreleased candidate; use its exact preview archive for these examples.</p>
+      <div class="install candidate-install">
+        <code>{{archive}}</code><button (click)="copy(archive)">Copy candidate install</button>
+      </div>
+    }
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -1049,31 +1055,38 @@
       </div>
       <pre>{{recipe().example}}</pre>
     </section>
-    <h2>Customize {{active().name}}</h2>
-    <p>Add <code>class="brand-control"</code> to <code>&lt;{{active().tag}}&gt;</code>. Paste this rule into your global <code>styles.scss</code> so Angular's emulated view encapsulation allows it to reach the inner element.</p>
-    <pre class="light hooks">{{override()}}</pre>
-    <button class="copy-css" (click)="copy(override())">Copy CSS</button>
-    <p>Replace the final selector with one of these parts. Some appear only when the corresponding feature is enabled.</p>
-    <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
-    @if(tokens[active().name]; as keys){
-      <p>Set these properties on the host or a parent. Explicit inline values from component inputs take precedence.</p>
-      <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
-    }
-    <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Check disabled, selected and error states in both themes.</p>
+    <section class="customization" aria-label="Component customization">
+      <h2>Customize {{active().name}}</h2>
+      <p>{{advanced().note}} This example is a complete standalone Angular component. Copy it into <code>example.ts</code> and import it in your application.</p>
+      <div class="source">
+        <div class="tools">Advanced example.ts<span></span><button (click)="copy(advanced().example)">Copy advanced example</button></div>
+        <pre>{{advanced().example}}</pre>
+      </div>
+      <h3>Style this instance</h3>
+      <p>The example uses <code>class="brand-control"</code>. CSS variables inherit from the host. Put descendant overrides in your global <code>styles.scss</code> so Angular's emulated encapsulation allows them to reach inner elements. Avoid <code>::ng-deep</code>.</p>
+      <div class="source">
+        <div class="tools">styles.scss<span></span><button (click)="copy(advanced().css)">Copy CSS</button></div>
+        <pre>{{advanced().css}}</pre>
+      </div>
+      <h3>Available elements and classes</h3>
+      <p>Scope selectors to <code>{{active().tag}}.brand-control</code>. Some parts appear only when the corresponding feature is enabled.</p>
+      <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
+      @if(tokens[active().name]; as keys){
+        <h3>Component-specific CSS variables</h3>
+        <p>Explicit component inputs take precedence where documented. Only variables used by this component affect it.</p>
+        <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
+      }
+      <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Test disabled, selected and error states in both themes; do not use color alone to convey status.</p>
+    </section>
     <h2>API reference</h2>
-    <p>
-      Import Vq{{active().name}} from velqora-ui. Inputs marked required must be
-      supplied. Each model also emits a Change event with the property name as
-      its prefix.
-    </p>
-    @for(row of api[active().name];track row){
-    <pre class="light">{{row}}</pre>
-    }@empty{
-    <p>
-      Style the host using CSS variables. This component has no required
-      bindings.
-    </p>
-    }
+    <p>Import <code>Vq{{active().name}}</code> from <code>velqora-ui</code>. Required bindings are marked explicitly. An optional input without an initializer is undefined until supplied. Model bindings also expose their typed Change event; the emitted payloads and defaults below are copied from the library source.</p>
+    <div class="api-scroll">
+      <table class="api-table">
+        <caption>Inputs, models and outputs for {{active().name}}</caption>
+        <thead><tr><th scope="col">Binding</th><th scope="col">Kind</th><th scope="col">Type and default declaration</th></tr></thead>
+        <tbody>@for(row of apiRows();track row.name){<tr><th scope="row"><code>{{row.binding}}</code></th><td>{{row.kind}}</td><td><code>{{row.declaration}}</code></td></tr>}</tbody>
+      </table>
+    </div>
     <h2>Using {{active().name}}</h2>
     <p>
       Install the package above in Angular 22.3 with matching core, common and
@@ -1085,8 +1098,8 @@
     <p>
       <code>{{active().key}} · {{active().type}}</code> supports two-way
       binding. For one-way updates use [{{active().key}}] and
-      ({{active().key}}Change). Use one binding strategy at a time. Label is
-      required. Bind [disabled], [required] and [invalid] for direct use.
+      ({{active().key}}Change). Use one binding strategy at a time. Supply an
+      accessible name; use the visible label when possible. Bind [disabled], [required] and [invalid] for direct use.
       (touch) fires on blur.
     </p>
     @if(active().options){
@@ -1103,19 +1116,5 @@
       errors there.
     </p>
     }
-    <h2>Theme and loading</h2>
-    <pre class="light">
-:root {{'{'}} --vq-accent: {{tone()}}; --vq-radius: {{round()}}px;
-  --vq-surface: Canvas; --vq-border: #999aaa;
-  --vq-on-accent: white; {{'}'}}</pre>
-    <p>
-      Apply tokens globally or on a wrapper. Check contrast after changing
-      colors. Wrap the example in the parent template below. Keep Example out of
-      eager references in that file so Angular can split the code.
-    </p>
-    <pre class="light">
-&#64;defer (on viewport) {{'{'}}
-  &lt;app-example /&gt;
-{{'}'}} &#64;placeholder {{'{'}} &lt;div&gt;Loading…&lt;/div&gt; {{'}'}}</pre>
   </main>
 </div>

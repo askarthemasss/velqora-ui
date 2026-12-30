@@ -35,11 +35,17 @@ for(const path of expected){
     assert.match(html,/<h1>[^<]+<\/h1>/);
     assert.ok(!html.includes('<vq-docs>'),path+' must not be a generic client-only shell');
   }
+  if(path==='/components/') assert.match(html,/id="performance".*@defer/s);
   if(path.startsWith('/components/')&&path!=='/components/'){
     assert.match(html,/import \{ Component/);
     assert.match(html,/npm install velqora-ui/);
     assert.match(html,/Inputs, models and outputs/);
     assert.match(html,/Usage and accessibility recipes/);
+    assert.match(html,/Advanced standalone Angular example/);
+    assert.match(html,/Scoped styles.scss/);
+    assert.match(html,/Type and default declaration/);
+    assert.match(html,/brand-control/);
+    assert.ok(!html.includes('@defer'), path+' must not duplicate the loading guide');
   }
 }
 for (const [asset,type] of [['favicon.ico',/image/],['favicon.svg',/image\/svg/],['favicon-64.png',/image\/png/],['apple-touch-icon.png',/image\/png/],['og-image.png',/image\/png/]]) {
