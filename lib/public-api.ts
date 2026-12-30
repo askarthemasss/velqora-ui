@@ -1295,11 +1295,12 @@ const normalizedTime = (raw: string): string | null => {
   const parts = /^(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?$/.exec(iso);
   return parts && +parts[1] < 24 && +parts[2] < 60 && (parts[3] === undefined || +parts[3] < 60) ? iso : null;
 };
-const timeSeconds = (value: string): number | null => {
+const timeMillis = (value: string): number | null => {
   const iso = normalizedTime(value);
   if (iso === null) return null;
   const [h, m, sec = '0'] = iso.split(':');
-  return +h * 3600 + +m * 60 + +sec;
+  const [whole, fraction = ''] = sec.split('.');
+  return (+h * 3600 + +m * 60 + +whole) * 1000 + Number(fraction.padEnd(3, '0'));
 };
 const stepMatches = (difference: number, supplied: number | undefined, fallback: number) => {
   const step = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied : fallback;
@@ -1638,10 +1639,10 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   preciseDraft = signal("");
   precise = computed(() => {
     const step = this.step() ?? 60;
-    const minimum = timeSeconds(String(this.minimum() ?? ""));
-    const current = timeSeconds(this.current() ?? "");
+    const minimum = timeMillis(String(this.minimum() ?? ""));
+    const current = timeMillis(this.current() ?? "");
     return (Number.isFinite(step) && step > 0 && step % 60 !== 0) ||
-      (minimum !== null && minimum % 60 !== 0) || (current !== null && current % 60 !== 0);
+      (minimum !== null && minimum % 60000 !== 0) || (current !== null && current % 60000 !== 0);
   });
   preciseError = computed(() => {
     if (!this.preciseDraft()) return "";
@@ -1677,10 +1678,11 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const value = this.selectedTime(); if (value && this.valid(value)) this.choose(value, t);
   }
   valid(v: string) {
-    const seconds = timeSeconds(v); if (seconds === null) return false;
-    const min = timeSeconds(String(this.minimum() ?? "")), max = timeSeconds(String(this.maximum() ?? ""));
-    const range = min !== null && max !== null && min > max ? seconds >= min || seconds <= max : (min === null || seconds >= min) && (max === null || seconds <= max);
-    return range && stepMatches(seconds - (min ?? 0), this.step(), 60);
+    const millis = timeMillis(v); if (millis === null) return false;
+    const min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
+    const range = min !== null && max !== null && min > max ? millis >= min || millis <= max : (min === null || millis >= min) && (max === null || millis <= max);
+    const step = this.step();
+    return range && stepMatches(millis - (min ?? 0), step === undefined ? undefined : step * 1000, 60000);
   }
   allowed(h: string, m: string) { return this.valid(h + ":" + m); }
   minimum = input<number | string>();
