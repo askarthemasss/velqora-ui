@@ -20,11 +20,15 @@ import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMon
  <button id="reset-reactive" (click)="reactive.reset()">Reset</button>
  <button id="untouch-reactive" (click)="reactive.markAsUntouched(); reactive.markAsPristine()">Clear touched/pristine</button>
  <button id="touch-reactive" (click)="reactive.markAsTouched()">Mark as touched</button>
+ <vq-email id="reenable" label="Re-enabled invalid email" [formControl]="reenable" validationMode="always"/>
+ <button id="disable-control" (click)="reenable.disable()">Disable</button>
+ <button id="enable-control" (click)="reenable.enable()">Enable</button>
+ <output id="reenable-state">{{reenable.disabled}}|{{reenable.invalid}}|{{reenable.errors?.['vqValidation']?.kind}}</output>
  <button id="server-error" (click)="reactive.setErrors({server:{message:'Server policy error.'}});reactive.markAsTouched()">Server error</button>
  <vq-email id="signal" label="Signal email" [formField]="fields.mail"/>
  <output id="signal-state">{{data().mail}}|{{fields.mail().invalid()}}|{{fields.mail().touched()}}</output>
  <output id="signal-errors">{{signalErrors()}}</output><button id="reset-signal" (click)="fields.mail().reset()">Reset Signal field</button>
- <vq-email id="signal-manual" label="Signal explicit" [formField]="fields.override" [invalid]="forceInvalid()" errorText="Explicit external error."/>
+ <vq-email id="signal-manual" label="Signal explicit" [formField]="fields.override" [forceInvalid]="forceInvalid()" errorText="Explicit external error."/>
  <button id="force-invalid" (click)="forceInvalid.set(true)">Force explicit error</button>
  <vq-email id="ngmodel" label="Template-driven email" [(ngModel)]="ngmail" #field="ngModel"/>
  <output id="ngmail-state">{{ngmail}}|{{field.invalid}}|{{field.touched}}</output>
@@ -48,6 +52,10 @@ import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMon
  <vq-input id="custom" label="Custom validation" validationMode="always" value="taken" [validateValue]="checkName"/>
  <vq-url id="url" label="URL" validationMode="always" value="broken"/>
  <vq-tel id="tel" label="Phone" validationMode="always" [minLength]="4" value="+9112"/>
+ <vq-tel id="tel-form" label="Reactive phone" validationMode="always" [required]="true" [minLength]="4" [formControl]="telForm"/>
+ <button id="write-phone" (click)="telForm.setValue('+4412')">Change dialing code</button>
+ <button id="code-only" (click)="telForm.setValue('+91')">Set calling code only</button>
+ <output id="tel-form-state">{{telForm.errors?.['vqValidation']?.kind}}</output>
  <vq-month id="month" label="Month" validationMode="always" minimum="2026-01" maximum="2026-10" value="2026-12"/>
  <vq-checkbox id="check" label="Consent" validationMode="always" [required]="true"/>
  <vq-switch id="switch" label="Agreement" validationMode="always" [required]="true"/>
@@ -62,6 +70,8 @@ class TestValidation {
  plainEmail = signal('');
  reactive = new FormControl('', {nonNullable:true, validators:[Validators.required, c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});
  reactiveEvents=signal(0);
+ reenable=new FormControl("invalid",{nonNullable:true});
+ telForm=new FormControl("+911234",{nonNullable:true});
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
  bounded=new FormControl(5,{nonNullable:true}); ceiling=signal(10);
  percent=signal<number|null>(25); count=signal(0);

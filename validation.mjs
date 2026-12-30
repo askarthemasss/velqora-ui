@@ -48,6 +48,10 @@ try {
  await p.locator('#reset-reactive').click();await noError('reactive');
  await field('reactive').fill('valid@example.com');await blur();await noError('reactive');
  assert.match(await p.locator('#reactive-state').textContent(),/^valid@example.com\|false\|true\|/);
+ await assertError('reenable','Enter a valid email address (name@example.com).');
+ await p.locator('#disable-control').click();await noError('reenable');await waitText('#reenable-state','true|false|');
+ await p.locator('#enable-control').click();await assertError('reenable','Enter a valid email address (name@example.com).');
+ await waitText('#reenable-state','false|true|email');
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
  assert.equal(await message('signal').count(),0);
  await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
@@ -97,6 +101,9 @@ try {
  for(const [id,value] of Object.entries({text:'Enter at least 3 characters.',textarea:'Enter no more than 3 characters.',password:'Enter a value in the required format.',custom:'Name is already in use.',url:'Enter a valid absolute URL (https://example.com).',tel:'Enter at least 4 characters.',month:'Choose a month on or before 2026-10.',check:'This field is required.',switch:'This field is required.',radio:'This field is required.',select:'This field is required.',multi:'This field is required.',slider:'Enter a value no greater than 5.',date:'This field is required.'})) {
    await waitText('#'+id+' .vq-error',value);
  }
+ assert.equal(await message('tel-form').count(),0);
+ await p.locator('#write-phone').click(); await waitText('#tel-form-state','minLength');
+ await p.locator('#code-only').click(); await waitText('#tel-form-state','required');
  await field('check').check();await noError('check');
  await p.locator('#radio input').check();await noError('radio');
  await p.locator('#select .vq-trigger').click();await p.locator('#select .vq-option').click();await noError('select');
