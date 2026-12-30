@@ -7,6 +7,9 @@ import {execFileSync} from 'node:child_process';
 if (!process.argv.includes('--reuse-build')) execFileSync('node_modules/.bin/ng',['build','validation-tests'],{stdio:'inherit'});
 const root=resolve('dist/validation-tests/browser');
 const server=createServer(async(req,res)=>{
+ // Browsers can request this optional icon for a test fixture. Serve a
+ // deliberate empty response; other missing assets must still return 404.
+ if(req.url==='/favicon.ico'){res.writeHead(204).end();return;}
  const path=resolve(root,'.'+(req.url==='/'?'/index.html':req.url));
  if(!path.startsWith(root+sep)){res.writeHead(404).end();return;}
  try {const data=await readFile(path);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(data);}
@@ -15,9 +18,12 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
+ const fixtureOrigin='http://127.0.0.1:'+server.address().port;
+ assert.equal((await fetch(fixtureOrigin+'/favicon.ico')).status,204);
+ assert.equal((await fetch(fixtureOrigin+'/missing-fixture-asset.svg')).status,404);
  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
  const p=await browser.newPage();const errors=[];
- p.on('pageerror',e=>errors.push(e.message)); p.on('console',e=>{if(e.type()==='error') errors.push(e.text());}); p.setDefaultTimeout(12000);
+ p.on('pageerror',e=>errors.push(e.message)); p.on('console',e=>{if(e.type()==='error') errors.push(e.text()+' ['+e.location().url+']');}); p.setDefaultTimeout(12000);
  await p.goto('http://127.0.0.1:'+server.address().port);
  const field=id=>p.locator('#'+id+' input');
  const message=id=>p.locator('#'+id+' .vq-error');
