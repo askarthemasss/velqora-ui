@@ -302,6 +302,19 @@ try {
   assert.equal(await editor.evaluate(el=>el.validity.badInput),false);
   assert.equal(await editor.inputValue(),committed);
  }
+ // Switching an incomplete segmented native editor to custom mode restores
+ // the still-committed model instead of leaving an unchanged binding blank.
+ for(const [kind,committed] of [['date','2026-02-05'],['time','09:00:00.100']]) {
+  const input=page.locator('#native-'+kind+' input');
+  await input.focus(); await input.press('Backspace');
+  await page.waitForFunction(k=>document.querySelector('#native-'+k+' input')?.validity.badInput===true,kind);
+  await page.locator('#switch-'+kind+'-mode').dispatchEvent('click');
+  await page.waitForFunction(k=>document.querySelector('#native-'+k+' input')?.type==='text',kind);
+  assert.equal(await input.inputValue(),committed);
+  assert.equal(await input.getAttribute('aria-invalid'),null);
+  await page.locator('#switch-'+kind+'-mode').dispatchEvent('click');
+  await page.waitForFunction(k=>document.querySelector('#native-'+k+' input')?.type===k,kind);
+ }
  await click('#switch-time-mode');await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='text');
  await page.locator('#native-time .vq-suffix').click();await page.locator('#native-time .vq-panel').waitFor();
  await click('#switch-time-mode');

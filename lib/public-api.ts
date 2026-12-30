@@ -1759,7 +1759,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     const editor = this.pickerHost?.nativeElement.querySelector<HTMLInputElement>('.vq-picker-frame input');
     // Angular will not rewrite an unchanged bound value after an invalid
     // native segment had changed its DOM property to an empty string.
-    if (this.nativePicker() && editor?.validity.badInput) editor.value = value ?? "";
+    if (editor?.type === "date" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
   draftError = computed(() => {
@@ -2075,7 +2075,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const editor = this.pickerHost?.nativeElement.querySelector<HTMLInputElement>('.vq-picker-frame input');
     // Angular will not rewrite an unchanged bound value after an invalid
     // native segment had changed its DOM property to an empty string.
-    if (this.nativePicker() && editor?.validity.badInput) editor.value = value ?? "";
+    if (editor?.type === "time" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
   draftError = computed(() => {
