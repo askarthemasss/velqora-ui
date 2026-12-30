@@ -84,6 +84,29 @@ try {
  assert.equal(await field('silent').isDisabled(),true);
  await silentAct('enable','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
  assert.equal(await field('silent').isDisabled(),false);
+ // Silent writes in an isolated OnPush subtree, then detach/rebind its
+ // FormControl instance. The old subscription must not affect the new field.
+ await assertError('silent-nested','Policy rejects this domain.');
+ await p.locator('#nested-valid').click();
+ await waitText('#nested-state','valid@example.com|false|true');
+ await noError('silent-nested');
+ assert.equal(await field('silent-nested').inputValue(),'valid@example.com');
+ await p.locator('#nested-invalid').click();
+ await waitText('#nested-state','ops@blocked.example|true|true');
+ await assertError('silent-nested','Policy rejects this domain.');
+ await p.locator('#nested-reset').click();
+ await waitText('#nested-state','ops@blocked.example|true|false');
+ await noError('silent-nested');
+ await p.locator('#nested-replace').click();
+ await waitText('#nested-state','fresh@example.com|false|false');
+ await noError('silent-nested');
+ assert.equal(await field('silent-nested').inputValue(),'fresh@example.com');
+ await p.locator('#nested-old-error').click();
+ await noError('silent-nested');
+ await p.locator('#nested-new-error').click();
+ await waitText('#nested-state','fresh@example.com|true|true');
+ await assertError('silent-nested','Replacement error.');
+
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
  assert.equal(await message('signal').count(),0);
  await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');

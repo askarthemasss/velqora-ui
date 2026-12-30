@@ -1,12 +1,26 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, input, ChangeDetectionStrategy } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { FormField, form, email, required } from '@angular/forms/signals';
 import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate } from 'velqora-ui';
 
+
+// A reactive control belongs to the parent, but its field sits in a separate
+// OnPush view. Silent CVA writes must refresh the child without needing a
+// replacement input reference or an ordinary statusChanges event.
+@Component({
+ selector:'test-silent-onpush',
+ changeDetection:ChangeDetectionStrategy.OnPush,
+ imports:[ReactiveFormsModule,VqEmail],
+ template:'<vq-email id="silent-nested" label="Nested OnPush email" [formControl]="control()" />'
+})
+class TestSilentOnPush {
+ control=input.required<FormControl<string>>();
+}
+
 @Component({
  selector:'test-validation',
- imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate],
+ imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate],
  template:`
  <button id="blur">Blur fields</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
@@ -40,6 +54,15 @@ import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMon
  <button id="silent-reset" (click)="silent.reset('ops@blocked.example',{emitEvent:false})">Silent same-value reset</button>
  <button id="silent-disable" (click)="silent.disable({emitEvent:false})">Silent disable</button>
  <button id="silent-enable" (click)="silent.enable({emitEvent:false})">Silent enable</button>
+ <test-silent-onpush [control]="nested()"/>
+ <output id="nested-state">{{nested().value}}|{{nested().invalid}}|{{nested().touched}}</output>
+ <button id="nested-valid" (click)="nested().setValue('valid@example.com',{emitEvent:false})">Silent nested valid</button>
+ <button id="nested-invalid" (click)="nested().setValue('ops@blocked.example',{emitEvent:false})">Silent nested invalid</button>
+ <button id="nested-reset" (click)="nested().reset('ops@blocked.example',{emitEvent:false})">Silent nested same-value reset</button>
+ <button id="nested-replace" (click)="replaceNested()">Replace control instance</button>
+ <button id="nested-old-error" (click)="nestedOriginal.setErrors({old:{message:'Old control error.'}});nestedOriginal.markAsTouched()">Old control event</button>
+ <button id="nested-new-error" (click)="nested().setErrors({server:{message:'Replacement error.'}});nested().markAsTouched()">New control event</button>
+
 
  <vq-email id="signal" label="Signal email" [formField]="fields.mail"/>
  <output id="signal-state">{{data().mail}}|{{fields.mail().invalid()}}|{{fields.mail().touched()}}</output>
@@ -88,6 +111,10 @@ class TestValidation {
  reactiveEvents=signal(0);
  silent = new FormControl('ops@blocked.example', {nonNullable:true, validators:[c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});
  silentEvents=signal(0); silentCommits=signal(0);
+ nestedOriginal=new FormControl('ops@blocked.example',{nonNullable:true,validators:[c=>c.value.endsWith('@blocked.example')?{policy:{message:'Policy rejects this domain.'}}:null]});
+ nested=signal(this.nestedOriginal);
+ replaceNested(){ this.nested.set(new FormControl('fresh@example.com',{nonNullable:true})); }
+
  reenable=new FormControl("invalid",{nonNullable:true});
  telForm=new FormControl("+911234",{nonNullable:true});
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
@@ -100,6 +127,7 @@ class TestValidation {
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
  constructor(){
+  this.nestedOriginal.markAsTouched();
   this.silent.events.subscribe(()=>this.silentEvents.update(n=>n+1));
   this.reactive.valueChanges.subscribe(()=>this.reactiveEvents.update(n=>n+1));
   this.growth.valueChanges.subscribe(()=>this.growthEvents.update(n=>n+1));
