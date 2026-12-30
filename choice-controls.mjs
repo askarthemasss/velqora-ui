@@ -95,6 +95,7 @@ try {
     assert.equal(await multi.locator(".choice-chip").count(),2);
     assert.equal(await multi.getByRole("button",{name:"Unselect Alpha"}).innerText(),"Alpha −");
     await p.locator("#choice-toggle-chips").click();
+    await multi.locator(".vq-chips").waitFor({state:"detached"});
     assert.equal(await multi.locator(".vq-chips").count(),0);
     await multi.locator(".vq-trigger").click();
     await multi.getByRole("button",{name:"Select visible",exact:true}).waitFor();
