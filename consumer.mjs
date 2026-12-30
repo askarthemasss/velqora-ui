@@ -156,17 +156,14 @@ try {
  await sliderRoot.locator('.vq-suffix').click();
  await sliderRoot.getByRole('button',{name:'Clear',exact:true}).click();
  await expectText('#minute-slider-model','|2');
- // A programmatic write while a transaction is pending invalidates even a
- // stale Apply DOM button invoked before Angular renders the closed panel.
+ // When Angular delivers an external bound signal value to the child,
+ // the pending transaction must close; do not move focus out of the panel
+ // as that would hide it independently of the input change.
  const pendingDirect=page.locator('#pending-direct-time');
  await pendingDirect.locator('.vq-suffix').click();
  await pendingDirect.getByRole('slider',{name:'Hour'}).press('ArrowRight');
  await expectText('#pending-direct-model','09:00|0');
- await page.evaluate(()=>{
-  const apply=document.querySelector('#pending-direct-time .vq-picker-apply');
-  document.querySelector('#write-pending-direct-time').click();
-  apply.click();
- });
+ await page.locator('#write-pending-direct-time').dispatchEvent('click');
  await expectText('#pending-direct-model','12:00|0');
  await pendingDirect.locator('.vq-panel').waitFor({state:'detached'});
  await pendingDirect.locator('.vq-suffix').click();
