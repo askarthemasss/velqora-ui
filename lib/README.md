@@ -2,7 +2,7 @@
 
 Standalone Angular controls for Angular 22.3 and RxJS 7.8. Supports signals, variables, template-driven forms, reactive forms and Signal Forms.
 
-[Interactive examples](https://velqora-docs.pages.dev) · [Component guides](https://velqora-docs.pages.dev/components/) · [Release notes](https://velqora-docs.pages.dev/release-notes/) · [Source and usage](https://github.com/askarthemasss/velqora-ui) · [Report an issue](https://github.com/askarthemasss/velqora-ui/issues)
+[Library home](https://velqora-docs.pages.dev) · [Interactive examples](https://velqora-docs.pages.dev/#Select) · [Component guides](https://velqora-docs.pages.dev/components/) · [Release notes](https://velqora-docs.pages.dev/release-notes/) · [Source and usage](https://github.com/askarthemasss/velqora-ui) · [Report an issue](https://github.com/askarthemasss/velqora-ui/issues)
 
 The host application supplies compatible matching Angular core, common and forms packages and RxJS; these intentional peer dependencies are not bundled private Angular copies. Use `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` in the consuming application to verify resolution.
 

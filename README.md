@@ -8,7 +8,8 @@
   <a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
 <p align="center">39 standalone components and one directive · Interactive recipes · 5 ways to bind a field</p>
 <p align="center">
-  <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
+  <a href="https://velqora-docs.pages.dev"><strong>Library home</strong></a> ·
+  <a href="https://velqora-docs.pages.dev/#Select">Component studio</a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
   <a href="https://velqora-docs.pages.dev/components/">Static component guides</a> ·
@@ -28,6 +29,10 @@
 Velqora UI is a collection of standalone Angular components for building forms, tables and application interfaces. Import only the controls you use. Component styles ship with the library, so you can start without a global stylesheet or provider setup.
 
 Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. Each component page shows its required and optional inputs, typed outputs, models, copyable advanced standalone example, scoped CSS overrides and alternate states. The static guides contain the same customization examples.
+
+![Library home with quick access to the docs, release history and npm package](media/Home.png)
+
+The home screenshot shows a local candidate build; the preview archive hostname is illustrative. [Open the interactive studio](https://velqora-docs.pages.dev/#Select) to edit and inspect components.
 
 ![Studio preview showing the binding switcher and live model](media/studio.png)
 
