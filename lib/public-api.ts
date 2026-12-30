@@ -2557,7 +2557,7 @@ export interface VqTableCellContext { $implicit: VqTableRow; column: string; val
             @for (c of columns(); track c) {
               <td>@if (cellTemplates()[c]; as cell) {
                 <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: row[c] }" />
-              } @else if (cellText(); as format) { {{ format(row[c], row, c) }} } @else { {{ row[c] }} }</td>
+              } @else if (cellText(); as format) {<ng-container>{{ format(row[c], row, c) }}</ng-container>} @else {<ng-container>{{ row[c] }}</ng-container>}</td>
             }
           </tr>
         } @empty {
@@ -2684,7 +2684,7 @@ export class VqTable {
       <header>
         @if (title()) { <h3>{{ title() }}</h3> }
         <ng-content select="[vqHeader]" />
-        @if (showClose()) {
+        @if (showClose() || (!showFooter() && !escapeCloses() && !backdropCloses())) {
           <button
             type="button"
             class="quiet"
