@@ -89,7 +89,7 @@ const page = ({title,description,path,body}) => `<!doctype html>
 <style>${css}</style></head><body><nav aria-label="Primary"><a href="/">Velqora Studio</a><a href="/components/">Component guides</a><a href="https://github.com/askarthemasss/velqora-ui">Repository</a></nav><main>${body}</main><footer>Velqora UI · Angular components · MIT license</footer></body></html>`;
 const intro = 'Standalone Angular components with examples, binding modes, accessibility and API reference. Interactive previews open in the existing studio.';
 const install = `<section><h2>Install and import</h2><p>Install the verified published version from npm:</p>${code('npm install velqora-ui@' + release.publishedVersion)}
-${candidate ? `<p>These examples target the unreleased ${esc(manifest.version)} candidate. They may use APIs absent from the published version above. Use the <a href="/velqora-ui-${esc(manifest.version)}.tgz">exact preview archive</a> to run these examples.</p>${code('npm install ' + canonicalOrigin + '/velqora-ui-' + manifest.version + '.tgz')}` : `<p>The studio corresponds to published version ${esc(manifest.version)}.</p>`}</section>`;
+${candidate ? `<p>These examples target the unreleased ${esc(manifest.version)} candidate. They may use APIs absent from the published version above. Use the <a href="/velqora-ui-${esc(manifest.version)}.tgz">exact preview archive</a> to run these examples. Copy its full link address from this host and substitute it below. Example:</p>${code('npm install "<copied archive link>"')}` : `<p>The studio corresponds to published version ${esc(manifest.version)}.</p>`}</section>`;
 const write = (path, html) => {
   const dir = join(browser, path);
   mkdirSync(dir, {recursive:true});
