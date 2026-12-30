@@ -439,14 +439,15 @@ export class VqInput
       useExisting: forwardRef(() => VqSelect),
     },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
+    @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      <span class="vq-label">{{ label() }}</span>
+      @if (label()) { <span class="vq-label">{{ label() }}</span> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -455,18 +456,21 @@ export class VqInput
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
-          Clear
+          {{ clearText() }}
         </button>
       }
     </div>
+    }
     <button
       class="vq-trigger"
+      [class]="controlClass()"
       [attr.aria-disabled]="isReadonly() || null"
-      [attr.aria-description]="invalid() ? errorText() : hint()"
+      [attr.aria-description]="statusDescription()"
       #trigger
       type="button"
       [disabled]="off()"
-      [attr.aria-label]="label() + ' ' + summary()"
+      [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
+      [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="invalid()"
       [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
@@ -474,24 +478,32 @@ export class VqInput
       (keydown.arrowdown)="show(root); $event.preventDefault()"
     >
       <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
-      <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      @if (showCaret()) {
+        @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
+        @else {
+          <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        }
+      }
     </button>
 
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
+        [class]="panelClass()"
         [vqPanelAnchor]="trigger"
+        [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
-        [attr.aria-label]="label()"
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
       >
         @if (searchable()) {
           <input
             type="search"
             [tabIndex]="effectiveTabIndex()"
-            [attr.aria-label]="'Search ' + label()"
+            [attr.aria-label]="'Search ' + (accessibleName() || 'options')"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
             (input)="filter($event)"
@@ -499,13 +511,14 @@ export class VqInput
           />
         }
 
-        <div class="vq-list">
+        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()">
           @if (
             !required() && !clearable() && !loading() && !query() && current()
           ) {
             <button
               type="button"
               class="vq-option vq-empty"
+              [class]="optionClass()"
               [tabIndex]="effectiveTabIndex()"
               (click)="close(trigger); clear()"
             >
@@ -513,20 +526,21 @@ export class VqInput
             </button>
           }
           @if (loading()) {
-            <small role="status">Loading…</small>
+            <small role="status">{{ loadingText() }}</small>
           } @else {
             @for (x of matches(); track x.id) {
               <button
                 type="button"
                 class="vq-option"
+                [class]="optionClass()"
                 [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
                 {{ x.label }}
-                @if (selected().has(x.id)) {
-                  <b aria-hidden="true">✓</b>
+                @if (selected().has(x.id) && selectedIcon()) {
+                  <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
             } @empty {
@@ -536,11 +550,7 @@ export class VqInput
         </div>
       </div>
     }
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }
+    ${fieldMessages}
   </section>`,
 })
 export class VqSelect
@@ -556,8 +566,9 @@ export class VqSelect
       this.placeholder(),
   );
   show(root: HTMLElement) {
-    if (this.blocked()) return;
+    if (this.blocked() || this.expanded()) return;
     this.expanded.set(true);
+    this.expandedChange.emit(true);
     setTimeout(() => {
       if (this.expanded() && root.contains(root.ownerDocument.activeElement))
         root
@@ -571,12 +582,16 @@ export class VqSelect
     if (this.expanded()) {
       trigger.focus();
       this.expanded.set(false);
+      this.expandedChange.emit(false);
       this.resetSearch();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      this.expanded.set(false);
+      if (this.expanded()) {
+        this.expanded.set(false);
+        this.expandedChange.emit(false);
+      }
       this.resetSearch();
       this.blur();
     }
@@ -632,6 +647,17 @@ export class VqSelect
   loading = input(false);
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
+  loadingText = input("Loading…");
+  clearText = input("Clear");
+  panelWidth = input<number>();
+  panelClass = input("");
+  listClass = input("");
+  optionClass = input("");
+  optionGap = input<string>();
+  showCaret = input(true);
+  caretIcon = input("");
+  selectedIcon = input("✓");
+  expandedChange = output<boolean>();
   searchChange = output<string>();
   cleared = output<void>();
   query = signal("");
@@ -676,14 +702,15 @@ export class VqSelect
       useExisting: forwardRef(() => VqMultiSelect),
     },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
+    @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      <span class="vq-label">{{ label() }}</span>
+      @if (label()) { <span class="vq-label">{{ label() }}</span> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -692,18 +719,21 @@ export class VqSelect
           [disabled]="blocked() || loading()"
           (click)="trigger.focus(); clear()"
         >
-          Clear
+          {{ clearText() }}
         </button>
       }
     </div>
+    }
     <button
       class="vq-trigger"
+      [class]="controlClass()"
       [attr.aria-disabled]="isReadonly() || null"
-      [attr.aria-description]="invalid() ? errorText() : hint()"
+      [attr.aria-description]="statusDescription()"
       #trigger
       type="button"
       [disabled]="off()"
-      [attr.aria-label]="label() + ' ' + summary()"
+      [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
+      [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="invalid()"
       [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
@@ -711,37 +741,48 @@ export class VqSelect
       (keydown.arrowdown)="show(root); $event.preventDefault()"
     >
       <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
-      <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      @if (showCaret()) {
+        @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
+        @else {
+          <svg class="vq-caret" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        }
+      }
     </button>
+    @if (showChips() && selected().size) {
     <div class="vq-chips">
       @for (id of selected(); track id) {
         <button
           type="button"
           class="vq-chip"
+          [class]="chipClass()"
           [tabIndex]="effectiveTabIndex()"
           [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
-          [attr.aria-label]="'Remove ' + (lookup().get(id)?.label || id)"
+          [attr.aria-label]="removeLabel() + ' ' + (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
         >
-          {{ lookup().get(id)?.label || id }} ×
+          {{ lookup().get(id)?.label || id }} <span aria-hidden="true">{{ chipRemoveIcon() }}</span>
         </button>
       }
     </div>
+    }
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
+        [class]="panelClass()"
         [vqPanelAnchor]="trigger"
+        [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
-        [attr.aria-label]="label()"
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
       >
         @if (searchable()) {
           <input
             type="search"
             [tabIndex]="effectiveTabIndex()"
-            [attr.aria-label]="'Search ' + label()"
+            [attr.aria-label]="'Search ' + (accessibleName() || 'options')"
             [placeholder]="searchPlaceholder()"
             [value]="query()"
             (input)="filter($event)"
@@ -756,25 +797,26 @@ export class VqSelect
             [disabled]="loading()"
             (click)="all()"
           >
-            Select matches
+            {{ selectMatchesText() }}
           </button>
         }
-        <div class="vq-list" [style.max-height.em]="size() * 3">
+        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3">
           @if (loading()) {
-            <small role="status">Loading…</small>
+            <small role="status">{{ loadingText() }}</small>
           } @else {
             @for (x of matches(); track x.id) {
               <button
                 type="button"
                 class="vq-option"
+                [class]="optionClass()"
                 [tabIndex]="effectiveTabIndex()"
                 [attr.aria-pressed]="selected().has(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
                 {{ x.label }}
-                @if (selected().has(x.id)) {
-                  <b aria-hidden="true">✓</b>
+                @if (selected().has(x.id) && selectedIcon()) {
+                  <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
             } @empty {
@@ -784,11 +826,7 @@ export class VqSelect
         </div>
       </div>
     }
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }
+    ${fieldMessages}
   </section>`,
 })
 export class VqMultiSelect
@@ -799,12 +837,15 @@ export class VqMultiSelect
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
-      ? this.selected().size + " selected"
+      ? this.summaryMode() === "labels"
+        ? [...this.selected()].map(id => this.lookup().get(id)?.label || id).join(", ")
+        : this.selected().size + " " + this.selectedText()
       : this.placeholder(),
   );
   show(root: HTMLElement) {
-    if (this.blocked()) return;
+    if (this.blocked() || this.expanded()) return;
     this.expanded.set(true);
+    this.expandedChange.emit(true);
     setTimeout(() => {
       if (this.expanded() && root.contains(root.ownerDocument.activeElement))
         root
@@ -818,12 +859,16 @@ export class VqMultiSelect
     if (this.expanded()) {
       trigger.focus();
       this.expanded.set(false);
+      this.expandedChange.emit(false);
       this.resetSearch();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      this.expanded.set(false);
+      if (this.expanded()) {
+        this.expanded.set(false);
+        this.expandedChange.emit(false);
+      }
       this.resetSearch();
       this.blur();
     }
@@ -884,6 +929,17 @@ export class VqMultiSelect
   loading = input(false);
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
+  loadingText = input("Loading…");
+  clearText = input("Clear");
+  panelWidth = input<number>();
+  panelClass = input("");
+  listClass = input("");
+  optionClass = input("");
+  optionGap = input<string>();
+  showCaret = input(true);
+  caretIcon = input("");
+  selectedIcon = input("✓");
+  expandedChange = output<boolean>();
   searchChange = output<string>();
   cleared = output<void>();
   query = signal("");
@@ -916,6 +972,13 @@ export class VqMultiSelect
   }
   size = input(4);
   bulk = input(false);
+  selectMatchesText = input("Select matches");
+  selectedText = input("selected");
+  summaryMode = input<"count" | "labels">("count");
+  showChips = input(true);
+  chipClass = input("");
+  chipRemoveIcon = input("×");
+  removeLabel = input("Remove");
   all() {
     if (!this.blocked() && !this.loading())
       this.commit([
@@ -958,11 +1021,11 @@ export class VqMultiSelect
     fieldset[data-radio-style=boxed] .vq-radio-option{padding:.55em .85em;border:1px solid var(--edge)}
     fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
   `],
-  template: `<fieldset #radios [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
-      <legend>{{ label() }}</legend>
-      <div class="vq-radio-options">
+  template: `<fieldset #radios [class]="controlClass()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
+      @if (label()) { <legend>{{ label() }}</legend> }
+      <div class="vq-radio-options" [style.gap]="optionGap()">
       @for (x of options(); track x.id) {
-        <label class="vq-radio-option"
+        <label class="vq-radio-option" [class]="optionClass()"
           ><input
             type="radio"
         [attr.aria-disabled]="isReadonly() || null"
@@ -975,18 +1038,14 @@ export class VqMultiSelect
             [disabled]="off() || !!x.disabled"
             [required]="required()"
             [tabIndex]="effectiveTabIndex()"
-            [attr.aria-description]="invalid() ? errorText() : hint()"
+            [attr.aria-description]="statusDescription()"
             [attr.aria-invalid]="invalid() || null"
           />{{ x.label }}</label
         >
       }
       </div>
     </fieldset>
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+    ${fieldMessages}`,
 })
 export class VqRadio
   extends VqControl<string>
@@ -1000,6 +1059,8 @@ export class VqRadio
   group = input.required<string>();
   radioStyle = input<"plain" | "boxed">("plain");
   orientation = input<"horizontal" | "vertical">("horizontal");
+  optionClass = input("");
+  optionGap = input<string>();
   chooseRadio(id: string, radios: HTMLElement) {
     this.commit(id);
     if (this.current() !== id) {
@@ -1019,11 +1080,22 @@ export class VqRadio
       useExisting: forwardRef(() => VqSwitch),
     },
   ],
-  styles: [field],
-  template: `<label
-      ><input
+  styles: [field, `
+    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em)}
+    .vq-check-label input{margin:0;flex:none}
+    .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
+    .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
+    .vq-check-label input[role=switch]:checked{background:var(--a)}
+    .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
+  `],
+  template: `<label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+      <input
         #e
         type="checkbox"
+        [class]="controlClass()"
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.aria-disabled]="isReadonly() || null"
         (click)="preventReadonly($event)"
         (keydown)="preventReadonlyKey($event)"
@@ -1031,24 +1103,22 @@ export class VqRadio
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
         (change)="commitNative(e, e.checked)"
-      />{{ label() }}</label
-    >
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+      />
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
+    </label>
+    ${fieldMessages}`,
 })
 export class VqSwitch
   extends VqControl<boolean>
   implements FormCheckboxControl
 {
   checked = model<boolean>(false);
+  labelPosition = input<"before" | "after">("after");
   protected binding() {
     return this.checked;
   }
@@ -1063,37 +1133,54 @@ export class VqSwitch
       useExisting: forwardRef(() => VqCheckbox),
     },
   ],
-  styles: [field],
-  template: `<label
-      ><input
+  styles: [field, `
+    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em)}
+    .vq-check-label input{margin:0;flex:none}
+    .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
+    .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
+    .vq-check-label input[role=switch]:checked{background:var(--a)}
+    .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
+  `],
+  template: `<label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+      <input
         #e
         type="checkbox"
+        [class]="controlClass()"
+        [attr.aria-label]="accessibleName()"
+        [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.aria-disabled]="isReadonly() || null"
         (click)="preventReadonly($event)"
         (keydown)="preventReadonlyKey($event)"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="invalid() ? errorText() : hint()"
+        [attr.aria-description]="statusDescription()"
         [attr.aria-invalid]="invalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
-        (change)="commitNative(e, e.checked)"
-      />{{ label() }}</label
-    >
-    @if (invalid() && errorText()) {
-      <small role="alert">{{ errorText() }}</small>
-    } @else if (hint()) {
-      <small>{{ hint() }}</small>
-    }`,
+        [indeterminate]="indeterminate()"
+        [attr.aria-checked]="indeterminate() ? 'mixed' : null"
+        (change)="commitCheckbox(e)"
+      />
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
+    </label>
+    ${fieldMessages}`,
 })
 export class VqCheckbox
   extends VqControl<boolean>
   implements FormCheckboxControl
 {
   checked = model<boolean>(false);
+  indeterminate = model(false);
+  labelPosition = input<"before" | "after">("after");
   protected binding() {
     return this.checked;
+  }
+  commitCheckbox(element: HTMLInputElement) {
+    if (this.blocked()) return;
+    if (this.indeterminate()) this.indeterminate.set(false);
+    this.commitNative(element, element.checked);
   }
 }
 @Component({
