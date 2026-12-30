@@ -197,10 +197,44 @@ try {
       );
       await p.locator(".demo > *").first().waitFor({ state: "attached" });
     }
+    if (hash === "#Input") {
+      await p.locator(".recipes > nav").getByText("Warning and help", { exact: true }).click();
+      const warning = p.locator(".demo .vq-warning");
+      await warning.waitFor();
+      assert.match(await warning.innerText(), /Review before publishing/);
+      await p.locator(".demo .vq-field-help").focus();
+      await p.locator(".demo .vq-field-tooltip").waitFor();
+      await p.keyboard.press("Escape");
+      await p.locator(".demo .vq-field-tooltip").waitFor({state:"hidden"});
+    }
+    if (hash === "#Radio") {
+      const plain = p.locator(".sample .vq-radio-option");
+      assert.equal(await plain.first().evaluate(el=>getComputedStyle(el).borderTopWidth), "0px");
+      await p.locator(".recipes > nav").getByText("Optional boxed style", {exact:true}).click();
+      await p.locator(".demo fieldset[data-radio-style=boxed]").waitFor();
+      assert.equal(await p.locator(".demo .vq-radio-option").first().evaluate(el=>getComputedStyle(el).borderTopWidth), "1px");
+    }
+    if (hash === "#Checkbox" || hash === "#Switch") {
+      const title = hash === "#Checkbox" ? "Optional label and mixed state" : "Optional label and accessible name";
+      await p.locator(".recipes > nav").getByText(title, {exact:true}).click();
+      const field = p.locator(".demo").getByRole(hash === "#Checkbox" ? "checkbox" : "switch", {name: hash === "#Checkbox" ? "Select all releases" : "Enable reminders"});
+      await field.waitFor();
+      if(hash === "#Checkbox") assert.equal(await field.evaluate(el=>el.indeterminate), true);
+    }
+    if (hash === "#MultiSelect") {
+      await p.locator(".recipes > nav").getByText("Spaced selections and custom chips", {exact:true}).click();
+      await p.locator(".demo .vq-trigger").click();
+      const selected = p.locator(".demo .vq-option[aria-pressed=true]");
+      await selected.nth(1).waitFor();
+      const first = await selected.nth(0).boundingBox(), second = await selected.nth(1).boundingBox();
+      assert.ok(second.y - first.y - first.height >= 7, "selected options have visual separation");
+      await p.keyboard.press("Escape");
+      await p.locator(".demo .vq-panel").waitFor({state:"hidden"});
+    }
     if (hash === "#Select" || hash === "#MultiSelect") {
-      assert(
-        await p.locator(".demo .vq-trigger").getAttribute("aria-description"),
-      );
+      // Select the validation variant explicitly; more examples follow it.
+      await p.locator(".recipes > nav").getByText("Validation message", {exact:true}).click();
+      await p.waitForFunction(()=>!!document.querySelector(".demo .vq-trigger")?.getAttribute("aria-description"));
     }
     await choices.first().click();
     if (hash === "#Select" || hash === "#MultiSelect") {
@@ -233,6 +267,9 @@ try {
       await q.waitFor({ state: "hidden" });
     }
     if (hash === "#Date") {
+      const input = p.locator(".demo input");
+      assert.equal(await input.getAttribute("type"), "text");
+      assert.equal(await p.locator(".demo input[type=date]").count(), 0);
       await p.locator(".demo .vq-suffix").click();
       await p.locator('.demo [aria-label="2027-01-20"]').click();
       await p.waitForFunction(
@@ -240,11 +277,18 @@ try {
       );
     }
     if (hash === "#Time") {
+      const input = p.locator(".demo input");
+      assert.equal(await input.getAttribute("type"), "text");
+      assert.equal(await p.locator(".demo input[type=time]").count(), 0);
+      const before = await input.inputValue();
       await p.locator(".demo .vq-suffix").click();
-      await p.locator('.demo select[aria-label="Hour"]').selectOption('11');
-      assert(await p.locator('.demo select[aria-label="Minute"] option[value="01"]').isDisabled());
-      await p.locator('.demo select[aria-label="Minute"]').selectOption('15');
-      await p.locator('.demo .vq-picker-apply').click();
+      const hour = p.locator('.demo select[aria-label="Hour"]');
+      const minute = p.locator('.demo select[aria-label="Minute"]');
+      await hour.selectOption("11");
+      assert(await minute.locator('option[value="01"]').isDisabled());
+      await minute.selectOption("15");
+      assert.equal(await input.inputValue(), before, "editing time must not commit before Apply");
+      await p.locator(".demo").getByRole("button", {name:"Apply",exact:true}).click();
       await p.waitForFunction(
         () => document.querySelector(".demo input").value === "11:15",
       );
@@ -325,10 +369,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 153);
+  assert.equal(total, 161);
   assert.deepEqual(errors, []);
   console.log(
-    "36 previews, 153 recipes, 90 binding views, interaction and mobile checks passed",
+    "36 previews, 161 recipes, 90 binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();
