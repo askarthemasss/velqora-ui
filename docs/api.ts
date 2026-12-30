@@ -772,9 +772,9 @@ export const api: Record<string,string[]> = {
     "iconOnly = input(false);",
     "label = input(\"\");",
     "tooltip = input(\"\");",
-    "width = input(\"\");",
-    "height = input(\"\");",
-    "tone = input(\"\");",
+    "width = input(\"\", { transform: optionalWidth });",
+    "height = input(\"\", { transform: optionalHeight });",
+    "tone = input(\"\", { transform: optionalTone });",
     "ariaLabel = input(\"\");",
     "iconPosition = input<\"start\" | \"end\">(\"start\");",
     "shape: import(\"@angular/core\").InputSignal<VqButtonShape> = input<VqButtonShape>(\"default\");",
@@ -819,7 +819,7 @@ export const api: Record<string,string[]> = {
     "rows = input.required<readonly VqTableRow[]>();"
   ],
   "Dialog": [
-    "width = input(\"\");",
+    "width = input(\"\", { transform: optionalWidth });",
     "showClose = input(true);",
     "escapeCloses = input(true);",
     "backdropCloses = input(false);",
@@ -866,7 +866,7 @@ export const api: Record<string,string[]> = {
     "title = input(\"\");"
   ],
   "Badge": [
-    "tone = input(\"\");",
+    "tone = input(\"\", { transform: optionalTone });",
     "square = input(false);",
     "label = input(\"\");",
     "icon = input(\"\");",
@@ -874,7 +874,7 @@ export const api: Record<string,string[]> = {
   ],
   "Alert": [
     "severity=input<keyof typeof this.palette>('info');",
-    "tone=input('');",
+    "tone=input('', {transform: optionalTone});",
     "heading=input('');",
     "action=input('');",
     "actionPressed=output<void>();",
@@ -887,7 +887,7 @@ export const api: Record<string,string[]> = {
     "dismissed = output<void>();"
   ],
   "Progress": [
-    "tone=input('');",
+    "tone=input('', {transform: optionalTone});",
     "showValue=input(true);",
     "completeText=input('Complete');",
     "maximum = input(100);",
@@ -897,7 +897,7 @@ export const api: Record<string,string[]> = {
     "value = input<number>();"
   ],
   "Meter": [
-    "tone=input('');",
+    "tone=input('', {transform: optionalTone});",
     "showValue=input(true);",
     "showScale=input(true);",
     "unit=input('');",
@@ -915,14 +915,14 @@ export const api: Record<string,string[]> = {
     "size = input(16);",
     "duration = input(900);",
     "label = input(\"Loading\");",
-    "tone = input(\"\");",
+    "tone = input(\"\", { transform: optionalTone });",
     "decorative = input(false);"
   ],
   "Divider": [
     "pattern = input<\"solid\" | \"dotted\" | \"dashed\">(\"solid\");",
     "weight = input(1);",
     "orientation = input<\"horizontal\" | \"vertical\">(\"horizontal\");",
-    "tone = input(\"\");"
+    "tone = input(\"\", { transform: optionalTone });"
   ],
   "Kbd": [
     "description = input<string>();",
