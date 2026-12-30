@@ -68,6 +68,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </vq-date>
  <output id="date-control-state">{{dateControl.value}}|{{dateControl.invalid}}|{{dateControl.touched}}</output>
  <button id="write-date" (click)="dateControl.setValue('2026-02-09')">Write date</button>
+ <button id="reset-date" (click)="dateControl.reset(dateControl.value)">Reset date</button>
  <vq-date id="native-date" label="Native date" pickerMode="native" minimum="2026-02-01" maximum="2026-02-28" [(ngModel)]="nativeDate"/>
  <vq-time id="native-time" label="Native time" [pickerMode]="timeMode()" [step]="0.1" [(ngModel)]="nativeTime"/>
  <button id="switch-time-mode" (click)="timeMode.set(timeMode()==='native'?'custom':'native')">Switch time mode</button>

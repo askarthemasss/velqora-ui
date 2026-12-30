@@ -248,9 +248,21 @@ try {
  await page.locator('#write-date').evaluate(e=>e.click());
  await datePanel.waitFor({state:'detached'});
  assert.equal(await date.inputValue(),'2026-02-09');
+ // Reset/write while a day owns focus must return focus to the trigger,
+ // without turning a programmatic reset into a touched event.
+ await page.locator('#reset-date').evaluate(e=>e.click());
+ await expectText('#date-control-state','2026-02-09|false|false');
+ await page.locator('#custom-date .vq-suffix').click();
+ await datePanel.waitFor();
+ await datePanel.getByRole('button',{name:'2026-02-09',exact:true}).focus();
+ await page.locator('#reset-date').evaluate(e=>e.click());
+ await datePanel.waitFor({state:'detached'});
+ assert.equal(await page.locator('#custom-date .vq-suffix').evaluate(e=>document.activeElement===e),true);
+ await expectText('#date-control-state','2026-02-09|false|false');
  await page.locator('#custom-date .vq-suffix').click();
  await datePanel.waitFor();
  await datePanel.getByRole('button',{name:'Clear',exact:true}).click();
+ await page.locator('#native-date input').focus();
  await expectText('#date-control-state','|false|true');
  // Native mode is exclusive and uses browser-native attributes and editor.
  assert.equal(await page.locator('#native-date input').getAttribute('type'),'date');

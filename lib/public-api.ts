@@ -1777,13 +1777,27 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
-  override writeValue(value: string) {
-    super.writeValue(value); this.draft.set(value ?? ""); this.resetNativeEditor(value); this.expanded.set(false);
+  private closeForModelWrite() {
+    const root = this.pickerHost?.nativeElement;
+    const active = root?.ownerDocument.activeElement;
+    // Restore focus inside the group before removing a focused calendar day.
+    // A programmatic value write/reset must not synthesize a touched event.
+    if (root && active && root.contains(active) && active.closest('.vq-picker-panel')) {
+      root.querySelector<HTMLButtonElement>('.vq-suffix')?.focus({preventScroll: true});
+    }
+    this.expanded.set(false);
   }
-  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.resetNativeEditor(this.current()); this.expanded.set(false); this.validatorChanged(); }
+  override writeValue(value: string) {
+    this.closeForModelWrite();
+    super.writeValue(value); this.draft.set(value ?? ""); this.resetNativeEditor(value);
+  }
+  override reset() { this.closeForModelWrite(); super.reset(); this.draft.set(this.current() ?? ""); this.resetNativeEditor(this.current()); this.validatorChanged(); }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
-    if (changes["value"] || changes["pickerMode"]) this.resetNativeEditor(this.current());
+    if (changes["value"] || changes["pickerMode"]) {
+      if (changes["value"]) this.closeForModelWrite();
+      this.resetNativeEditor(this.current());
+    }
     this.validatorChanged();
   }
   edit(e: HTMLInputElement, event: Event) {
