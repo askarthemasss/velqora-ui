@@ -229,6 +229,7 @@ try {
  await date.fill('2026-02-30');
  await page.waitForFunction(()=>document.querySelector('#date-control-state')?.textContent.includes('2026-02-01|true|'));
  assert.equal(await date.getAttribute('aria-invalid'),'true');
+ await expectText('#custom-date [role=alert]','Enter a real calendar date.');
  await date.press('Escape');
  assert.equal(await date.inputValue(),'2026-02-01');
  await date.fill('20260203');await expectText('#date-control-state','2026-02-03|false|false');

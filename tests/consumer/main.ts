@@ -63,7 +63,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="template-time-model">{{templateTime}}</output>
  <vq-time id="disabled-time-slider" ariaLabel="Disabled time" [disabled]="true" value="09:00"/>
  <vq-time id="readonly-time-slider" ariaLabel="Readonly time" [readonly]="true" value="09:00"/>
- <vq-date id="custom-date" ariaLabel="Arrival date" minimum="2026-02-01" maximum="2026-02-28" [step]="2" [formControl]="dateControl" panelClass="custom-calendar" [panelWidth]="260">
+ <vq-date id="custom-date" ariaLabel="Arrival date" [validationMessages]="{pattern: 'Enter a real calendar date.'}" minimum="2026-02-01" maximum="2026-02-28" [step]="2" [formControl]="dateControl" panelClass="custom-calendar" [panelWidth]="260">
    <span vq-picker-icon data-picker-icon>📅</span>
  </vq-date>
  <output id="date-control-state">{{dateControl.value}}|{{dateControl.invalid}}|{{dateControl.touched}}</output>
