@@ -324,6 +324,15 @@ try {
         .first();
       await el.waitFor();
       const out = p.locator("output");
+      if (hash === "#Input" && j === 3) {
+        const toggle = p.locator(".sample").getByRole("button",{name:"Toggle sample server error"});
+        await toggle.click();
+        const alert = p.locator(".sample small[role=alert]");
+        await alert.waitFor();
+        assert.equal(await alert.innerText(), "This project name is already taken.");
+        await toggle.click();
+        await alert.waitFor({state:"hidden"});
+      }
       if (hash === "#Autocomplete") {
         await el.fill("Special fruit "+j);
         await p.waitForFunction(j=>document.querySelector(".sample output")?.textContent.includes("Special fruit "+j), j);

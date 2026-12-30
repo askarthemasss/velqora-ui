@@ -95,8 +95,8 @@
           [formControl]="vInputControl"
         /><output>{{vInputControl.value | json}}</output>}@case(3){<vq-input
           label="Project name"
-          [formField]="vInputForm.entry"
-        /><output>{{vInputForm.entry().value() | json}}</output
+          [formField]="vInputForm.entry" [forceInvalid]="serverRejected()" errorText="This project name is already taken."
+        /><button type="button" (click)="serverRejected.set(!serverRejected())">Toggle sample server error</button><output>{{vInputForm.entry().value() | json}}</output
         >}@case(4){<vq-input
           label="Project name"
           [(ngModel)]="vInputPlain"

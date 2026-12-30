@@ -127,11 +127,11 @@ export class OfficeFilter {
 | Signal Forms | `fields = form(signal({name:'Ada'}))` | `[formField]="fields.name"` | FormField |
 | Template-driven | `name = 'Ada'` | `[(ngModel)]="name"` | FormsModule |
 
-Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText.
+Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText. Signal Forms reserves `[invalid]`; use `[forceInvalid]` with `errorText` when presenting a manual/server rejection beside `[formField]`. This presentation flag alone does not set schema validity or block submission. The Input guide has a complete, interactive example.
 
 ### Candidate previews
 
-The following real studio screenshots show candidate time selection, percentage bounds and malformed email feedback. The exact candidate archive is required for these APIs.
+The following real studio screenshots were captured on a local candidate build (the localhost archive address is illustrative, not a public link) and show candidate time selection, percentage bounds and malformed email feedback. The exact candidate archive is required for these APIs.
 
 <details><summary>Time, numeric and email examples</summary>
 

@@ -66,7 +66,7 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput],\n  template: `<vq-input label=\"Project name\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<string>(\"Orbit\");\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput],\n  template: `<vq-input label=\"Project name\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"Orbit\";\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, ReactiveFormsModule],\n  template: `<vq-input label=\"Project name\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"Orbit\", {nonNullable:true});\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormField],\n  template: `<vq-input label=\"Project name\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"Orbit\" as string}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormField],\n  template: `<vq-input label=\"Project name\"\n    [formField]=\"fields.entry\" [forceInvalid]=\"serverRejected()\"\n    errorText=\"This project name is already taken.\" />\n    <button type=\"button\" (click)=\"serverRejected.set(!serverRejected())\">Toggle sample server error</button>`\n})\nexport class Example {\n  fields = form(signal({entry: \"Orbit\" as string}));\n  serverRejected = signal(false);\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormsModule],\n  template: `<vq-input label=\"Project name\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"Orbit\";\n}",
     ],
   },
@@ -644,6 +644,7 @@ class Docs {
   vAutocompleteControl = new FormControl("Apple", {nonNullable:true});
   vAutocompleteForm = form(signal({entry:"Apple"}));
   fruitSuggestions = [{value:"Apple"},{value:"Banana"},{value:"Cherry"}];
+  serverRejected = signal(false);
   vInput = signal<string>("Orbit");
   vInputPlain: string = "Orbit";
   vInputControl = new FormControl<string>("Orbit", { nonNullable: true });
