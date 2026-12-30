@@ -1731,7 +1731,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   panelClass = input("");
   panelWidth = input<number>();
   nativePicker = computed(() => this.pickerMode() === "native");
-  expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
+  expanded = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: () => false });
   draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
   draftError = computed(() => {
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
@@ -1745,7 +1745,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
-  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
+  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); this.expanded.set(false); }
   override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
   override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
@@ -1776,9 +1776,10 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
-    if (this.blocked() || (v && !this.valid(v))) return;
+    if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
+    this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
-    this.draft.set(this.current() ?? ""); this.validatorChanged(); this.hide(t);
+    this.draft.set(this.current() ?? ""); this.validatorChanged();
   }
 
   weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -1880,7 +1881,7 @@ const millisToLocalTime = (millis: number) => {
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-invalid]="invalid() || !!draftError() || null"
+          [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
           (keydown.alt.arrowdown)="openFromKey($event)"
@@ -1983,7 +1984,7 @@ const millisToLocalTime = (millis: number) => {
         </div>
       }
     </section>
-    @if (draftError() && !(invalid() && errorText())) { <small role="alert">{{ draftError() }}</small> }
+    @if (draftError() && !displayError()) { <small role="alert">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
@@ -2013,13 +2014,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   });
   description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
   private validatorChanged = () => {};
-  validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
-  registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
   override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
-  reset() { this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
-  ngOnChanges() { this.validatorChanged(); }
+  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
+  override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
     if (this.nativePicker()) {
@@ -3466,7 +3467,7 @@ function nextAutocompleteId(): string {
   selector: 'vq-autocomplete',
   changeDetection: CD.OnPush,
   imports: [PickerPanelOverlay],
-  providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
+  providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }, { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
   styles: [field, `
     .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}
     .vq-autocomplete-options .vq-option{min-height:2.5em;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
@@ -3486,7 +3487,7 @@ function nextAutocompleteId(): string {
         [id]="comboboxId()" [class]="controlClass()" [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         [attr.aria-expanded]="isExpanded()"
         [attr.aria-controls]="isExpanded() ? listboxId() : null"
         [attr.aria-activedescendant]="activeId()"
