@@ -32,7 +32,7 @@ test('require actual owner reviewer and only main branch policy; no unprotected 
 test('archive gate rejects wrong version, checksum, identity and scripts',()=>{
   const dir=mkdtempSync(join(tmpdir(),'velqora-stage-')),version='0.3.1',archive=join(dir,'velqora-ui-'+version+'.tgz');
   const files=['LICENSE','README.md','package.json','fesm2022/velqora-ui.mjs','fesm2022/velqora-ui.mjs.map','types/velqora-ui.d.ts'];
-  const metadata={name:'velqora-ui',version,license:'MIT',repository:{url:'git+https://github.com/askarthemasss/velqora-ui.git'},peerDependencies:{'@angular/common':'^22.3.0','@angular/core':'^22.3.0','@angular/forms':'^22.3.0',rxjs:'^7.8.0'},dependencies:{tslib:'^2.8.0'}};
+  const metadata={name:'velqora-ui',version,license:'MIT',type:'module',main:'./fesm2022/velqora-ui.mjs',module:'./fesm2022/velqora-ui.mjs',types:'./types/velqora-ui.d.ts',typings:'./types/velqora-ui.d.ts',exports:{'.':{types:'./types/velqora-ui.d.ts',default:'./fesm2022/velqora-ui.mjs'},'./package.json':{default:'./package.json'}},repository:{url:'git+https://github.com/askarthemasss/velqora-ui.git'},peerDependencies:{'@angular/common':'^22.3.0','@angular/core':'^22.3.0','@angular/forms':'^22.3.0',rxjs:'^7.8.0'},dependencies:{tslib:'^2.8.0'}};
   const pack=(meta)=>{
     for(const name of files) {
       const path=join(dir,'package',name);
@@ -53,6 +53,7 @@ test('archive gate rejects wrong version, checksum, identity and scripts',()=>{
     assert.throws(()=>verifyArchive(archive,metadata,pack({...metadata,peerDependencies:{...metadata.peerDependencies,rxjs:'^8.0.0'}}),version),/peer requirements differ/);
     assert.throws(()=>verifyArchive(archive,metadata,pack({...metadata,dependencies:{tslib:'^2.8.0',extra:'^1.0.0'}}),version),/runtime dependency/);
     assert.throws(()=>verifyArchive(archive,metadata,pack({...metadata,bundleDependencies:['@angular/core']}),version),/Do not bundle/);
+    assert.throws(()=>verifyArchive(archive,metadata,pack({...metadata,exports:{'.':'./other.js'}}),version),/export target/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 test('only accept existing package and confirmed absent version; registry failures deny',async()=>{

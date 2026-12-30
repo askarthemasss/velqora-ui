@@ -67,10 +67,20 @@ export function verifyArchive(archive, manifest, sums, version) {
   // No extraction or package lifecycle scripts. Inspect exactly the reviewed package layout.
   const listing = execFileSync('tar', ['-tzf', archive], {encoding:'utf8'}).trim().split('\n').sort();
   assert.deepEqual(listing, entries);
+  const detailedListing = execFileSync('tar', ['-tvzf', archive], {encoding:'utf8'}).trim().split('\n');
+  assert.equal(detailedListing.length, entries.length);
+  assert(detailedListing.every(line=>line.startsWith('-')), 'Only regular files may be packaged (no symlinks or hard links)');
   const metadata = JSON.parse(execFileSync('tar', ['-xOzf', archive, 'package/package.json'], {encoding:'utf8'}));
   assert.equal(metadata.name, packageName);
   assert.equal(metadata.version, version);
   assert.equal(metadata.license, 'MIT');
+  assert.equal(metadata.type, 'module');
+  for (const key of ['main','module']) assert.equal(metadata[key], './fesm2022/velqora-ui.mjs');
+  for (const key of ['typings','types']) assert.equal(metadata[key], './types/velqora-ui.d.ts');
+  assert.deepEqual(metadata.exports, {
+    '.': {types:'./types/velqora-ui.d.ts',default:'./fesm2022/velqora-ui.mjs'},
+    './package.json': {default:'./package.json'},
+  }, 'Unexpected public package export target');
   assert.equal(metadata.repository?.url, repositoryUrl);
   assert.notEqual(metadata.private, true);
   verifyPackageDependencies(manifest);
