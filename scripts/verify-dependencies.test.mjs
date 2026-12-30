@@ -61,7 +61,8 @@ test('consumer gate verifies exact candidate integrity, path and resolved peers'
 
 test('allow only a complete nonempty zero-finding advisory report; fail closed on all severities', () => {
   const report = {auditReportVersion:2,vulnerabilities:{},metadata:{dependencies:{total:42},vulnerabilities:{info:0,low:0,moderate:0,high:0,critical:0,total:0}}};
-  assert.equal(verifyAuditReport(report),42);
+  assert.equal(verifyAuditReport(report,42),42);
+  assert.throws(() => verifyAuditReport(report,43), /complete locked graph/);
   for (const severity of ['info','low','moderate','high','critical','total']) {
     const bad=structuredClone(report); bad.metadata.vulnerabilities[severity]=1;
     assert.throws(() => verifyAuditReport(bad),/blocks release/);

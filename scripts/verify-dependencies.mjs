@@ -81,7 +81,7 @@ export function verifyLock(lock, manifest, archive) {
   return resolved;
 }
 
-export function verifyAuditReport(report) {
+export function verifyAuditReport(report, expectedEntries) {
   assert.equal(report.auditReportVersion, 2, 'Unknown npm audit report format');
   assert(!report.error, 'npm advisory lookup failed');
   assert(report.vulnerabilities && typeof report.vulnerabilities === 'object' && !Array.isArray(report.vulnerabilities), 'Missing audit findings');
@@ -92,6 +92,7 @@ export function verifyAuditReport(report) {
   }
   assert.equal(Object.keys(report.vulnerabilities).length, 0, 'Nonempty known vulnerability findings block release');
   assert(Number.isInteger(report.metadata?.dependencies?.total) && report.metadata.dependencies.total > 0, 'Empty or missing audited graph');
+  if (expectedEntries !== undefined) assert.equal(report.metadata.dependencies.total, expectedEntries, "Advisory report does not cover the complete locked graph");
   return report.metadata.dependencies.total;
 }
 
@@ -117,7 +118,7 @@ function main() {
     if (result.error) throw result.error;
     if (result.status !== 0) console.error(result.stdout);
     assert.equal(result.status, 0, 'npm audit returned nonzero; see full report');
-    const count = verifyAuditReport(JSON.parse(result.stdout));
+    const count = verifyAuditReport(JSON.parse(result.stdout), Object.keys(lock.packages ?? {}).filter(Boolean).length);
     console.log(`npm advisory check: zero reported known vulnerabilities across ${count} entries (point-in-time result).`);
   } else throw Error('Usage: verify-dependencies workspace <dir> | consumer <dir> <archive> | audit <dir> <report>');
 }
