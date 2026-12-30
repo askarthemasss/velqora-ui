@@ -1659,12 +1659,12 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
             <div class="vq-time-choices">
               <label>Hour
                 <select aria-label="Hour" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="hour()" (change)="setHour($any($event.target).value)">
-                  @for (h of hours; track h) { <option [value]="h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
+                  @for (h of hours; track h) { <option [value]="h" [selected]="hour() === h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
                 </select>
               </label>
               <label>Minute
                 <select aria-label="Minute" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="minute()" (change)="minute.set($any($event.target).value)">
-                  @for (m of minutes; track m) { <option [value]="m" [disabled]="!allowed(hour(), m)">{{ m }}</option> }
+                  @for (m of minutes; track m) { <option [value]="m" [selected]="minute() === m" [disabled]="!allowed(hour(), m)">{{ m }}</option> }
                 </select>
               </label>
             </div>
