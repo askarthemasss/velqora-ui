@@ -9,12 +9,16 @@ import {
   output,
   ModelSignal,
 } from "@angular/core";
-import { NG_VALUE_ACCESSOR, NG_VALIDATORS, ControlValueAccessor, Validator } from "@angular/forms";
+import { NG_VALUE_ACCESSOR, NG_VALIDATORS, NgControl, ControlValueAccessor, Validator, AbstractControl, ValidationErrors, Validators } from "@angular/forms";
+import type { SimpleChanges } from "@angular/core";
+import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
+import { FormField } from "@angular/forms/signals";
 import type {
   FormValueControl,
   FormCheckboxControl,
+  ValidationError,
 } from "@angular/forms/signals";
 export interface VqOption {
   id: string;
@@ -36,6 +40,54 @@ const cssRadius = (value: string | undefined) => cssValue(value, 'border-radius'
 const optionalTone = (value: string | undefined) => cssColor(value) ?? '';
 const optionalWidth = (value: string | undefined) => cssWidth(value) ?? '';
 const optionalHeight = (value: string | undefined) => cssHeight(value) ?? '';
+/** Stable validation keys; consumer validators retain their own error keys. */
+export type VqValidationKind = "required" | "email" | "url" | "pattern" | "minLength" | "maxLength" | "minimum" | "maximum" | "step" | "number" | "precision" | "month" | "custom";
+export interface VqValidationIssue { kind: VqValidationKind; message: string; }
+const issue = (kind: VqValidationKind, message: string): VqValidationIssue => ({ kind, message });
+const finiteNumber = (value: number | string | undefined): number | undefined =>
+  value == null || String(value).trim() === "" || !Number.isFinite(Number(value)) ? undefined : Number(value);
+function textConstraint(value: string | null | undefined, min?: number, max?: number, pattern?: string): VqValidationIssue | null {
+  if (!value) return null;
+  if (Number.isFinite(min) && value.length < min!) return issue("minLength", `Enter at least ${min} characters.`);
+  if (Number.isFinite(max) && value.length > max!) return issue("maxLength", `Enter no more than ${max} characters.`);
+  if (pattern !== undefined) {
+    // HTML pattern uses a full-value match with modern Unicode sets. An
+    // invalid author-supplied expression is ignored just as in native HTML.
+    try {
+      if (!new RegExp(`^(?:${pattern})$`, "v").test(value)) return issue("pattern", "Enter a value in the required format.");
+    } catch { /* Invalid pattern is not a user error. */ }
+  }
+  return null;
+}
+function numericConstraint(value: number | null, min?: number | string, max?: number | string, step?: number | "any", precision?: number): VqValidationIssue | null {
+  if (value == null) return null;
+  if (!Number.isFinite(value)) return issue("number", "Enter a valid number.");
+  const lo = finiteNumber(min), hi = finiteNumber(max);
+  if (lo !== undefined && value < lo) return issue("minimum", `Enter a value of at least ${lo}.`);
+  if (hi !== undefined && value > hi) return issue("maximum", `Enter a value no greater than ${hi}.`);
+  if (precision !== undefined && Number.isInteger(precision) && precision >= 0 && precision <= 15) {
+    const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
+    const decimals = Math.max(0, (mantissa.split(".")[1]?.length ?? 0) - Number(exponent));
+    if (decimals > precision) return issue("precision", `Use no more than ${precision} decimal places.`);
+  }
+  if (typeof step === "number" && Number.isFinite(step) && step > 0) {
+    const increments = (value - (lo ?? 0)) / step;
+    const tolerance = Math.min(1e-7, Number.EPSILON * Math.max(1, Math.abs(increments)) * 8);
+    if (Math.abs(increments - Math.round(increments)) > tolerance) return issue("step", `Choose a value in increments of ${step}${lo === undefined ? "" : ` from ${lo}`}.`);
+  }
+  return null;
+}
+const errorDefaults: Record<string, string> = {
+  required: "This field is required.", email: "Enter a valid email address (name@example.com).",
+  url: "Enter a valid absolute URL (https://example.com).", pattern: "Enter a value in the required format.",
+  minLength: "The value is too short.", minlength: "The value is too short.",
+  maxLength: "The value is too long.", maxlength: "The value is too long.",
+  min: "Enter a larger value.", minimum: "Enter a larger value.",
+  max: "Enter a smaller value.", maximum: "Enter a smaller value.",
+  step: "Enter a value matching the required increment.",
+  number: "Enter a valid number.", precision: "Enter a value with fewer decimal places.",
+  month: "Enter a valid month (YYYY-MM).", custom: "Check the entered value.",
+};
 @Directive({
   host: {
     "[attr.data-density]": "density()",
@@ -55,7 +107,7 @@ const optionalHeight = (value: string | undefined) => cssHeight(value) ?? '';
     "(focus)": "forwardHostFocus($event)",
   },
 })
-export abstract class VqControl<T> implements ControlValueAccessor {
+export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   label = input("");
   ariaLabel = input("");
   ariaLabelledBy = input("");
@@ -76,6 +128,14 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   isReadonly = computed(() => this.readonly() || this.readOnly());
   required = input(false);
   invalid = input(false);
+  /** Intrinsic messages appear after blur by default. Explicit invalid/errorText always win. */
+  validationMode = input<"touched" | "input" | "always" | "none">("touched");
+  validationMessages = input<Readonly<Partial<Record<VqValidationKind, string>>>>({});
+  validateValue = input<((value: T) => string | null) | undefined>();
+  // Signal Forms supplies these state inputs when using [formField].
+  errors = input<readonly ValidationError.WithOptionalFieldTree[]>([]);
+  touched = input(false);
+  dirty = input(false);
   touch = output<void>();
   density = input<"compact" | "regular" | "large">("regular");
   appearance = input<"outline" | "filled">("outline");
@@ -94,7 +154,7 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   tooltip = input("");
   helpDescription = computed(() => this.helpText() || this.tooltip());
   statusDescription = computed(() => [
-    this.invalid() ? this.errorText() || this.hint() : this.hint(),
+    this.displayError() || this.hint(),
     this.warningText(), this.helpDescription(),
   ].filter(Boolean).join(". ") || null);
   helpDismissed = signal(false);
@@ -104,6 +164,98 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   private locked = signal(false);
   off = computed(() => this.locked() || this.disabled());
   blocked = computed(() => this.off() || this.isReadonly());
+  private readonly localTouched = signal(false);
+  private readonly localDirty = signal(false);
+  private readonly formInjector = inject(Injector);
+  private readonly lifecycle = inject(DestroyRef);
+  private formDirective: NgControl | null | undefined;
+  private readonly signalField = signal<FormField<unknown> | null>(null);
+  private observedControl: AbstractControl | null = null;
+  private observedSubscription?: Subscription;
+  private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean } | null>(null);
+  private constraintChanged = () => {};
+  /** Bind to [invalid]/errorText for application-owned validation state. */
+  private externalInvalid = computed(() => this.signalField()?.state().invalid() ?? this.invalid());
+  effectiveInvalid = computed(() => this.externalInvalid() || !!this.displayError());
+  protected validationIssue(value: T): VqValidationIssue | null {
+    if (this.required() && (value == null || value === "" || value === false || (Array.isArray(value) && value.length === 0)))
+      return issue("required", errorDefaults.required);
+    return null;
+  }
+  protected intrinsicIssue(value: T): VqValidationIssue | null {
+    if (this.off()) return null;
+    const builtIn = this.validationIssue(value);
+    if (builtIn) return builtIn;
+    const custom = this.validateValue()?.(value);
+    return custom ? issue("custom", custom) : null;
+  }
+  private localizedIssue(fault: VqValidationIssue): string {
+    return this.validationMessages()[fault.kind] ?? fault.message;
+  }
+  private formErrorMessage(): string {
+    const angular = this.formState()?.errors;
+    if (angular) {
+      // Prefer application-provided errors over the component's own validator.
+      for (const key of Object.keys(angular).filter(key => key !== "vqValidation")) {
+        const data = angular[key];
+        const message = typeof data?.message === "string" ? data.message : errorDefaults[key];
+        if (message) return this.validationMessages()[key as VqValidationKind] ?? message;
+      }
+    }
+    // The public FormField state is reactive even through the legacy CVA
+    // bridge, which can deliver an older errors input on the first update.
+    const errors = (this.signalField()?.errors() ?? this.errors()).filter(e => e.kind !== "vqValidation");
+    for (const e of errors) {
+      const message = e.message || errorDefaults[e.kind];
+      if (message) return this.validationMessages()[e.kind as VqValidationKind] ?? message;
+    }
+    return angular && Object.keys(angular).some(key => key !== "vqValidation") || errors.length ? "Check the entered value." : "";
+  }
+  displayError = computed(() => {
+    const invalid = this.externalInvalid(), sf = this.signalField()?.state();
+    if (invalid && this.errorText()) return this.errorText();
+    const mode = this.validationMode(), form = this.formState();
+    if (this.off() || mode === "none") return "";
+    const touched = sf ? sf.touched() : this.localTouched() || this.touched() || !!form?.touched;
+    const dirty = sf ? sf.dirty() : this.localDirty() || this.dirty() || !!form?.dirty;
+    const show = (!sf && invalid) || mode === "always" || touched || (mode === "input" && dirty);
+    if (!show) return "";
+    const external = this.formErrorMessage();
+    if (external) return this.errorText() || external;
+    const fault = this.intrinsicIssue(this.current());
+    if (fault) return this.errorText() || this.localizedIssue(fault);
+    return invalid ? this.errorText() || "Check the entered value." : "";
+  });
+  validate(control: AbstractControl): ValidationErrors | null {
+    const fault = this.intrinsicIssue(control.value as T);
+    return fault ? { vqValidation: { kind: fault.kind, message: this.localizedIssue(fault) } } : null;
+  }
+  registerOnValidatorChange(fn: () => void) { this.constraintChanged = fn; }
+  protected refreshValidation() { this.constraintChanged(); }
+  ngOnChanges(changes: SimpleChanges) {
+    if (Object.keys(changes).some(key => ["required", "minLength", "limit", "nativePattern", "minimum", "maximum", "precision", "step", "format", "validationMessages", "validateValue", "disabled"].includes(key))) this.refreshValidation();
+  }
+  ngDoCheck() {
+    // Resolve NgControl only after construction, avoiding the accessor/validator
+    // DI cycle. Observe public control events so programmatic setErrors,
+    // markAsTouched and reset update OnPush state too.
+    if (this.formDirective === undefined) {
+      this.formDirective = this.formInjector.get(NgControl, null, { self: true });
+      this.signalField.set(this.formInjector.get(FormField, null, { self: true }));
+    }
+    const control = this.formDirective?.control ?? null;
+    if (control !== this.observedControl) {
+      this.observedSubscription?.unsubscribe();
+      this.observedControl = control;
+      this.formState.set(control ? { errors: control.errors, touched: control.touched, dirty: control.dirty } : null);
+      if (control) {
+        this.observedSubscription = control.events.subscribe(() => this.formState.set({ errors: control.errors, touched: control.touched, dirty: control.dirty }));
+      }
+    }
+  }
+  constructor() { this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe()); }
+  protected markEdited() { this.localDirty.set(true); }
+  reset() { this.localTouched.set(false); this.localDirty.set(false); }
   private host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
   forwardHostFocus(event: FocusEvent) {
     // CVA's Signal Forms adapter focuses its host, not its focus() API.
@@ -141,6 +293,7 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   private touchedFn = () => {};
   writeValue(value: T) {
     this.external.set({ value });
+    this.localTouched.set(false); this.localDirty.set(false);
   }
   registerOnChange(fn: (v: T) => void) {
     this.changed = fn;
@@ -153,6 +306,7 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   }
   commit(v: T) {
     if (this.blocked()) return;
+    this.markEdited();
     const before = this.current();
     if (this.external()) this.external.set({ value: v });
     else this.binding().set(v);
@@ -178,6 +332,7 @@ export abstract class VqControl<T> implements ControlValueAccessor {
     if (!group.contains(ev.relatedTarget as Node | null)) this.blur();
   }
   blur() {
+    this.localTouched.set(true);
     this.touchedFn();
     this.touch.emit();
   }
@@ -351,8 +506,8 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 `;
 // Static template used by every form field; no trusted HTML, dynamic markup
 // parsing, duplicate IDs or generated SSR-sensitive tooltip identifiers.
-const fieldMessages = `@if (invalid() && errorText()) {
-    <small class="vq-error" role="alert">{{ errorText() }}</small>
+const fieldMessages = `@if (displayError()) {
+    <small class="vq-error" role="alert">{{ displayError() }}</small>
   } @else if (hint()) {
     <small class="vq-hint">{{ hint() }}</small>
   }
@@ -377,6 +532,7 @@ const fieldMessages = `@if (invalid() && errorText()) {
       multi: true,
       useExisting: forwardRef(() => VqInput),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqInput) },
   ],
   styles: [field],
   template: `<label
@@ -401,7 +557,7 @@ const fieldMessages = `@if (invalid() && errorText()) {
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
@@ -429,6 +585,10 @@ export class VqInput
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    return textConstraint(value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -443,6 +603,7 @@ export class VqInput
       multi: true,
       useExisting: forwardRef(() => VqSelect),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSelect) },
   ],
   styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
   template: `<section
@@ -476,7 +637,7 @@ export class VqInput
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
       [attr.aria-labelledby]="ariaLabelledBy() || null"
-      [attr.aria-invalid]="invalid()"
+      [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
@@ -706,6 +867,7 @@ export class VqSelect
       multi: true,
       useExisting: forwardRef(() => VqMultiSelect),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMultiSelect) },
   ],
   styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
   template: `<section
@@ -739,7 +901,7 @@ export class VqSelect
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
       [attr.aria-labelledby]="ariaLabelledBy() || null"
-      [attr.aria-invalid]="invalid()"
+      [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       [attr.aria-expanded]="expanded() && !blocked()"
       (click)="expanded() ? close(trigger) : show(root)"
@@ -1016,6 +1178,7 @@ export class VqMultiSelect
       multi: true,
       useExisting: forwardRef(() => VqRadio),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqRadio) },
   ],
   styles: [field, `
     .vq-radio-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-radio-gap,.75rem);min-height:var(--vq-control-height,0)}
@@ -1044,7 +1207,7 @@ export class VqMultiSelect
             [required]="required()"
             [tabIndex]="effectiveTabIndex()"
             [attr.aria-description]="statusDescription()"
-            [attr.aria-invalid]="invalid() || null"
+            [attr.aria-invalid]="effectiveInvalid() || null"
           />{{ x.label }}</label
         >
       }
@@ -1084,6 +1247,7 @@ export class VqRadio
       multi: true,
       useExisting: forwardRef(() => VqSwitch),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSwitch) },
   ],
   styles: [field, `
     .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-height:var(--vq-control-height,0)}
@@ -1109,7 +1273,7 @@ export class VqRadio
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
         (change)="commitNative(e, e.checked)"
@@ -1137,6 +1301,7 @@ export class VqSwitch
       multi: true,
       useExisting: forwardRef(() => VqCheckbox),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqCheckbox) },
   ],
   styles: [field, `
     .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-height:var(--vq-control-height,0)}
@@ -1161,7 +1326,7 @@ export class VqSwitch
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
         [indeterminate]="indeterminate()"
@@ -1197,6 +1362,7 @@ export class VqCheckbox
       multi: true,
       useExisting: forwardRef(() => VqTextarea),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTextarea) },
   ],
   styles: [field],
   template: `<label
@@ -1220,7 +1386,7 @@ export class VqCheckbox
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
@@ -1244,6 +1410,10 @@ export class VqTextarea
   inputMode = input<"none" | "text" | "decimal" | "numeric" | "tel" | "search" | "email" | "url">();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    return textConstraint(value, this.minLength(), this.limit(), undefined);
+  }
   protected binding() {
     return this.value;
   }
@@ -1257,11 +1427,12 @@ export class VqTextarea
       multi: true,
       useExisting: forwardRef(() => VqNumber),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqNumber) },
   ],
   styles: [field],
   template: `<label
       >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText() || (format() === 'percent' && !!percentSymbol())">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
@@ -1272,18 +1443,19 @@ export class VqTextarea
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         #e
-        [attr.min]="minimum()"
-        [attr.max]="maximum()"
-        [attr.step]="step()"
+        [attr.min]="effectiveMinimum()"
+        [attr.max]="effectiveMaximum()"
+        [attr.step]="effectiveStep()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
-        [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-description]="numberDescription()"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="commitNative(e, e.value === '' ? null : e.valueAsNumber)"
+        (input)="editNumber(e)"
     />
+      @if (format() === "percent" && percentSymbol()) { <span class="vq-affix vq-percent" aria-hidden="true">{{ percentSymbol() }}</span> }
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
     ${fieldMessages}`,
@@ -1300,7 +1472,48 @@ export class VqNumber
   placeholder = input("");
   minimum = input<number | string>();
   maximum = input<number | string>();
-  step = input<number>();
+  /** The model is in percentage points, e.g. 25 means 25%, not 0.25. */
+  format = input<"number" | "percent">("number");
+  percentSymbol = input("%");
+  percentUnitLabel = input("percent");
+  precision = input<number>();
+  step = input<number | "any">();
+  effectiveMinimum = computed(() => this.minimum() ?? (this.format() === "percent" ? 0 : undefined));
+  effectiveMaximum = computed(() => this.maximum() ?? (this.format() === "percent" ? 100 : undefined));
+  effectiveStep = computed(() => {
+    const precision = this.precision();
+    return this.step() ?? (precision !== undefined && Number.isInteger(precision) && precision >= 0 && precision <= 15 ? 10 ** -precision : "any");
+  });
+  numberDescription = computed(() => [this.format() === "percent" ? this.percentUnitLabel() : "", this.statusDescription()].filter(Boolean).join(". ") || null);
+  private badNumber = signal(false);
+  private readonly numberHost = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
+  protected override validationIssue(value: number | null): VqValidationIssue | null {
+    if (this.badNumber()) return issue("number", errorDefaults.number);
+    return super.validationIssue(value) ?? numericConstraint(value, this.effectiveMinimum(), this.effectiveMaximum(), this.effectiveStep(), this.precision());
+  }
+  editNumber(element: HTMLInputElement) {
+    if (this.blocked()) { element.value = this.current() == null ? "" : String(this.current()); return; }
+    this.markEdited();
+    const bad = element.validity.badInput || (element.value !== "" && !Number.isFinite(element.valueAsNumber));
+    const wasBad = this.badNumber();
+    this.badNumber.set(bad);
+    const next = element.value === "" ? null : element.valueAsNumber;
+    if (!bad && !Object.is(next, this.current())) this.commitNative(element, next);
+    else if (bad !== wasBad) this.refreshValidation();
+  }
+  private restoreNumber(value: number | null) {
+    if (!this.badNumber()) return;
+    this.badNumber.set(false);
+    const element = this.numberHost?.nativeElement.querySelector<HTMLInputElement>('input');
+    if (element) element.value = value == null ? "" : String(value);
+  }
+  override writeValue(value: number | null) { this.restoreNumber(value); super.writeValue(value); }
+  override reset() {
+    super.reset();
+    const wasBad = this.badNumber();
+    this.restoreNumber(this.current());
+    if (wasBad) this.refreshValidation();
+  }
   value = model<number | null>(null);
   protected binding() {
     return this.value;
@@ -1315,6 +1528,7 @@ export class VqNumber
       multi: true,
       useExisting: forwardRef(() => VqSlider),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSlider) },
   ],
   styles: [field],
   template: `<label
@@ -1336,7 +1550,7 @@ export class VqNumber
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="commitNative(e, e.valueAsNumber)"
@@ -1354,6 +1568,9 @@ export class VqSlider
   maximum = input<number | string>();
   step = input<number>();
   value = model<number>(0);
+  protected override validationIssue(value: number): VqValidationIssue | null {
+    return super.validationIssue(value) ?? numericConstraint(value, this.minimum() ?? 0, this.maximum() ?? 100, this.step() ?? 1);
+  }
   protected binding() {
     return this.value;
   }
@@ -1451,7 +1668,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-invalid]="invalid() || !!draftError() || null"
+          [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
           (keydown.alt.arrowdown)="openFromKey($event)"
@@ -1505,7 +1722,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
         </div>
       }
     </section>
-    @if (draftError() && !(invalid() && errorText())) { <small role="alert">{{ draftError() }}</small> }
+    @if (draftError() && !displayError()) { <small role="alert">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
@@ -1524,13 +1741,13 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   });
   description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
   private validatorChanged = () => {};
-  validate() { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : null; }
-  registerOnValidatorChange(fn: () => void) { this.validatorChanged = fn; }
+  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
   override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
-  reset() { this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
-  ngOnChanges() { this.validatorChanged(); }
+  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
+  override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
     if (this.nativePicker()) {
@@ -1961,6 +2178,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
       multi: true,
       useExisting: forwardRef(() => VqColor),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqColor) },
   ],
   styles: [field],
   template: `<label
@@ -1979,7 +2197,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
@@ -2005,6 +2223,7 @@ export class VqColor
       multi: true,
       useExisting: forwardRef(() => VqPassword),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqPassword) },
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
@@ -2027,7 +2246,7 @@ export class VqColor
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
-          [attr.aria-invalid]="invalid() || null"
+          [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
             !$any($event).isComposing &&
@@ -2083,6 +2302,10 @@ export class VqPassword
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    return textConstraint(value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -2096,6 +2319,7 @@ export class VqPassword
       multi: true,
       useExisting: forwardRef(() => VqEmail),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqEmail) },
   ],
   styles: [field],
   template: `<label
@@ -2120,7 +2344,7 @@ export class VqPassword
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
@@ -2148,6 +2372,13 @@ export class VqEmail
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    // Angular's public validator follows the HTML email format while enforcing
+    // additional RFC length/local-part constraints.
+    if (value && Validators.email({ value } as AbstractControl)) return issue("email", errorDefaults.email);
+    return textConstraint(value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -2161,6 +2392,7 @@ export class VqEmail
       multi: true,
       useExisting: forwardRef(() => VqSearch),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSearch) },
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
@@ -2185,7 +2417,7 @@ export class VqEmail
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
-          [attr.aria-invalid]="invalid() || null"
+          [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
             !$any($event).isComposing &&
@@ -2235,6 +2467,10 @@ export class VqSearch
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    return textConstraint(value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -2248,6 +2484,7 @@ export class VqSearch
       multi: true,
       useExisting: forwardRef(() => VqTel),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTel) },
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
@@ -2286,7 +2523,7 @@ export class VqSearch
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
-          [attr.aria-invalid]="invalid() || null"
+          [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="local()"
           (input)="
             !$any($event).isComposing && e.value !== local() && normalize(e)
@@ -2367,6 +2604,10 @@ export class VqTel
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    return textConstraint(value?.startsWith(this.prefix()) ? value.slice(this.prefix().length).trimStart() : value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -2380,6 +2621,7 @@ export class VqTel
       multi: true,
       useExisting: forwardRef(() => VqUrl),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqUrl) },
   ],
   styles: [field],
   template: `<label
@@ -2404,7 +2646,7 @@ export class VqTel
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="
@@ -2432,6 +2674,11 @@ export class VqUrl
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    if (value) { try { new URL(value); } catch { return issue("url", errorDefaults.url); } }
+    return textConstraint(value, this.minLength(), this.limit(), this.nativePattern());
+  }
   protected binding() {
     return this.value;
   }
@@ -2445,6 +2692,7 @@ export class VqUrl
       multi: true,
       useExisting: forwardRef(() => VqMonth),
     },
+    { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMonth) },
   ],
   styles: [field],
   template: `<label
@@ -2464,7 +2712,7 @@ export class VqUrl
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-invalid]="invalid() || null"
+        [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
@@ -2480,6 +2728,22 @@ export class VqMonth
   maximum = input<number | string>();
   step = input<number>();
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base || !value) return base;
+    const monthNumber = (raw: string): number | undefined => {
+      const found = /^([0-9]{4,})-(0[1-9]|1[0-2])$/.exec(raw);
+      const year = found ? Number(found[1]) : 0;
+      return found && Number.isSafeInteger(year) && year > 0 && year <= Math.floor(Number.MAX_SAFE_INTEGER / 12) ? year * 12 + Number(found[2]) - 1 : undefined;
+    };
+    const month = monthNumber(value);
+    if (month === undefined) return issue("month", errorDefaults.month);
+    const min = monthNumber(String(this.minimum() ?? "")), max = monthNumber(String(this.maximum() ?? ""));
+    if (min !== undefined && month < min) return issue("minimum", `Choose a month on or after ${this.minimum()}.`);
+    if (max !== undefined && month > max) return issue("maximum", `Choose a month on or before ${this.maximum()}.`);
+    const step = this.step() ?? 1;
+    if (Number.isFinite(step) && step > 0 && !stepMatches(month - (min ?? 1970 * 12), step, 1)) return issue("step", `Choose a month in increments of ${step}.`);
+    return null;
+  }
   protected binding() {
     return this.value;
   }
