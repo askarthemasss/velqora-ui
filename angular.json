@@ -115,6 +115,23 @@
           }
         }
       }
+    },
+    "validation-tests": {
+      "root": "tests/validation",
+      "sourceRoot": "tests/validation",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/validation/main.ts",
+            "tsConfig": "tests/validation/tsconfig.json",
+            "index": "tests/validation/index.html",
+            "outputPath": "dist/validation-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }
