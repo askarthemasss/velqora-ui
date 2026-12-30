@@ -287,6 +287,14 @@ try {
       await hour.press("ArrowRight");
       await minute.press("Home");
       await minute.press("ArrowRight");
+      // Native range values update during the key event; Angular renders
+      // the derived aria labels and draft preview on the next frame. Wait
+      // for that exact state, preserving the rapid keyboard sequence.
+      await p.waitForFunction(() =>
+        document.querySelector('.demo input[type=range][aria-label="Hour"]')?.getAttribute("aria-valuetext") === "11" &&
+        document.querySelector('.demo input[type=range][aria-label="Minute"]')?.getAttribute("aria-valuetext") === "15" &&
+        document.querySelector(".demo .vq-picker-preview")?.textContent.trim() === "11:15",
+      );
       assert.equal(await hour.getAttribute("aria-valuetext"), "11");
       assert.equal(await minute.getAttribute("aria-valuetext"), "15");
       assert.equal(await input.inputValue(), before, "editing time must not commit before Apply");
