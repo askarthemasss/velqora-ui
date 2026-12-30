@@ -70,10 +70,11 @@ try{
   await l('#text').click();await tip.focus();await overlay.waitFor();
   assert.equal(await overlay.textContent(),'<img src=x onerror=alert(1)>');assert.equal(await overlay.locator('img').count(),0);
   await l('#disable').click();
+  await l('#empty button:disabled').waitFor();
   assert.equal(await page.getByRole('button',{name:'Create',exact:true}).isDisabled(),true);
   await page.waitForFunction(()=>document.querySelector('#tip')?.getAttribute('aria-describedby')==='replacement-description');
   await tip.focus();assert.equal(await overlay.count(),0);
-  await l('#disable').click();await tip.hover();await overlay.waitFor();
+  await l('#disable').click();await l('#empty button:enabled').waitFor();await tip.hover();await overlay.waitFor();
   // Hoverable content remains visible even after the pointer leaves the host.
   await overlay.hover();await page.waitForTimeout(220);assert.equal(await overlay.count(),1);
   await l('#remove').click();
