@@ -19,10 +19,31 @@ export interface VqOption {
   label: string;
   disabled?: boolean;
 }
+// Optional per-instance style inputs accept CSS colors and sizes, not style
+// declarations, URLs, CSS escapes, or quoted data. CSS variables are useful
+// for app-authored tokens; a browser additionally checks the target grammar.
+function cssValue(value: string | undefined, property: string): string | undefined {
+  const v = value?.trim();
+  if (!v || !/^[#A-Za-z0-9._%+\-*/(),\s]+$/.test(v) || /(?:url|image|expression)\s*\(/i.test(v)) return undefined;
+  return typeof CSS === 'undefined' || CSS.supports(property, v) ? v : undefined;
+}
+const cssColor = (value: string | undefined) => cssValue(value, 'color');
+const cssWidth = (value: string | undefined) => cssValue(value, 'width');
+const cssHeight = (value: string | undefined) => cssValue(value, 'min-height');
+const cssRadius = (value: string | undefined) => cssValue(value, 'border-radius');
 @Directive({
   host: {
     "[attr.data-density]": "density()",
     "[attr.data-appearance]": "appearance()",
+    "[attr.data-has-label]": "!!label()",
+    "[style.--vq-control-width]": "width() ?? null",
+    "[style.--vq-control-height]": "height() ?? null",
+    "[style.--vq-accent]": "accentColor() ?? null",
+    "[style.--vq-border]": "borderColor() ?? null",
+    "[style.--vq-surface]": "backgroundColor() ?? null",
+    "[style.--vq-text]": "textColor() ?? null",
+    "[style.--vq-focus]": "focusColor() ?? null",
+    "[style.--vq-radius]": "radius() ?? null",
     // The legacy CVA adapter calls host.focus(); a negative tabindex permits
     // programmatic focus only. The actual field remains the sole tab stop.
     "[attr.tabindex]": "off() ? null : -1",
@@ -30,7 +51,19 @@ export interface VqOption {
   },
 })
 export abstract class VqControl<T> implements ControlValueAccessor {
-  label = input.required<string>();
+  label = input("");
+  ariaLabel = input("");
+  ariaLabelledBy = input("");
+  accessibleName = computed(() => this.ariaLabel().trim() || this.label().trim() || null);
+  width = input<string | undefined, string | undefined>(undefined, { transform: cssWidth });
+  height = input<string | undefined, string | undefined>(undefined, { transform: cssHeight });
+  accentColor = input<string | undefined, string | undefined>(undefined, { transform: cssColor });
+  borderColor = input<string | undefined, string | undefined>(undefined, { transform: cssColor });
+  backgroundColor = input<string | undefined, string | undefined>(undefined, { transform: cssColor });
+  textColor = input<string | undefined, string | undefined>(undefined, { transform: cssColor });
+  focusColor = input<string | undefined, string | undefined>(undefined, { transform: cssColor });
+  radius = input<string | undefined, string | undefined>(undefined, { transform: cssRadius });
+  controlClass = input("");
   disabled = input(false);
   readonly = input(false);
   // Preserve the existing explicit camel-case API while Signal Forms binds readonly.
@@ -49,6 +82,20 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   });
   hint = input("");
   errorText = input("");
+  warningText = input("");
+  warningIcon = input("⚠");
+  helpText = input("");
+  helpIcon = input("ⓘ");
+  tooltip = input("");
+  helpDescription = computed(() => this.helpText() || this.tooltip());
+  statusDescription = computed(() => [
+    this.invalid() ? this.errorText() || this.hint() : this.hint(),
+    this.warningText(), this.helpDescription(),
+  ].filter(Boolean).join(". ") || null);
+  helpDismissed = signal(false);
+  // Only accepted user commits emit this event; programmatic form/model
+  // writes and a synchronous CVA rollback to the previous value do not.
+  committed = output<T>();
   private locked = signal(false);
   off = computed(() => this.locked() || this.disabled());
   blocked = computed(() => this.off() || this.isReadonly());
@@ -101,9 +148,12 @@ export abstract class VqControl<T> implements ControlValueAccessor {
   }
   commit(v: T) {
     if (this.blocked()) return;
+    const before = this.current();
     if (this.external()) this.external.set({ value: v });
     else this.binding().set(v);
     this.changed(v);
+    const after = this.current();
+    if (!Object.is(before, after)) this.committed.emit(after);
   }
   // The browser changes its native property before invoking the CVA. A
   // synchronous form subscriber may write the previous (or a corrected) value
@@ -202,7 +252,7 @@ class PickerPanelOverlay {
   }
 }
 const field = `
-:host{display:block;color:inherit;font:inherit;--a:var(--vq-accent,#5344ce)}
+:host{display:block;color:var(--vq-text,inherit);font:inherit;width:var(--vq-control-width,auto);--a:var(--vq-accent,#5344ce)}
 :host([data-density=compact]){font-size:.85em}:host([data-density=large]){font-size:1.18em}:host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
 input,select,textarea{display:block;background:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;padding:.72em;margin-top:7px;accent-color:var(--a)}
 input:is([type=checkbox],[type=radio]){display:inline;width:1.2em;height:1.2em;vertical-align:middle;margin:0 .5em 0 0}
@@ -274,7 +324,36 @@ section:has(> .vq-panel){position:relative}
 .vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-panel button:focus-visible{outline-offset:-2px}
 
+:host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
+:host{max-width:100%}
+label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,0)}
+.vq-frame input,.vq-frame select{min-height:0}
+small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
+.vq-warning-icon{margin-inline-end:.25em}
+.vq-field-help-wrap{display:inline-flex;position:relative;margin-top:6px;max-width:100%;vertical-align:middle}
+.vq-field-help{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:1.6em;min-height:1.6em}
+.vq-field-tooltip{display:none;position:absolute;inset-inline-start:0;bottom:100%;z-index:10;background:var(--vq-tip-bg,#202136);color:var(--vq-tip-text,#fff);font-size:.825rem;padding:.5rem .8rem;border-radius:var(--vq-radius,8px);width:max-content;max-width:min(16rem,80vw);overflow-wrap:anywhere}
+.vq-field-help:is(:focus,:hover)+.vq-field-tooltip:not([hidden]){display:block}
 `;
+// Static template used by every form field; no trusted HTML, dynamic markup
+// parsing, duplicate IDs or generated SSR-sensitive tooltip identifiers.
+const fieldMessages = `@if (invalid() && errorText()) {
+    <small class="vq-error" role="alert">{{ errorText() }}</small>
+  } @else if (hint()) {
+    <small class="vq-hint">{{ hint() }}</small>
+  }
+  @if (warningText()) {
+    <small class="vq-warning" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
+  }
+  @if (helpDescription()) {
+    <span class="vq-field-help-wrap">
+      <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
+        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'" [attr.aria-description]="helpDescription()"
+        (focus)="helpDismissed.set(false)" (pointerenter)="helpDismissed.set(false)"
+        (keydown.escape)="helpDismissed.set(true); $event.preventDefault(); $event.stopPropagation()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
+      <span class="vq-field-tooltip" [hidden]="helpDismissed()" aria-hidden="true">{{ helpDescription() }}</span>
+    </span>
+  }`;
 @Component({
   selector: "vq-input",
   changeDetection: CD.OnPush,
