@@ -280,8 +280,19 @@ try {
       const input = p.locator(".demo .vq-frame input");
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=time]").count(), 0);
-      const before = await input.inputValue();
+      // The recipe switch is asynchronous. The last wheel example starts at
+      // 09:30; the first bounded example starts at 10:30. Wait for the actual
+      // bounded recipe before capturing its committed value.
+      await p.waitForFunction(() =>
+        document.querySelector(".recipes > nav button:first-child")?.getAttribute("aria-pressed") === "true" &&
+        document.querySelector(".demo .vq-frame input")?.value === "10:30",
+      );
+      const before = "10:30";
       await p.locator(".demo .vq-suffix").click();
+      await p.waitForFunction((before) =>
+        document.querySelector(".demo .vq-picker-preview")?.textContent.trim() === before,
+        before,
+      );
       const hour = p.locator('.demo input[type=range][aria-label="Hour"]');
       const minute = p.locator('.demo input[type=range][aria-label="Minute"]');
       await hour.press("ArrowRight");
@@ -301,6 +312,42 @@ try {
       await p.locator(".demo").getByRole("button", {name:"Apply",exact:true}).click();
       await p.waitForFunction(
         () => document.querySelector(".demo .vq-frame input").value === "11:15",
+      );
+
+      // Exercise the actual two-way Signal binding as well as the static
+      // recipe. Neither the committed input nor the model may change while
+      // the default (one-minute-step) slider is edited.
+      await p.locator(".tabs").getByRole("button", {name:"Signal",exact:true}).click();
+      await p.waitForFunction(() =>
+        document.querySelector(".tabs button:first-child")?.getAttribute("aria-pressed") === "true" &&
+        document.querySelector(".sample .vq-frame input")?.value === "09:30" &&
+        document.querySelector(".sample > output")?.textContent.trim() === '"09:30"',
+      );
+      const sample = p.locator(".sample");
+      const sampleInput = sample.locator(".vq-frame input");
+      const sampleModel = sample.locator(":scope > output");
+      const assertUncommitted = async () => {
+        assert.equal(await sampleInput.inputValue(), "09:30");
+        assert.equal((await sampleModel.innerText()).trim(), '"09:30"');
+      };
+      for (const action of ["Cancel", "Apply"]) {
+        await sample.locator(".vq-suffix").click();
+        await p.waitForFunction(() =>
+          document.querySelector(".sample .vq-picker-preview")?.textContent.trim() === "09:30",
+        );
+        await sample.locator('input[type=range][aria-label="Hour"]').press("ArrowRight");
+        await sample.locator('input[type=range][aria-label="Minute"]').press("ArrowRight");
+        await p.waitForFunction(() =>
+          document.querySelector(".sample .vq-picker-preview")?.textContent.trim() === "10:31",
+        );
+        await assertUncommitted();
+        await sample.getByRole("button", {name:action,exact:true}).click();
+        await sample.locator(".vq-picker-panel").waitFor({state:"hidden"});
+        if (action === "Cancel") await assertUncommitted();
+      }
+      await p.waitForFunction(() =>
+        document.querySelector(".sample .vq-frame input")?.value === "10:31" &&
+        document.querySelector(".sample > output")?.textContent.trim() === '"10:31"',
       );
     }
     if (hash === "#Email") {
