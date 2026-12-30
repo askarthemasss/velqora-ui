@@ -44,8 +44,19 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="other-model">{{direct()}}|{{ngmodel}}</output>
  <vq-time id="second-grid" label="Second grid" minimum="09:00:30" maximum="09:02:30" [step]="60" [(value)]="seconds"/>
  <output id="second-model">{{seconds()}}</output>
- <vq-time id="minute-grid" label="Minute grid" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
+ <vq-time id="minute-grid" label="Minute grid" pickerVariant="list" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
  <output id="minute-model">{{minutes()}}</output>
+ <vq-time id="wheel-time-grid" ariaLabel="Scrolling clock" pickerVariant="wheel" minimum="08:00" maximum="11:00" [step]="900" [(value)]="wheelTime"/>
+ <output id="wheel-time-model">{{wheelTime()}}</output>
+ <vq-time id="minute-slider-grid" ariaLabel="Minute slider" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="sliderMinutes" (committed)="timeCommits.update(v=>v+1)"/>
+ <output id="minute-slider-model">{{sliderMinutes()}}|{{timeCommits()}}</output>
+ <vq-time id="reactive-time-slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}"/>
+ <output id="reactive-time-model">{{reactiveTime.value}}|{{reactiveTime.valid}}|{{reactiveTime.touched}}</output>
+ <button id="reset-reactive-time" (click)="reactiveTime.reset('09:05')">Reset time</button>
+ <vq-time id="template-time-slider" label="Template time" minimum="08:00" maximum="10:00" [step]="900" [(ngModel)]="templateTime"/>
+ <output id="template-time-model">{{templateTime}}</output>
+ <vq-time id="disabled-time-slider" ariaLabel="Disabled time" [disabled]="true" value="09:00"/>
+ <vq-time id="readonly-time-slider" ariaLabel="Readonly time" [readonly]="true" value="09:00"/>
  <vq-date id="custom-date" ariaLabel="Arrival date" minimum="2026-02-01" maximum="2026-02-28" [step]="2" [formControl]="dateControl" panelClass="custom-calendar" [panelWidth]="260">
    <span vq-picker-icon data-picker-icon>📅</span>
  </vq-date>
@@ -170,6 +181,8 @@ class Consumer {
  }
  direct=signal('direct');ngmodel='classic';
  seconds=signal('09:00:30');minutes=signal('23:30');
+ sliderMinutes=signal('23:30');wheelTime=signal('09:30');timeCommits=signal(0);
+ reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});templateTime='08:30';
  dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];

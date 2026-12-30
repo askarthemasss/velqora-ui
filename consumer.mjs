@@ -90,6 +90,14 @@ try {
  await page.locator('#second-grid input').fill('09:02:30');
  await expectText('#second-model','09:02:30');
  await page.locator('#second-grid .vq-suffix').click();
+ const secondsSlider=page.locator('#second-grid input[type=range]');
+ assert.equal(await secondsSlider.getAttribute('aria-valuetext'),'09:02:30');
+ await secondsSlider.press('ArrowLeft');
+ await page.waitForFunction(()=>document.querySelector('#second-grid .vq-precision-editor input')?.value==='09:01:30');
+ assert.equal(await secondsSlider.getAttribute('aria-valuetext'),'09:01:30');
+ // Typed precision still works jointly with the slider; no commitment yet.
+ await page.locator('#second-grid .vq-precision-editor input').fill('09:02:30');
+ await page.waitForFunction(()=>document.querySelector('#second-grid input[type=range]')?.getAttribute('aria-valuetext')==='09:02:30');
  await page.locator('#second-grid .vq-precision-editor input').fill('09:01:30');
  await expectText('#second-model','09:02:30');
  await page.locator('#second-grid .vq-picker-apply').click();
@@ -108,6 +116,69 @@ try {
  await hour.selectOption('00');await minute.selectOption('30');
  await page.locator('#minute-grid .vq-picker-apply').click();
  await expectText('#minute-model','00:30');
+ // Keep the original two scrolling columns as an opt-in layout.
+ const wheelTime=page.locator('#wheel-time-grid');
+ await wheelTime.locator('.vq-suffix').click();
+ const wheelHour=wheelTime.getByRole('listbox',{name:'Hour'}),wheelMinute=wheelTime.getByRole('listbox',{name:'Minute'});
+ assert.equal(await wheelHour.getAttribute('size'),'5');
+ assert.equal(await wheelMinute.getAttribute('size'),'5');
+ await wheelHour.selectOption('10');await wheelMinute.selectOption('45');
+ await expectText('#wheel-time-model','09:30');
+ await wheelTime.getByRole('button',{name:'Apply',exact:true}).click();await expectText('#wheel-time-model','10:45');
+ // The default slider variant contains only selectable indices, including
+ // overnight ranges, so keyboard arrows never land on disallowed times.
+ const sliderRoot=page.locator('#minute-slider-grid');
+ const sliderHour=sliderRoot.getByRole('slider',{name:'Hour'});
+ const sliderMinute=sliderRoot.getByRole('slider',{name:'Minute'});
+ await sliderRoot.locator('.vq-suffix').click();
+ assert.equal(await sliderRoot.locator('select').count(),0);
+ assert.equal(await sliderRoot.locator('input[type=time]').count(),0);
+ assert.equal(await sliderHour.getAttribute('aria-valuetext'),'23');
+ assert.equal(await sliderMinute.getAttribute('aria-valuetext'),'30');
+ await sliderHour.press('Home');
+ await page.waitForFunction(()=>document.querySelector('#minute-slider-grid input[aria-label=Hour]')?.getAttribute('aria-valuetext')==='00');
+ await sliderMinute.press('Home');
+ await page.waitForFunction(()=>document.querySelector('#minute-slider-grid input[aria-label=Minute]')?.getAttribute('aria-valuetext')==='00');
+ await sliderMinute.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('#minute-slider-grid input[aria-label=Minute]')?.getAttribute('aria-valuetext')==='30');
+ await expectText('#minute-slider-model','23:30|0');
+ await sliderRoot.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expectText('#minute-slider-model','23:30|0');
+ await sliderRoot.locator('.vq-suffix').click();
+ assert.equal(await sliderHour.getAttribute('aria-valuetext'),'23');
+ await sliderHour.press('Home');
+ await sliderRoot.getByRole('button',{name:'Apply',exact:true}).click();
+ await expectText('#minute-slider-model','00:30|1');
+ await sliderRoot.locator('.vq-suffix').click();await sliderMinute.press('Home');
+ await sliderMinute.press('Escape');
+ await expectText('#minute-slider-model','00:30|1');
+ await sliderRoot.locator('.vq-suffix').click();
+ await sliderRoot.getByRole('button',{name:'Clear',exact:true}).click();
+ await expectText('#minute-slider-model','|2');
+ // Actual Reactive Forms and template-driven forms use the same transaction.
+ // A constrained hour is disabled; customizing labels keeps an accessible
+ // fallback for an empty hour label. Reset does not commit a stale draft.
+ const reactiveTime=page.locator('#reactive-time-slider');
+ await reactiveTime.locator('.vq-suffix').click();
+ assert.equal(await reactiveTime.getByRole('slider',{name:'Hour'}).isDisabled(),true);
+ await reactiveTime.getByRole('slider',{name:'Minute slot'}).press('End');
+ await expectText('#reactive-time-model','09:00|true|false');
+ await reactiveTime.getByRole('button',{name:'Confirm',exact:true}).click();
+ await expectText('#reactive-time-model','09:10|true|false');
+ await click('#reset-reactive-time');await expectText('#reactive-time-model','09:05|true|false');
+ await reactiveTime.locator('.vq-suffix').click();
+ await reactiveTime.getByRole('button',{name:'Erase',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#reactive-time-model')?.textContent.startsWith('|false|'));
+ const templateTime=page.locator('#template-time-slider');
+ await templateTime.locator('.vq-suffix').click();
+ await templateTime.getByRole('slider',{name:'Hour'}).press('ArrowRight');
+ await templateTime.getByRole('button',{name:'Apply',exact:true}).click();
+ await expectText('#template-time-model','09:30');
+ assert.equal(await page.locator('#disabled-time-slider .vq-suffix').isDisabled(),true);
+ assert.equal(await page.locator('#readonly-time-slider .vq-suffix').getAttribute('aria-disabled'),'true');
+ await page.locator('#readonly-time-slider .vq-suffix').click({force:true});
+ await page.locator('#readonly-time-slider .vq-frame input').press('Alt+ArrowDown');
+ assert.equal(await page.locator('#readonly-time-slider .vq-panel').count(),0);
  // Reactive Forms receive only valid local strings; invalid drafts preserve
  // the prior model and trigger the component validator/accessible message.
  const date=page.locator('#custom-date input');
@@ -151,9 +222,19 @@ try {
  await page.locator('#fractional-time input').fill('09:00:00.250');await expectText('#fractional-time-state','09:00:00.200');
  assert.equal(await page.locator('#fractional-time input').getAttribute('aria-invalid'),'true');
  await page.locator('#fractional-time input').press('Escape');
+ await page.locator('#fractional-time .vq-suffix').click();
+ const fractionalSlider=page.locator('#fractional-time input[type=range]');
+ assert.equal(await fractionalSlider.getAttribute('aria-valuetext'),'09:00:00.200');
+ await fractionalSlider.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('#fractional-time .vq-precision-editor input')?.value==='09:00:00.300');
+ await expectText('#fractional-time-state','09:00:00.200');
+ await page.locator('#fractional-time .vq-picker-apply').click();await expectText('#fractional-time-state','09:00:00.300');
  await page.locator('#sf-date input').fill('20260209');
  await page.locator('#sf-time input').fill('1115');
  await expectText('#sf-pickers','2026-02-09|11:15');
+ await page.locator('#sf-time .vq-suffix').click();
+ await page.locator('#sf-time').getByRole('slider',{name:'Minute'}).press('ArrowRight');
+ await page.locator('#sf-time .vq-picker-apply').click();await expectText('#sf-pickers','2026-02-09|11:16');
  // Static and bound tabindex do not create an extra host stop.
  await page.locator('#before').focus();await page.keyboard.press('Tab');
  assert.equal(await page.locator('#normal button').evaluate(e=>document.activeElement===e),true);
