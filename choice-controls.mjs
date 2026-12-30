@@ -46,6 +46,10 @@ try {
     const plain=p.locator("#choice-plain fieldset");
     assert.equal(await plain.evaluate(e=>e.getAttribute("aria-label")),"Plain choice");
     assert.equal(await plain.locator("legend").count(),0);
+    for(const sel of ["#choice-checkbox .vq-check-label","#choice-switch .vq-check-label","#choice-plain .vq-radio-options"]) {
+      assert.equal(await p.locator(sel).evaluate(e=>getComputedStyle(e).minHeight),"48px");
+      assert.ok(await p.locator(sel).evaluate(e=>e.getBoundingClientRect().height>=48),sel+" height must apply");
+    }
     assert.equal(await plain.locator(".vq-radio-option").first().evaluate(e=>getComputedStyle(e).borderTopWidth),"0px");
     assert.equal(await plain.locator(".vq-radio-option").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)");
     const alpha=plain.getByRole("radio",{name:"Alpha"});

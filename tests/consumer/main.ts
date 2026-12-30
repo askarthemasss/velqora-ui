@@ -130,11 +130,11 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  <section id="choice-fixture" style="max-width:320px">
    <span id="external-choice-name">External choice name</span>
-   <vq-checkbox id="choice-checkbox" ariaLabel="Accept terms" [(checked)]="choiceChecked" [(indeterminate)]="choiceMixed" controlClass="choice-native" [invalid]="true" errorText="Required choice" warningText="Double check" warningIcon="!" helpText="Choice help"/>
+   <vq-checkbox id="choice-checkbox" ariaLabel="Accept terms" height="48px" [(checked)]="choiceChecked" [(indeterminate)]="choiceMixed" controlClass="choice-native" [invalid]="true" errorText="Required choice" warningText="Double check" warningIcon="!" helpText="Choice help"/>
    <output id="choice-checkbox-model">{{choiceChecked()}}|{{choiceMixed()}}</output>
    <vq-checkbox id="choice-labeled-checkbox" label="Visible checkbox" labelPosition="before"/>
-   <vq-switch id="choice-switch" ariaLabelledBy="external-choice-name"/>
-   <vq-radio id="choice-plain" ariaLabel="Plain choice" group="plain-choice" [options]="options" value="a"/>
+   <vq-switch id="choice-switch" ariaLabelledBy="external-choice-name" height="48px"/>
+   <vq-radio id="choice-plain" ariaLabel="Plain choice" height="48px" group="plain-choice" [options]="options" value="a"/>
    <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
    <vq-select id="choice-select" ariaLabel="Single choice" [options]="options" value="a" [clearable]="true" clearText="Reset selection" [searchable]="true" searchPlaceholder="Find choices" [panelWidth]="260" optionGap="8px" selectedIcon="★" caretIcon="▾" panelClass="choice-panel" listClass="choice-list" optionClass="choice-option" [loading]="choiceLoading()" loadingText="Waiting for choices" (expandedChange)="choiceExpansions.update(v=>v+($event?'O':'C'))"/>
    <button id="choice-toggle-load" (click)="choiceLoading.update(v=>!v)">Toggle choice loading</button>
