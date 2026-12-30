@@ -1015,8 +1015,8 @@ export class VqMultiSelect
   styles: [field, `
     .vq-radio-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-radio-gap,.75rem)}
     fieldset[data-orientation=vertical] .vq-radio-options{flex-direction:column}
-    .vq-radio-option{display:inline-flex;align-items:center;gap:var(--vq-radio-label-gap,.5em);margin:0;padding:.25em 0;border:0;background:transparent}
-    .vq-radio-option:has(:checked){background:transparent}
+    fieldset .vq-radio-option{display:inline-flex;align-items:center;gap:var(--vq-radio-label-gap,.5em);margin:0;padding:.25em 0;border:0;background:transparent}
+    fieldset .vq-radio-option:has(:checked){background:transparent;border:0}
     .vq-radio-option input{margin:0;box-shadow:none;flex:none}
     fieldset[data-radio-style=boxed] .vq-radio-option{padding:.55em .85em;border:1px solid var(--edge)}
     fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
