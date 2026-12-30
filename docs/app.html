@@ -459,7 +459,7 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Input0'){<vq-input
+          @switch(active().name+choice()){ @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input0'){<vq-input
             label="Project name"
             placeholder="Enter a value"
             [limit]="32"
@@ -483,7 +483,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Select0'){<vq-select
+          />} @case('Select8'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select0'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -530,7 +530,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('MultiSelect0'){<vq-multi-select
+          />} @case('MultiSelect8'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect0'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -578,7 +578,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Radio0'){<vq-radio
+          />} @case('Radio4'){<vq-radio label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" group="boxed-office" value="sg" radioStyle="boxed" orientation="vertical" optionGap="8px" />} @case('Radio0'){<vq-radio
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             group="office"
@@ -603,7 +603,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Switch0'){<vq-switch
+          />} @case('Switch4'){<vq-switch ariaLabel="Enable reminders" [checked]="true" width="auto" accentColor="#147551" tooltip="Receive scheduled reminders" />} @case('Switch0'){<vq-switch
             label="Auto deploy"
             [checked]="true"
             hint="Press Space to toggle"
@@ -621,7 +621,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Checkbox0'){<vq-checkbox
+          />} @case('Checkbox4'){<vq-checkbox ariaLabel="Select all releases" [indeterminate]="true" width="auto" accentColor="#147551" warningText="Some releases are selected" warningIcon="!" />} @case('Checkbox0'){<vq-checkbox
             label="Send receipt"
             [checked]="true"
             hint="Press Space to toggle"
@@ -703,7 +703,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
@@ -722,7 +722,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"

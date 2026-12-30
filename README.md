@@ -72,6 +72,14 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
+### Current customization candidate (not yet published)
+
+The expanded studio and component guides show a required/optional API table, a standalone advanced TypeScript example, scoped CSS, validation and event handling for each component. The npm install command and current candidate archive are deliberately separate.
+
+Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
+
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available.
+
 ### 0.3.3 published: anchored picker overlays
 
 - Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.

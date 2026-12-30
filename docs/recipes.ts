@@ -33,6 +33,11 @@ export const recipes: Record<
         '<vq-input label="Project name" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    {
+      title: "Warning and help",
+      example: "<vq-input label=\"Project name\" value=\"Orbit\" prefixIcon=\"✦\" suffixIcon=\"✓\" width=\"100%\" height=\"2.75rem\" radius=\"12px\" accentColor=\"#6241ba\" warningText=\"Review before publishing\" warningIcon=\"!\" tooltip=\"Project names appear in the public catalog.\" helpIcon=\"?\" controlClass=\"field-inner\" />",
+      desc: "Visible warning text is nonblocking; the keyboard-accessible help icon shows contextual information. The parent owns custom validation.",
+    },
   ],
   Select: [
     {
@@ -82,6 +87,11 @@ export const recipes: Record<
       example:
         "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\"  [required]=\"true\" [invalid]=\"true\" errorText=\"Review this field\" />",
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
+    },
+    {
+      title: "Custom panel and icons",
+      example: "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" [panelWidth]=\"320\" optionGap=\"6px\" panelClass=\"office-panel\" selectedIcon=\"✓\" caretIcon=\"⌄\" [clearable]=\"true\" clearText=\"Reset\" value=\"in\" />",
+      desc: "The panel remains anchored while the width, spacing, glyphs and clear label change independently.",
     },
   ],
   MultiSelect: [
@@ -133,6 +143,11 @@ export const recipes: Record<
         "<vq-multi-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\"  [required]=\"true\" [invalid]=\"true\" errorText=\"Review this field\" />",
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    {
+      title: "Spaced selections and custom chips",
+      example: "<vq-multi-select label=\"Offices\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" [value]=\"['in','sg']\" optionGap=\"8px\" summaryMode=\"labels\" chipClass=\"office-chip\" chipRemoveIcon=\"×\" removeLabel=\"Remove office\" [showChips]=\"true\" />",
+      desc: "Separate selected options, choose a label summary, and customize the chip removal affordance.",
+    },
   ],
   Radio: [
     {
@@ -158,6 +173,11 @@ export const recipes: Record<
       example:
         "<vq-radio label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" group=\"office\" [required]=\"true\" [invalid]=\"true\" errorText=\"Review this field\" />",
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
+    },
+    {
+      title: "Optional boxed style",
+      example: "<vq-radio label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]\" group=\"boxed-office\" value=\"sg\" radioStyle=\"boxed\" orientation=\"vertical\" optionGap=\"8px\" />",
+      desc: "Plain borderless radios are the default; boxed choices and vertical orientation are opt-in.",
     },
   ],
   Switch: [
@@ -185,6 +205,11 @@ export const recipes: Record<
         '<vq-switch label="Auto deploy" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    {
+      title: "Optional label and accessible name",
+      example: "<vq-switch ariaLabel=\"Enable reminders\" [checked]=\"true\" width=\"auto\" accentColor=\"#147551\" tooltip=\"Receive scheduled reminders\" />",
+      desc: "Omit the visible label when surrounding UI already explains the setting; keep an explicit accessible name.",
+    },
   ],
   Checkbox: [
     {
@@ -210,6 +235,11 @@ export const recipes: Record<
       example:
         '<vq-checkbox label="Send receipt" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
+    },
+    {
+      title: "Optional label and mixed state",
+      example: "<vq-checkbox ariaLabel=\"Select all releases\" [indeterminate]=\"true\" width=\"auto\" accentColor=\"#147551\" warningText=\"Some releases are selected\" warningIcon=\"!\" />",
+      desc: "The checkbox can stand alone without a visible label. An accessible name is still required for the control, and the mixed state is distinct from checked.",
     },
   ],
   Textarea: [
@@ -301,7 +331,7 @@ export const recipes: Record<
       title: "Bounds and increments",
       example:
         '<vq-date label="Start date" minimum="2027-01-01" maximum="2027-12-31" value="2027-01-15" />',
-      desc: "Native input constraints. Time steps use seconds. These do not replace Angular validators.",
+      desc: "Date constraints use local YYYY-MM-DD values. The picker checks bounds and increments; validate business rules in Angular.",
     },
     {
       title: "Compact filled",
@@ -321,13 +351,18 @@ export const recipes: Record<
         '<vq-date label="Start date" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    {
+      title: "Custom picker only",
+      example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
+      desc: "The calendar and editable ISO field use a single custom picker. Native mode is available explicitly with pickerMode=\"native\".",
+    },
   ],
   Time: [
     {
       title: "Bounds and increments",
       example:
         '<vq-time label="Start time" minimum="09:00" maximum="18:00" [step]="900" value="10:30" />',
-      desc: "Native input constraints. Time steps use seconds. These do not replace Angular validators.",
+      desc: "Time constraints use local time strings and steps in seconds. Custom mode supports precision without opening the native picker; validate business rules in Angular.",
     },
     {
       title: "Compact filled",
@@ -346,6 +381,11 @@ export const recipes: Record<
       example:
         '<vq-time label="Start time" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
+    },
+    {
+      title: "Custom time panel",
+      example: "<vq-time label=\"Start time\" value=\"09:30\" pickerMode=\"custom\" placeholder=\"HH:mm\" [panelWidth]=\"320\" panelClass=\"clock-panel\"><span vq-picker-icon aria-hidden=\"true\">◷</span></vq-time>",
+      desc: "Choose hour and minute, then apply. Clear and Cancel remain independent; native mode is explicit.",
     },
   ],
   Color: [
