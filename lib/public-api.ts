@@ -140,6 +140,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   isReadonly = computed(() => this.readonly() || this.readOnly());
   required = input(false);
   invalid = input(false);
+  /** Explicit application error for any binding mode; Signal Forms reserves invalid. */
+  forceInvalid = input(false);
   /** Intrinsic messages appear after blur by default. Explicit invalid/errorText always win. */
   validationMode = input<"touched" | "input" | "always" | "none">("touched");
   validationMessages = input<Readonly<Partial<Record<VqValidationKind, string>>>>({});
@@ -187,7 +189,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean } | null>(null);
   private constraintChanged = () => {};
   /** Bind to [invalid]/errorText for application-owned validation state. */
-  private externalInvalid = computed(() => this.invalid() || !!this.signalField()?.state().invalid());
+  private externalInvalid = computed(() => this.forceInvalid() || this.invalid() || !!this.signalField()?.state().invalid());
   effectiveInvalid = computed(() => this.externalInvalid() || !!this.displayError());
   protected validationIssue(value: T): VqValidationIssue | null {
     if (this.required() && (value == null || value === "" || value === false || (Array.isArray(value) && value.length === 0)))
@@ -230,7 +232,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (this.off() || mode === "none") return "";
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
     const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
-    const show = (!sf && invalid) || mode === "always" || touched || (mode === "input" && dirty);
+    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || touched || (mode === "input" && dirty);
     if (!show) return "";
     const external = this.formErrorMessage();
     if (external) return this.errorText() || external;
