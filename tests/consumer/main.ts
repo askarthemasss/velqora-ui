@@ -50,9 +50,15 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="wheel-time-model">{{wheelTime()}}</output>
  <vq-time id="minute-slider-grid" ariaLabel="Minute slider" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="sliderMinutes" (committed)="timeCommits.update(v=>v+1)"/>
  <output id="minute-slider-model">{{sliderMinutes()}}|{{timeCommits()}}</output>
- <vq-time id="reactive-time-slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}"/>
+ <vq-time id="pending-direct-time" label="Pending direct time" [(value)]="pendingDirectTime" (committed)="pendingTimeCommits.update(v=>v+1)"/>
+ <output id="pending-direct-model">{{pendingDirectTime()}}|{{pendingTimeCommits()}}</output>
+ <button id="write-pending-direct-time" (click)="pendingDirectTime.set('12:00')">Write direct time</button>
+ <vq-time id="reactive-time-slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}" (committed)="reactiveTimeCommits.update(v=>v+1)"/>
  <output id="reactive-time-model">{{reactiveTime.value}}|{{reactiveTime.valid}}|{{reactiveTime.touched}}</output>
+ <output id="reactive-time-commits">{{reactiveTimeCommits()}}</output>
  <button id="reset-reactive-time" (click)="reactiveTime.reset('09:05')">Reset time</button>
+ <button id="write-reactive-time" (click)="reactiveTime.setValue('09:00')">Write time</button>
+ <button id="reset-same-reactive-time" (click)="reactiveTime.reset(reactiveTime.value)">Reset same time</button>
  <vq-time id="template-time-slider" label="Template time" minimum="08:00" maximum="10:00" [step]="900" [(ngModel)]="templateTime"/>
  <output id="template-time-model">{{templateTime}}</output>
  <vq-time id="disabled-time-slider" ariaLabel="Disabled time" [disabled]="true" value="09:00"/>
@@ -182,7 +188,8 @@ class Consumer {
  direct=signal('direct');ngmodel='classic';
  seconds=signal('09:00:30');minutes=signal('23:30');
  sliderMinutes=signal('23:30');wheelTime=signal('09:30');timeCommits=signal(0);
- reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});templateTime='08:30';
+ pendingDirectTime=signal('09:00');pendingTimeCommits=signal(0);
+ reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});reactiveTimeCommits=signal(0);templateTime='08:30';
  dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];

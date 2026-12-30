@@ -2004,7 +2004,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   panelClass = input("");
   panelWidth = input<number>();
   nativePicker = computed(() => this.pickerMode() === "native");
-  expanded = linkedSignal({ source: () => this.blocked() || this.nativePicker(), computation: () => false });
+  // A picker draft belongs to the model value present when it opened.
+  // An external model write invalidates the pending transaction, including
+  // a write that arrives before Angular removes its old Apply button.
+  expanded = linkedSignal({
+    source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }),
+    computation: () => false,
+  });
   draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
   draftError = computed(() => {
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
@@ -2018,7 +2024,12 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
-  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); }
+  override writeValue(value: string) {
+    super.writeValue(value);
+    this.draft.set(value ?? "");
+    // Same-value CVA writes also invalidate pending picker transactions.
+    this.expanded.set(false);
+  }
   override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
   override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
   edit(e: HTMLInputElement, event: Event) {
@@ -2048,9 +2059,12 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
-    if (this.blocked() || (v && !this.valid(v))) return;
+    if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
+    // Focus the trigger before a successful commit changes current() and
+    // invalidates the transaction's linked expanded signal.
+    this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
-    this.draft.set(this.current() ?? ""); this.validatorChanged(); this.hide(t);
+    this.draft.set(this.current() ?? ""); this.validatorChanged();
   }
   hours = Array.from({length: 24}, (_, i) => String(i).padStart(2, "0"));
   minutes = Array.from({length: 60}, (_, i) => String(i).padStart(2, "0"));

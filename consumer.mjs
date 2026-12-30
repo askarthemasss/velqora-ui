@@ -149,12 +149,29 @@ try {
  await sliderHour.press('Home');
  await sliderRoot.getByRole('button',{name:'Apply',exact:true}).click();
  await expectText('#minute-slider-model','00:30|1');
+ assert.equal(await sliderRoot.locator('.vq-suffix').evaluate(el=>document.activeElement===el),true);
  await sliderRoot.locator('.vq-suffix').click();await sliderMinute.press('Home');
  await sliderMinute.press('Escape');
  await expectText('#minute-slider-model','00:30|1');
  await sliderRoot.locator('.vq-suffix').click();
  await sliderRoot.getByRole('button',{name:'Clear',exact:true}).click();
  await expectText('#minute-slider-model','|2');
+ // A programmatic write while a transaction is pending invalidates even a
+ // stale Apply DOM button invoked before Angular renders the closed panel.
+ const pendingDirect=page.locator('#pending-direct-time');
+ await pendingDirect.locator('.vq-suffix').click();
+ await pendingDirect.getByRole('slider',{name:'Hour'}).press('ArrowRight');
+ await expectText('#pending-direct-model','09:00|0');
+ await page.evaluate(()=>{
+  const apply=document.querySelector('#pending-direct-time .vq-picker-apply');
+  document.querySelector('#write-pending-direct-time').click();
+  apply.click();
+ });
+ await expectText('#pending-direct-model','12:00|0');
+ await pendingDirect.locator('.vq-panel').waitFor({state:'detached'});
+ await pendingDirect.locator('.vq-suffix').click();
+ assert.equal(await pendingDirect.getByRole('slider',{name:'Hour'}).getAttribute('aria-valuetext'),'12');
+ await pendingDirect.getByRole('button',{name:'Cancel',exact:true}).click();
  // Actual Reactive Forms and template-driven forms use the same transaction.
  // A constrained hour is disabled; customizing labels keeps an accessible
  // fallback for an empty hour label. Reset does not commit a stale draft.
@@ -166,7 +183,30 @@ try {
  await reactiveTime.getByRole('button',{name:'Confirm',exact:true}).click();
  await expectText('#reactive-time-model','09:10|true|false');
  await click('#reset-reactive-time');await expectText('#reactive-time-model','09:05|true|false');
+ await expectText('#reactive-time-commits','1');
  await reactiveTime.locator('.vq-suffix').click();
+ await reactiveTime.getByRole('slider',{name:'Minute slot'}).press('End');
+ await page.evaluate(()=>{
+  const apply=document.querySelector('#reactive-time-slider .vq-picker-apply');
+  document.querySelector('#write-reactive-time').click();
+  apply.click();
+ });
+ await expectText('#reactive-time-model','09:00|true|false');
+ await expectText('#reactive-time-commits','1');
+ await reactiveTime.locator('.vq-panel').waitFor({state:'detached'});
+ await reactiveTime.locator('.vq-suffix').click();
+ await reactiveTime.getByRole('slider',{name:'Minute slot'}).press('End');
+ // Explicit same-value form reset also cancels without emitting a commit.
+ await page.evaluate(()=>{
+  const apply=document.querySelector('#reactive-time-slider .vq-picker-apply');
+  document.querySelector('#reset-same-reactive-time').click();
+  apply.click();
+ });
+ await expectText('#reactive-time-model','09:00|true|false');
+ await expectText('#reactive-time-commits','1');
+ await reactiveTime.locator('.vq-panel').waitFor({state:'detached'});
+ await reactiveTime.locator('.vq-suffix').click();
+ assert.equal(await reactiveTime.getByRole('slider',{name:'Minute slot'}).getAttribute('aria-valuetext'),'00');
  await reactiveTime.getByRole('button',{name:'Erase',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#reactive-time-model')?.textContent.startsWith('|false|'));
  const templateTime=page.locator('#template-time-slider');
