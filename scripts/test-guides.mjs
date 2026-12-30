@@ -5,8 +5,8 @@ const root = 'dist/docs/browser';
 const base = process.env.BASE || 'http://localhost:4173';
 const canonical = 'https://velqora-docs.pages.dev';
 const guides = readdirSync(root+'/components',{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
-assert.equal(guides.length,36);
-const expected=['/','/components/',...guides.map(name=>'/components/'+name+'/')].sort();
+assert.equal(guides.length,40);
+const expected=['/','/components/','/release-notes/',...guides.map(name=>'/components/'+name+'/')].sort();
 const titles=new Set(),descriptions=new Set();
 for(const path of expected){
   const response=await fetch(base+path,{redirect:'manual'});
@@ -30,16 +30,40 @@ for(const path of expected){
     assert.match(html,/<h1>Velqora UI[^<]+<\/h1>/);
     assert.match(html,/href="\/components\/">Browse all component guides/);
     assert.match(html,/"@type":"WebSite"/);
+    for(const href of ['/#Select','/components/','/release-notes/','/components/#performance','https://www.npmjs.com/package/velqora-ui','https://github.com/askarthemasss/velqora-ui','https://github.com/askarthemasss/velqora-ui/blob/main/SECURITY.md','https://github.com/askarthemasss/velqora-ui/blob/main/CONTRIBUTING.md']) {
+      assert.ok(html.includes('href="'+href+'"'), 'Homepage fallback missing resource '+href);
+    }
   }
   if(path!=='/'){
     assert.match(html,/<h1>[^<]+<\/h1>/);
     assert.ok(!html.includes('<vq-docs>'),path+' must not be a generic client-only shell');
   }
+  if(path==='/release-notes/'){
+    const history=JSON.parse(readFileSync('docs/release-history.json','utf8'));
+    const release=JSON.parse(readFileSync('docs/release.json','utf8'));
+    assert.match(html, /<h1>Release notes<\/h1>/);
+    assert.ok(html.includes('currently recorded in this repository is <strong>'+release.publishedVersion+'</strong>'));
+    for(const entry of history){
+      assert.ok(html.includes('id="v'+entry.version+'"'),entry.version+' missing release note');
+      if(entry.status!=='placeholder'){
+        const archive=await fetch(base+'/velqora-ui-'+entry.version+'.tgz',{method:'HEAD'});
+        assert.equal(archive.status,200,entry.version+' archive link');
+      }
+    }
+    assert.match(html,/Registry placeholder · not a library release/);
+    assert.match(html,/Archived candidate · not published on npm/);
+  }
+  if(path==='/components/') assert.match(html,/id="performance".*@defer/s);
   if(path.startsWith('/components/')&&path!=='/components/'){
     assert.match(html,/import \{ Component/);
     assert.match(html,/npm install velqora-ui/);
     assert.match(html,/Inputs, models and outputs/);
     assert.match(html,/Usage and accessibility recipes/);
+    assert.match(html,/Advanced standalone Angular example/);
+    assert.match(html,/Scoped styles.scss/);
+    assert.match(html,/Type and default declaration/);
+    assert.match(html,/brand-control/);
+    assert.ok(!html.includes('@defer'), path+' must not duplicate the loading guide');
   }
 }
 for (const [asset,type] of [['favicon.ico',/image/],['favicon.svg',/image\/svg/],['favicon-64.png',/image\/png/],['apple-touch-icon.png',/image\/png/],['og-image.png',/image\/png/]]) {

@@ -2,14 +2,19 @@ import "@angular/compiler";
 import {
   createEnvironmentInjector,
   runInInjectionContext,
+  APP_ID, ElementRef,
 } from "@angular/core";
+import { DOCUMENT } from "@angular/common";
 import * as ui from "./dist/ui/fesm2022/velqora-ui.mjs";
 import assert from "node:assert/strict";
 const injector = createEnvironmentInjector([]);
+// Autocomplete allocates per-document accessible IDs in actual Angular apps.
+// Provide the tokens in this DOM-free CVA harness; real DOM is tested separately.
+const autocompleteInjector = createEnvironmentInjector([{provide:DOCUMENT,useValue:{}},{provide:APP_ID,useValue:"cva-test"},{provide:ElementRef,useValue:{nativeElement:{}}}], injector);
 let count = 0;
 for (const Component of Object.values(ui)) {
   if (!(Component.prototype instanceof ui.VqControl)) continue;
-  const c = runInInjectionContext(injector, () => new Component());
+  const c = runInInjectionContext(Component === ui.VqAutocomplete ? autocompleteInjector : injector, () => new Component());
   const changes = [];
   let touched = 0;
   c.registerOnChange((x) => changes.push(x));
@@ -67,6 +72,33 @@ clock.step = () => 60;
 assert.equal(clock.allowed("09", "01"), false);
 clock.step = () => 30;
 assert.equal(clock.allowed("09", "01"), true);
+// Exact synchronous regression: once the bound value reaches the component,
+// an already queued stale Apply must never overwrite it.
+const staleTrigger = { focus() { assert.fail("Stale Apply focused the trigger"); } };
+for (const cva of [false, true]) {
+  const pending = create(ui.VqTime);
+  const commits = [];
+  pending.registerOnChange(value => commits.push(value));
+  const write = value => cva ? pending.writeValue(value) : pending.value.set(value);
+  write("09:00");
+  pending.open();
+  pending.setHour("10");
+  assert.equal(pending.selectedTime(), "10:00");
+  write("12:00");
+  assert.equal(pending.expanded(), false);
+  pending.apply(staleTrigger);
+  assert.equal(pending.current(), "12:00");
+  assert.deepEqual(commits, []);
+  if (cva) {
+    pending.open();
+    pending.setHour("10");
+    pending.writeValue("12:00");
+    pending.apply(staleTrigger);
+    assert.equal(pending.current(), "12:00");
+    assert.deepEqual(commits, []);
+  }
+}
+autocompleteInjector.destroy();
 injector.destroy();
-assert.equal(count, 18);
+assert.equal(count, 19);
 console.log(count, "CVA contracts passed");

@@ -6,14 +6,24 @@ try {
   p.setDefaultTimeout(15000);
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
-  await p.goto(process.env.BASE||"http://localhost:4173");
+  await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,36);
+  assert.equal(names.length,40);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
+    // Recipe switches replace the live preview on Angular's next render.
+    // Wait for that render and any short color transition before sampling pixels.
+    await p.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await locator.waitFor({state:"visible"});
+    await locator.evaluate(async element => {
+      await Promise.all(element.getAnimations().map(animation =>
+        animation.finished.catch(() => {})));
+    });
     const ratio = await locator.evaluate(element => {
+      if (!element.isConnected || !getComputedStyle(element).color) throw new Error("Contrast sample is not rendered");
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 1;
       const ctx = canvas.getContext("2d");
@@ -82,6 +92,10 @@ try {
         const recipes=p.locator(".recipes > nav button");
         for(let i=0;i<await recipes.count();i++) {
           await recipes.nth(i).click();
+          // Count only the requested recipe's rendered controls. A disabled or
+          // solid-only recipe can legitimately have zero sampled variants.
+          await p.waitForFunction(index=>document.querySelectorAll('.recipes > nav button')[index]?.getAttribute('aria-pressed')==='true',i);
+          await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const buttons=p.locator(".demo button.outline:enabled,.demo button.soft:enabled,.demo button.quiet:enabled");
           for(let j=0;j<await buttons.count();j++){
             await contrast(buttons.nth(j),"button "+i+" "+dark);

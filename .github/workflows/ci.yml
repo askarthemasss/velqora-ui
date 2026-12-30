@@ -34,9 +34,13 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci --no-audit
-      - name: Audit dependencies
-        run: npm audit --audit-level=high
+      - name: Verify locked sources, host compatibility and all known vulnerabilities
+        run: |
+          node scripts/verify-dependencies.mjs workspace .
+          node scripts/verify-dependencies.mjs audit . "$RUNNER_TEMP/workspace-audit.json"
+      - run: npm ci --no-audit --ignore-scripts
+      - name: Verify installed dependency tree
+        run: npm ls --all --json > "$RUNNER_TEMP/workspace-tree.json"
       - name: Build library, documentation and npm archive
         run: npm run build
       - name: Run CVA and browser tests against production output
@@ -65,11 +69,40 @@ jobs:
             readFileSync('releases/SHA256SUMS','utf8'), process.argv[3]);
           NODE
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
-          cd "$(mktemp -d)"
-          npm init -y >/dev/null
-          npm install --ignore-scripts --no-audit "$archive"
-          test "$(node -p "require('velqora-ui/package.json').version")" = "$version"
-          node -e "require.resolve('velqora-ui'); require('node:assert/strict').equal(require('velqora-ui/package.json').license,'MIT')"
+          consumer="$RUNNER_TEMP/velqora-consumer"
+          mkdir "$consumer"
+          cp "$archive" "$consumer/"
+          (
+            cd "$consumer"
+            npm init -y >/dev/null
+            npm install --ignore-scripts --no-audit --strict-peer-deps --legacy-peer-deps=false --force=false --registry=https://registry.npmjs.org "file:velqora-ui-$version.tgz"
+            npm ls --all --json > "$RUNNER_TEMP/consumer-tree.json"
+            test "$(node -p "require('velqora-ui/package.json').version")" = "$version"
+            node -e "require.resolve('velqora-ui'); require('node:assert/strict').equal(require('velqora-ui/package.json').license,'MIT')"
+          )
+          node scripts/verify-dependencies.mjs consumer "$consumer" "$archive"
+          node scripts/verify-dependencies.mjs audit "$consumer" "$RUNNER_TEMP/consumer-audit.json"
+      - name: Keep tested consumer lock
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: velqora-consumer-lock-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/velqora-consumer/package.json
+            ${{ runner.temp }}/velqora-consumer/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Keep dependency audit evidence (including failed scans)
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: velqora-dependency-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/workspace-audit.json
+            ${{ runner.temp }}/consumer-audit.json
+            ${{ runner.temp }}/workspace-tree.json
+            ${{ runner.temp }}/consumer-tree.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Keep tested package
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

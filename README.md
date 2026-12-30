@@ -6,12 +6,14 @@
   <a href="https://www.npmjs.com/package/velqora-ui?activeTab=versions"><img alt="Monthly downloads" src="https://img.shields.io/npm/dm/velqora-ui"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-148163"></a>
   <a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
-<p align="center">36 standalone components · 153 interactive examples · 5 ways to bind a field</p>
+<p align="center">39 standalone components and one directive · Interactive recipes · 5 ways to bind a field</p>
 <p align="center">
-  <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
+  <a href="https://velqora-docs.pages.dev"><strong>Library home</strong></a> ·
+  <a href="https://velqora-docs.pages.dev/#Select">Component studio</a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
   <a href="https://velqora-docs.pages.dev/components/">Static component guides</a> ·
+  <a href="https://velqora-docs.pages.dev/release-notes/">Release notes</a> ·
   <a href="#component-directory">All components</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -26,7 +28,11 @@
 
 Velqora UI is a collection of standalone Angular components for building forms, tables and application interfaces. Import only the controls you use. Component styles ship with the library, so you can start without a global stylesheet or provider setup.
 
-Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. It also shows the component inputs, outputs, CSS tokens and alternate states.
+Choose a component, switch between signals and forms, edit its live value and copy a standalone Angular example. The studio imports the compiled package. Each component page shows its required and optional inputs, typed outputs, models, copyable advanced standalone example, scoped CSS overrides and alternate states. The static guides contain the same customization examples.
+
+![Library home with quick access to the docs, release history and npm package](media/Home.png)
+
+The home screenshot shows a local candidate build; the preview archive hostname is illustrative. [Open the interactive studio](https://velqora-docs.pages.dev/#Select) to edit and inspect components.
 
 ![Studio preview showing the binding switcher and live model](media/studio.png)
 
@@ -38,9 +44,9 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the previously published version, run `npm install --save-exact velqora-ui@0.3.0`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The source tree builds the **0.3.3 candidate**, including the 0.3.2 fixes below and anchored pickers; it has not been published to npm. For the exact candidate package, run `npm run build` in this repository, then install the generated `dist/docs/browser/velqora-ui-0.3.3.tgz` in your Angular consumer. Published 0.3.0 is preserved unchanged.
+For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
 
-**Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
+**Jump to** [Bindings](#choose-one-binding-per-field) · [All components and directives](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
 Create `office-picker.ts` and import OfficePicker in your parent component. Render it with `<office-picker />`.
 
@@ -72,29 +78,25 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
-### 0.3.3 candidate: anchored picker overlays
+### Current customization candidate (not yet published)
 
-- Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.
-- Modern browsers use the native top layer to escape clipping containers, constrain the dropdown to the viewport, and flip above the control when space below is insufficient.
-- The field width, keyboard navigation, nested Escape/focus behavior, and forms binding remain intact. Older browsers retain an out-of-flow CSS fallback.
-- Includes all the fixes in the prior 0.3.2 candidate; the exact 0.3.2 archive is retained.
+The expanded studio and component guides show a required/optional API table, a standalone advanced TypeScript example, scoped CSS, validation and event handling for each component. The npm install command and current candidate archive are deliberately separate.
 
-### 0.3.2 candidate: dynamic controls and accessibility
+Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
-- Mask passwords if their visibility control disappears; do not reopen the reveal state.
-- Preserve unrecognized international telephone numbers until the user corrects them.
-- Reset table sorting when the active column disappears; preserve sorting on reorder.
-- Respect fractional native date steps and lowercase `tabindex` on field components.
-- Consume Escape for an open picker without closing its parent dialog; reconcile tab/step selections with the parent model (including `-1` for no enabled item).
-- Use a neutral alert container, clearer validation, badge and subtitle text, and distinct filled-action versus accent-text colors in both studio themes. An ancestor may use `color-scheme: dark`; consumers with custom palettes can override `--vq-error-text`, `--vq-accent-text`, `--vq-badge-text` and `--vq-card-subtitle`.
-- Derive the displayed studio candidate version and archive URL from the library manifest. The previous 0.3.1 docs archive remains byte-identical.
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="wheel"` keeps the previous scrolling-column design and `pickerVariant="list"` provides compact dropdowns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
 
-### 0.3.1 candidate: binding and navigation fixes
+### Release history
 
-- Signal Forms schema `readonly` now prevents user edits on all 18 field controls; the existing camel-case `[readOnly]` is also supported. Read-only fields still receive external model updates and are distinct from disabled fields. This is a UI behavior, not authorization.
-- Native controls reconcile synchronous CVA rollback to the form's final value without another change notification. Signal Forms `focusBoundControl()` forwards to the inner native field, chosen enabled radio or composite trigger; disabled targets are skipped.
-- The time component uses its native input/picker for seconds-offset or sub-minute step grids; ordinary minute-aligned choices retain the custom hour/minute panel and midnight wrapping.
-- Button `tabindex` (static or bound) and `[tabIndex]` apply to the inner button, not an additional focusable host. Table paging normalizes non-finite and fractional external page/size values without emitting a correction; size zero/non-finite disables pagination.
+The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch.
+
+<details><summary>View version history screenshot</summary>
+
+![Release history distinguishes published and candidate versions](media/ReleaseNotes.png)
+
+</details>
+
+The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
 
 ## Multiple selection
 
@@ -130,7 +132,23 @@ export class OfficeFilter {
 | Signal Forms | `fields = form(signal({name:'Ada'}))` | `[formField]="fields.name"` | FormField |
 | Template-driven | `name = 'Ada'` | `[(ngModel)]="name"` | FormsModule |
 
-Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText.
+Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText. Signal Forms reserves `[invalid]`; use `[forceInvalid]` with `errorText` when presenting a manual/server rejection beside `[formField]`. This presentation flag alone does not set schema validity or block submission. The Input guide has a complete, interactive example.
+
+### Candidate previews
+
+The following real studio screenshots were captured on a local candidate build (the localhost archive address is illustrative, not a public link) and show candidate time selection, percentage bounds and malformed email feedback. The exact candidate archive is required for these APIs.
+
+<details><summary>Time, numeric and email examples</summary>
+
+![Time picker default sliders](media/Time.png)
+
+![Percentage value with a visible upper bound error](media/Number.png)
+
+![Invalid email with corrective format message](media/Email.png)
+
+![Autocomplete with local suggestions](media/Autocomplete.png)
+
+</details>
 
 ### Reactive Forms and Signal Forms
 
@@ -166,16 +184,16 @@ export class ProfileFields {
 
 ## Component directory
 
-Each link opens the live preview, recipes, CSS selectors and API reference. For example, [Password](https://velqora-docs.pages.dev/#Password) exports `VqPassword` and renders as `<vq-password>`.
+The following component and directive links open the live preview, recipes, CSS selectors and API reference. For example, [Password](https://velqora-docs.pages.dev/#Password) exports `VqPassword` and renders as `<vq-password>`.
 
 | Group | Open in the studio |
 |---|---|
-| Text | [Input](https://velqora-docs.pages.dev/#Input) · [Textarea](https://velqora-docs.pages.dev/#Textarea) · [Search](https://velqora-docs.pages.dev/#Search) · [Email](https://velqora-docs.pages.dev/#Email) · [Password](https://velqora-docs.pages.dev/#Password) · [Tel](https://velqora-docs.pages.dev/#Tel) · [Url](https://velqora-docs.pages.dev/#Url) |
+| Text | [Input](https://velqora-docs.pages.dev/#Input) · [Autocomplete](https://velqora-docs.pages.dev/#Autocomplete) · [Textarea](https://velqora-docs.pages.dev/#Textarea) · [Search](https://velqora-docs.pages.dev/#Search) · [Email](https://velqora-docs.pages.dev/#Email) · [Password](https://velqora-docs.pages.dev/#Password) · [Tel](https://velqora-docs.pages.dev/#Tel) · [Url](https://velqora-docs.pages.dev/#Url) |
 | Selection | [Select](https://velqora-docs.pages.dev/#Select) · [MultiSelect](https://velqora-docs.pages.dev/#MultiSelect) · [Radio](https://velqora-docs.pages.dev/#Radio) · [Switch](https://velqora-docs.pages.dev/#Switch) · [Checkbox](https://velqora-docs.pages.dev/#Checkbox) |
 | Values | [Number](https://velqora-docs.pages.dev/#Number) · [Slider](https://velqora-docs.pages.dev/#Slider) · [Date](https://velqora-docs.pages.dev/#Date) · [Time](https://velqora-docs.pages.dev/#Time) · [Month](https://velqora-docs.pages.dev/#Month) · [Color](https://velqora-docs.pages.dev/#Color) |
 | Actions and navigation | [Button](https://velqora-docs.pages.dev/#Button) · [Breadcrumb](https://velqora-docs.pages.dev/#Breadcrumb) · [Pagination (Paginator)](https://velqora-docs.pages.dev/#Pagination) · [Dialog](https://velqora-docs.pages.dev/#Dialog) · [Tabs](https://velqora-docs.pages.dev/#Tabs) · [Stepper](https://velqora-docs.pages.dev/#Stepper) |
 | Data and layout | [Table](https://velqora-docs.pages.dev/#Table) · [Accordion](https://velqora-docs.pages.dev/#Accordion) · [Card](https://velqora-docs.pages.dev/#Card) · [Divider](https://velqora-docs.pages.dev/#Divider) |
-| Feedback | [Badge](https://velqora-docs.pages.dev/#Badge) · [Alert](https://velqora-docs.pages.dev/#Alert) · [Spinner](https://velqora-docs.pages.dev/#Spinner) · [Progress](https://velqora-docs.pages.dev/#Progress) · [Meter](https://velqora-docs.pages.dev/#Meter) · [Kbd](https://velqora-docs.pages.dev/#Kbd) · [Tooltip](https://velqora-docs.pages.dev/#Tooltip) · [SnackBar](https://velqora-docs.pages.dev/#SnackBar) |
+| Feedback | [Badge](https://velqora-docs.pages.dev/#Badge) · [Alert](https://velqora-docs.pages.dev/#Alert) · [Spinner](https://velqora-docs.pages.dev/#Spinner) · [Progress](https://velqora-docs.pages.dev/#Progress) · [Meter](https://velqora-docs.pages.dev/#Meter) · [Kbd](https://velqora-docs.pages.dev/#Kbd) · [Tooltip](https://velqora-docs.pages.dev/#Tooltip) · [SnackBar](https://velqora-docs.pages.dev/#SnackBar) · [Skeleton](https://velqora-docs.pages.dev/#Skeleton) · [Empty](https://velqora-docs.pages.dev/#Empty) · [Tooltip directive](https://velqora-docs.pages.dev/#TooltipDirective) |
 
 ### Table pagination
 
@@ -225,7 +243,7 @@ Scope CSS variables to a feature or set them on the root. Check contrast for bot
 
 ### Styling an individual control
 
-Open **Customize** on any component page for its selectors, CSS variables and a copyable override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
+Open **Customize** on any component page for its component-specific standalone TypeScript example, exact input/output API table, selectors, CSS variables and copyable scoped override. Use global styles for descendants and scope them to an instance. Host variables also work from the parent component stylesheet.
 
 ```html
 <vq-select class="office" label="Office" [options]="offices" [(value)]="office" />
@@ -243,7 +261,7 @@ vq-select.office .vq-option[aria-pressed="true"] { font-weight: 700; }
 
 ### Deferred loading
 
-Use `density="compact"` and `appearance="filled"` on form fields. For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
+Use `density="compact"` and `appearance="filled"` on form fields. See the centralized [loading and performance guide](https://velqora-docs.pages.dev/components/#performance). For deferred panels, import the standalone component in the parent and keep it out of eager references in that template file.
 
 ```html
 @defer (on viewport) {
@@ -285,7 +303,7 @@ npm pack --dry-run ./dist/ui
 4. Add a regression test. Check keyboard navigation, narrow screens, light and dark themes, and form resets. Include screenshots for visual changes.
 5. Submit focused commits, link the issue in your pull request and address review comments before closing it.
 
-See the [contribution guide](CONTRIBUTING.md) for tests, screenshots, package boundaries and the release checklist.
+See the [quality criteria](QUALITY.md) and [contribution guide](CONTRIBUTING.md) for tests, screenshots, package boundaries and the release checklist.
 
 ```mermaid
 flowchart TD
@@ -301,7 +319,7 @@ flowchart TD
   J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites; the workflow has not been dispatched. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 

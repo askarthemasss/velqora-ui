@@ -1,0 +1,116 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve, extname, sep } from "node:path";
+
+// Verify the actual AOT-compiled consumer, not a mocked template.
+const root = resolve("dist/consumer-tests/browser");
+const server = createServer(async (req, res) => {
+  const path = resolve(root, "." + (req.url === "/" ? "/index.html" : req.url));
+  if (!path.startsWith(root + sep)) return res.writeHead(404).end();
+  try {
+    const data = await readFile(path);
+    res.writeHead(200, {"Content-Type":({".html":"text/html",".js":"text/javascript",".css":"text/css"})[extname(path)] ?? "application/octet-stream"}).end(data);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+let browser;
+try {
+  browser = await chromium.launch({executablePath: process.env.CHROME || "/usr/bin/chromium", args:["--no-sandbox"]});
+  for (const width of [1280, 390]) {
+    const p = await browser.newPage({viewport:{width, height:900}});
+    const errors=[];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.goto("http://127.0.0.1:"+server.address().port);
+    const fixture=p.locator("#choice-fixture");
+    await fixture.waitFor();
+    await p.locator("#choice-checkbox").scrollIntoViewIfNeeded();
+    const checkbox=p.getByRole("checkbox", {name:"Accept terms"});
+    assert.equal(await checkbox.count(),1);
+    assert.equal(await checkbox.getAttribute("aria-checked"),"mixed");
+    assert.equal(await checkbox.evaluate(e=>e.indeterminate),true);
+    assert.equal(await checkbox.evaluate(e=>e.classList.contains("choice-native")),true);
+    assert.equal(await p.locator("#choice-checkbox label").innerText(),"");
+    assert.equal(await p.locator("#choice-checkbox [role=alert]").innerText(),"Required choice");
+    assert.equal(await p.locator("#choice-checkbox [role=status]").innerText(),"!Double check");
+    assert.match(await checkbox.getAttribute("aria-description"),/Required choice.*Double check.*Choice help/);
+    await checkbox.click();
+    await p.waitForFunction(()=>document.querySelector("#choice-checkbox-model").textContent==="true|false");
+    assert.equal(await checkbox.evaluate(e=>e.indeterminate),false);
+    assert.equal(await p.getByRole("switch",{name:"External choice name"}).count(),1);
+    const visibleCheck=p.locator("#choice-labeled-checkbox label");
+    assert.equal(await visibleCheck.locator("span").innerText(),"Visible checkbox");
+    assert.equal(await visibleCheck.evaluate(e=>e.firstElementChild.tagName),"SPAN");
+    // Plain by default, even for selected option. Boxed and vertical optional.
+    const plain=p.locator("#choice-plain fieldset");
+    assert.equal(await plain.evaluate(e=>e.getAttribute("aria-label")),"Plain choice");
+    assert.equal(await plain.locator("legend").count(),0);
+    for(const sel of ["#choice-checkbox .vq-check-label","#choice-switch .vq-check-label","#choice-plain .vq-radio-options"]) {
+      assert.equal(await p.locator(sel).evaluate(e=>getComputedStyle(e).minHeight),"48px");
+      assert.ok(await p.locator(sel).evaluate(e=>e.getBoundingClientRect().height>=48),sel+" height must apply");
+    }
+    assert.equal(await plain.locator(".vq-radio-option").first().evaluate(e=>getComputedStyle(e).borderTopWidth),"0px");
+    assert.equal(await plain.locator(".vq-radio-option").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)");
+    const alpha=plain.getByRole("radio",{name:"Alpha"});
+    await alpha.focus(); await alpha.press("ArrowRight");
+    assert.equal(await plain.getByRole("radio",{name:"Beta"}).isChecked(),true);
+    const boxed=p.locator("#choice-boxed fieldset");
+    assert.equal(await boxed.locator(".choice-row").count(),3);
+    assert.equal(await boxed.locator(".choice-row").first().evaluate(e=>getComputedStyle(e).borderTopWidth),"1px");
+    assert.equal(await boxed.locator(".vq-radio-options").evaluate(e=>getComputedStyle(e).flexDirection),"column");
+    assert.equal(await boxed.locator(".vq-radio-options").evaluate(e=>getComputedStyle(e).gap),"9px");
+    const select=p.locator("#choice-select .vq-trigger");
+    assert.equal(await select.getAttribute("aria-label"),"Single choice Alpha");
+    assert.equal(await p.locator("#choice-select .vq-label").count(),0);
+    assert.equal(await select.locator(".vq-caret").innerText(),"▾");
+    assert.equal(await p.getByRole("button",{name:"Reset selection"}).count(),1);
+    await select.click();
+    const panel=p.locator("#choice-select .choice-panel");
+    await panel.waitFor();
+    await p.waitForFunction(()=>Math.abs(document.querySelector("#choice-select .vq-panel").getBoundingClientRect().width-260)<1);
+    assert.equal(await panel.locator(".choice-list").evaluate(e=>getComputedStyle(e).gap),"8px");
+    assert.equal(await panel.locator(".choice-option[aria-pressed=true] b").innerText(),"★");
+    assert.equal(await panel.locator("input").getAttribute("placeholder"),"Find choices");
+    await p.keyboard.press("Escape");
+    await panel.waitFor({state:"detached"});
+    assert.equal(await p.locator("#choice-expanded").innerText(),"OC");
+    await select.evaluate(e=>e.ownerDocument.activeElement===e).then(v=>assert.equal(v,true));
+    await p.locator("#choice-toggle-load").click();
+    await select.click();
+    assert.equal(await panel.getByRole("status").innerText(),"Waiting for choices");
+    await p.keyboard.press("Escape");
+    await p.locator("#choice-toggle-load").click();
+    const defaultMulti=p.locator("#choice-multi-default .vq-trigger");
+    await defaultMulti.click();
+    const selected=p.locator("#choice-multi-default .vq-option[aria-pressed=true]");
+    await selected.first().waitFor();
+    assert.equal(await selected.count(),2);
+    const boxes=await selected.evaluateAll(rows=>rows.map(e=>{const b=e.getBoundingClientRect();return {top:b.top,bottom:b.bottom};}));
+    assert.ok(boxes[1].top-boxes[0].bottom>=3.9,"adjacent selected options must have a visible gap");
+    await p.keyboard.press("Escape");
+    const multi=p.locator("#choice-multi");
+    assert.equal(await multi.locator(".vq-trigger .vq-caret").count(),0);
+    assert.equal(await multi.locator(".vq-trigger").innerText(),"Alpha, Beta");
+    assert.equal(await multi.locator(".choice-chip").count(),2);
+    assert.equal(await multi.getByRole("button",{name:"Unselect Alpha"}).innerText(),"Alpha −");
+    await p.locator("#choice-toggle-chips").click();
+    await multi.locator(".vq-chips").waitFor({state:"detached"});
+    assert.equal(await multi.locator(".vq-chips").count(),0);
+    await multi.locator(".vq-trigger").click();
+    await multi.getByRole("button",{name:"Select visible",exact:true}).waitFor();
+    assert.equal(await multi.getByRole("button",{name:"Select visible",exact:true}).count(),1);
+    await multi.getByRole("button",{name:"Alpha",exact:true}).click();
+    await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="b");
+    await p.keyboard.press("Escape");
+    await p.locator("#choice-toggle-chips").click();
+    await multi.getByRole("button",{name:"Unselect Beta"}).click();
+    await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="");
+    assert.deepEqual(errors,[]);
+    await p.close();
+    console.log("Choice customization and visual regressions passed at "+width+"px");
+  }
+} finally {
+  await browser?.close();
+  await new Promise(resolve => server.close(resolve));
+}

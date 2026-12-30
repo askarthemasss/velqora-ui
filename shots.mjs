@@ -1,12 +1,59 @@
-import {chromium} from 'playwright-core'
-const b=await chromium.launch({executablePath:process.env.CHROME||'/tmp/chromium',args:['--no-sandbox']})
-const p=await b.newPage({viewport:{width:1280,height:850}})
-for(const name of ['Select','Table','Input']){
- await p.goto('http://127.0.0.1:4174/#'+name)
- await p.waitForFunction(n=>document.querySelector('h1')?.textContent===n,name)
- if(name==='Select'){await p.locator('.install').evaluate(e=>e.style.visibility='hidden');await p.locator('.sample .vq-trigger').click();await p.screenshot({path:'media/studio.png'});await p.keyboard.press('Escape')}
- if(name==='Table')await p.locator('.shell > header button').last().click()
- await p.waitForTimeout(150)
- await p.locator('.recipes').screenshot({path:'media/'+name+'.png'})
+// Capture genuine screenshots of a built documentation candidate. No CSS is
+// modified for the screenshots and the candidate/published label stays visible.
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const base = process.env.BASE || 'http://127.0.0.1:4174';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || '/usr/bin/chromium',
+  args: ['--no-sandbox'],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const show = async name => {
+    await page.goto(base + '/#' + name);
+    await page.waitForFunction(expected => document.querySelector(".intro h1")?.textContent?.trim() === expected, name);
+    await page.locator('.sample > *').first().waitFor();
+  };
+  const save = name => page.screenshot({ path: 'media/' + name + '.png', animations:'disabled' });
+  await show('Select');
+  await page.locator('.sample .vq-trigger').click();
+  await page.locator('.sample .vq-option').first().waitFor();
+  await save('studio');
+  await page.keyboard.press('Escape');
+  await page.locator('.recipes').screenshot({path:'media/Select.png',animations:'disabled'});
+  await show('Input');
+  await page.locator('.recipes > nav button').filter({hasText:'Warning and help'}).click();
+  await page.locator('.demo .vq-warning').waitFor();
+  await page.locator('.recipes').screenshot({path:'media/Input.png',animations:'disabled'});
+  await show('Table');
+  await page.getByRole('button',{name:'Dark mode'}).click();
+  await page.locator('.shell.dark').waitFor();
+  await page.locator('.recipes').screenshot({path:'media/Table.png',animations:'disabled'});
+  await show('Time');
+  await page.locator('.sample .vq-suffix').click();
+  await page.locator('.sample input[type=range]').first().waitFor();
+  await save('Time');
+  await page.keyboard.press('Escape');
+  await show('Number');
+  await page.locator('.recipes > nav button').filter({hasText:'Out-of-range percentage'}).click();
+  await page.locator('.demo small[role=alert]').waitFor();
+  await page.locator('.recipes').screenshot({path:'media/Number.png',animations:'disabled'});
+  await show('Email');
+  await page.locator('.recipes > nav button').filter({hasText:'Invalid email and correction'}).click();
+  await page.locator('.demo small[role=alert]').waitFor();
+  await page.locator('.recipes').screenshot({path:'media/Email.png',animations:'disabled'});
+  await show('Autocomplete');
+  const combobox = page.locator('.sample input[role=combobox]');
+  await combobox.fill('a');
+  await page.locator('.sample [role=option]').first().waitFor();
+  await save('Autocomplete');
+  await page.goto(base + '/release-notes/');
+  await page.getByRole('heading',{name:'Release notes',exact:true}).waitFor();
+  await save('ReleaseNotes');
+  assert.deepEqual(errors,[]);
+  console.log('Captured eight real studio and release-history screenshots.');
+} finally {
+  await browser.close();
 }
-await b.close()

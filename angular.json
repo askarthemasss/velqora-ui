@@ -48,6 +48,23 @@
         }
       }
     },
+    "surface-tests": {
+      "root": "tests/surface",
+      "sourceRoot": "tests/surface",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/surface/main.ts",
+            "tsConfig": "tests/surface/tsconfig.json",
+            "index": "tests/surface/index.html",
+            "outputPath": "dist/surface-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
     "consumer-tests": {
       "root": "tests/consumer",
       "sourceRoot": "tests/consumer",
@@ -60,6 +77,57 @@
             "tsConfig": "tests/consumer/tsconfig.json",
             "index": "tests/consumer/index.html",
             "outputPath": "dist/consumer-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "enterprise-tests": {
+      "root": "tests/enterprise",
+      "sourceRoot": "tests/enterprise",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/enterprise/main.ts",
+            "tsConfig": "tests/enterprise/tsconfig.json",
+            "index": "tests/enterprise/index.html",
+            "outputPath": "dist/enterprise-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "autocomplete-tests": {
+      "root": "tests/autocomplete",
+      "sourceRoot": "tests/autocomplete",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/autocomplete/main.ts",
+            "tsConfig": "tests/autocomplete/tsconfig.json",
+            "index": "tests/autocomplete/index.html",
+            "outputPath": "dist/autocomplete-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "validation-tests": {
+      "root": "tests/validation",
+      "sourceRoot": "tests/validation",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/validation/main.ts",
+            "tsConfig": "tests/validation/tsconfig.json",
+            "index": "tests/validation/index.html",
+            "outputPath": "dist/validation-tests",
             "outputHashing": "all"
           }
         }

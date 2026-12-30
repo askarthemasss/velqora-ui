@@ -1,0 +1,179 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {execFileSync} from 'node:child_process';
+if (!process.argv.includes('--reuse-build')) execFileSync('node_modules/.bin/ng',['build','validation-tests'],{stdio:'inherit'});
+const root=resolve('dist/validation-tests/browser');
+const server=createServer(async(req,res)=>{
+ // Browsers can request this optional icon for a test fixture. Serve a
+ // deliberate empty response; other missing assets must still return 404.
+ if(req.url==='/favicon.ico'){res.writeHead(204).end();return;}
+ const path=resolve(root,'.'+(req.url==='/'?'/index.html':req.url));
+ if(!path.startsWith(root+sep)){res.writeHead(404).end();return;}
+ try {const data=await readFile(path);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(data);}
+ catch {res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try {
+ const fixtureOrigin='http://127.0.0.1:'+server.address().port;
+ assert.equal((await fetch(fixtureOrigin+'/favicon.ico')).status,204);
+ assert.equal((await fetch(fixtureOrigin+'/missing-fixture-asset.svg')).status,404);
+ browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
+ const p=await browser.newPage();const errors=[];
+ p.on('pageerror',e=>errors.push(e.message)); p.on('console',e=>{if(e.type()==='error') errors.push(e.text()+' ['+e.location().url+']');}); p.setDefaultTimeout(12000);
+ await p.goto('http://127.0.0.1:'+server.address().port);
+ const field=id=>p.locator('#'+id+' input');
+ const message=id=>p.locator('#'+id+' .vq-error');
+ const blur=()=>p.locator('#blur').focus();
+ const waitText=(selector,value)=>p.waitForFunction(([selector,value])=>document.querySelector(selector)?.textContent===value,[selector,value]);
+ const assertError=async(id,value)=>{try{await waitText('#'+id+' .vq-error',value);}catch(e){console.error('Expected',id,value,await p.locator('#'+id).innerHTML(),await p.locator('#'+id+'-state').allTextContents(),await p.locator('#'+id+'-errors').allTextContents(),errors);throw e;}assert.equal(await field(id).getAttribute('aria-invalid'),'true');};
+ const noError=id=>message(id).waitFor({state:'detached'});
+ await field('email').waitFor();
+ assert.equal(await message('email').count(),0);
+ await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
+ assert.equal(await message('email').count(),0);await blur();
+ await assertError('email','Enter a valid email address (name@example.com).');
+ assert.match(await field('email').getAttribute('aria-description'),/valid email/);
+ await field('email').fill('name@example.com');await noError('email');
+ await field('email-custom').fill('malformed');await assertError('email-custom','Use a corporate email.');
+ assert.equal(await message('optional').count(),0);
+ assert.equal(await message('off').count(),0);
+ await assertError('manual','Server rejected the address.');
+ // Reactive validators coexist under their own keys; updates emit once per edit.
+ let before=Number((await p.locator('#reactive-state').textContent()).split('|').at(-1));
+ await field('reactive').fill('not-email');await blur();
+ await assertError('reactive','Enter a valid email address (name@example.com).');
+ await waitText('#reactive-state','not-email|true|true|email||'+(before+1));
+ await p.locator('#untouch-reactive').click();await noError('reactive');
+ await p.locator('#touch-reactive').click();await assertError('reactive','Enter a valid email address (name@example.com).');
+ await field('reactive').fill('me@blocked.example');await assertError('reactive','Policy rejects this domain.');
+ await p.locator('#server-error').click();await assertError('reactive','Server policy error.');
+ await p.locator('#reset-reactive').click();await noError('reactive');
+ await field('reactive').fill('valid@example.com');await blur();await noError('reactive');
+ assert.match(await p.locator('#reactive-state').textContent(),/^valid@example.com\|false\|true\|/);
+ await assertError('reenable','Enter a valid email address (name@example.com).');
+ await p.locator('#disable-control').click();await noError('reenable');await waitText('#reenable-state','true|false|');
+ await p.locator('#enable-control').click();await assertError('reenable','Enter a valid email address (name@example.com).');
+ await waitText('#reenable-state','false|true|email');
+ // Silent Reactive Forms APIs deliberately emit no control events. A host
+ // change-detection pass still reconciles the actual errors and flags, including
+ // same-value resets and manual error replacements without any CVA write.
+ await noError('silent');
+ await p.locator('#silent-normal-touch').click();
+ await assertError('silent','Policy rejects this domain.');
+ const silentBaseline=await p.locator('#silent-events').textContent();
+ const silentAct=async(action,state,expectedError=null)=>{
+   await p.locator('#silent-'+action).click();
+   await waitText('#silent-state',state);
+   if(expectedError) await assertError('silent',expectedError);
+   else {
+     assert.equal(await message('silent').count(),0, 'Stale validation after silent '+action+': '+await message('silent').allTextContents());
+     assert.equal(await field('silent').getAttribute('aria-invalid'),null);
+   }
+   assert.equal(await p.locator('#silent-events').textContent(),silentBaseline,'Silent '+action+' emitted form events or a committed event');
+ };
+ await silentAct('valid','allowed@example.com|false|true|false|false');
+ assert.equal(await field('silent').inputValue(),'allowed@example.com');
+ await silentAct('server','allowed@example.com|true|true|false|false','Silent server error.');
+ await silentAct('clear','allowed@example.com|false|true|false|false');
+ await silentAct('invalid','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('untouch','ops@blocked.example|true|false|false|false');
+ await silentAct('dirty','ops@blocked.example|true|false|true|false','Policy rejects this domain.');
+ await silentAct('pristine','ops@blocked.example|true|false|false|false');
+ await silentAct('touch','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('reset','ops@blocked.example|true|false|false|false');
+ await silentAct('touch','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('disable','ops@blocked.example|false|true|false|true');
+ assert.equal(await field('silent').isDisabled(),true);
+ await silentAct('enable','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ assert.equal(await field('silent').isDisabled(),false);
+ // Silent writes in an isolated OnPush subtree, then detach/rebind its
+ // FormControl instance. The old subscription must not affect the new field.
+ await assertError('silent-nested','Policy rejects this domain.');
+ await p.locator('#nested-valid').click();
+ await waitText('#nested-state','valid@example.com|false|true');
+ await noError('silent-nested');
+ assert.equal(await field('silent-nested').inputValue(),'valid@example.com');
+ await p.locator('#nested-invalid').click();
+ await waitText('#nested-state','ops@blocked.example|true|true');
+ await assertError('silent-nested','Policy rejects this domain.');
+ await p.locator('#nested-reset').click();
+ await waitText('#nested-state','ops@blocked.example|true|false');
+ await noError('silent-nested');
+ await p.locator('#nested-replace').click();
+ await waitText('#nested-state','fresh@example.com|false|false');
+ await noError('silent-nested');
+ assert.equal(await field('silent-nested').inputValue(),'fresh@example.com');
+ await p.locator('#nested-old-error').click();
+ await noError('silent-nested');
+ await p.locator('#nested-new-error').click();
+ await waitText('#nested-state','fresh@example.com|true|true');
+ await assertError('silent-nested','Replacement error.');
+
+ // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
+ assert.equal(await message('signal').count(),0);
+ await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
+ await waitText('#signal-state','bad|true|true');
+ await p.locator('#reset-signal').click(); await noError('signal');
+ await waitText('#signal-state','bad|true|false');
+ await field('signal').fill('good@example.com');await blur();await noError('signal');
+ await waitText('#signal-state','good@example.com|false|true');
+ await p.locator('#force-invalid').click();await assertError('signal-manual','Explicit external error.');
+ // Template-driven validators are registered too.
+ await field('ngmodel').fill('broken');await blur();await assertError('ngmodel','Enter a valid email address (name@example.com).');
+ await waitText('#ngmail-state','broken|true|true');
+ // Percentage points: no hidden scaling or rounding, native number type.
+ assert.equal(await field('percent').inputValue(),'25'); assert.equal(await field('percent').getAttribute('min'),'0');
+ assert.equal(await field('percent').getAttribute('max'),'100'); assert.match(await field('percent').getAttribute('aria-description'),/percent/);
+ await field('percent').fill('33.25');await waitText('#percent-state','33.25|1'); await noError('percent');
+ await field('percent').fill('101');await blur();await assertError('percent','Discount may not exceed 100%.');
+ await waitText('#percent-state','101|2');
+ await field('percent').fill('33.255');await assertError('percent','Use no more than 2 decimal places.');
+ await waitText('#percent-state','33.255|3');
+ await field('percent').fill('99.99');await noError('percent');
+ assert.equal(await message('large-valid').count(),0);
+ assert.equal(await message('offset-valid').count(),0);
+ await assertError('large-invalid','Choose a value in increments of 0.01.');
+ await field('percent').fill(''); await field('percent').press('e');await blur();
+ await assertError('percent','Enter a valid number.');
+ const userCommits=Number((await p.locator('#percent-state').textContent()).split('|').at(-1));
+ await p.locator('#write-percent').click(); await noError('percent');
+ await waitText('#percent-state','7|'+userCommits);
+ assert.equal(await field('percent').inputValue(),'7');
+ before=Number((await p.locator('#growth-state').textContent()).split('|').at(-1));
+ await field('percent-custom').fill('-50.5');await blur();await noError('percent-custom');
+ await waitText('#growth-state','-50.5|false||'+(before+1));
+ assert.equal(await p.locator('#percent-custom .vq-percent').innerText(),'pct');
+ await field('percent-custom').fill('201');await assertError('percent-custom','Enter a value no greater than 200.');
+ await p.locator('#reset-growth').click();await noError('percent-custom');
+ assert.equal(await field('percent-custom').inputValue(),'125.5');
+ // Bad numeric draft stays invalid, preserves model, then reset restores input.
+ await field('percent-custom').fill('');
+ await p.waitForFunction(()=>document.querySelector('#growth-state')?.textContent?.startsWith('|false||'));
+ await field('percent-custom').press('e'); await blur();
+ // The native event precedes Angular's rendered form-state output.
+ // Await the exact invalid number state without changing its assertions.
+ await p.waitForFunction(()=>/^\|true\|number\|\d+$/.test(document.querySelector('#growth-state')?.textContent??''));
+ assert.match(await p.locator('#growth-state').textContent(),/\|true\|number\|/);
+ await assertError('percent-custom','Enter a valid number.');
+ await p.locator('#reset-growth').click(); await noError('percent-custom');
+ assert.equal(await field('percent-custom').inputValue(),'125.5');
+ assert.equal(await message('numeric').count(),0);
+ await assertError('required-number','This field is required.');
+ await p.locator('#bound').click();await assertError('dynamic','Enter a value no greater than 3.');
+ await waitText('#bounded-state','maximum');
+ for(const [id,value] of Object.entries({text:'Enter at least 3 characters.',textarea:'Enter no more than 3 characters.',password:'Enter a value in the required format.',custom:'Name is already in use.',url:'Enter a valid absolute URL (https://example.com).',tel:'Enter at least 4 characters.',month:'Choose a month on or before 2026-10.',check:'This field is required.',switch:'This field is required.',radio:'This field is required.',select:'This field is required.',multi:'This field is required.',slider:'Enter a value no greater than 5.',date:'This field is required.'})) {
+   await waitText('#'+id+' .vq-error',value);
+ }
+ assert.equal(await message('tel-form').count(),0);
+ await p.locator('#write-phone').click(); await waitText('#tel-form-state','minLength');
+ await p.locator('#code-only').click(); await waitText('#tel-form-state','required');
+ await field('check').check();await noError('check');
+ await p.locator('#radio input').check();await noError('radio');
+ await p.locator('#select .vq-trigger').click();await p.locator('#select .vq-option').click();await noError('select');
+ assert.deepEqual(errors,[]);
+ console.log('Enterprise validation browser contract passed: direct, reactive, Signal Forms, ngModel; percentage, intrinsic and custom constraints, error precedence and reset.');
+} finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

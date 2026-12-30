@@ -2,10 +2,10 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { form, FormField, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch],
  template:`
  <button id="toggle-lock" (click)="locked.update(v=>!v)">Toggle readonly</button>
  <button id="toggle-disable" (click)="disabled.update(v=>!v)">Toggle disabled</button>
@@ -44,8 +44,48 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="other-model">{{direct()}}|{{ngmodel}}</output>
  <vq-time id="second-grid" label="Second grid" minimum="09:00:30" maximum="09:02:30" [step]="60" [(value)]="seconds"/>
  <output id="second-model">{{seconds()}}</output>
- <vq-time id="minute-grid" label="Minute grid" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
+ <vq-time id="minute-grid" label="Minute grid" pickerVariant="list" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
  <output id="minute-model">{{minutes()}}</output>
+ <vq-time id="wheel-time-grid" ariaLabel="Scrolling clock" pickerVariant="wheel" minimum="08:00" maximum="11:00" [step]="900" [(value)]="wheelTime"/>
+ <output id="wheel-time-model">{{wheelTime()}}</output>
+ <vq-time id="minute-slider-grid" ariaLabel="Minute slider" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="sliderMinutes" (committed)="timeCommits.update(v=>v+1)"/>
+ <output id="minute-slider-model">{{sliderMinutes()}}|{{timeCommits()}}</output>
+ <vq-time id="pending-direct-time" label="Pending direct time" [(value)]="pendingDirectTime" (committed)="pendingTimeCommits.update(v=>v+1)"/>
+ <output id="pending-direct-model">{{pendingDirectTime()}}|{{pendingTimeCommits()}}</output>
+ <button id="write-pending-direct-time" (click)="pendingDirectTime.set('12:00')">Write direct time</button>
+ <vq-time id="reactive-time-slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}" (committed)="reactiveTimeCommits.update(v=>v+1)"/>
+ <output id="reactive-time-model">{{reactiveTime.value}}|{{reactiveTime.valid}}|{{reactiveTime.touched}}</output>
+ <output id="reactive-time-commits">{{reactiveTimeCommits()}}</output>
+ <button id="reset-reactive-time" (click)="reactiveTime.reset('09:05')">Reset time</button>
+ <button id="write-reactive-time" (click)="reactiveTime.setValue('09:00')">Write time</button>
+ <button id="reset-same-reactive-time" (click)="reactiveTime.reset(reactiveTime.value)">Reset same time</button>
+ <vq-time id="template-time-slider" label="Template time" minimum="08:00" maximum="10:00" [step]="900" [(ngModel)]="templateTime"/>
+ <output id="template-time-model">{{templateTime}}</output>
+ <vq-time id="disabled-time-slider" ariaLabel="Disabled time" [disabled]="true" value="09:00"/>
+ <vq-time id="readonly-time-slider" ariaLabel="Readonly time" [readonly]="true" value="09:00"/>
+ <vq-date id="custom-date" ariaLabel="Arrival date" [validationMessages]="{pattern: 'Enter a real calendar date.'}" minimum="2026-02-01" maximum="2026-02-28" [step]="2" [formControl]="dateControl" panelClass="custom-calendar" [panelWidth]="260">
+   <span vq-picker-icon data-picker-icon>📅</span>
+ </vq-date>
+ <output id="date-control-state">{{dateControl.value}}|{{dateControl.invalid}}|{{dateControl.touched}}</output>
+ <button id="write-date" (click)="dateControl.setValue('2026-02-09')">Write date</button>
+ <button id="reset-date" (click)="dateControl.reset(dateControl.value)">Reset date</button>
+ <vq-date id="native-date" label="Native date" [pickerMode]="dateMode()" minimum="2026-02-01" maximum="2026-02-28" [(ngModel)]="nativeDate"/>
+ <button id="switch-date-mode" (click)="dateMode.set(dateMode()==='native'?'custom':'native')">Switch date mode</button>
+ <vq-time id="native-time" label="Native time" [pickerMode]="timeMode()" [step]="0.1" [(ngModel)]="nativeTime"/>
+ <button id="switch-time-mode" (click)="timeMode.set(timeMode()==='native'?'custom':'native')">Switch time mode</button>
+ <output id="native-picker-state">{{nativeDate}}|{{nativeTime}}</output>
+ <vq-date id="native-reactive-date" label="Native reactive date" pickerMode="native" [formControl]="nativeReactiveDate"/>
+ <output id="native-reactive-date-state">{{nativeReactiveDate.value}}|{{nativeReactiveDate.invalid}}</output>
+ <button id="reset-native-reactive-date" (click)="nativeReactiveDate.reset(nativeReactiveDate.value)">Reset native date</button>
+ <vq-time id="native-reactive-time" label="Native reactive time" pickerMode="native" [formControl]="nativeReactiveTime"/>
+ <output id="native-reactive-time-state">{{nativeReactiveTime.value}}|{{nativeReactiveTime.invalid}}</output>
+ <button id="reset-native-reactive-time" (click)="nativeReactiveTime.reset(nativeReactiveTime.value)">Reset native time</button>
+ <vq-time id="fractional-time" label="Fractional time" minimum="09:00:00.100" maximum="09:00:01.100" [step]="0.1" [(value)]="fractionalTime"/>
+ <output id="fractional-time-state">{{fractionalTime()}}</output>
+ <vq-date id="sf-date" label="Signal date" [formField]="fields.date"/>
+ <vq-time id="sf-time" label="Signal time" [formField]="fields.time"/>
+ <output id="sf-pickers">{{data().date}}|{{data().time}}</output>
+
  <button id="before">Before</button><vq-button id="skip" tabindex="-1">Skip</vq-button>
  <vq-button id="normal">Normal</vq-button><vq-button id="bound-skip" [tabindex]="buttonTab()">Bound</vq-button>
  <vq-button id="camel-skip" [tabIndex]="-1">Camel</vq-button><button id="after">After</button>
@@ -85,6 +125,28 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="no-panels" (click)="panels.set([])">Remove panels</button>
  <button id="restore-panels" (click)="panels.set([{label:'Three',content:'Third'}])">Restore panel</button>
  <output id="panel-values">{{tab()}}|{{step()}}|{{tabEvents()}}|{{stepEvents()}}|{{finishEvents()}}</output>
+ <section id="customization-fixture">
+  <span id="custom-native-label">Account code</span>
+  <vq-input id="custom-native" ariaLabelledBy="custom-native-label" inputId="custom-native-input" width="240px" height="52px" accentColor="#8a237b" borderColor="#123456" backgroundColor="#abcdef" textColor="#102030" radius="14px" focusColor="#1a2b3c" controlClass="my-inner" prefixIcon="✱" suffixText="USD" [minLength]="2" nativePattern="[A-Z]+" inputMode="text" hint="Expected code" warningText="Check currency" warningIcon="!" helpText="Helpful explanation" helpIcon="?" tooltip="Not shown" [(value)]="customValue" (committed)="customEvents.update(n=>n+1)"/>
+  <output id="custom-native-model">{{customValue()}}|{{customEvents()}}</output>
+  <button id="custom-native-update" (click)="customValue.set('MODEL')">Update directly</button>
+  <vq-input id="custom-unsafe" ariaLabel="Safe CSS" [backgroundColor]="unsafeCss" width="120px;display:none"/>
+  <vq-input id="custom-unsafe-token" ariaLabel="Color token only" backgroundColor="var(--not-a-color)" style="--not-a-color:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"/>
+  <vq-input id="custom-reactive" ariaLabel="Validated account" [formControl]="customForm" [invalid]="customForm.invalid" errorText="Uppercase only" (committed)="reactiveEvents.update(n=>n+1)"/>
+  <output id="custom-reactive-model">{{customForm.value}}|{{customForm.invalid}}|{{reactiveEvents()}}</output>
+  <button id="custom-reactive-update" (click)="customForm.setValue('SERVER')">Update form</button>
+  <vq-input id="custom-rollback" ariaLabel="Rollback" [formControl]="text" (committed)="rollbackEvents.update(n=>n+1)"/>
+  <output id="custom-rollback-events">{{rollbackEvents()}}</output>
+  <vq-input id="custom-signal" ariaLabel="Signal name" [formField]="customSignalForm.value" (committed)="signalEvents.update(n=>n+1)"/>
+  <output id="custom-signal-events">{{signalEvents()}}</output>
+  <vq-textarea id="custom-area" ariaLabel="Notes" [rows]="6" resize="none" controlClass="my-area"/>
+  <vq-password id="custom-password" ariaLabel="Secret" showLabel="Reveal secret" hideLabel="Mask secret" showIcon="+" hideIcon="-" (visibilityChanged)="visibilityEvent.set($event)"/>
+  <output id="custom-visibility-event">{{visibilityEvent()}}</output>
+  <vq-search id="custom-field-search" ariaLabel="Find account" [showSearchIcon]="false" clearIcon="E" clearLabel="Erase query" value="Search" (cleared)="clearedEvents.update(n=>n+1)"/>
+  <output id="custom-cleared-events">{{clearedEvents()}}</output>
+  <vq-tel id="custom-tel" ariaLabel="Phone" countryLabel="Dialling prefix" [showFlags]="false"/>
+  <vq-slider id="custom-slider" ariaLabel="Weight" [minimum]="0" [maximum]="100" [value]="7" [showValue]="true" unit="kg"/>
+ </section>
  <section id="overlay-fixture" style="display:none;position:fixed;left:12px;top:20px;width:300px;height:96px;overflow:hidden;transform:translateZ(0);z-index:1;background:white">
    <div data-overlay="select"><vq-select label="Overlay select" [options]="options" [searchable]="true"/></div>
    <div data-overlay="multi"><vq-multi-select label="Overlay multi" [options]="options" [searchable]="true"/></div>
@@ -92,10 +154,26 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
    <div data-overlay="time"><vq-time label="Overlay time" value="09:00"/></div>
    <output id="overlay-sentinel">Following field</output>
  </section>
+ <section id="choice-fixture" style="max-width:320px">
+   <span id="external-choice-name">External choice name</span>
+   <vq-checkbox id="choice-checkbox" ariaLabel="Accept terms" height="48px" [(checked)]="choiceChecked" [(indeterminate)]="choiceMixed" controlClass="choice-native" [invalid]="true" errorText="Required choice" warningText="Double check" warningIcon="!" helpText="Choice help"/>
+   <output id="choice-checkbox-model">{{choiceChecked()}}|{{choiceMixed()}}</output>
+   <vq-checkbox id="choice-labeled-checkbox" label="Visible checkbox" labelPosition="before"/>
+   <vq-switch id="choice-switch" ariaLabelledBy="external-choice-name" height="48px"/>
+   <vq-radio id="choice-plain" ariaLabel="Plain choice" height="48px" group="plain-choice" [options]="options" value="a"/>
+   <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
+   <vq-select id="choice-select" ariaLabel="Single choice" [options]="options" value="a" [clearable]="true" clearText="Reset selection" [searchable]="true" searchPlaceholder="Find choices" [panelWidth]="260" optionGap="8px" selectedIcon="★" caretIcon="▾" panelClass="choice-panel" listClass="choice-list" optionClass="choice-option" [loading]="choiceLoading()" loadingText="Waiting for choices" (expandedChange)="choiceExpansions.update(v=>v+($event?'O':'C'))"/>
+   <button id="choice-toggle-load" (click)="choiceLoading.update(v=>!v)">Toggle choice loading</button>
+   <output id="choice-expanded">{{choiceExpansions()}}</output>
+   <vq-multi-select id="choice-multi-default" ariaLabel="Several choices" [options]="options" [value]="['a','b']"/>
+   <vq-multi-select id="choice-multi" ariaLabel="Custom choices" [options]="options" [(value)]="choiceValues" summaryMode="labels" [showChips]="choiceChips()" chipClass="choice-chip" chipRemoveIcon="−" removeLabel="Unselect" [bulk]="true" selectMatchesText="Select visible" [showCaret]="false" [searchable]="true" [clearable]="true" clearText="Reset all" [panelWidth]="260" optionGap="8px"/>
+   <button id="choice-toggle-chips" (click)="choiceChips.update(v=>!v)">Toggle chips</button>
+   <output id="choice-multi-model">{{choiceValues().join(',')}}</output>
+ </section>
  `})
 class Consumer {
  locked=signal(true);disabled=signal(false);
- data=signal({name:'Keep',check:false,toggle:false,pick:'a',multi:['a'],radio:'a',area:'Keep textarea',number:3,slider:3,tel:'+91123'});
+ data=signal({name:'Keep',check:false,toggle:false,pick:'a',multi:['a'],radio:'a',area:'Keep textarea',number:3,slider:3,tel:'+91123',date:'2026-02-01',time:'09:00'});
  fields=form(this.data,p=>{
   readonlyField(p.name,()=>this.locked());readonlyField(p.check,()=>this.locked());
   readonlyField(p.toggle,()=>this.locked());readonlyField(p.pick,()=>this.locked());
@@ -117,6 +195,11 @@ class Consumer {
  }
  direct=signal('direct');ngmodel='classic';
  seconds=signal('09:00:30');minutes=signal('23:30');
+ sliderMinutes=signal('23:30');wheelTime=signal('09:30');timeCommits=signal(0);
+ pendingDirectTime=signal('09:00');pendingTimeCommits=signal(0);
+ reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});reactiveTimeCommits=signal(0);templateTime='08:30';
+ dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';dateMode=signal<'native'|'custom'>('native');timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
+ nativeReactiveDate=new FormControl('2026-02-03',{nonNullable:true});nativeReactiveTime=new FormControl('09:30',{nonNullable:true});
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];
  togglePassword=signal(true);password=signal('secret');
@@ -126,6 +209,14 @@ class Consumer {
  passwordTab=signal(-1);dialogEscape=signal(true);
  panels=signal<readonly {label:string;content:string;disabled?:boolean}[]>([{label:'One',content:'First'},{label:'Two',content:'Second'}]);
  tab=signal(0);step=signal(0);tabEvents=signal(0);stepEvents=signal(0);finishEvents=signal(0);
+ customValue=signal('AB');customEvents=signal(0);
+ unsafeCss='url(https://invalid.example/not-fetched)';
+ customForm=new FormControl('AB',{nonNullable:true,validators:[Validators.pattern(/^[A-Z]+$/)]});
+ reactiveEvents=signal(0);rollbackEvents=signal(0);signalEvents=signal(0);
+ customSignalData=signal({value:'Initial'});customSignalForm=form(this.customSignalData);
+ visibilityEvent=signal(false);clearedEvents=signal(0);
  page=signal(3);size=signal(1);pageEvents=signal(0);nan=NaN;inf=Infinity;
+ choiceChecked=signal(false);choiceMixed=signal(true);choiceLoading=signal(false);choiceExpansions=signal("");
+ choiceValues=signal<string[]>(["a","b"]);choiceChips=signal(true);
 }
 bootstrapApplication(Consumer);

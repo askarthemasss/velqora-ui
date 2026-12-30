@@ -5,32 +5,96 @@
   [style.--vq-radius]="round()+'px'"
 >
   <header>
-    <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu">
+    <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu" aria-controls="component-rail" [attr.aria-expanded]="menu()">
       ☰</button
-    ><a class="brand" href="#Select"
+    ><a class="brand" href="#Home" aria-label="Velqora UI home" (click)="menu.set(false)" [attr.aria-current]="home() ? 'page' : null"
       ><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <path fill="#7762ff" d="M0 4h10l8 16-5 10Z" />
         <path fill="#acfa83" d="M21 4h11L19 30h-6l-2-5Z" /></svg
       >Velqora <small>UI</small></a
-    ><b>Angular 22</b
+    ><nav class="header-links" aria-label="Documentation">
+      <a href="#Select">Studio</a>
+      <a href="/components/">Guides</a>
+      <a href="/release-notes/">Releases</a>
+    </nav><b>Angular 22</b
     ><button (click)="dark.set(!dark())">{{dark()?'Light':'Dark'}} mode</button>
   </header>
-  <aside class="rail" [class.show]="menu()">
+  <aside id="component-rail" class="rail" [class.show]="menu()" aria-label="Component navigation">
     <input
       placeholder="Find a component…"
       aria-label="Search components"
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
     />
-    <p>COMPONENTS · {{filtered().length}}</p>
+    <p>COMPONENTS &amp; DIRECTIVES · {{filtered().length}}</p>
     @for(x of filtered();track x.name){<a
       [href]="'#'+x.name"
-      [class.active]="active()===x"
+      [class.active]="!home() && active()===x"
+      [attr.aria-current]="!home() && active()===x ? 'page' : null"
       (click)="menu.set(false)"
       >{{x.name}} <small>{{x.key?'':'◇'}}</small></a
     >}@empty{No matches}
   </aside>
-  <main>
+  <main [class.home]="home()">
+    @if(home()){
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-kicker">ANGULAR UI LIBRARY <span>MIT · OPEN SOURCE</span></div>
+      <h1 id="home-title">Build with <span>Velqora UI.</span></h1>
+      <p>Composable, standalone Angular controls for forms, tables and application interfaces. Start with a component, tailor its appearance and behavior, and copy a working example.</p>
+      <div class="home-actions">
+        <a class="home-primary" href="#Select">Explore components <span aria-hidden="true">→</span></a>
+        <a class="home-secondary" href="/components/">Read the guides</a>
+      </div>
+      <dl class="home-metrics">
+        <div><dt>{{componentCount}}</dt><dd>Standalone components</dd></div>
+        <div><dt>1</dt><dd>Tooltip directive</dd></div>
+        <div><dt>5</dt><dd>Binding modes</dd></div>
+      </dl>
+    </section>
+    <section class="home-section" aria-labelledby="resources-title">
+      <div class="home-section-heading"><div><small>DOCUMENTATION &amp; LINKS</small><h2 id="resources-title">Everything you need</h2></div></div>
+      <div class="home-resources">
+        @for(resource of homeResources; track resource.href){
+          <a class="home-resource" [href]="resource.href">
+            <span class="resource-mark" aria-hidden="true">{{resource.mark}}</span>
+            <span><strong>{{resource.label}}</strong><span class="resource-detail">{{resource.detail}}</span></span>
+            <span class="resource-arrow" aria-hidden="true">@if(resource.href.startsWith('https:')){<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h8v8M13 3 3 13" stroke-linecap="round" stroke-linejoin="round"/></svg>}@else{→}</span>
+          </a>
+        }
+      </div>
+    </section>
+    <section class="home-section" aria-labelledby="start-title">
+      <div class="home-section-heading"><div><small>GET STARTED</small><h2 id="start-title">Install Velqora</h2></div>
+        <a href="/release-notes/">Version history <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="home-setup">
+        <article class="home-panel">
+          <h3><span class="home-dot" aria-hidden="true"></span> Published · v{{publishedVersion}}</h3>
+          <p>Use the verified npm version in an Angular 22.3 application with aligned Angular packages and RxJS 7.8.</p>
+          <div class="install"><code>{{install}}</code><button type="button" (click)="copy(install)">Copy install</button></div>
+          <p>Import only the components you use. No global theme import is required.</p>
+        </article>
+        <article class="home-panel">
+          <h3>{{isCandidate ? 'Preview candidate' : 'Studio version'}} · v{{version}}</h3>
+          @if(isCandidate){
+          <p>This studio includes unreleased changes. Candidate examples may require the exact preview archive, not the published npm package.</p>
+          <div class="install candidate-install"><code>{{archive}}</code><button type="button" (click)="copy(archive)">Copy candidate install</button></div>
+          }@else{
+          <p>The examples correspond to the verified version published on npm.</p>
+          }
+          <a href="/release-notes/">Check release notes before upgrading <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+    </section>
+    <section class="home-section" aria-labelledby="quick-title">
+      <div class="home-section-heading"><div><small>START EXPLORING</small><h2 id="quick-title">Popular components</h2></div><a href="/components/">All guides <span aria-hidden="true">→</span></a></div>
+      <div class="home-featured">
+        @for(name of ['Input','Select','Date','Time','Table','Dialog','Autocomplete'];track name){<a [href]="'#'+name">{{name}} <span aria-hidden="true">→</span></a>}
+      </div>
+      <p>Use the component navigation to search the complete library.</p>
+    </section>
+    <footer class="home-footer">Velqora UI · Standalone Angular components · MIT license <a href="https://github.com/askarthemasss/velqora-ui/blob/main/LICENSE">View license</a></footer>
+    }@else{
     <div class="intro">
       <div class="ribbon" aria-hidden="true">
         @for(n of [0,1,2,3,4,5,6,7];track n){<i
@@ -38,15 +102,21 @@
         ></i
         >}
       </div>
-      <small>COMPONENT STUDIO　 /　 {{version}} (candidate)</small>
+      <small>COMPONENT STUDIO　 /　 {{version}} · {{isCandidate ? 'candidate' : 'published'}}</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
-      <p class="guide-links"><a [href]="'/components/'+active().tag.slice(3)+'/'">Read component guide</a> · <a href="/components/">All component guides</a></p>
+      <p class="guide-links"><a [href]="'/components/'+guidePath()+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a> · <a href="/release-notes/">Release notes</a></p>
     </div>
     <div class="install">
       <code>{{install}}</code
       ><button (click)="copy(install)">Copy install</button>
     </div>
+    @if(isCandidate){
+      <p class="release-note">The published package above is {{publishedVersion}}. This studio and its examples use {{version}}, an unreleased candidate; use its exact preview archive for these examples.</p>
+      <div class="install candidate-install">
+        <code>{{archive}}</code><button (click)="copy(archive)">Copy candidate install</button>
+      </div>
+    }
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -89,8 +159,8 @@
           [formControl]="vInputControl"
         /><output>{{vInputControl.value | json}}</output>}@case(3){<vq-input
           label="Project name"
-          [formField]="vInputForm.entry"
-        /><output>{{vInputForm.entry().value() | json}}</output
+          [formField]="vInputForm.entry" [forceInvalid]="serverRejected()" errorText="This project name is already taken."
+        /><button type="button" (click)="serverRejected.set(!serverRejected())">Toggle sample server error</button><output>{{vInputForm.entry().value() | json}}</output
         >}@case(4){<vq-input
           label="Project name"
           [(ngModel)]="vInputPlain"
@@ -429,6 +499,15 @@
         >} @case('Tooltip'){<vq-tooltip text="Anyone with this link can read the file">Sharing</vq-tooltip>}
 @case('Tabs'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Skeleton'){<vq-skeleton shape="text" [lines]="3" width="100%" label="Loading invoices" />}
+@case('Empty'){<vq-empty heading="No invoices" description="Create your first invoice." actionLabel="Create invoice" />}
+@case('TooltipDirective'){<button type="button" vqTooltip="Export all rows">Export</button>}
+@case('Autocomplete'){@switch(mode()){
+  @case(0){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocomplete" /><output>{{vAutocomplete() | json}}</output>}
+  @case(1){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocompletePlain" /><output>{{vAutocompletePlain | json}}</output>}
+  @case(2){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [formControl]="vAutocompleteControl" /><output>{{vAutocompleteControl.value | json}}</output>}
+  @case(3){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [formField]="vAutocompleteForm.entry" /><output>{{vAutocompleteForm.entry().value() | json}}</output>}
+  @case(4){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(ngModel)]="vAutocompletePlain" /><output>{{vAutocompletePlain | json}}</output>}}}
 @case('SnackBar'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
 @case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>
@@ -439,7 +518,6 @@
       </div>
       <pre>{{code()}}</pre>
     </section>
-    @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
     <h2>Examples <small>{{recipes[active().name].length}}</small></h2>
     <div class="recipes">
       <nav aria-label="Examples">
@@ -453,7 +531,7 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Input0'){<vq-input
+          @switch(active().name+choice()){ @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input6'){<vq-input label="Project name" [required]="true" validationMode="always" [validationMessages]="{required:'Enter a project name.'}" />} @case('Input0'){<vq-input
             label="Project name"
             placeholder="Enter a value"
             [limit]="32"
@@ -477,7 +555,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Select0'){<vq-select
+          />} @case('Select8'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select9'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('Select0'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -524,7 +602,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('MultiSelect0'){<vq-multi-select
+          />} @case('MultiSelect8'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect9'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect0'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -572,7 +650,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Radio0'){<vq-radio
+          />} @case('Radio4'){<vq-radio label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" group="boxed-office" value="sg" radioStyle="boxed" orientation="vertical" optionGap="8px" />} @case('Radio5'){<vq-radio label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" group="required-environment" [required]="true" validationMode="always" />} @case('Radio0'){<vq-radio
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             group="office"
@@ -597,7 +675,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Switch0'){<vq-switch
+          />} @case('Switch4'){<vq-switch ariaLabel="Enable reminders" [checked]="true" width="auto" accentColor="#147551" tooltip="Receive scheduled reminders" />} @case('Switch5'){<vq-switch label="Confirm notification" [checked]="false" [required]="true" validationMode="always" />} @case('Switch0'){<vq-switch
             label="Auto deploy"
             [checked]="true"
             hint="Press Space to toggle"
@@ -615,7 +693,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Checkbox0'){<vq-checkbox
+          />} @case('Checkbox4'){<vq-checkbox ariaLabel="Select all releases" [indeterminate]="true" width="auto" accentColor="#147551" warningText="Some releases are selected" warningIcon="!" />} @case('Checkbox5'){<vq-checkbox label="Accept the terms" [checked]="false" [required]="true" validationMode="always" />} @case('Checkbox0'){<vq-checkbox
             label="Send receipt"
             [checked]="true"
             hint="Press Space to toggle"
@@ -633,7 +711,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Textarea0'){<vq-textarea
+          />} @case('Textarea5'){<vq-textarea label="Review notes" [required]="true" validationMode="always" />} @case('Textarea0'){<vq-textarea
             label="Notes"
             placeholder="Enter a value"
             [limit]="32"
@@ -657,7 +735,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Number0'){<vq-number
+          />} @case('Number4'){<vq-number label="Completion" format="percent" [value]="42.5" [precision]="2" [step]="0.01" [minimum]="0" [maximum]="100" percentSymbol="%" percentUnitLabel="percent" validationMode="input" />} @case('Number5'){<vq-number label="Completion" format="percent" [value]="120" [precision]="2" [step]="0.01" validationMode="always" [validationMessages]="{maximum:'Completion must not exceed 100%.'}" />} @case('Number0'){<vq-number
             label="Seats"
             [minimum]="1"
             [maximum]="12"
@@ -677,7 +755,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Slider0'){<vq-slider
+          />} @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider
             label="Volume"
             [minimum]="0"
             [maximum]="50"
@@ -697,7 +775,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
@@ -716,7 +794,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"
@@ -736,7 +814,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Color0'){<vq-color label="Accent" value="#128056" />}
+          />} @case('Color4'){<vq-color label="Accent" value="#ff0000" validationMode="always" [validateValue]="brandColorPolicy" [validationMessages]="{custom:'Choose one of the approved brand colors.'}" />} @case('Color0'){<vq-color label="Accent" value="#128056" />}
           @case('Color1'){<vq-color
             label="Accent"
             density="compact"
@@ -751,7 +829,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Password0'){<vq-password
+          />} @case('Password5'){<vq-password label="Sample password" [minLength]="12" value="short" validationMode="always" [validationMessages]="{minLength:'Use at least 12 characters.'}" />} @case('Password0'){<vq-password
             label="Password"
             placeholder="Enter a value"
             [limit]="32"
@@ -775,7 +853,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Email0'){<vq-email
+          />} @case('Email5'){<vq-email label="Work email" value="team@" validationMode="always" [validationMessages]="{email:'Enter a complete address, for example team@example.com.'}" />} @case('Email6'){<vq-email label="Work email" [required]="true" validationMode="touched" placeholder="team@example.com" />} @case('Email0'){<vq-email
             label="Work email"
             placeholder="Enter a value"
             [limit]="32"
@@ -799,7 +877,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Search0'){<vq-search
+          />} @case('Search5'){<vq-search label="Search projects" [required]="true" validationMode="always" />} @case('Search0'){<vq-search
             label="Search projects"
             placeholder="Enter a value"
             [limit]="32"
@@ -823,7 +901,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Tel0'){<vq-tel
+          />} @case('Tel5'){<vq-tel label="Phone number" value="+91123" nativePattern="[0-9]{10}" validationMode="always" [validationMessages]="{pattern:'Enter a 10-digit local number.'}" />} @case('Tel0'){<vq-tel
             label="Phone"
             placeholder="Enter a value"
             [limit]="32"
@@ -847,7 +925,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Url0'){<vq-url
+          />} @case('Url5'){<vq-url label="Homepage" value="not a URL" validationMode="always" />} @case('Url0'){<vq-url
             label="Website"
             placeholder="Enter a value"
             [limit]="32"
@@ -871,7 +949,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Month0'){<vq-month
+          />} @case('Month4'){<vq-month label="Billing month" minimum="2027-01" value="2026-12" validationMode="always" />} @case('Month0'){<vq-month
             label="Billing month"
             minimum="2027-01"
             maximum="2027-12"
@@ -1027,6 +1105,20 @@
 @case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Skeleton0'){<vq-skeleton shape="text" [lines]="4" width="320px" height="1rem" />}
+@case('Skeleton1'){<vq-skeleton shape="circle" width="48px" [animated]="false" [decorative]="true" />}
+@case('Skeleton2'){<vq-skeleton shape="rect" width="260px" height="100px" radius="16px" tone="#94a3b8" controlClass="brand-placeholder" />}
+@case('Empty0'){<vq-empty heading="No results" description="Try a different search." />}
+@case('Empty1'){<vq-empty heading="No invoices" actionLabel="Create invoice" [actionDisabled]="true" description="You need permission to create invoices." />}
+@case('Empty2'){<vq-empty icon="" align="start" heading="No invoices"><span vqEmptyIcon aria-hidden="true">★</span>Check your filters.</vq-empty>}
+@case('TooltipDirective0'){<button type="button" vqTooltip="Export all rows" vqTooltipPosition="end">Export</button>}
+@case('TooltipDirective1'){<button type="button" vqTooltip="Not shown" [vqTooltipDisabled]="true">No tooltip</button>}
+@case('TooltipDirective2'){<button type="button" vqTooltip="Export CSV" vqTooltipPosition="bottom" style="--vq-tooltip-bg:#123456;--vq-tooltip-text:white">Export CSV</button>}
+@case('Autocomplete0'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]" placeholder="Search or enter a fruit" />}
+@case('Autocomplete1'){<vq-autocomplete label="Search customer" filterMode="external" [loading]="true" loadingText="Searching…" [suggestions]="[]" />}
+@case('Autocomplete2'){<vq-autocomplete label="Search customer" filterMode="external" loadError="Customer service unavailable" [suggestions]="[]" />}
+@case('Autocomplete3'){<vq-autocomplete ariaLabel="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'}]" [clearable]="true" optionGap="6px" panelClass="custom-suggestions" width="100%" radius="12px" />}
+@case('Autocomplete4'){<vq-autocomplete label="Fruit" [required]="true" validationMode="always" [suggestions]="[{value:'Apple'},{value:'Banana'}]" />}
 @case('SnackBar0'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
 @case('SnackBar1'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" position="top" [duration]="0"/>}
 @case('Breadcrumb0'){<vq-breadcrumb label="Page trail" [gap]="5"
@@ -1049,31 +1141,38 @@
       </div>
       <pre>{{recipe().example}}</pre>
     </section>
-    <h2>Customize {{active().name}}</h2>
-    <p>Add <code>class="brand-control"</code> to <code>&lt;{{active().tag}}&gt;</code>. Paste this rule into your global <code>styles.scss</code> so Angular's emulated view encapsulation allows it to reach the inner element.</p>
-    <pre class="light hooks">{{override()}}</pre>
-    <button class="copy-css" (click)="copy(override())">Copy CSS</button>
-    <p>Replace the final selector with one of these parts. Some appear only when the corresponding feature is enabled.</p>
-    <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
-    @if(tokens[active().name]; as keys){
-      <p>Set these properties on the host or a parent. Explicit inline values from component inputs take precedence.</p>
-      <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
-    }
-    <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Check disabled, selected and error states in both themes.</p>
+    <section class="customization" aria-label="Component customization">
+      <h2>Customize {{active().name}}</h2>
+      <p>{{advanced().note}} This example is a complete standalone Angular component. Copy it into <code>example.ts</code> and import it in your application.</p>
+      <div class="source">
+        <div class="tools">Advanced example.ts<span></span><button (click)="copy(advanced().example)">Copy advanced example</button></div>
+        <pre>{{advanced().example}}</pre>
+      </div>
+      <h3>Style this instance</h3>
+      <p>The example uses <code>class="brand-control"</code>. CSS variables inherit from the host. Put descendant overrides in your global <code>styles.scss</code> so Angular's emulated encapsulation allows them to reach inner elements. Avoid <code>::ng-deep</code>.</p>
+      <div class="source">
+        <div class="tools">styles.scss<span></span><button (click)="copy(advanced().css)">Copy CSS</button></div>
+        <pre>{{advanced().css}}</pre>
+      </div>
+      <h3>Available elements and classes</h3>
+      <p>Scope selectors to <code>{{active().name === 'TooltipDirective' ? 'button.brand-control[vqTooltip]' : active().tag+'.brand-control'}}</code>. Some parts appear only when the corresponding feature is enabled.</p>
+      <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
+      @if(tokens[active().name]; as keys){
+        <h3>Component-specific CSS variables</h3>
+        <p>Explicit component inputs take precedence where documented. Only variables used by this component affect it.</p>
+        <div class="parts">@for(key of keys.split(' ');track key){<code>--vq-{{key}}</code>}</div>
+      }
+      <p>Keep a visible keyboard focus indicator. Interactive controls support <code>--vq-focus</code>. Test disabled, selected and error states in both themes; do not use color alone to convey status.</p>
+    </section>
     <h2>API reference</h2>
-    <p>
-      Import Vq{{active().name}} from velqora-ui. Inputs marked required must be
-      supplied. Each model also emits a Change event with the property name as
-      its prefix.
-    </p>
-    @for(row of api[active().name];track row){
-    <pre class="light">{{row}}</pre>
-    }@empty{
-    <p>
-      Style the host using CSS variables. This component has no required
-      bindings.
-    </p>
-    }
+    <p>Import <code>Vq{{active().name}}</code> from <code>velqora-ui</code>. Required bindings are marked explicitly. An optional input without an initializer is undefined until supplied. Model bindings also expose their typed Change event; the emitted payloads and defaults below are copied from the library source.</p>
+    <div class="api-scroll">
+      <table class="api-table">
+        <caption>Inputs, models and outputs for {{active().name}}</caption>
+        <thead><tr><th scope="col">Binding</th><th scope="col">Kind</th><th scope="col">Type and default declaration</th></tr></thead>
+        <tbody>@for(row of apiRows();track row.name){<tr><th scope="row"><code>{{row.binding}}</code></th><td>{{row.kind}}</td><td><code>{{row.declaration}}</code></td></tr>}</tbody>
+      </table>
+    </div>
     <h2>Using {{active().name}}</h2>
     <p>
       Install the package above in Angular 22.3 with matching core, common and
@@ -1085,8 +1184,8 @@
     <p>
       <code>{{active().key}} · {{active().type}}</code> supports two-way
       binding. For one-way updates use [{{active().key}}] and
-      ({{active().key}}Change). Use one binding strategy at a time. Label is
-      required. Bind [disabled], [required] and [invalid] for direct use.
+      ({{active().key}}Change). Use one binding strategy at a time. Supply an
+      accessible name; use the visible label when possible. Bind [disabled], [required] and [invalid] for direct use.
       (touch) fires on blur.
     </p>
     @if(active().options){
@@ -1103,19 +1202,7 @@
       errors there.
     </p>
     }
-    <h2>Theme and loading</h2>
-    <pre class="light">
-:root {{'{'}} --vq-accent: {{tone()}}; --vq-radius: {{round()}}px;
-  --vq-surface: Canvas; --vq-border: #999aaa;
-  --vq-on-accent: white; {{'}'}}</pre>
-    <p>
-      Apply tokens globally or on a wrapper. Check contrast after changing
-      colors. Wrap the example in the parent template below. Keep Example out of
-      eager references in that file so Angular can split the code.
-    </p>
-    <pre class="light">
-&#64;defer (on viewport) {{'{'}}
-  &lt;app-example /&gt;
-{{'}'}} &#64;placeholder {{'{'}} &lt;div&gt;Loading…&lt;/div&gt; {{'}'}}</pre>
+    }
+    @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
   </main>
 </div>

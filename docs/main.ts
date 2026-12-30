@@ -2,10 +2,12 @@ import manifest from "../lib/package.json";
 import { parts, tokens } from "./theme";
 import { recipes } from "./recipes";
 import { api } from "./api";
+import customizationData from "./customization.json";
+import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
-import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
-import { form, FormField } from "@angular/forms/signals";
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
+import { form, FormField, email, required } from "@angular/forms/signals";
 import { bootstrapApplication } from "@angular/platform-browser";
 import {
   VqInput,
@@ -44,6 +46,10 @@ import {
   VqTabs,
   VqStepper,
   VqSnackBar,
+  VqSkeleton,
+  VqEmpty,
+  VqTooltipDirective,
+  VqAutocomplete,
 } from "velqora-ui";
 const items = [
   {
@@ -60,7 +66,7 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput],\n  template: `<vq-input label=\"Project name\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<string>(\"Orbit\");\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput],\n  template: `<vq-input label=\"Project name\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"Orbit\";\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, ReactiveFormsModule],\n  template: `<vq-input label=\"Project name\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"Orbit\", {nonNullable:true});\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormField],\n  template: `<vq-input label=\"Project name\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"Orbit\" as string}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormField],\n  template: `<vq-input label=\"Project name\"\n    [formField]=\"fields.entry\" [forceInvalid]=\"serverRejected()\"\n    errorText=\"This project name is already taken.\" />\n    <button type=\"button\" (click)=\"serverRejected.set(!serverRejected())\">Toggle sample server error</button>`\n})\nexport class Example {\n  fields = form(signal({entry: \"Orbit\" as string}));\n  serverRejected = signal(false);\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqInput } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqInput, FormsModule],\n  template: `<vq-input label=\"Project name\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"Orbit\";\n}",
     ],
   },
@@ -105,7 +111,7 @@ const items = [
     tag: "vq-radio",
     label: "Environment",
     init: "dev",
-    note: "Set a unique group per form question. Arrow keys change the choice.",
+    note: "Plain borderless choices by default; boxed style is optional. Set a unique group per form question. Arrow keys change the choice.",
     key: "value",
     type: "string",
     options: true,
@@ -213,7 +219,7 @@ const items = [
     tag: "vq-date",
     label: "Start date",
     init: "2026-12-28",
-    note: "Local YYYY-MM-DD without timezone conversion.",
+    note: "Custom calendar and local YYYY-MM-DD text, without timezone conversion. Native mode is explicit.",
     key: "value",
     type: "string",
     options: false,
@@ -231,7 +237,7 @@ const items = [
     tag: "vq-time",
     label: "Start time",
     init: "09:30",
-    note: "Local HH:mm string.",
+    note: "Local HH:mm input with a compact custom time panel and explicit native mode.",
     key: "value",
     type: "string",
     options: false,
@@ -293,8 +299,8 @@ const items = [
     examples: [
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail],\n  template: `<vq-email label=\"Work email\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<string>(\"team@example.com\");\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail],\n  template: `<vq-email label=\"Work email\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"team@example.com\";\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, ReactiveFormsModule],\n  template: `<vq-email label=\"Work email\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"team@example.com\", {nonNullable:true});\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormField],\n  template: `<vq-email label=\"Work email\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"team@example.com\" as string}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, ReactiveFormsModule],\n  template: `<vq-email label=\"Work email\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"team@example.com\", {nonNullable:true, validators:[Validators.required, Validators.email]});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormField, form, email, required } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormField],\n  template: `<vq-email label=\"Work email\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"team@example.com\" as string}), path => { required(path.entry); email(path.entry); });\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormsModule],\n  template: `<vq-email label=\"Work email\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"team@example.com\";\n}",
     ],
   },
@@ -417,7 +423,7 @@ const items = [
   },
   {
     name: "Card",
-    note: "Projects any Angular content under a required title. Use for self-contained summaries.",
+    note: "Projects Angular content under an optional title, with optional header and footer. Use for self-contained summaries.",
     tag: "vq-card",
     ex: '<vq-card title="Production">Last deployed 8 minutes ago.</vq-card>',
     examples: [
@@ -528,6 +534,46 @@ const items = [
       'import { Component } from \'@angular/core\';\nimport { VqSnackBar } from \'velqora-ui\';\n@Component({selector:\'app-example\', imports:[VqSnackBar], template:`<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>`})\nexport class Example {}',
     ],
   },
+
+  {
+    "name": "Skeleton",
+    "tag": "vq-skeleton",
+    "note": "Loading placeholders reserve layout; provide one accessible status per loading region. Decorative placeholders do not make duplicate announcements.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqSkeleton } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqSkeleton],\n template: `<vq-skeleton shape=\"text\" [lines]=\"3\" width=\"100%\" label=\"Loading invoices\" />`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "Empty",
+    "tag": "vq-empty",
+    "note": "Use an explicit empty result instead of a fabricated row; optional action emits a typed event. Supply contextual explanation and retry/create actions.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqEmpty } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqEmpty],\n template: `<vq-empty heading=\"No invoices\" description=\"Create your first invoice.\" actionLabel=\"Create invoice\" />`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "TooltipDirective",
+    "tag": "[vqTooltip]",
+    "note": "Attach a noninteractive tooltip to an existing focusable element without a wrapper. Hover or focus opens it and Escape dismisses it.",
+    "examples": [
+      "import { Component } from '@angular/core';\nimport { VqTooltipDirective } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqTooltipDirective],\n template: `<button type=\"button\" vqTooltip=\"Export all rows\">Export</button>`\n})\nexport class Example {}"
+    ]
+  },
+  {
+    "name": "Autocomplete",
+    "tag": "vq-autocomplete",
+    "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID.",
+    "key": "value",
+    "type": "string",
+    "examples": [
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(value)]=\"entry\" />`\n})\nexport class Example { entry = signal<string>('Apple'); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(value)]=\"entry\" />`\n})\nexport class Example { entry = 'Apple'; }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormControl, ReactiveFormsModule } from '@angular/forms';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, ReactiveFormsModule],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [formControl]=\"entry\" />`\n})\nexport class Example { entry = new FormControl('Apple', {nonNullable: true}); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, FormField],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [formField]=\"fields.entry\" />`\n})\nexport class Example { fields = form(signal({entry: 'Apple'})); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, FormsModule],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(ngModel)]=\"entry\" />`\n})\nexport class Example { entry = 'Apple'; }"
+    ]
+  }
+,
 ] as {
   label?: string;
   attr?: string;
@@ -584,10 +630,21 @@ const items = [
     VqTabs,
     VqStepper,
     VqSnackBar,
+    VqSkeleton,
+    VqEmpty,
+    VqTooltipDirective,
+    VqAutocomplete,
   ],
   templateUrl: "./app.html",
 })
 class Docs {
+  brandColorPolicy = (value: string) => ["#6241ba","#128056"].includes(value) ? null : "Choose an approved brand color.";
+  vAutocomplete = signal("Apple");
+  vAutocompletePlain = "Apple";
+  vAutocompleteControl = new FormControl("Apple", {nonNullable:true});
+  vAutocompleteForm = form(signal({entry:"Apple"}));
+  fruitSuggestions = [{value:"Apple"},{value:"Banana"},{value:"Cherry"}];
+  serverRejected = signal(false);
   vInput = signal<string>("Orbit");
   vInputPlain: string = "Orbit";
   vInputControl = new FormControl<string>("Orbit", { nonNullable: true });
@@ -647,9 +704,9 @@ class Docs {
   vEmail = signal<string>("team@example.com");
   vEmailPlain: string = "team@example.com";
   vEmailControl = new FormControl<string>("team@example.com", {
-    nonNullable: true,
+    nonNullable: true, validators: [Validators.required, Validators.email],
   });
-  vEmailForm = form(signal({ entry: "team@example.com" as string }));
+  vEmailForm = form(signal({ entry: "team@example.com" as string }), path => { required(path.entry); email(path.entry); });
   vSearch = signal<string>("");
   vSearchPlain: string = "";
   vSearchControl = new FormControl<string>("", { nonNullable: true });
@@ -678,11 +735,20 @@ class Docs {
   api = api;
   parts = parts;
   tokens = tokens;
-  override = computed(() => {
-    const { tag, name } = this.active();
-    return tag + ".brand-control { --vq-accent: #6241ba; --vq-radius: 12px; }\n" +
-      tag + ".brand-control " + parts[name].split(" ")[0] + " { box-shadow: 0 0 0 1px #8963e455; }";
-  });
+  customization = customizationData as Record<string, { example: string; css: string; note: string }>;
+  guidePath = computed(() => this.active().name === "TooltipDirective" ? "tooltip-directive" : this.active().tag.slice(3));
+  advanced = computed(() => this.customization[this.active().name]);
+  apiRows = computed(() => (api[this.active().name] ?? []).map(declaration => {
+    const name = declaration.match(/^\w+/)?.[0] ?? declaration;
+    const kind = / = input\.required</.test(declaration) ? "Required input"
+      : / = model(?:<|\()/.test(declaration) ? "Two-way model"
+      : / = output(?:<|\()/.test(declaration) ? "Output"
+      : "Optional input";
+    const binding = kind === "Output" ? "(" + name + ")"
+      : kind === "Two-way model" ? "[(" + name + ")] or [" + name + "] + (" + name + "Change)"
+      : "[" + name + "]";
+    return { name, kind, binding, declaration };
+  }));
   choice = signal(0);
   recipe = computed(
     () =>
@@ -696,6 +762,18 @@ class Docs {
   dark = signal(false);
   tone = signal("#5745d6");
   round = signal(10);
+  home = signal(!location.hash || location.hash === "#Home");
+  componentCount = items.length - 1;
+  homeResources = [
+    { label: "Component studio", detail: "Try editable previews, real recipes and five binding modes.", href: "#Select", mark: "01" },
+    { label: "Component guides", detail: "Read every standalone example, input, output and customization API.", href: "/components/", mark: "02" },
+    { label: "Release notes", detail: "Compare published versions, candidate changes and migration notes.", href: "/release-notes/", mark: "03" },
+    { label: "Loading and performance", detail: "Learn when Angular can split standalone features with deferred loading.", href: "/components/#performance", mark: "04" },
+    { label: "npm package", detail: "View registry metadata, published versions and installation instructions.", href: "https://www.npmjs.com/package/velqora-ui", mark: "05" },
+    { label: "GitHub repository", detail: "Browse the open-source library, source, issues and CI.", href: "https://github.com/askarthemasss/velqora-ui", mark: "06" },
+    { label: "Security policy", detail: "Report vulnerabilities and understand the release security checks.", href: "https://github.com/askarthemasss/velqora-ui/blob/main/SECURITY.md", mark: "07" },
+    { label: "Contributing", detail: "Find development instructions and contribution guidelines.", href: "https://github.com/askarthemasss/velqora-ui/blob/main/CONTRIBUTING.md", mark: "08" },
+  ];
   active = signal(
     items.find((x) => x.name === location.hash.slice(1)) ?? items[1],
   );
@@ -710,7 +788,10 @@ class Docs {
     () => this.active().examples[this.mode()] ?? this.active().examples[0],
   );
   version = manifest.version;
-  install = "npm i " + location.origin + "/velqora-ui-" + this.version + ".tgz";
+  publishedVersion = release.publishedVersion;
+  isCandidate = this.version !== this.publishedVersion;
+  install = "npm install velqora-ui@" + this.publishedVersion;
+  archive = "npm install " + location.origin + "/velqora-ui-" + this.version + ".tgz";
   feedback = signal("");
   async copy(value: string) {
     try {
@@ -723,6 +804,7 @@ class Docs {
   }
   @HostListener("window:hashchange") navigate() {
     this.choice.set(0);
+    this.home.set(!location.hash || location.hash === "#Home");
     this.active.set(
       items.find((x) => x.name === location.hash.slice(1)) ?? items[1],
     );

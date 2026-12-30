@@ -1,0 +1,88 @@
+[
+  {
+    "version": "0.3.4",
+    "status": "candidate",
+    "title": "Enterprise component contracts, validation and customization",
+    "changes": [
+      "Date and time custom pickers no longer open a native chooser at the same time. Choose native mode explicitly or use the custom editor; date/time values retain their local ISO representation.",
+      "The custom time picker defaults to sliders for hour and minute selection; the original scrolling wheel UI and compact list UI are available via pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
+      "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
+      "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
+      "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
+      "The docs homepage brings the component studio, guides, release notes, installation, npm, GitHub, security and contribution links together, with published and preview versions clearly separated.",
+      "Reactive Forms validation messages reconcile silent control writes and resets after validation completes; regression coverage includes nested OnPush hosts and replaced controls.",
+      "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators.",
+      "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions.",
+      "Release checks audit the complete locked workspace and exact package consumer dependency tree, reject unexpected archive payloads or export targets, and preserve the owner-approved trusted publishing gates. A clean audit is a point-in-time result, not a guarantee of future safety."
+    ],
+    "migration": "The candidate archive and its examples are separate from the published npm package. Custom picker, radio and field validation defaults change; verify your existing visual overrides, form validation display, and keyboard behavior before upgrading."
+  },
+  {
+    "version": "0.3.3",
+    "status": "published",
+    "date": "2026-12-29T17:29:01Z",
+    "title": "Anchored pickers and release provenance",
+    "changes": [
+      "Select, MultiSelect, Date and Time panels open out of flow; the native top layer escapes clipping and flips above a control when necessary.",
+      "Includes the archived 0.3.1 and 0.3.2 fixes. Published via GitHub Actions trusted staging with provenance."
+    ],
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/66"
+  },
+  {
+    "version": "0.3.2",
+    "status": "archive",
+    "title": "Dynamic state and accessibility",
+    "changes": [
+      "Password visibility resets when its control disappears; unknown international phone values are preserved.",
+      "Table resets sorting when a column disappears and normalizes paging.",
+      "Nested Escape does not dismiss the parent dialog while a picker is open; Tabs and Stepper reconcile available items. Added contrast improvements and reliable tabindex handling."
+    ],
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/63"
+  },
+  {
+    "version": "0.3.1",
+    "status": "archive",
+    "title": "Form compatibility and navigation",
+    "changes": [
+      "Signal Forms readonly prevents edits while retaining model updates; focusBoundControl forwards to the inner field.",
+      "Native value accessors reconcile synchronous form rollback, and button tabindex targets its real button.",
+      "Local table pagination normalizes fractional and non-finite inputs; high-precision time steps use the native picker."
+    ],
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/46"
+  },
+  {
+    "version": "0.3.0",
+    "status": "published",
+    "date": "2026-12-28T11:35:51Z",
+    "title": "First regular npm package",
+    "changes": [
+      "36 standalone components including Tooltip, Tabs, Stepper and SnackBar; five independent field-binding strategies.",
+      "Distributed Angular partial-compiled declarations and ES modules, with npm-installable package metadata and an MIT license."
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "status": "archive",
+    "title": "Package metadata and usage",
+    "changes": [
+      "32 standalone components; included MIT license metadata and a package README describing Angular 22.3, RxJS 7.8 and five field-binding modes."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "status": "archive",
+    "title": "Initial archived studio package",
+    "changes": [
+      "32 standalone controls with a studio and examples for Signals, Variables, Reactive Forms, Signal Forms and template-driven forms."
+    ]
+  },
+  {
+    "version": "0.0.0-stage",
+    "status": "placeholder",
+    "date": "2026-12-28T11:34:35Z",
+    "title": "Temporary npm staging placeholder",
+    "changes": [
+      "Registry metadata describes this as a temporary package placeholder for staged publishing. Not a functional library release; do not install it."
+    ]
+  }
+]

@@ -14,7 +14,8 @@ const files = [];
 function collect(node) {
   if (
     ts.isPropertyAssignment(node) &&
-    node.name.getText(source) === "examples"
+    (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+    node.name.text === "examples"
   ) {
     assert(ts.isArrayLiteralExpression(node.initializer));
     for (const snippet of node.initializer.elements) {
@@ -28,7 +29,15 @@ function collect(node) {
 }
 try {
   collect(source);
-  assert(files.length > 0);
+  const advanced = JSON.parse(readFileSync("docs/customization.json", "utf8"));
+  assert.equal(Object.keys(advanced).length, 40);
+  for (const [component, { example, css, note }] of Object.entries(advanced)) {
+    assert.ok(example && css && note, component + " missing customization");
+    const name = "advanced-" + component + ".ts";
+    writeFileSync(dir + "/" + name, example);
+    files.push(name);
+  }
+  assert.equal(files.length, 156, "All example modes and all 40 standalone customizations must compile");
   writeFileSync(
     dir + "/tsconfig.json",
     JSON.stringify({

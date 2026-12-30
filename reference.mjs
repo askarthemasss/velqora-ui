@@ -2,7 +2,7 @@ import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const api = {};
-for (const path of ["lib/public-api.ts", "lib/extras.ts"]) {
+for (const path of ["lib/public-api.ts", "lib/extras.ts", "lib/enterprise.ts"]) {
   const source = ts.createSourceFile(
     path,
     readFileSync(path, "utf8"),
