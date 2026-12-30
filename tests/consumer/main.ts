@@ -2,10 +2,10 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { form, FormField, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch],
  template:`
  <button id="toggle-lock" (click)="locked.update(v=>!v)">Toggle readonly</button>
  <button id="toggle-disable" (click)="disabled.update(v=>!v)">Toggle disabled</button>
@@ -100,6 +100,27 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="no-panels" (click)="panels.set([])">Remove panels</button>
  <button id="restore-panels" (click)="panels.set([{label:'Three',content:'Third'}])">Restore panel</button>
  <output id="panel-values">{{tab()}}|{{step()}}|{{tabEvents()}}|{{stepEvents()}}|{{finishEvents()}}</output>
+ <section id="customization-fixture">
+  <span id="custom-native-label">Account code</span>
+  <vq-input id="custom-native" ariaLabelledBy="custom-native-label" inputId="custom-native-input" width="240px" height="52px" accentColor="#8a237b" borderColor="#123456" backgroundColor="#abcdef" textColor="#102030" radius="14px" focusColor="#1a2b3c" controlClass="my-inner" prefixIcon="✱" suffixText="USD" [minLength]="2" nativePattern="[A-Z]+" inputMode="text" hint="Expected code" warningText="Check currency" warningIcon="!" helpText="Helpful explanation" helpIcon="?" tooltip="Not shown" [(value)]="customValue" (committed)="customEvents.update(n=>n+1)"/>
+  <output id="custom-native-model">{{customValue()}}|{{customEvents()}}</output>
+  <button id="custom-native-update" (click)="customValue.set('MODEL')">Update directly</button>
+  <vq-input id="custom-unsafe" ariaLabel="Safe CSS" [backgroundColor]="unsafeCss" width="120px;display:none"/>
+  <vq-input id="custom-reactive" ariaLabel="Validated account" [formControl]="customForm" [invalid]="customForm.invalid" errorText="Uppercase only" (committed)="reactiveEvents.update(n=>n+1)"/>
+  <output id="custom-reactive-model">{{customForm.value}}|{{customForm.invalid}}|{{reactiveEvents()}}</output>
+  <button id="custom-reactive-update" (click)="customForm.setValue('SERVER')">Update form</button>
+  <vq-input id="custom-rollback" ariaLabel="Rollback" [formControl]="text" (committed)="rollbackEvents.update(n=>n+1)"/>
+  <output id="custom-rollback-events">{{rollbackEvents()}}</output>
+  <vq-input id="custom-signal" ariaLabel="Signal name" [formField]="customSignalForm.value" (committed)="signalEvents.update(n=>n+1)"/>
+  <output id="custom-signal-events">{{signalEvents()}}</output>
+  <vq-textarea id="custom-area" ariaLabel="Notes" [rows]="6" resize="none" controlClass="my-area"/>
+  <vq-password id="custom-password" ariaLabel="Secret" showLabel="Reveal secret" hideLabel="Mask secret" showIcon="+" hideIcon="-" (visibilityChanged)="visibilityEvent.set($event)"/>
+  <output id="custom-visibility-event">{{visibilityEvent()}}</output>
+  <vq-search id="custom-field-search" ariaLabel="Find account" [showSearchIcon]="false" clearIcon="E" clearLabel="Erase query" value="Search" (cleared)="clearedEvents.update(n=>n+1)"/>
+  <output id="custom-cleared-events">{{clearedEvents()}}</output>
+  <vq-tel id="custom-tel" ariaLabel="Phone" countryLabel="Dialling prefix" [showFlags]="false"/>
+  <vq-slider id="custom-slider" ariaLabel="Weight" [minimum]="0" [maximum]="100" [value]="7" [showValue]="true" unit="kg"/>
+ </section>
  <section id="overlay-fixture" style="display:none;position:fixed;left:12px;top:20px;width:300px;height:96px;overflow:hidden;transform:translateZ(0);z-index:1;background:white">
    <div data-overlay="select"><vq-select label="Overlay select" [options]="options" [searchable]="true"/></div>
    <div data-overlay="multi"><vq-multi-select label="Overlay multi" [options]="options" [searchable]="true"/></div>
@@ -158,6 +179,12 @@ class Consumer {
  passwordTab=signal(-1);dialogEscape=signal(true);
  panels=signal<readonly {label:string;content:string;disabled?:boolean}[]>([{label:'One',content:'First'},{label:'Two',content:'Second'}]);
  tab=signal(0);step=signal(0);tabEvents=signal(0);stepEvents=signal(0);finishEvents=signal(0);
+ customValue=signal('AB');customEvents=signal(0);
+ unsafeCss='url(https://invalid.example/not-fetched)';
+ customForm=new FormControl('AB',{nonNullable:true,validators:[Validators.pattern(/^[A-Z]+$/)]});
+ reactiveEvents=signal(0);rollbackEvents=signal(0);signalEvents=signal(0);
+ customSignalData=signal({value:'Initial'});customSignalForm=form(this.customSignalData);
+ visibilityEvent=signal(false);clearedEvents=signal(0);
  page=signal(3);size=signal(1);pageEvents=signal(0);nan=NaN;inf=Infinity;
  choiceChecked=signal(false);choiceMixed=signal(true);choiceLoading=signal(false);choiceExpansions=signal("");
  choiceValues=signal<string[]>(["a","b"]);choiceChips=signal(true);

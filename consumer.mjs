@@ -250,6 +250,47 @@ try {
  await click('#no-panels');await expectText('#panel-values','-1|-1|2|2|0');
  await page.locator('#fallback-tabs [role=tabpanel]').waitFor({state:'detached'});
  await click('#restore-panels');await expectText('#panel-values','0|0|3|3|0');
+ // Optional field APIs on actual compiled Angular consumers. Accessible
+ // names remain explicit when a visible label is omitted. CSS inputs and
+ // messages apply to real native elements, not just host attributes.
+ const custom=page.locator('#custom-native input');
+ assert.equal(await page.getByRole('textbox',{name:'Account code'}).count(),1);
+ assert.equal(await custom.getAttribute('id'),'custom-native-input');
+ assert.ok((await custom.getAttribute('class')).includes('my-inner'));
+ assert.equal(await custom.getAttribute('pattern'),'[A-Z]+');
+ assert.equal(await custom.getAttribute('minlength'),'2');
+ assert.equal(await custom.getAttribute('aria-description'),'Expected code. Check currency. Helpful explanation');
+ const style=await page.locator('#custom-native').evaluate(el=>({width:el.getBoundingClientRect().width,frame:getComputedStyle(el.querySelector('.vq-frame')).minHeight,border:getComputedStyle(el.querySelector('.vq-frame')).borderColor,bg:getComputedStyle(el.querySelector('.vq-frame')).backgroundColor,radius:getComputedStyle(el.querySelector('.vq-frame')).borderRadius,color:getComputedStyle(el.querySelector('input')).color}));
+ assert.deepEqual(style,{width:240,frame:'52px',border:'rgb(18, 52, 86)',bg:'rgb(171, 205, 239)',radius:'14px',color:'rgb(16, 32, 48)'});
+ assert.match(await page.locator('#custom-native .vq-warning').textContent(),/!Check currency/);
+ const help=page.locator('#custom-native .vq-field-help');
+ await help.focus();await page.locator('#custom-native .vq-field-tooltip').waitFor();
+ assert.equal(await page.locator('#custom-native .vq-field-tooltip').textContent(),'Helpful explanation');
+ await help.press('Escape');await page.locator('#custom-native .vq-field-tooltip').waitFor({state:'hidden'});
+ assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-surface')), '');
+ assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-control-width')), '');
+ await custom.fill('ABC');await expectText('#custom-native-model','ABC|1');
+ assert.equal(await custom.evaluate(el=>el.checkValidity()),true);
+ await custom.fill('abc');await expectText('#custom-native-model','abc|2');
+ assert.equal(await custom.evaluate(el=>el.checkValidity()),false);
+ await click('#custom-native-update');await expectText('#custom-native-model','MODEL|2');
+ await page.locator('#custom-reactive input').fill('bad');await expectText('#custom-reactive-model','bad|true|1');
+ assert.equal(await page.locator('#custom-reactive [role=alert]').textContent(),'Uppercase only');
+ await click('#custom-reactive-update');await expectText('#custom-reactive-model','SERVER|false|1');
+ await page.locator('#custom-rollback input').fill('bad');await expectText('#custom-rollback-events','0');
+ assert.equal(await value('#custom-rollback input'),'safe');
+ await page.locator('#custom-signal input').fill('Changed with Signal Forms');await expectText('#custom-signal-events','1');
+ assert.equal(await page.locator('#custom-area textarea').getAttribute('rows'),'6');
+ assert.equal(await page.locator('#custom-area textarea').evaluate(el=>getComputedStyle(el).resize),'none');
+ await page.getByRole('button',{name:'Reveal secret'}).click();await expectText('#custom-visibility-event','true');
+ assert.equal(await page.locator('#custom-password input').getAttribute('type'),'text');
+ await page.getByRole('button',{name:'Mask secret'}).click();await expectText('#custom-visibility-event','false');
+ assert.equal(await page.locator('#custom-field-search svg').count(),0);
+ await page.getByRole('button',{name:'Erase query'}).click();await expectText('#custom-cleared-events','1');
+ assert.equal(await value('#custom-field-search input'),'');
+ assert.equal(await page.getByRole('combobox',{name:'Dialling prefix'}).count(),1);
+ assert.equal((await page.locator('#custom-tel select option').first().textContent()).trim(),'+91');
+ assert.equal(await page.locator('#custom-slider output').textContent(),'7kg');
  // Every custom chooser must overlay the following field, even inside a
  // transformed clipping ancestor. Check ordinary and narrow/bottom layouts,
  // movement during an open popup, and actual pointer hit-testing.
