@@ -84,17 +84,72 @@ try {
  assert.equal(await checked('#rollback-radio input[value=a]'),true);assert.equal(await checked('#rollback-radio input[value=b]'),false);
  await page.locator('#direct input').fill('changed');await page.locator('#ngmodel input').fill('ngmodel changed');
  await expectText('#other-model','changed|ngmodel changed');
- // Seconds fallback uses the valid native editor; minute grid still supports cross-midnight.
- await page.getByRole('button',{name:'Open native time picker'}).waitFor();
- assert.equal(await page.locator('#second-grid input').evaluate(e=>e.validity.valid),true);
+ // Custom mode always uses text, including sub-minute precision: no OS
+ // date/time input can compete with the custom overlay. Native is explicit.
+ assert.equal(await page.locator('#second-grid input').getAttribute('type'),'text');
  await page.locator('#second-grid input').fill('09:02:30');
  await expectText('#second-model','09:02:30');
- assert.equal(await page.locator('#second-grid input').evaluate(e=>e.validity.valid),true);
- await page.locator('#minute-grid button[aria-label="Open time selector"]').click();
- await page.locator('#minute-grid button[aria-label="Hour 00"]').click();
- assert.equal(await page.locator('#minute-grid button[aria-label="Minute 15"]').isDisabled(),true);
- await page.locator('#minute-grid button[aria-label="Minute 30"]').click();
+ await page.locator('#second-grid .vq-suffix').click();
+ await page.locator('#second-grid .vq-precision-editor input').fill('09:01:30');
+ await expectText('#second-model','09:02:30');
+ await page.locator('#second-grid .vq-picker-apply').click();
+ await expectText('#second-model','09:01:30');
+ await page.locator('#minute-grid .vq-suffix').click();
+ const hour=page.locator('#minute-grid select[aria-label="Hour"]'),minute=page.locator('#minute-grid select[aria-label="Minute"]');
+ assert.equal(await hour.inputValue(),'23');assert.equal(await minute.inputValue(),'30');
+ await hour.selectOption('00');
+ assert.equal(await minute.locator('option[value="15"]').isDisabled(),true);
+ await minute.selectOption('30');
+ await expectText('#minute-model','23:30');
+ await page.locator('#minute-grid .vq-panel').getByRole('button',{name:'Cancel',exact:true}).click();
+ await expectText('#minute-model','23:30');
+ await page.locator('#minute-grid .vq-suffix').click();
+ assert.equal(await hour.inputValue(),'23');assert.equal(await minute.inputValue(),'30');
+ await hour.selectOption('00');await minute.selectOption('30');
+ await page.locator('#minute-grid .vq-picker-apply').click();
  await expectText('#minute-model','00:30');
+ // Reactive Forms receive only valid local strings; invalid drafts preserve
+ // the prior model and trigger the component validator/accessible message.
+ const date=page.locator('#custom-date input');
+ assert.equal(await date.getAttribute('type'),'text');
+ assert.equal(await date.getAttribute('aria-label'),'Arrival date');
+ assert.equal(await page.locator('#custom-date .vq-label').count(),0);
+ assert.equal(await page.locator('#custom-date [data-picker-icon]').count(),1);
+ await date.fill('2026-02-30');
+ await page.waitForFunction(()=>document.querySelector('#date-control-state')?.textContent.includes('2026-02-01|true|'));
+ assert.equal(await date.getAttribute('aria-invalid'),'true');
+ await date.press('Escape');
+ assert.equal(await date.inputValue(),'2026-02-01');
+ await date.fill('20260203');await expectText('#date-control-state','2026-02-03|false|false');
+ assert.equal(await date.inputValue(),'2026-02-03');
+ await date.fill('2026-02-04');
+ await page.waitForFunction(()=>document.querySelector('#date-control-state')?.textContent.includes('2026-02-03|true|'));
+ await click('#write-date');await expectText('#date-control-state','2026-02-09|false|true');
+ assert.equal(await date.inputValue(),'2026-02-09');
+ await page.locator('#custom-date .vq-suffix').click();
+ const datePanel=page.locator('#custom-date .vq-panel.custom-calendar');
+ await datePanel.waitFor();assert.ok(Math.abs((await datePanel.boundingBox()).width-260)<1);
+ await datePanel.getByRole('button',{name:'Clear',exact:true}).click();
+ await expectText('#date-control-state','|false|true');
+ // Native mode is exclusive and uses browser-native attributes and editor.
+ assert.equal(await page.locator('#native-date input').getAttribute('type'),'date');
+ assert.equal(await page.locator('#native-time input').getAttribute('type'),'time');
+ assert.equal(await page.locator('#native-date .vq-suffix').isVisible(),false);
+ assert.equal(await page.locator('#native-time .vq-suffix').isVisible(),false);
+ assert.equal(await page.locator('#native-date .vq-panel,#native-time .vq-panel').count(),0);
+ await page.locator('#native-date input').fill('2026-02-05');await expectText('#native-picker-state','2026-02-05|09:00:00.100');
+ await click('#switch-time-mode');await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='text');
+ await page.locator('#native-time .vq-suffix').click();await page.locator('#native-time .vq-panel').waitFor();
+ await click('#switch-time-mode');
+ await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='time'&&!document.querySelector('#native-time .vq-panel'));
+ // Integer millisecond arithmetic preserves fractional native step behavior.
+ await page.locator('#fractional-time input').fill('09:00:00.200');await expectText('#fractional-time-state','09:00:00.200');
+ await page.locator('#fractional-time input').fill('09:00:00.250');await expectText('#fractional-time-state','09:00:00.200');
+ assert.equal(await page.locator('#fractional-time input').getAttribute('aria-invalid'),'true');
+ await page.locator('#fractional-time input').press('Escape');
+ await page.locator('#sf-date input').fill('20260209');
+ await page.locator('#sf-time input').fill('1115');
+ await expectText('#sf-pickers','2026-02-09|11:15');
  // Static and bound tabindex do not create an extra host stop.
  await page.locator('#before').focus();await page.keyboard.press('Tab');
  assert.equal(await page.locator('#normal button').evaluate(e=>document.activeElement===e),true);
@@ -156,19 +211,18 @@ try {
  assert.equal(await page.locator('#skip-password input').evaluate(e=>document.activeElement===e),true);
  await click('#restore-tab');
  await page.waitForFunction(()=>document.querySelector('#bound-password input')?.tabIndex===0);
- for(const selector of ['#fractional-date','#integer-date','#minimum-date']){
-  await page.locator(selector+' button[aria-label="Open calendar"]').click();
+ for(const [selector,step,min] of [['#fractional-date','0.1',''],['#integer-date','3',''],['#minimum-date','2','2026-02-01']]){
+  await page.locator(selector+' .vq-suffix').click();
   await page.locator(selector+' .vq-days button').first().waitFor();
-  const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons)=>{
-   const input=buttons[0].closest('vq-date').querySelector('input');
-   const native=document.createElement('input'); native.type='date';native.min=input.min;native.max=input.max;native.step=input.step;
+  const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons,{step,min})=>{
+   const native=document.createElement('input'); native.type='date';native.min=min;native.step=step;
    return buttons.filter(button=>{native.value=button.getAttribute('aria-label');return button.disabled===native.checkValidity()}).map(button=>button.getAttribute('aria-label'));
-  });
+  },{step,min});
   assert.deepEqual(mismatches,[],selector);
   await page.keyboard.press('Escape');
   await page.locator(selector+' .vq-days button').first().waitFor({state:'hidden'});
  }
- for(const [selector,trigger] of [['#dialog-select','.vq-trigger'],['#dialog-multi','.vq-trigger'],['#dialog-date','button[aria-label="Open calendar"]'],['#dialog-time','button[aria-label="Open time selector"]']]){
+ for(const [selector,trigger] of [['#dialog-select','.vq-trigger'],['#dialog-multi','.vq-trigger'],['#dialog-date','.vq-suffix'],['#dialog-time','.vq-suffix']]){
   await click('#picker-dialog .vq-launch');
   await page.locator(selector+' '+trigger).click();
   await page.locator(selector+' .vq-panel').waitFor();
@@ -198,8 +252,8 @@ try {
  await page.setViewportSize({width:390,height:500});
  for(const [kind,trigger,anchor] of [
   ['select','.vq-trigger','.vq-trigger'],['multi','.vq-trigger','.vq-trigger'],
-  ['date','[aria-label="Open calendar"]','.vq-frame'],
-  ['time','[aria-label="Open time selector"]','.vq-frame']
+  ['date','.vq-suffix','.vq-frame'],
+  ['time','.vq-suffix','.vq-frame']
  ]){
   const prefix='#overlay-fixture [data-overlay="'+kind+'"]';
   for(const direction of ['below','above']){

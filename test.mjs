@@ -231,9 +231,10 @@ try {
     }
     if (hash === "#Time") {
       await p.locator(".demo .vq-suffix").click();
-      await p.locator('.demo [aria-label="Hour 11"]').click();
-      assert(await p.locator('.demo [aria-label="Minute 01"]').isDisabled());
-      await p.locator('.demo [aria-label="Minute 15"]').click();
+      await p.locator('.demo select[aria-label="Hour"]').selectOption('11');
+      assert(await p.locator('.demo select[aria-label="Minute"] option[value="01"]').isDisabled());
+      await p.locator('.demo select[aria-label="Minute"]').selectOption('15');
+      await p.locator('.demo .vq-picker-apply').click();
       await p.waitForFunction(
         () => document.querySelector(".demo input").value === "11:15",
       );

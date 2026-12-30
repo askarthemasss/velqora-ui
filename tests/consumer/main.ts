@@ -46,6 +46,21 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="second-model">{{seconds()}}</output>
  <vq-time id="minute-grid" label="Minute grid" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
  <output id="minute-model">{{minutes()}}</output>
+ <vq-date id="custom-date" ariaLabel="Arrival date" minimum="2026-02-01" maximum="2026-02-28" [step]="2" [formControl]="dateControl" panelClass="custom-calendar" [panelWidth]="260">
+   <span vq-picker-icon data-picker-icon>📅</span>
+ </vq-date>
+ <output id="date-control-state">{{dateControl.value}}|{{dateControl.invalid}}|{{dateControl.touched}}</output>
+ <button id="write-date" (click)="dateControl.setValue('2026-02-09')">Write date</button>
+ <vq-date id="native-date" label="Native date" pickerMode="native" minimum="2026-02-01" maximum="2026-02-28" [(ngModel)]="nativeDate"/>
+ <vq-time id="native-time" label="Native time" [pickerMode]="timeMode()" [step]="0.1" [(ngModel)]="nativeTime"/>
+ <button id="switch-time-mode" (click)="timeMode.set(timeMode()==='native'?'custom':'native')">Switch time mode</button>
+ <output id="native-picker-state">{{nativeDate}}|{{nativeTime}}</output>
+ <vq-time id="fractional-time" label="Fractional time" minimum="09:00:00.100" maximum="09:00:01.100" [step]="0.1" [(value)]="fractionalTime"/>
+ <output id="fractional-time-state">{{fractionalTime()}}</output>
+ <vq-date id="sf-date" label="Signal date" [formField]="fields.date"/>
+ <vq-time id="sf-time" label="Signal time" [formField]="fields.time"/>
+ <output id="sf-pickers">{{data().date}}|{{data().time}}</output>
+
  <button id="before">Before</button><vq-button id="skip" tabindex="-1">Skip</vq-button>
  <vq-button id="normal">Normal</vq-button><vq-button id="bound-skip" [tabindex]="buttonTab()">Bound</vq-button>
  <vq-button id="camel-skip" [tabIndex]="-1">Camel</vq-button><button id="after">After</button>
@@ -111,7 +126,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  `})
 class Consumer {
  locked=signal(true);disabled=signal(false);
- data=signal({name:'Keep',check:false,toggle:false,pick:'a',multi:['a'],radio:'a',area:'Keep textarea',number:3,slider:3,tel:'+91123'});
+ data=signal({name:'Keep',check:false,toggle:false,pick:'a',multi:['a'],radio:'a',area:'Keep textarea',number:3,slider:3,tel:'+91123',date:'2026-02-01',time:'09:00'});
  fields=form(this.data,p=>{
   readonlyField(p.name,()=>this.locked());readonlyField(p.check,()=>this.locked());
   readonlyField(p.toggle,()=>this.locked());readonlyField(p.pick,()=>this.locked());
@@ -133,6 +148,7 @@ class Consumer {
  }
  direct=signal('direct');ngmodel='classic';
  seconds=signal('09:00:30');minutes=signal('23:30');
+ dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];
  togglePassword=signal(true);password=signal('secret');
