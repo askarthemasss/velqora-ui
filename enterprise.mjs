@@ -67,8 +67,16 @@ try{
   await l('#description').click();
   await page.waitForFunction(()=>document.querySelector('#tip')?.getAttribute('aria-describedby')?.includes('replacement-description vq-tooltip-desc-'));
   assert.equal(await tip.getAttribute('aria-describedby'),'replacement-description '+tokens[1]);
-  await l('#text').click();await tip.focus();await overlay.waitFor();
-  assert.equal(await overlay.textContent(),'<img src=x onerror=alert(1)>');assert.equal(await overlay.locator('img').count(),0);
+  // Input bindings update on Angular's next render. A synchronous focus can
+  // open the previous tooltip immediately; wait for the real description
+  // before checking the new literal text, not just overlay visibility.
+  const replacementText='<img src=x onerror=alert(1)>';
+  await l('#text').click();
+  await page.waitForFunction(([id,expected])=>document.getElementById(id)?.textContent===expected,[tokens[1],replacementText]);
+  assert.equal(await desc.textContent(),replacementText);
+  assert.equal(await desc.locator('img').count(),0);
+  await tip.focus();await overlay.waitFor();
+  assert.equal(await overlay.textContent(),replacementText);assert.equal(await overlay.locator('img').count(),0);
   await l('#disable').click();
   await l('#empty button:disabled').waitFor();
   assert.equal(await page.getByRole('button',{name:'Create',exact:true}).isDisabled(),true);
