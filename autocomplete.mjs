@@ -84,7 +84,7 @@ try{
   assert(!(await page.locator('#plain-state').textContent()).includes('Remote write,'));
   // IME partial input is not committed until compositionend.
   await input('#plain').focus();
-  await input('#plain').evaluate(e=>{e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));e.value='中文';e.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true,data:'中'}));});
+  await input('#plain').evaluate(e=>{e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));e.value='中文';e.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:false,data:'中'}));});
   assert.match(await page.locator('#plain-state').textContent(),/^Remote write\|/);
   await input('#plain').evaluate(e=>e.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'中文'})));
   await page.waitForFunction(()=>document.querySelector('#plain-state').textContent.startsWith('中文|'));

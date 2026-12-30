@@ -3496,7 +3496,8 @@ function nextAutocompleteId(): string {
         (focus)="openOnFocus() ? show() : null"
         (blur)="close()"
         (click)="show()"
-        (input)="typeText(e, $event)" (compositionend)="typeText(e, $event)"
+        (compositionstart)="startComposition()" (input)="typeText(e, $event)"
+        (compositionend)="finishComposition(e, $event)"
         (keydown)="key($event)" />
       @if(clearable() && current()){
         <button type="button" class="vq-suffix vq-autocomplete-clear" [disabled]="blocked()"
@@ -3585,6 +3586,7 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     });
   });
   private activeValue = signal<string | null>(null);
+  private composing = false;
   activeIndex = computed(() => {
     if (!this.isExpanded() || this.loading() || !!this.loadError() || this.activeValue() == null) return -1;
     return this.matches().findIndex(item => item.value === this.activeValue() && !item.disabled);
@@ -3612,8 +3614,13 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
       this.blur();
     }
   }
+  startComposition() { this.composing = true; this.activeValue.set(null); }
+  finishComposition(element: HTMLInputElement, event: Event) {
+    this.composing = false;
+    this.typeText(element, event);
+  }
   typeText(element: HTMLInputElement, event: Event) {
-    if ((event as InputEvent).isComposing || this.blocked()) return;
+    if (this.composing || (event as InputEvent).isComposing || this.blocked()) return;
     this.activeValue.set(null);
     const before = this.current();
     const wasExpanded = this.isExpanded();
@@ -3635,13 +3642,13 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
   }
   pick(item: VqAutocompleteSuggestion) {
-    if (!this.isExpanded() || this.loading() || this.loadError() || item.disabled || this.blocked() || !this.matches().includes(item)) return;
+    if (!this.isExpanded() || this.loading() || this.loadError() || item.disabled || this.blocked() || this.composing || !this.matches().includes(item)) return;
     this.close();
     this.commit(item.value);
     if (this.current() === item.value) this.suggestionSelected.emit(item);
   }
   key(event: KeyboardEvent) {
-    if (this.blocked() || event.isComposing) return;
+    if (this.blocked() || this.composing || event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape' && this.consumeEscape(event, this.isExpanded())) {
       this.close();
       return;
