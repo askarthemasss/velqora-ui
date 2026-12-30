@@ -1737,9 +1737,11 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
     const iso = normalizedDate(raw);
-    return !iso ? "Enter a valid date (YYYY-MM-DD)." : !this.valid(iso) ? "Choose a date within the allowed range and step." : "";
+    const day = iso && dateDay(iso), min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
+    const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : "Choose a date within the allowed range and step.") : "";
   });
-  description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
+  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
   override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
@@ -2016,9 +2018,12 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
     const iso = normalizedTime(raw);
-    return !iso ? "Enter a valid time (HH:mm or HH:mm:ss)." : !this.valid(iso) ? "Choose a time within the allowed range and step." : "";
+    const millis = iso && timeMillis(iso), min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
+    const overnight = min !== null && max !== null && min > max;
+    const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : "Choose a time within the allowed range and step.") : "";
   });
-  description = computed(() => [this.statusDescription(), this.draftError()].filter(Boolean).join(" ") || null);
+  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
   override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
