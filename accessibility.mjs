@@ -13,7 +13,17 @@ try {
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
+    // Recipe switches replace the live preview on Angular's next render.
+    // Wait for that render and any short color transition before sampling pixels.
+    await p.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await locator.waitFor({state:"visible"});
+    await locator.evaluate(async element => {
+      await Promise.all(element.getAnimations().map(animation =>
+        animation.finished.catch(() => {})));
+    });
     const ratio = await locator.evaluate(element => {
+      if (!element.isConnected || !getComputedStyle(element).color) throw new Error("Contrast sample is not rendered");
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 1;
       const ctx = canvas.getContext("2d");
