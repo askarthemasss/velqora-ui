@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { verifyPackageDependencies } from './verify-dependencies.mjs';
 
 export const repository = 'askarthemasss/velqora-ui';
 export const packageName = 'velqora-ui';
@@ -72,6 +73,10 @@ export function verifyArchive(archive, manifest, sums, version) {
   assert.equal(metadata.license, 'MIT');
   assert.equal(metadata.repository?.url, repositoryUrl);
   assert.notEqual(metadata.private, true);
+  verifyPackageDependencies(manifest);
+  verifyPackageDependencies(metadata);
+  assert.deepEqual(metadata.peerDependencies, manifest.peerDependencies, 'Archived host peer requirements differ from source');
+  assert.deepEqual(metadata.dependencies, manifest.dependencies, 'Archived runtime dependencies differ from source');
   assert.equal(Object.keys(metadata.scripts ?? {}).length, 0, 'Package lifecycle scripts are forbidden');
   assert.equal(metadata.publishConfig?.registry ?? 'https://registry.npmjs.org', 'https://registry.npmjs.org');
   assert.notEqual(metadata.publishConfig?.provenance, false);
