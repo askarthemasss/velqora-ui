@@ -563,8 +563,14 @@ const items = [
     "name": "Autocomplete",
     "tag": "vq-autocomplete",
     "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID.",
+    "key": "value",
+    "type": "string",
     "examples": [
-      "import { Component } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" />`\n})\nexport class Example {}"
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(value)]=\"entry\" />`\n})\nexport class Example { entry = signal<string>('Apple'); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(value)]=\"entry\" />`\n})\nexport class Example { entry = 'Apple'; }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormControl, ReactiveFormsModule } from '@angular/forms';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, ReactiveFormsModule],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [formControl]=\"entry\" />`\n})\nexport class Example { entry = new FormControl('Apple', {nonNullable: true}); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, FormField],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [formField]=\"fields.entry\" />`\n})\nexport class Example { fields = form(signal({entry: 'Apple'})); }",
+        "import { Component, signal } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete, FormsModule],\n template: `<vq-autocomplete label=\"Fruit\" [suggestions]=\"[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]\" [(ngModel)]=\"entry\" />`\n})\nexport class Example { entry = 'Apple'; }"
     ]
   }
 ,
@@ -632,6 +638,11 @@ const items = [
   templateUrl: "./app.html",
 })
 class Docs {
+  vAutocomplete = signal("Apple");
+  vAutocompletePlain = "Apple";
+  vAutocompleteControl = new FormControl("Apple", {nonNullable:true});
+  vAutocompleteForm = form(signal({entry:"Apple"}));
+  fruitSuggestions = [{value:"Apple"},{value:"Banana"},{value:"Cherry"}];
   vInput = signal<string>("Orbit");
   vInputPlain: string = "Orbit";
   vInputControl = new FormControl<string>("Orbit", { nonNullable: true });

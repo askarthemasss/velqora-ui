@@ -438,7 +438,12 @@
 @case('Skeleton'){<vq-skeleton shape="text" [lines]="3" width="100%" label="Loading invoices" />}
 @case('Empty'){<vq-empty heading="No invoices" description="Create your first invoice." actionLabel="Create invoice" />}
 @case('TooltipDirective'){<button type="button" vqTooltip="Export all rows">Export</button>}
-@case('Autocomplete'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry'}]" />}
+@case('Autocomplete'){@switch(mode()){
+  @case(0){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocomplete" /><output>{{vAutocomplete() | json}}</output>}
+  @case(1){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocompletePlain" /><output>{{vAutocompletePlain | json}}</output>}
+  @case(2){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [formControl]="vAutocompleteControl" /><output>{{vAutocompleteControl.value | json}}</output>}
+  @case(3){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [formField]="vAutocompleteForm.entry" /><output>{{vAutocompleteForm.entry().value() | json}}</output>}
+  @case(4){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(ngModel)]="vAutocompletePlain" /><output>{{vAutocompletePlain | json}}</output>}}}
 @case('SnackBar'){<button type="button" (click)="bar.open.set(true)">Show notification</button><vq-snack-bar #bar message="Draft saved" action="Undo" [duration]="6000"/>}
 @case('Breadcrumb'){<vq-breadcrumb [items]="[{label:'Studio',href:'#Input'},{label:'Navigation',href:'#Tabs'},{label:'Breadcrumb'}]"/>} }
       </div>

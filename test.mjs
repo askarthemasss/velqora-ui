@@ -295,6 +295,22 @@ try {
         () => document.querySelector(".demo .vq-frame input").value === "11:15",
       );
     }
+    if (hash === "#Email") {
+      await p.locator(".recipes > nav button").filter({hasText:"Invalid email and correction"}).click();
+      const message = p.locator(".demo small[role=alert]");
+      await message.waitFor();
+      assert.match(await message.innerText(), /Enter a complete address/);
+      await p.locator(".demo input").fill("team@example.com");
+      await message.waitFor({state:"hidden"});
+    }
+    if (hash === "#Number") {
+      await p.locator(".recipes > nav button").filter({hasText:"Out-of-range percentage"}).click();
+      const message = p.locator(".demo small[role=alert]");
+      await message.waitFor();
+      assert.match(await message.innerText(), /must not exceed 100%/);
+      await p.locator(".demo input").fill("99.75");
+      await message.waitFor({state:"hidden"});
+    }
     for (let j = 0; j < (await buttons.count()); j++) {
       await buttons.nth(j).click({ noWaitAfter: true });
       await p.waitForSelector(
@@ -308,6 +324,10 @@ try {
         .first();
       await el.waitFor();
       const out = p.locator("output");
+      if (hash === "#Autocomplete") {
+        await el.fill("Special fruit "+j);
+        await p.waitForFunction(j=>document.querySelector(".sample output")?.textContent.includes("Special fruit "+j), j);
+      }
       if (hash === "#Input") {
         await el.fill("Case" + j);
         await p.waitForTimeout(80);
@@ -374,7 +394,7 @@ try {
   assert.ok(total >= 190, "Expected expanded enterprise recipe coverage");
   assert.deepEqual(errors, []);
   console.log(
-    names.length + " previews, " + total + " recipes, 90 field binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, 95 field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();
