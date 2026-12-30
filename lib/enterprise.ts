@@ -120,6 +120,7 @@ let tooltipSequence = 0;
     '(mouseleave)':'leave()',
     '(focusin)':'focusIn()',
     '(focusout)':'focusOut($event)',
+    '(keydown.escape)':'escapeFocused($event)',
   },
 })
 export class VqTooltipDirective implements OnDestroy {
@@ -206,6 +207,16 @@ export class VqTooltipDirective implements OnDestroy {
   focusOut(e:FocusEvent){
     if(this.host.contains(e.relatedTarget as Node|null))return;
     this.focused=false;this.maybeHide();
+  }
+  escapeFocused(event:Event){
+    // A focused visible tooltip is the innermost dismissible layer. Let an
+    // existing control on this same event target handle the key if it already
+    // consumed it, but don't leak this first Escape to an ancestor dialog or
+    // picker. An unrelated hover-only tooltip still closes without consuming
+    // document Escape; that key belongs to the actual focused control.
+    if(!this.focused || !this.panel || this.panel.hidden)return;
+    this.dismissed=true;this.close();
+    if(!event.defaultPrevented){event.preventDefault();event.stopPropagation();}
   }
   private reconcile(){
     if(!this.enabled||this.dismissed){this.close();return;}

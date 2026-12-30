@@ -82,6 +82,17 @@ try{
   assert.equal(await overlay.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}),true);
   assert.ok((await overlay.boundingBox()).y>=(await edge.boundingBox()).y);
   await page.keyboard.press('Escape');await overlay.waitFor({state:'hidden'});
+  await l('#open-modal').click();
+  await l('#modal').waitFor(); await l('#inner-tip').focus(); await overlay.waitFor();
+  await page.keyboard.press('Escape'); await overlay.waitFor({state:'hidden'});
+  assert.equal(await l('#modal').evaluate(e=>e.open),true,'First Escape should dismiss the focused tooltip, not its owning modal');
+  assert.equal(await l('#inner-tip').evaluate(e=>e===document.activeElement),true);
+  await page.keyboard.press('Escape');await l('#modal').waitFor({state:'hidden'});
+  await l('#nested-tip').focus();await overlay.waitFor();
+  await page.keyboard.press('Escape');await overlay.waitFor({state:'hidden'});
+  assert.equal(await l('#parent-escapes').innerText(),'0','Tooltip consumes Escape before a containing picker');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#parent-escapes')?.textContent?.trim()==='1');
   await l('#rtl').focus();await overlay.waitFor();
   assert.equal(await overlay.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

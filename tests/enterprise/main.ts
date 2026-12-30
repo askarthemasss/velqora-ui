@@ -27,11 +27,19 @@ import { VqSkeleton, VqEmpty, VqTooltipDirective } from 'velqora-ui';
     <button id="description" (click)="descriptionId.set('replacement-description')">Replace description</button>
     <button id="remove" (click)="showTrigger.set(false)">Remove trigger</button>
     <button id="near-edge" vqTooltip="Very long tooltip for viewport overflow checks; repeat repeated repeated repeated repeated repeated repeated repeated repeated repeated repeated repeated repeated" vqTooltipPosition="top">Edge</button>
+    <button id="open-modal" (click)="modal.showModal()">Open modal</button>
+    <dialog #modal id="modal" aria-label="Modal">
+      <button id="inner-tip" vqTooltip="Description in modal">Action</button>
+      <button id="inner-other">Other action</button>
+    </dialog>
+    <section (keydown.escape)="parentEscape.update(n=>n+1); $event.preventDefault()">
+      <button id="nested-tip" vqTooltip="Description in nested picker">Action in picker</button>
+    </section><output id="parent-escapes">{{parentEscape()}}</output>
     <div dir="rtl"><button id="rtl" vqTooltip="RTL logical start" vqTooltipPosition="start">Help</button></div>
   `
 })
 class EnterpriseTest{
-  calls=signal(0);disabled=signal(false);
+  calls=signal(0);disabled=signal(false);parentEscape=signal(0);
   tip=signal('Download all customer rows');
   descriptionId=signal('prior-description');
   showTrigger=signal(true);
