@@ -6,12 +6,13 @@
   <a href="https://www.npmjs.com/package/velqora-ui?activeTab=versions"><img alt="Monthly downloads" src="https://img.shields.io/npm/dm/velqora-ui"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-148163"></a>
   <a href="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml"><img alt="Velqora CI" src="https://github.com/askarthemasss/velqora-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a></p>
-<p align="center">36 standalone components · 153 interactive examples · 5 ways to bind a field</p>
+<p align="center">36 standalone components · Interactive recipes · 5 ways to bind a field</p>
 <p align="center">
   <a href="https://velqora-docs.pages.dev"><strong>Component studio</strong></a> ·
   <a href="https://velqora-docs.vercel.app">Vercel mirror</a> ·
   <a href="https://www.npmjs.com/package/velqora-ui">npm</a> ·
   <a href="https://velqora-docs.pages.dev/components/">Static component guides</a> ·
+  <a href="https://velqora-docs.pages.dev/release-notes/">Release notes</a> ·
   <a href="#component-directory">All components</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -80,37 +81,9 @@ Field components allow an optional visible label; provide `ariaLabel` or `ariaLa
 
 Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available.
 
-### 0.3.4 candidate: exclusive pickers and deeper customization
+### Release history
 
-- Date and time editors use mutually exclusive custom and native modes. The default custom editor retains local date/time strings without timezone conversion, and the streamlined time panel applies a draft explicitly.
-- Radio options are plain by default, with optional outlined cards. Dropdown rows are separated, and checkbox labels are optional when an accessible name is supplied.
-- All field controls share optional label, sizing, palette, radius, class, help, warning and validation-message APIs. Typed `committed` events report accepted user changes; per-component inputs, outputs and template/slot hooks provide deeper customization.
-- The studio and 36 component guides provide copyable Angular examples, per-component API declarations and scoped style examples. A single performance guide explains optional loading with `@defer`.
-- The new APIs target the unreleased **0.3.4 candidate**. The verified npm registry version remains 0.3.3. Build the exact candidate locally with `npm run build` and install `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular consumer to evaluate them.
-
-### 0.3.3 published: anchored picker overlays
-
-- Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.
-- Modern browsers use the native top layer to escape clipping containers, constrain the dropdown to the viewport, and flip above the control when space below is insufficient.
-- The field width, keyboard navigation, nested Escape/focus behavior, and forms binding remain intact. Older browsers retain an out-of-flow CSS fallback.
-- Includes all the fixes in the prior 0.3.2 candidate; the exact 0.3.2 archive is retained.
-
-### 0.3.2 candidate: dynamic controls and accessibility
-
-- Mask passwords if their visibility control disappears; do not reopen the reveal state.
-- Preserve unrecognized international telephone numbers until the user corrects them.
-- Reset table sorting when the active column disappears; preserve sorting on reorder.
-- Respect fractional native date steps and lowercase `tabindex` on field components.
-- Consume Escape for an open picker without closing its parent dialog; reconcile tab/step selections with the parent model (including `-1` for no enabled item).
-- Use a neutral alert container, clearer validation, badge and subtitle text, and distinct filled-action versus accent-text colors in both studio themes. An ancestor may use `color-scheme: dark`; consumers with custom palettes can override `--vq-error-text`, `--vq-accent-text`, `--vq-badge-text` and `--vq-card-subtitle`.
-- Derive the displayed studio candidate version and archive URL from the library manifest. The previous 0.3.1 docs archive remains byte-identical.
-
-### 0.3.1 candidate: binding and navigation fixes
-
-- Signal Forms schema `readonly` now prevents user edits on all 18 field controls; the existing camel-case `[readOnly]` is also supported. Read-only fields still receive external model updates and are distinct from disabled fields. This is a UI behavior, not authorization.
-- Native controls reconcile synchronous CVA rollback to the form's final value without another change notification. Signal Forms `focusBoundControl()` forwards to the inner native field, chosen enabled radio or composite trigger; disabled targets are skipped.
-- The time component uses its native input/picker for seconds-offset or sub-minute step grids; ordinary minute-aligned choices retain the custom hour/minute panel and midnight wrapping.
-- Button `tabindex` (static or bound) and `[tabIndex]` apply to the inner button, not an additional focusable host. Table paging normalizes non-finite and fractional external page/size values without emitting a correction; size zero/non-finite disables pagination.
+The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch. The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published.
 
 ## Multiple selection
 
@@ -317,7 +290,7 @@ flowchart TD
   J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 
