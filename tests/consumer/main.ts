@@ -106,6 +106,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
   <output id="custom-native-model">{{customValue()}}|{{customEvents()}}</output>
   <button id="custom-native-update" (click)="customValue.set('MODEL')">Update directly</button>
   <vq-input id="custom-unsafe" ariaLabel="Safe CSS" [backgroundColor]="unsafeCss" width="120px;display:none"/>
+  <vq-input id="custom-unsafe-token" ariaLabel="Color token only" backgroundColor="var(--not-a-color)" style="--not-a-color:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"/>
   <vq-input id="custom-reactive" ariaLabel="Validated account" [formControl]="customForm" [invalid]="customForm.invalid" errorText="Uppercase only" (committed)="reactiveEvents.update(n=>n+1)"/>
   <output id="custom-reactive-model">{{customForm.value}}|{{customForm.invalid}}|{{reactiveEvents()}}</output>
   <button id="custom-reactive-update" (click)="customForm.setValue('SERVER')">Update form</button>

@@ -269,6 +269,7 @@ try {
  await help.press('Escape');await page.locator('#custom-native .vq-field-tooltip').waitFor({state:'hidden'});
  assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-surface')), '');
  assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-control-width')), '');
+ assert.equal(await page.locator('#custom-unsafe-token input').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
  await custom.fill('ABC');await expectText('#custom-native-model','ABC|1');
  assert.equal(await custom.evaluate(el=>el.checkValidity()),true);
  await custom.fill('abc');await expectText('#custom-native-model','abc|2');
