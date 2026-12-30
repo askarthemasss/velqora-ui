@@ -59,6 +59,20 @@ function textConstraint(value: string | null | undefined, min?: number, max?: nu
   }
   return null;
 }
+// Exact decimal grid checks operate on the decimal representation of finite
+// JS numbers. This avoids false rejections when dividing large amounts by a
+// small decimal step (e.g. 1000000000.06 / .01).
+function decimalParts(value: number): { coefficient: bigint; exponent: number } {
+  const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  return { coefficient: BigInt(whole + fraction), exponent: Number(exponent) - fraction.length };
+}
+function decimalStepMatches(value: number, origin: number, step: number): boolean {
+  const parts = [value, origin, step].map(decimalParts);
+  const scale = Math.min(...parts.map(part => part.exponent));
+  const [v, start, increment] = parts.map(part => part.coefficient * 10n ** BigInt(part.exponent - scale));
+  return (v - start) % increment === 0n;
+}
 function numericConstraint(value: number | null, min?: number | string, max?: number | string, step?: number | "any", precision?: number): VqValidationIssue | null {
   if (value == null) return null;
   if (!Number.isFinite(value)) return issue("number", "Enter a valid number.");
@@ -71,9 +85,7 @@ function numericConstraint(value: number | null, min?: number | string, max?: nu
     if (decimals > precision) return issue("precision", `Use no more than ${precision} decimal places.`);
   }
   if (typeof step === "number" && Number.isFinite(step) && step > 0) {
-    const increments = (value - (lo ?? 0)) / step;
-    const tolerance = Math.min(1e-7, Number.EPSILON * Math.max(1, Math.abs(increments)) * 8);
-    if (Math.abs(increments - Math.round(increments)) > tolerance) return issue("step", `Choose a value in increments of ${step}${lo === undefined ? "" : ` from ${lo}`}.`);
+    if (!decimalStepMatches(value, lo ?? 0, step)) return issue("step", `Choose a value in increments of ${step}${lo === undefined ? "" : ` from ${lo}`}.`);
   }
   return null;
 }
@@ -175,7 +187,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean } | null>(null);
   private constraintChanged = () => {};
   /** Bind to [invalid]/errorText for application-owned validation state. */
-  private externalInvalid = computed(() => this.signalField()?.state().invalid() ?? this.invalid());
+  private externalInvalid = computed(() => this.invalid() || !!this.signalField()?.state().invalid());
   effectiveInvalid = computed(() => this.externalInvalid() || !!this.displayError());
   protected validationIssue(value: T): VqValidationIssue | null {
     if (this.required() && (value == null || value === "" || value === false || (Array.isArray(value) && value.length === 0)))
@@ -216,8 +228,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (invalid && this.errorText()) return this.errorText();
     const mode = this.validationMode(), form = this.formState();
     if (this.off() || mode === "none") return "";
-    const touched = sf ? sf.touched() : this.localTouched() || this.touched() || !!form?.touched;
-    const dirty = sf ? sf.dirty() : this.localDirty() || this.dirty() || !!form?.dirty;
+    const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
+    const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
     const show = (!sf && invalid) || mode === "always" || touched || (mode === "input" && dirty);
     if (!show) return "";
     const external = this.formErrorMessage();
@@ -240,8 +252,11 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     // DI cycle. Observe public control events so programmatic setErrors,
     // markAsTouched and reset update OnPush state too.
     if (this.formDirective === undefined) {
-      this.formDirective = this.formInjector.get(NgControl, null, { self: true });
-      this.signalField.set(this.formInjector.get(FormField, null, { self: true }));
+      // FormField also provides a compatibility NgControl, but its fake
+      // AbstractControl has no events Observable. Observe its signals instead.
+      const sf = this.formInjector.get(FormField, null, { self: true });
+      this.signalField.set(sf);
+      this.formDirective = sf ? null : this.formInjector.get(NgControl, null, { self: true });
     }
     const control = this.formDirective?.control ?? null;
     if (control !== this.observedControl) {
