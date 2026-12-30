@@ -30,6 +30,9 @@ for(const path of expected){
     assert.match(html,/<h1>Velqora UI[^<]+<\/h1>/);
     assert.match(html,/href="\/components\/">Browse all component guides/);
     assert.match(html,/"@type":"WebSite"/);
+    for(const href of ['/#Select','/components/','/release-notes/','/components/#performance','https://www.npmjs.com/package/velqora-ui','https://github.com/askarthemasss/velqora-ui','https://github.com/askarthemasss/velqora-ui/blob/main/SECURITY.md','https://github.com/askarthemasss/velqora-ui/blob/main/CONTRIBUTING.md']) {
+      assert.ok(html.includes('href="'+href+'"'), 'Homepage fallback missing resource '+href);
+    }
   }
   if(path!=='/'){
     assert.match(html,/<h1>[^<]+<\/h1>/);

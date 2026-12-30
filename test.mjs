@@ -14,7 +14,7 @@ try {
     if (m.type() === "error" && !m.text().includes("404"))
       errors.push(m.text());
   });
-  await p.goto(process.env.BASE || "http://localhost:4173");
+  await p.goto((process.env.BASE || "http://localhost:4173") + "/#Select");
   await p.waitForSelector(".sample");
   const packageVersion = JSON.parse(readFileSync("lib/package.json", "utf8")).version;
   const { publishedVersion } = JSON.parse(readFileSync("docs/release.json", "utf8"));

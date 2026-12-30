@@ -762,6 +762,18 @@ class Docs {
   dark = signal(false);
   tone = signal("#5745d6");
   round = signal(10);
+  home = signal(!location.hash || location.hash === "#Home");
+  componentCount = items.length - 1;
+  homeResources = [
+    { label: "Component studio", detail: "Try editable previews, real recipes and five binding modes.", href: "#Select", mark: "01" },
+    { label: "Component guides", detail: "Read every standalone example, input, output and customization API.", href: "/components/", mark: "02" },
+    { label: "Release notes", detail: "Compare published versions, candidate changes and migration notes.", href: "/release-notes/", mark: "03" },
+    { label: "Loading and performance", detail: "Learn when Angular can split standalone features with deferred loading.", href: "/components/#performance", mark: "04" },
+    { label: "npm package", detail: "View registry metadata, published versions and installation instructions.", href: "https://www.npmjs.com/package/velqora-ui", mark: "05" },
+    { label: "GitHub repository", detail: "Browse the open-source library, source, issues and CI.", href: "https://github.com/askarthemasss/velqora-ui", mark: "06" },
+    { label: "Security policy", detail: "Report vulnerabilities and understand the release security checks.", href: "https://github.com/askarthemasss/velqora-ui/blob/main/SECURITY.md", mark: "07" },
+    { label: "Contributing", detail: "Find development instructions and contribution guidelines.", href: "https://github.com/askarthemasss/velqora-ui/blob/main/CONTRIBUTING.md", mark: "08" },
+  ];
   active = signal(
     items.find((x) => x.name === location.hash.slice(1)) ?? items[1],
   );
@@ -792,6 +804,7 @@ class Docs {
   }
   @HostListener("window:hashchange") navigate() {
     this.choice.set(0);
+    this.home.set(!location.hash || location.hash === "#Home");
     this.active.set(
       items.find((x) => x.name === location.hash.slice(1)) ?? items[1],
     );

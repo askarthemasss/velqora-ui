@@ -5,17 +5,21 @@
   [style.--vq-radius]="round()+'px'"
 >
   <header>
-    <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu">
+    <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu" aria-controls="component-rail" [attr.aria-expanded]="menu()">
       ☰</button
-    ><a class="brand" href="#Select"
+    ><a class="brand" href="#Home" aria-label="Velqora UI home" (click)="menu.set(false)" [attr.aria-current]="home() ? 'page' : null"
       ><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <path fill="#7762ff" d="M0 4h10l8 16-5 10Z" />
         <path fill="#acfa83" d="M21 4h11L19 30h-6l-2-5Z" /></svg
       >Velqora <small>UI</small></a
-    ><b>Angular 22</b
+    ><nav class="header-links" aria-label="Documentation">
+      <a href="#Select">Studio</a>
+      <a href="/components/">Guides</a>
+      <a href="/release-notes/">Releases</a>
+    </nav><b>Angular 22</b
     ><button (click)="dark.set(!dark())">{{dark()?'Light':'Dark'}} mode</button>
   </header>
-  <aside class="rail" [class.show]="menu()">
+  <aside id="component-rail" class="rail" [class.show]="menu()" aria-label="Component navigation">
     <input
       placeholder="Find a component…"
       aria-label="Search components"
@@ -25,12 +29,72 @@
     <p>COMPONENTS &amp; DIRECTIVES · {{filtered().length}}</p>
     @for(x of filtered();track x.name){<a
       [href]="'#'+x.name"
-      [class.active]="active()===x"
+      [class.active]="!home() && active()===x"
+      [attr.aria-current]="!home() && active()===x ? 'page' : null"
       (click)="menu.set(false)"
       >{{x.name}} <small>{{x.key?'':'◇'}}</small></a
     >}@empty{No matches}
   </aside>
-  <main>
+  <main [class.home]="home()">
+    @if(home()){
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-kicker">ANGULAR UI LIBRARY <span>MIT · OPEN SOURCE</span></div>
+      <h1 id="home-title">Build with <span>Velqora UI.</span></h1>
+      <p>Composable, standalone Angular controls for forms, tables and application interfaces. Start with a component, tailor its appearance and behavior, and copy a working example.</p>
+      <div class="home-actions">
+        <a class="home-primary" href="#Select">Explore components <span aria-hidden="true">→</span></a>
+        <a class="home-secondary" href="/components/">Read the guides</a>
+      </div>
+      <dl class="home-metrics">
+        <div><dt>{{componentCount}}</dt><dd>Standalone components</dd></div>
+        <div><dt>1</dt><dd>Tooltip directive</dd></div>
+        <div><dt>5</dt><dd>Binding modes</dd></div>
+      </dl>
+    </section>
+    <section class="home-section" aria-labelledby="resources-title">
+      <div class="home-section-heading"><div><small>DOCUMENTATION &amp; LINKS</small><h2 id="resources-title">Everything you need</h2></div></div>
+      <div class="home-resources">
+        @for(resource of homeResources; track resource.href){
+          <a class="home-resource" [href]="resource.href">
+            <span class="resource-mark" aria-hidden="true">{{resource.mark}}</span>
+            <span><strong>{{resource.label}}</strong><span class="resource-detail">{{resource.detail}}</span></span>
+            <span class="resource-arrow" aria-hidden="true">@if(resource.href.startsWith('https:')){<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h8v8M13 3 3 13" stroke-linecap="round" stroke-linejoin="round"/></svg>}@else{→}</span>
+          </a>
+        }
+      </div>
+    </section>
+    <section class="home-section" aria-labelledby="start-title">
+      <div class="home-section-heading"><div><small>GET STARTED</small><h2 id="start-title">Install Velqora</h2></div>
+        <a href="/release-notes/">Version history <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="home-setup">
+        <article class="home-panel">
+          <h3><span class="home-dot" aria-hidden="true"></span> Published · v{{publishedVersion}}</h3>
+          <p>Use the verified npm version in an Angular 22.3 application with aligned Angular packages and RxJS 7.8.</p>
+          <div class="install"><code>{{install}}</code><button type="button" (click)="copy(install)">Copy install</button></div>
+          <p>Import only the components you use. No global theme import is required.</p>
+        </article>
+        <article class="home-panel">
+          <h3>{{isCandidate ? 'Preview candidate' : 'Studio version'}} · v{{version}}</h3>
+          @if(isCandidate){
+          <p>This studio includes unreleased changes. Candidate examples may require the exact preview archive, not the published npm package.</p>
+          <div class="install candidate-install"><code>{{archive}}</code><button type="button" (click)="copy(archive)">Copy candidate install</button></div>
+          }@else{
+          <p>The examples correspond to the verified version published on npm.</p>
+          }
+          <a href="/release-notes/">Check release notes before upgrading <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+    </section>
+    <section class="home-section" aria-labelledby="quick-title">
+      <div class="home-section-heading"><div><small>START EXPLORING</small><h2 id="quick-title">Popular components</h2></div><a href="/components/">All guides <span aria-hidden="true">→</span></a></div>
+      <div class="home-featured">
+        @for(name of ['Input','Select','Date','Time','Table','Dialog','Autocomplete'];track name){<a [href]="'#'+name">{{name}} <span aria-hidden="true">→</span></a>}
+      </div>
+      <p>Use the component navigation to search the complete library.</p>
+    </section>
+    <footer class="home-footer">Velqora UI · Standalone Angular components · MIT license <a href="https://github.com/askarthemasss/velqora-ui/blob/main/LICENSE">View license</a></footer>
+    }@else{
     <div class="intro">
       <div class="ribbon" aria-hidden="true">
         @for(n of [0,1,2,3,4,5,6,7];track n){<i
@@ -454,7 +518,6 @@
       </div>
       <pre>{{code()}}</pre>
     </section>
-    @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
     <h2>Examples <small>{{recipes[active().name].length}}</small></h2>
     <div class="recipes">
       <nav aria-label="Examples">
@@ -1139,5 +1202,7 @@
       errors there.
     </p>
     }
+    }
+    @if(feedback()){<strong class="toast" role="status">{{feedback()}}</strong>}
   </main>
 </div>

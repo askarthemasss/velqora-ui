@@ -6,7 +6,7 @@ try {
   p.setDefaultTimeout(15000);
   const errors=[];
   p.on("pageerror",e=>errors.push(e.message));
-  await p.goto(process.env.BASE||"http://localhost:4173");
+  await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail a").evaluateAll(a=>a.map(x=>x.hash));
   assert.equal(names.length,40);
