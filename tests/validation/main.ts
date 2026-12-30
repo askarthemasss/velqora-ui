@@ -25,6 +25,22 @@ import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMon
  <button id="enable-control" (click)="reenable.enable()">Enable</button>
  <output id="reenable-state">{{reenable.disabled}}|{{reenable.invalid}}|{{reenable.errors?.['vqValidation']?.kind}}</output>
  <button id="server-error" (click)="reactive.setErrors({server:{message:'Server policy error.'}});reactive.markAsTouched()">Server error</button>
+ <vq-email id="silent" label="Silent reactive email" [formControl]="silent" validationMode="input" (committed)="silentCommits.update(n=>n+1)"/>
+ <output id="silent-state">{{silent.value}}|{{silent.invalid}}|{{silent.touched}}|{{silent.dirty}}|{{silent.disabled}}</output>
+ <output id="silent-events">{{silentEvents()}}|{{silentCommits()}}</output>
+ <button id="silent-normal-touch" (click)="silent.markAsTouched()">Emit touched</button>
+ <button id="silent-valid" (click)="silent.setValue('allowed@example.com',{emitEvent:false})">Silent valid value</button>
+ <button id="silent-invalid" (click)="silent.setValue('ops@blocked.example',{emitEvent:false})">Silent invalid value</button>
+ <button id="silent-server" (click)="silent.setErrors({server:{message:'Silent server error.'}},{emitEvent:false})">Silent server error</button>
+ <button id="silent-clear" (click)="silent.setErrors(null,{emitEvent:false})">Silent clear errors</button>
+ <button id="silent-touch" (click)="silent.markAsTouched({emitEvent:false})">Silent touched</button>
+ <button id="silent-untouch" (click)="silent.markAsUntouched({emitEvent:false})">Silent untouched</button>
+ <button id="silent-dirty" (click)="silent.markAsDirty({emitEvent:false})">Silent dirty</button>
+ <button id="silent-pristine" (click)="silent.markAsPristine({emitEvent:false})">Silent pristine</button>
+ <button id="silent-reset" (click)="silent.reset('ops@blocked.example',{emitEvent:false})">Silent same-value reset</button>
+ <button id="silent-disable" (click)="silent.disable({emitEvent:false})">Silent disable</button>
+ <button id="silent-enable" (click)="silent.enable({emitEvent:false})">Silent enable</button>
+
  <vq-email id="signal" label="Signal email" [formField]="fields.mail"/>
  <output id="signal-state">{{data().mail}}|{{fields.mail().invalid()}}|{{fields.mail().touched()}}</output>
  <output id="signal-errors">{{signalErrors()}}</output><button id="reset-signal" (click)="fields.mail().reset()">Reset Signal field</button>
@@ -70,6 +86,8 @@ class TestValidation {
  plainEmail = signal('');
  reactive = new FormControl('', {nonNullable:true, validators:[Validators.required, c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});
  reactiveEvents=signal(0);
+ silent = new FormControl('ops@blocked.example', {nonNullable:true, validators:[c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});
+ silentEvents=signal(0); silentCommits=signal(0);
  reenable=new FormControl("invalid",{nonNullable:true});
  telForm=new FormControl("+911234",{nonNullable:true});
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
@@ -82,6 +100,7 @@ class TestValidation {
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
  constructor(){
+  this.silent.events.subscribe(()=>this.silentEvents.update(n=>n+1));
   this.reactive.valueChanges.subscribe(()=>this.reactiveEvents.update(n=>n+1));
   this.growth.valueChanges.subscribe(()=>this.growthEvents.update(n=>n+1));
  }

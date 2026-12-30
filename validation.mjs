@@ -52,6 +52,38 @@ try {
  await p.locator('#disable-control').click();await noError('reenable');await waitText('#reenable-state','true|false|');
  await p.locator('#enable-control').click();await assertError('reenable','Enter a valid email address (name@example.com).');
  await waitText('#reenable-state','false|true|email');
+ // Silent Reactive Forms APIs deliberately emit no control events. A host
+ // change-detection pass still reconciles the actual errors and flags, including
+ // same-value resets and manual error replacements without any CVA write.
+ await noError('silent');
+ await p.locator('#silent-normal-touch').click();
+ await assertError('silent','Policy rejects this domain.');
+ const silentBaseline=await p.locator('#silent-events').textContent();
+ const silentAct=async(action,state,expectedError=null)=>{
+   await p.locator('#silent-'+action).click();
+   await waitText('#silent-state',state);
+   if(expectedError) await assertError('silent',expectedError);
+   else {
+     assert.equal(await message('silent').count(),0, 'Stale validation after silent '+action+': '+await message('silent').allTextContents());
+     assert.equal(await field('silent').getAttribute('aria-invalid'),null);
+   }
+   assert.equal(await p.locator('#silent-events').textContent(),silentBaseline,'Silent '+action+' emitted form events or a committed event');
+ };
+ await silentAct('valid','allowed@example.com|false|true|false|false');
+ assert.equal(await field('silent').inputValue(),'allowed@example.com');
+ await silentAct('server','allowed@example.com|true|true|false|false','Silent server error.');
+ await silentAct('clear','allowed@example.com|false|true|false|false');
+ await silentAct('invalid','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('untouch','ops@blocked.example|true|false|false|false');
+ await silentAct('dirty','ops@blocked.example|true|false|true|false','Policy rejects this domain.');
+ await silentAct('pristine','ops@blocked.example|true|false|false|false');
+ await silentAct('touch','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('reset','ops@blocked.example|true|false|false|false');
+ await silentAct('touch','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ await silentAct('disable','ops@blocked.example|false|true|false|true');
+ assert.equal(await field('silent').isDisabled(),true);
+ await silentAct('enable','ops@blocked.example|true|true|false|false','Policy rejects this domain.');
+ assert.equal(await field('silent').isDisabled(),false);
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
  assert.equal(await message('signal').count(),0);
  await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
