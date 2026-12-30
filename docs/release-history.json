@@ -9,6 +9,8 @@
       "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
       "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
       "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
+      "The docs homepage brings the component studio, guides, release notes, installation, npm, GitHub, security and contribution links together, with published and preview versions clearly separated.",
+      "Reactive Forms validation messages reconcile silent control writes and resets after validation completes; regression coverage includes nested OnPush hosts and replaced controls.",
       "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators.",
       "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions.",
       "Release checks audit the complete locked workspace and exact package consumer dependency tree, reject unexpected archive payloads or export targets, and preserve the owner-approved trusted publishing gates. A clean audit is a point-in-time result, not a guarantee of future safety."
