@@ -9,13 +9,17 @@ const root=resolve('dist/autocomplete-tests/browser');
 const server=createServer(async(req,res)=>{
  const path=resolve(root,'.'+(req.url==='/'?'/index.html':req.url));
  if(!path.startsWith(root+sep)){res.writeHead(404).end();return;}
- try{res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(await readFile(path));}
+ try{const data=await readFile(path);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(data);}
  catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 const checks=[];
 try{
+ // Missing optional assets (for example, a favicon) must not crash the fixture server.
+ const missing=await fetch('http://127.0.0.1:'+server.address().port+'/missing-fixture-asset.svg');
+ assert.equal(missing.status,404);
+ assert.equal(await missing.text(),'');
  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
  for(const viewport of [{width:1280,height:850},{width:320,height:640}]){
   const mobile=viewport.width<400;
