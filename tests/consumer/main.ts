@@ -72,6 +72,12 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <vq-time id="native-time" label="Native time" [pickerMode]="timeMode()" [step]="0.1" [(ngModel)]="nativeTime"/>
  <button id="switch-time-mode" (click)="timeMode.set(timeMode()==='native'?'custom':'native')">Switch time mode</button>
  <output id="native-picker-state">{{nativeDate}}|{{nativeTime}}</output>
+ <vq-date id="native-reactive-date" label="Native reactive date" pickerMode="native" [formControl]="nativeReactiveDate"/>
+ <output id="native-reactive-date-state">{{nativeReactiveDate.value}}|{{nativeReactiveDate.invalid}}</output>
+ <button id="reset-native-reactive-date" (click)="nativeReactiveDate.reset(nativeReactiveDate.value)">Reset native date</button>
+ <vq-time id="native-reactive-time" label="Native reactive time" pickerMode="native" [formControl]="nativeReactiveTime"/>
+ <output id="native-reactive-time-state">{{nativeReactiveTime.value}}|{{nativeReactiveTime.invalid}}</output>
+ <button id="reset-native-reactive-time" (click)="nativeReactiveTime.reset(nativeReactiveTime.value)">Reset native time</button>
  <vq-time id="fractional-time" label="Fractional time" minimum="09:00:00.100" maximum="09:00:01.100" [step]="0.1" [(value)]="fractionalTime"/>
  <output id="fractional-time-state">{{fractionalTime()}}</output>
  <vq-date id="sf-date" label="Signal date" [formField]="fields.date"/>
@@ -191,6 +197,7 @@ class Consumer {
  pendingDirectTime=signal('09:00');pendingTimeCommits=signal(0);
  reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});reactiveTimeCommits=signal(0);templateTime='08:30';
  dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
+ nativeReactiveDate=new FormControl('2026-02-03',{nonNullable:true});nativeReactiveTime=new FormControl('09:30',{nonNullable:true});
  buttonTab=signal(-1);
  rows=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'},{id:'c',name:'Gamma'}];
  togglePassword=signal(true);password=signal('secret');

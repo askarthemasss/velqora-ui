@@ -1753,7 +1753,17 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   nativePicker = computed(() => this.pickerMode() === "native");
   expanded = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: () => false });
   draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
+  private pickerHost = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
+  private nativeBadInput = signal(false);
+  private resetNativeEditor(value: string) {
+    const editor = this.pickerHost?.nativeElement.querySelector<HTMLInputElement>('.vq-picker-frame input');
+    // Angular will not rewrite an unchanged bound value after an invalid
+    // native segment had changed its DOM property to an empty string.
+    if (this.nativePicker() && editor?.validity.badInput) editor.value = value ?? "";
+    this.nativeBadInput.set(false);
+  }
   draftError = computed(() => {
+    if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid date (YYYY-MM-DD).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
     const iso = normalizedDate(raw);
@@ -1767,13 +1777,24 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
-  override writeValue(value: string) { super.writeValue(value); this.draft.set(value ?? ""); this.expanded.set(false); }
-  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
-  override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
+  override writeValue(value: string) {
+    super.writeValue(value); this.draft.set(value ?? ""); this.resetNativeEditor(value); this.expanded.set(false);
+  }
+  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.resetNativeEditor(this.current()); this.expanded.set(false); this.validatorChanged(); }
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (changes["value"] || changes["pickerMode"]) this.resetNativeEditor(this.current());
+    this.validatorChanged();
+  }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
     if (this.nativePicker()) {
-      if (e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
+      // A partially edited segmented native control reports value="" with
+      // badInput=true. This is not an intentional clear. Preserve the model
+      // and report invalid UI state until the editor is completed or cleared.
+      const badInput = e.validity.badInput;
+      this.nativeBadInput.set(badInput);
+      if (!badInput && e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
     } else {
       this.draft.set(e.value);
       const value = e.value ? normalizedDate(e.value) : "";
@@ -2034,7 +2055,17 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     computation: () => false,
   });
   draft = linkedSignal({ source: () => ({ value: this.current(), blocked: this.blocked(), native: this.nativePicker() }), computation: state => state.value ?? "" });
+  private pickerHost = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
+  private nativeBadInput = signal(false);
+  private resetNativeEditor(value: string) {
+    const editor = this.pickerHost?.nativeElement.querySelector<HTMLInputElement>('.vq-picker-frame input');
+    // Angular will not rewrite an unchanged bound value after an invalid
+    // native segment had changed its DOM property to an empty string.
+    if (this.nativePicker() && editor?.validity.badInput) editor.value = value ?? "";
+    this.nativeBadInput.set(false);
+  }
   draftError = computed(() => {
+    if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid time (HH:mm or HH:mm:ss).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
     const iso = normalizedTime(raw);
@@ -2049,18 +2080,47 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
-  override writeValue(value: string) {
-    super.writeValue(value);
-    this.draft.set(value ?? "");
-    // Same-value CVA writes also invalidate pending picker transactions.
+  private closeForModelWrite() {
+    const root = this.pickerHost?.nativeElement;
+    const active = root?.ownerDocument.activeElement;
+    // Removing a focused popup can produce a native focusout to BODY.
+    // Move focus within its original group first, avoiding a synthetic
+    // touched event for a programmatic value write/reset.
+    if (root && active && root.contains(active) && active.closest('.vq-picker-panel')) {
+      root.querySelector<HTMLButtonElement>('.vq-suffix')?.focus({preventScroll: true});
+    }
     this.expanded.set(false);
   }
-  override reset() { super.reset(); this.draft.set(this.current() ?? ""); this.expanded.set(false); this.validatorChanged(); }
-  override ngOnChanges(changes: SimpleChanges) { super.ngOnChanges(changes); this.validatorChanged(); }
+  override writeValue(value: string) {
+    this.closeForModelWrite();
+    super.writeValue(value);
+    this.draft.set(value ?? "");
+    this.resetNativeEditor(value);
+  }
+  override reset() {
+    this.closeForModelWrite();
+    super.reset();
+    this.draft.set(this.current() ?? "");
+    this.resetNativeEditor(this.current());
+    this.validatorChanged();
+  }
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (changes["value"] || changes["pickerMode"]) {
+      if (changes["value"]) this.closeForModelWrite();
+      this.resetNativeEditor(this.current());
+    }
+    this.validatorChanged();
+  }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
     if (this.nativePicker()) {
-      if (e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
+      // A partially edited segmented native control reports value="" with
+      // badInput=true. This is not an intentional clear. Preserve the model
+      // and report invalid UI state until the editor is completed or cleared.
+      const badInput = e.validity.badInput;
+      this.nativeBadInput.set(badInput);
+      if (!badInput && e.value !== (this.current() ?? "")) this.commitNative(e, e.value);
     } else {
       this.draft.set(e.value);
       const value = e.value ? normalizedTime(e.value) : "";

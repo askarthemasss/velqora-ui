@@ -191,6 +191,7 @@ try {
  await expectText('#reactive-time-model','09:00|true|false');
  await expectText('#reactive-time-commits','1');
  await reactiveTime.locator('.vq-panel').waitFor({state:'detached'});
+ assert.equal(await reactiveTime.locator('.vq-suffix').evaluate(el=>document.activeElement===el),true);
  await reactiveTime.locator('.vq-suffix').click();
  await reactiveTime.getByRole('slider',{name:'Minute slot'}).press('End');
  // Explicit same-value form reset also cancels without emitting a commit.
@@ -202,6 +203,7 @@ try {
  await expectText('#reactive-time-model','09:00|true|false');
  await expectText('#reactive-time-commits','1');
  await reactiveTime.locator('.vq-panel').waitFor({state:'detached'});
+ assert.equal(await reactiveTime.locator('.vq-suffix').evaluate(el=>document.activeElement===el),true);
  await reactiveTime.locator('.vq-suffix').click();
  assert.equal(await reactiveTime.getByRole('slider',{name:'Minute slot'}).getAttribute('aria-valuetext'),'00');
  await reactiveTime.getByRole('button',{name:'Erase',exact:true}).click();
@@ -257,6 +259,37 @@ try {
  assert.equal(await page.locator('#native-time .vq-suffix').isVisible(),false);
  assert.equal(await page.locator('#native-date .vq-panel,#native-time .vq-panel').count(),0);
  await page.locator('#native-date input').fill('2026-02-05');await expectText('#native-picker-state','2026-02-05|09:00:00.100');
+ // A real Chromium native segmented editor sends an empty value with
+ // validity.badInput=true while a date/time segment is incomplete. It must
+ // preserve the committed model and surface an invalid draft; deliberate
+ // clear sends badInput=false and may commit the empty value.
+ for(const [selector,unchanged,cleared,restored] of [
+  ['#native-date input','2026-02-05|09:00:00.100','|09:00:00.100','2026-02-05'],
+  ['#native-time input','2026-02-05|09:00:00.100','2026-02-05|','09:00:00.100']
+ ]) {
+  const nativeInput=page.locator(selector);
+  await nativeInput.focus();await nativeInput.press('Backspace');
+  await page.waitForFunction(sel=>document.querySelector(sel)?.validity.badInput===true,selector);
+  await expectText('#native-picker-state',unchanged);
+  assert.equal(await nativeInput.getAttribute('aria-invalid'),'true');
+  await nativeInput.fill('');await expectText('#native-picker-state',cleared);
+  assert.equal(await nativeInput.evaluate(el=>el.validity.badInput),false);
+  await nativeInput.fill(restored);await expectText('#native-picker-state',unchanged);
+  assert.equal(await nativeInput.getAttribute('aria-invalid'),null);
+ }
+ // Real form validation sees bad native drafts without erasing values, and
+ // a same-value form reset reconciles the browser's partial editor state.
+ for(const [kind,committed] of [['date','2026-02-03'],['time','09:30']]) {
+  const selector='#native-reactive-'+kind+' input';
+  const editor=page.locator(selector);
+  await editor.focus();await editor.press('Backspace');
+  await page.waitForFunction(sel=>document.querySelector(sel)?.validity.badInput===true,selector);
+  await expectText('#native-reactive-'+kind+'-state',committed+'|true');
+  await page.locator('#reset-native-reactive-'+kind).dispatchEvent('click');
+  await expectText('#native-reactive-'+kind+'-state',committed+'|false');
+  assert.equal(await editor.evaluate(el=>el.validity.badInput),false);
+  assert.equal(await editor.inputValue(),committed);
+ }
  await click('#switch-time-mode');await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='text');
  await page.locator('#native-time .vq-suffix').click();await page.locator('#native-time .vq-panel').waitFor();
  await click('#switch-time-mode');
