@@ -79,11 +79,19 @@ The expanded studio and component guides show a required/optional API table, a s
 
 Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
-Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="list"` keeps the previous expanded design. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode` and `validationMessages`; apply Angular validators for business rules.
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="wheel"` keeps the previous scrolling-column design and `pickerVariant="list"` provides compact dropdowns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
 
 ### Release history
 
-The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch. The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
+The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch.
+
+<details><summary>View version history screenshot</summary>
+
+![Release history distinguishes published and candidate versions](media/ReleaseNotes.png)
+
+</details>
+
+The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
 
 ## Multiple selection
 
@@ -120,6 +128,22 @@ export class OfficeFilter {
 | Template-driven | `name = 'Ada'` | `[(ngModel)]="name"` | FormsModule |
 
 Use `<vq-input label="Name" ... />` with one binding above. Add a unique name for ngModel fields inside a form. For Switch and Checkbox use `[(checked)]` for direct bindings. Disable reactive fields through their FormControl. Use a form validator for business rules and pass a corrective message to errorText.
+
+### Candidate previews
+
+The following real studio screenshots show candidate time selection, percentage bounds and malformed email feedback. The exact candidate archive is required for these APIs.
+
+<details><summary>Time, numeric and email examples</summary>
+
+![Time picker default sliders](media/Time.png)
+
+![Percentage value with a visible upper bound error](media/Number.png)
+
+![Invalid email with corrective format message](media/Email.png)
+
+![Autocomplete with local suggestions](media/Autocomplete.png)
+
+</details>
 
 ### Reactive Forms and Signal Forms
 

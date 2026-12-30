@@ -638,6 +638,7 @@ const items = [
   templateUrl: "./app.html",
 })
 class Docs {
+  brandColorPolicy = (value: string) => ["#6241ba","#128056"].includes(value) ? null : "Choose an approved brand color.";
   vAutocomplete = signal("Apple");
   vAutocompletePlain = "Apple";
   vAutocompleteControl = new FormControl("Apple", {nonNullable:true});

@@ -403,7 +403,8 @@ export const recipes: Record<
     { title: "Native picker", example: "<vq-time label=\"Local time\" value=\"09:30\" pickerMode=\"native\" />", desc: "Use native mode when system picker appearance is appropriate. It never opens the custom panel." },
     { title: "Second-precision input", example: "<vq-time label=\"Scheduled instant (local)\" value=\"09:30:15\" minimum=\"09:00:15\" [step]=\"30\" pickerVariant=\"slider\" />", desc: "Use HH:mm:ss for precise local-time values. The exact editor remains available when sub-minute steps cannot be represented by hour/minute sliders." },
     { title: "Actual validation and correction", example: "<vq-time label=\"Start time\" minimum=\"09:00\" maximum=\"18:00\" value=\"08:30\" validationMode=\"always\" />", desc: "The initial value precedes business hours. Choose an allowed time and apply." },
-    { title: "Original list picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"list\" />", desc: "Opt back into the original list layout without changing the model, constraints or commit behavior." },
+    { title: "Original list picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"list\" />", desc: "Use compact hour/minute dropdowns without changing the model, constraints or commit behavior. For the original scrolling columns, choose the Classic wheel picker recipe." },
+    { title: "Classic wheel picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"wheel\" />", desc: "Opt into the original scrolling hour/minute column design. Sliders remain the default; list uses compact dropdowns. All three use the same Apply/Clear/Cancel transaction." },
   ],
   Color: [
     {
@@ -429,6 +430,7 @@ export const recipes: Record<
         '<vq-color label="Accent" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Actual custom brand validation", example: "<vq-color label=\"Accent\" value=\"#ff0000\" validationMode=\"always\" [validateValue]=\"brandColorPolicy\" [validationMessages]=\"{custom:'Choose one of the approved brand colors.'}\" />", desc: "This example enforces a real brand policy. Use #6241ba or #128056 to clear the error. Define brandColorPolicy as a function returning a corrective string or null, as shown in the standalone customization example." },
   ],
   Password: [
     {

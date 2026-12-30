@@ -22,7 +22,7 @@
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
     />
-    <p>COMPONENTS · {{filtered().length}}</p>
+    <p>COMPONENTS &amp; DIRECTIVES · {{filtered().length}}</p>
     @for(x of filtered();track x.name){<a
       [href]="'#'+x.name"
       [class.active]="active()===x"
@@ -731,7 +731,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"
@@ -751,7 +751,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Color0'){<vq-color label="Accent" value="#128056" />}
+          />} @case('Color4'){<vq-color label="Accent" value="#ff0000" validationMode="always" [validateValue]="brandColorPolicy" [validationMessages]="{custom:'Choose one of the approved brand colors.'}" />} @case('Color0'){<vq-color label="Accent" value="#128056" />}
           @case('Color1'){<vq-color
             label="Accent"
             density="compact"

@@ -391,7 +391,7 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.ok(total >= 190, "Expected expanded enterprise recipe coverage");
+  assert.equal(total, 201, "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
     names.length + " previews, " + total + " recipes, 95 field binding views, interaction and mobile checks passed",

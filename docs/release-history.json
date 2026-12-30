@@ -5,12 +5,13 @@
     "title": "Enterprise component contracts, validation and customization",
     "changes": [
       "Date and time custom pickers no longer open a native chooser at the same time. Choose native mode explicitly or use the custom editor; date/time values retain their local ISO representation.",
-      "The custom time picker defaults to sliders for hour and minute selection; the original list UI is available through pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
+      "The custom time picker defaults to sliders for hour and minute selection; the original scrolling wheel UI and compact list UI are available via pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
       "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
       "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
       "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
       "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators.",
-      "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions."
+      "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions.",
+      "Release checks audit the complete locked workspace and exact package consumer dependency tree, reject unexpected archive payloads or export targets, and preserve the owner-approved trusted publishing gates. A clean audit is a point-in-time result, not a guarantee of future safety."
     ],
     "migration": "The candidate archive and its examples are separate from the published npm package. Custom picker, radio and field validation defaults change; verify your existing visual overrides, form validation display, and keyboard behavior before upgrading."
   },
@@ -51,7 +52,7 @@
     "version": "0.3.0",
     "status": "published",
     "date": "2026-12-28T11:35:51Z",
-    "title": "First public stable-version package",
+    "title": "First regular npm package",
     "changes": [
       "36 standalone components including Tooltip, Tabs, Stepper and SnackBar; five independent field-binding strategies.",
       "Distributed Angular partial-compiled declarations and ES modules, with npm-installable package metadata and an MIT license."

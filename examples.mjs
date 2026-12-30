@@ -14,7 +14,8 @@ const files = [];
 function collect(node) {
   if (
     ts.isPropertyAssignment(node) &&
-    node.name.getText(source) === "examples"
+    (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+    node.name.text === "examples"
   ) {
     assert(ts.isArrayLiteralExpression(node.initializer));
     for (const snippet of node.initializer.elements) {
@@ -36,7 +37,7 @@ try {
     writeFileSync(dir + "/" + name, example);
     files.push(name);
   }
-  assert(files.length > 0);
+  assert.equal(files.length, 156, "All example modes and all 40 standalone customizations must compile");
   writeFileSync(
     dir + "/tsconfig.json",
     JSON.stringify({

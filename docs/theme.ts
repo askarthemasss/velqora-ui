@@ -1,7 +1,7 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
-  Skeleton: "div span",
-  Empty: "section button",
+  Skeleton: ".vq-skeleton .vq-skeleton-line .vq-visually-hidden",
+  Empty: ".vq-empty .vq-empty-icon .vq-empty-heading .vq-empty-description .vq-empty-action",
   TooltipDirective: "button [role=tooltip]",
   Autocomplete: "input .vq-panel .vq-option",
   Input: field,
@@ -20,7 +20,7 @@ export const parts: Record<string, string> = {
   MultiSelect:
     ".vq-trigger .vq-chip .vq-chips .vq-panel .vq-list .vq-option .vq-clear",
   Date: ".vq-frame .vq-suffix .vq-panel .vq-nav .vq-days .vq-picker-actions",
-  Time: ".vq-frame .vq-suffix .vq-panel .vq-time-choices .vq-precision-editor .vq-picker-actions",
+  Time: ".vq-frame .vq-suffix .vq-panel .vq-time-choices .vq-time-wheel .vq-time-sliders .vq-time-slider-label .vq-time-slider-bounds .vq-precise-slider .vq-precision-editor .vq-picker-actions",
   Password: ".vq-frame input .vq-label .vq-suffix",
   Search: ".vq-frame input svg .vq-suffix",
   Tel: ".vq-frame .vq-country input .vq-label",
@@ -44,8 +44,8 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
-  "Skeleton": "",
-  "Empty": "",
+  "Skeleton": "skeleton-gap skeleton-width skeleton-height skeleton-radius skeleton-color",
+  "Empty": "empty-gap empty-padding empty-tone empty-icon-size empty-radius empty-heading-size accent on-accent radius focus",
   "TooltipDirective": "tooltip-bg tooltip-text tooltip-radius tooltip-padding tooltip-width",
   "Autocomplete": "accent radius option-gap",
   "Input": "control-width control-height accent border surface text focus radius error-text warning-text affix-color",
@@ -59,7 +59,7 @@ export const tokens: Record<string, string> = {
   "Checkbox": "control-width control-height accent border surface text focus radius error-text warning-text check-size check-label-gap",
   "Switch": "control-width control-height accent border surface text focus radius error-text warning-text check-label-gap switch-width switch-height switch-off switch-thumb",
   "Date": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-day-height picker-gap",
-  "Time": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-gap picker-preview-size time-slider-gap time-slider-height",
+  "Time": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-gap picker-preview-size time-slider-gap time-slider-height time-wheel-option-padding",
   "Dialog": "dialog-width dialog-radius backdrop surface-padding",
   "Card": "card-accent card-subtitle shadow surface-padding card-footer-gap",
   "Badge": "badge-text badge-radius badge-square-radius",
