@@ -439,7 +439,7 @@ export class VqInput
       useExisting: forwardRef(() => VqSelect),
     },
   ],
-  styles: [field],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} `],
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
@@ -676,7 +676,7 @@ export class VqSelect
       useExisting: forwardRef(() => VqMultiSelect),
     },
   ],
-  styles: [field],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} `],
   template: `<section
     #root
     (focusout)="exitGroup($event, root)"
@@ -949,11 +949,20 @@ export class VqMultiSelect
       useExisting: forwardRef(() => VqRadio),
     },
   ],
-  styles: [field],
-  template: `<fieldset #radios (focusout)="leave($event, radios)">
+  styles: [field, `
+    .vq-radio-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-radio-gap,.75rem)}
+    fieldset[data-orientation=vertical] .vq-radio-options{flex-direction:column}
+    .vq-radio-option{display:inline-flex;align-items:center;gap:var(--vq-radio-label-gap,.5em);margin:0;padding:.25em 0;border:0;background:transparent}
+    .vq-radio-option:has(:checked){background:transparent}
+    .vq-radio-option input{margin:0;box-shadow:none;flex:none}
+    fieldset[data-radio-style=boxed] .vq-radio-option{padding:.55em .85em;border:1px solid var(--edge)}
+    fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
+  `],
+  template: `<fieldset #radios [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
       <legend>{{ label() }}</legend>
+      <div class="vq-radio-options">
       @for (x of options(); track x.id) {
-        <label
+        <label class="vq-radio-option"
           ><input
             type="radio"
         [attr.aria-disabled]="isReadonly() || null"
@@ -971,6 +980,7 @@ export class VqMultiSelect
           />{{ x.label }}</label
         >
       }
+      </div>
     </fieldset>
     @if (invalid() && errorText()) {
       <small role="alert">{{ errorText() }}</small>
@@ -988,6 +998,8 @@ export class VqRadio
   }
   options = input.required<readonly VqOption[]>();
   group = input.required<string>();
+  radioStyle = input<"plain" | "boxed">("plain");
+  orientation = input<"horizontal" | "vertical">("horizontal");
   chooseRadio(id: string, radios: HTMLElement) {
     this.commit(id);
     if (this.current() !== id) {
