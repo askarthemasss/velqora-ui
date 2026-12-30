@@ -39,7 +39,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
+For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All 36 components](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -79,11 +79,11 @@ The expanded studio and component guides show a required/optional API table, a s
 
 Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
-Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available.
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="list"` keeps the previous expanded design. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode` and `validationMessages`; apply Angular validators for business rules.
 
 ### Release history
 
-The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch. The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published.
+The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish npm publications, preserved candidate archives, migration notes and unreleased work. See the [source release history](docs/release-history.json) while reviewing a branch. The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
 
 ## Multiple selection
 

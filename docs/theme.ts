@@ -51,7 +51,7 @@ export const tokens: Record<string, string> = {
   "Checkbox": "control-width control-height accent border surface text focus radius error-text warning-text check-size check-label-gap",
   "Switch": "control-width control-height accent border surface text focus radius error-text warning-text check-label-gap switch-width switch-height switch-off switch-thumb",
   "Date": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-day-height picker-gap",
-  "Time": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-gap picker-preview-size",
+  "Time": "control-width control-height accent border surface text focus radius error-text warning-text accent-text overlay-z-index shadow picker-icon-size picker-padding picker-gap picker-preview-size time-slider-gap time-slider-height",
   "Dialog": "dialog-width dialog-radius backdrop surface-padding",
   "Card": "card-accent card-subtitle shadow surface-padding card-footer-gap",
   "Badge": "badge-text badge-radius badge-square-radius",

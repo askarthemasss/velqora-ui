@@ -299,6 +299,8 @@ export const recipes: Record<
         '<vq-number label="Seats" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"42.5\" [precision]=\"2\" [step]=\"0.01\" [minimum]=\"0\" [maximum]=\"100\" percentSymbol=\"%\" percentUnitLabel=\"percent\" validationMode=\"input\" />", desc: "The numeric model stores percentage points: 42.5 represents 42.5%, not 0.425. Defaults are 0\u2013100 in percent mode; precision validates decimal places without silently rounding. Change min/max for other percentage ranges." },
+    { title: "Out-of-range percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"120\" [precision]=\"2\" [step]=\"0.01\" validationMode=\"always\" [validationMessages]=\"{maximum:'Completion must not exceed 100%.'}\" />", desc: "This real constraint error is visible immediately. Enter a value between 0 and 100 to remove the message. Angular forms still own submission policy." },
   ],
   Slider: [
     {
@@ -356,12 +358,13 @@ export const recipes: Record<
       example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
       desc: "The calendar and editable ISO field use a single custom picker. Native mode is available explicitly with pickerMode=\"native\".",
     },
+    { title: "Native picker", example: "<vq-date label=\"Local calendar\" value=\"2027-01-15\" pickerMode=\"native\" />", desc: "Native mode is exclusive; the custom calendar is not shown." },
   ],
   Time: [
     {
       title: "Bounds and increments",
       example:
-        '<vq-time label="Start time" minimum="09:00" maximum="18:00" [step]="900" value="10:30" />',
+        '<vq-time label="Start time" minimum="09:00" maximum="18:00" [step]="900" value="10:30" pickerVariant="list" />',
       desc: "Time constraints use local time strings and steps in seconds. Custom mode supports precision without opening the native picker; validate business rules in Angular.",
     },
     {
@@ -387,6 +390,9 @@ export const recipes: Record<
       example: "<vq-time label=\"Start time\" value=\"09:30\" pickerMode=\"custom\" placeholder=\"HH:mm\" [panelWidth]=\"320\" panelClass=\"clock-panel\"><span vq-picker-icon aria-hidden=\"true\">◷</span></vq-time>",
       desc: "Choose hour and minute, then apply. Clear and Cancel remain independent; native mode is explicit.",
     },
+    { title: "Slider and custom labels", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"slider\" minimum=\"08:00\" maximum=\"18:00\" [step]=\"900\" [pickerLabels]=\"{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}\" />", desc: "Sliders are the default in custom mode and represent only available choices. Apply commits the draft, while Cancel preserves the previous value. Explicit labels customize localization." },
+    { title: "Native picker", example: "<vq-time label=\"Local time\" value=\"09:30\" pickerMode=\"native\" />", desc: "Use native mode when system picker appearance is appropriate. It never opens the custom panel." },
+    { title: "Second-precision input", example: "<vq-time label=\"Scheduled instant (local)\" value=\"09:30:15\" minimum=\"09:00:15\" [step]=\"30\" pickerVariant=\"slider\" />", desc: "Use HH:mm:ss for precise local-time values. The exact editor remains available when sub-minute steps cannot be represented by hour/minute sliders." },
   ],
   Color: [
     {
@@ -476,6 +482,8 @@ export const recipes: Record<
         '<vq-email label="Work email" [required]="true" [invalid]="true" errorText="Review this field" />',
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
+    { title: "Invalid email and correction", example: "<vq-email label=\"Work email\" value=\"team@\" validationMode=\"always\" [validationMessages]=\"{email:'Enter a complete address, for example team@example.com.'}\" />", desc: "The entered value is invalid, rather than a forced error flag. Edit it to team@example.com to remove the message. The example uses a reserved sample domain." },
+    { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch; valid input clears the built-in message." },
   ],
   Search: [
     {

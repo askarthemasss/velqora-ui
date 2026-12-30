@@ -663,7 +663,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Number0'){<vq-number
+          />} @case('Number4'){<vq-number label="Completion" format="percent" [value]="42.5" [precision]="2" [step]="0.01" [minimum]="0" [maximum]="100" percentSymbol="%" percentUnitLabel="percent" validationMode="input" />} @case('Number5'){<vq-number label="Completion" format="percent" [value]="120" [precision]="2" [step]="0.01" validationMode="always" [validationMessages]="{maximum:'Completion must not exceed 100%.'}" />} @case('Number0'){<vq-number
             label="Seats"
             [minimum]="1"
             [maximum]="12"
@@ -703,7 +703,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
@@ -722,12 +722,13 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"
             [step]="900"
             value="10:30"
+            pickerVariant="list"
           />} @case('Time1'){<vq-time
             label="Start time"
             density="compact"
@@ -781,7 +782,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Email0'){<vq-email
+          />} @case('Email5'){<vq-email label="Work email" value="team@" validationMode="always" [validationMessages]="{email:'Enter a complete address, for example team@example.com.'}" />} @case('Email6'){<vq-email label="Work email" [required]="true" validationMode="touched" placeholder="team@example.com" />} @case('Email0'){<vq-email
             label="Work email"
             placeholder="Enter a value"
             [limit]="32"

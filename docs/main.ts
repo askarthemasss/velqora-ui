@@ -6,8 +6,8 @@ import customizationData from "./customization.json";
 import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
-import { FormsModule, ReactiveFormsModule, FormControl } from "@angular/forms";
-import { form, FormField } from "@angular/forms/signals";
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
+import { form, FormField, email, required } from "@angular/forms/signals";
 import { bootstrapApplication } from "@angular/platform-browser";
 import {
   VqInput,
@@ -295,8 +295,8 @@ const items = [
     examples: [
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail],\n  template: `<vq-email label=\"Work email\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<string>(\"team@example.com\");\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail],\n  template: `<vq-email label=\"Work email\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"team@example.com\";\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, ReactiveFormsModule],\n  template: `<vq-email label=\"Work email\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"team@example.com\", {nonNullable:true});\n}",
-      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormField],\n  template: `<vq-email label=\"Work email\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"team@example.com\" as string}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, ReactiveFormsModule],\n  template: `<vq-email label=\"Work email\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<string>(\"team@example.com\", {nonNullable:true, validators:[Validators.required, Validators.email]});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormField, form, email, required } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormField],\n  template: `<vq-email label=\"Work email\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: \"team@example.com\" as string}), path => { required(path.entry); email(path.entry); });\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqEmail } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqEmail, FormsModule],\n  template: `<vq-email label=\"Work email\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: string = \"team@example.com\";\n}",
     ],
   },
@@ -649,9 +649,9 @@ class Docs {
   vEmail = signal<string>("team@example.com");
   vEmailPlain: string = "team@example.com";
   vEmailControl = new FormControl<string>("team@example.com", {
-    nonNullable: true,
+    nonNullable: true, validators: [Validators.required, Validators.email],
   });
-  vEmailForm = form(signal({ entry: "team@example.com" as string }));
+  vEmailForm = form(signal({ entry: "team@example.com" as string }), path => { required(path.entry); email(path.entry); });
   vSearch = signal<string>("");
   vSearchPlain: string = "";
   vSearchControl = new FormControl<string>("", { nonNullable: true });
