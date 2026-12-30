@@ -282,11 +282,16 @@ try {
   const nativeInput=page.locator(selector);
   await nativeInput.focus();await nativeInput.press('Backspace');
   await page.waitForFunction(sel=>document.querySelector(sel)?.validity.badInput===true,selector);
+  // badInput changes in the native event; the Angular error binding is
+  // rendered on the next frame. The unchanged model is already visible
+  // before that render, so explicitly wait for the real accessibility state.
+  await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute('aria-invalid')==='true',selector);
   await expectText('#native-picker-state',unchanged);
   assert.equal(await nativeInput.getAttribute('aria-invalid'),'true');
   await nativeInput.fill('');await expectText('#native-picker-state',cleared);
   assert.equal(await nativeInput.evaluate(el=>el.validity.badInput),false);
   await nativeInput.fill(restored);await expectText('#native-picker-state',unchanged);
+  await page.waitForFunction(sel=>document.querySelector(sel)?.getAttribute('aria-invalid')===null,selector);
   assert.equal(await nativeInput.getAttribute('aria-invalid'),null);
  }
  // Real form validation sees bad native drafts without erasing values, and
@@ -321,7 +326,9 @@ try {
  await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='time'&&!document.querySelector('#native-time .vq-panel'));
  // Integer millisecond arithmetic preserves fractional native step behavior.
  await page.locator('#fractional-time input').fill('09:00:00.200');await expectText('#fractional-time-state','09:00:00.200');
- await page.locator('#fractional-time input').fill('09:00:00.250');await expectText('#fractional-time-state','09:00:00.200');
+ await page.locator('#fractional-time input').fill('09:00:00.250');
+ await page.waitForFunction(()=>document.querySelector('#fractional-time input')?.getAttribute('aria-invalid')==='true');
+ await expectText('#fractional-time-state','09:00:00.200');
  assert.equal(await page.locator('#fractional-time input').getAttribute('aria-invalid'),'true');
  await page.locator('#fractional-time input').press('Escape');
  await page.locator('#fractional-time .vq-suffix').click();
