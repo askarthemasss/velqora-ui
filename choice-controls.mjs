@@ -71,7 +71,7 @@ try {
     await p.keyboard.press("Escape");
     await panel.waitFor({state:"detached"});
     assert.equal(await p.locator("#choice-expanded").innerText(),"OC");
-    assert.equal(await select.evaluate(e=>document.activeElement===e),true);
+    await select.evaluate(e=>e.ownerDocument.activeElement===e).then(v=>assert.equal(v,true));
     await p.locator("#choice-toggle-load").click();
     await select.click();
     assert.equal(await panel.getByRole("status").innerText(),"Waiting for choices");
@@ -80,6 +80,7 @@ try {
     const defaultMulti=p.locator("#choice-multi-default .vq-trigger");
     await defaultMulti.click();
     const selected=p.locator("#choice-multi-default .vq-option[aria-pressed=true]");
+    await selected.first().waitFor();
     assert.equal(await selected.count(),2);
     const boxes=await selected.evaluateAll(rows=>rows.map(e=>{const b=e.getBoundingClientRect();return {top:b.top,bottom:b.bottom};}));
     assert.ok(boxes[1].top-boxes[0].bottom>=3.9,"adjacent selected options must have a visible gap");
@@ -92,7 +93,8 @@ try {
     await p.locator("#choice-toggle-chips").click();
     assert.equal(await multi.locator(".vq-chips").count(),0);
     await multi.locator(".vq-trigger").click();
-    assert.equal(await multi.getByRole("button",{name:"Select visible"}).count(),1);
+    await multi.getByRole("button",{name:"Select visible",exact:true}).waitFor();
+    assert.equal(await multi.getByRole("button",{name:"Select visible",exact:true}).count(),1);
     await multi.getByRole("button",{name:"Alpha",exact:true}).click();
     await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="b");
     await p.keyboard.press("Escape");
