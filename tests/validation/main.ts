@@ -18,14 +18,22 @@ import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMon
  <vq-email id="reactive" label="Reactive" [formControl]="reactive" />
  <output id="reactive-state">{{reactive.value}}|{{reactive.invalid}}|{{reactive.touched}}|{{reactive.errors?.['vqValidation']?.kind}}|{{reactive.errors?.['policy']?.message}}|{{reactiveEvents()}}</output>
  <button id="reset-reactive" (click)="reactive.reset()">Reset</button>
+ <button id="untouch-reactive" (click)="reactive.markAsUntouched(); reactive.markAsPristine()">Clear touched/pristine</button>
+ <button id="touch-reactive" (click)="reactive.markAsTouched()">Mark as touched</button>
  <button id="server-error" (click)="reactive.setErrors({server:{message:'Server policy error.'}});reactive.markAsTouched()">Server error</button>
  <vq-email id="signal" label="Signal email" [formField]="fields.mail"/>
  <output id="signal-state">{{data().mail}}|{{fields.mail().invalid()}}|{{fields.mail().touched()}}</output>
  <output id="signal-errors">{{signalErrors()}}</output><button id="reset-signal" (click)="fields.mail().reset()">Reset Signal field</button>
+ <vq-email id="signal-manual" label="Signal explicit" [formField]="fields.override" [invalid]="forceInvalid()" errorText="Explicit external error."/>
+ <button id="force-invalid" (click)="forceInvalid.set(true)">Force explicit error</button>
  <vq-email id="ngmodel" label="Template-driven email" [(ngModel)]="ngmail" #field="ngModel"/>
  <output id="ngmail-state">{{ngmail}}|{{field.invalid}}|{{field.touched}}</output>
  <vq-number id="percent" label="Discount" format="percent" [precision]="2" [step]="0.01" [(value)]="percent" (committed)="count.update(n=>n+1)" [validationMessages]="{maximum:'Discount may not exceed 100%.'}"/>
  <output id="percent-state">{{percent()}}|{{count()}}</output>
+ <button id="write-percent" (click)="percent.set(7)">Replace percent model</button>
+ <vq-number id="large-valid" label="Large exact amount" validationMode="always" [value]="1000000000.06" [step]="0.01"/>
+ <vq-number id="large-invalid" label="Large off-grid amount" validationMode="always" [value]="1000000000.065" [step]="0.01"/>
+ <vq-number id="offset-valid" label="Offset exact amount" validationMode="always" [minimum]="0.05" [value]="0.35" [step]="0.1"/>
  <vq-number id="percent-custom" label="Growth" format="percent" [minimum]="-100" [maximum]="200" [precision]="1" [step]="0.1" percentUnitLabel="percentage points" percentSymbol="pct" [formControl]="growth"/>
  <output id="growth-state">{{growth.value}}|{{growth.invalid}}|{{growth.errors?.['vqValidation']?.kind}}|{{growthEvents()}}</output>
  <button id="reset-growth" (click)="growth.reset()">Reset growth</button>
@@ -57,7 +65,8 @@ class TestValidation {
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
  bounded=new FormControl(5,{nonNullable:true}); ceiling=signal(10);
  percent=signal<number|null>(25); count=signal(0);
- data=signal({mail:''}); fields=form(this.data, path=>{required(path.mail,{message:'Enter your email.'});email(path.mail,{message:'Use a valid schema email.'});});
+ forceInvalid=signal(false);
+ data=signal({mail:'',override:'ok@example.com'}); fields=form(this.data, path=>{required(path.mail,{message:'Enter your email.'});email(path.mail,{message:'Use a valid schema email.'});});
  signalErrors=()=>this.fields.mail().errors().map(e=>e.kind+':'+e.message).join('|');
  ngmail='';
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;

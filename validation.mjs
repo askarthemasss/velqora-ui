@@ -17,7 +17,7 @@ let browser;
 try {
  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
  const p=await browser.newPage();const errors=[];
- p.on('pageerror',e=>errors.push(e.message)); p.setDefaultTimeout(12000);
+ p.on('pageerror',e=>errors.push(e.message)); p.on('console',e=>{if(e.type()==='error') errors.push(e.text());}); p.setDefaultTimeout(12000);
  await p.goto('http://127.0.0.1:'+server.address().port);
  const field=id=>p.locator('#'+id+' input');
  const message=id=>p.locator('#'+id+' .vq-error');
@@ -41,16 +41,22 @@ try {
  await field('reactive').fill('not-email');await blur();
  await assertError('reactive','Enter a valid email address (name@example.com).');
  await waitText('#reactive-state','not-email|true|true|email||'+(before+1));
+ await p.locator('#untouch-reactive').click();await noError('reactive');
+ await p.locator('#touch-reactive').click();await assertError('reactive','Enter a valid email address (name@example.com).');
  await field('reactive').fill('me@blocked.example');await assertError('reactive','Policy rejects this domain.');
  await p.locator('#server-error').click();await assertError('reactive','Server policy error.');
  await p.locator('#reset-reactive').click();await noError('reactive');
  await field('reactive').fill('valid@example.com');await blur();await noError('reactive');
  assert.match(await p.locator('#reactive-state').textContent(),/^valid@example.com\|false\|true\|/);
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
+ assert.equal(await message('signal').count(),0);
  await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
  await waitText('#signal-state','bad|true|true');
+ await p.locator('#reset-signal').click(); await noError('signal');
+ await waitText('#signal-state','bad|true|false');
  await field('signal').fill('good@example.com');await blur();await noError('signal');
  await waitText('#signal-state','good@example.com|false|true');
+ await p.locator('#force-invalid').click();await assertError('signal-manual','Explicit external error.');
  // Template-driven validators are registered too.
  await field('ngmodel').fill('broken');await blur();await assertError('ngmodel','Enter a valid email address (name@example.com).');
  await waitText('#ngmail-state','broken|true|true');
@@ -63,6 +69,15 @@ try {
  await field('percent').fill('33.255');await assertError('percent','Use no more than 2 decimal places.');
  await waitText('#percent-state','33.255|3');
  await field('percent').fill('99.99');await noError('percent');
+ assert.equal(await message('large-valid').count(),0);
+ assert.equal(await message('offset-valid').count(),0);
+ await assertError('large-invalid','Choose a value in increments of 0.01.');
+ await field('percent').fill(''); await field('percent').press('e');await blur();
+ await assertError('percent','Enter a valid number.');
+ const userCommits=Number((await p.locator('#percent-state').textContent()).split('|').at(-1));
+ await p.locator('#write-percent').click(); await noError('percent');
+ await waitText('#percent-state','7|'+userCommits);
+ assert.equal(await field('percent').inputValue(),'7');
  before=Number((await p.locator('#growth-state').textContent()).split('|').at(-1));
  await field('percent-custom').fill('-50.5');await blur();await noError('percent-custom');
  await waitText('#growth-state','-50.5|false||'+(before+1));
