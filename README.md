@@ -80,6 +80,14 @@ Field components allow an optional visible label; provide `ariaLabel` or `ariaLa
 
 Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available.
 
+### 0.3.4 candidate: exclusive pickers and deeper customization
+
+- Date and time editors use mutually exclusive custom and native modes. The default custom editor retains local date/time strings without timezone conversion, and the streamlined time panel applies a draft explicitly.
+- Radio options are plain by default, with optional outlined cards. Dropdown rows are separated, and checkbox labels are optional when an accessible name is supplied.
+- All field controls share optional label, sizing, palette, radius, class, help, warning and validation-message APIs. Typed `committed` events report accepted user changes; per-component inputs, outputs and template/slot hooks provide deeper customization.
+- The studio and 36 component guides provide copyable Angular examples, per-component API declarations and scoped style examples. A single performance guide explains optional loading with `@defer`.
+- The new APIs target the unreleased **0.3.4 candidate**. The verified npm registry version remains 0.3.3. Build the exact candidate locally with `npm run build` and install `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular consumer to evaluate them.
+
 ### 0.3.3 published: anchored picker overlays
 
 - Select, MultiSelect, Date and Time now open as anchored overlays rather than pushing the surrounding layout.
