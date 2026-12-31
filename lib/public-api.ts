@@ -9,7 +9,7 @@ import {
   output,
   ModelSignal,
 } from "@angular/core";
-import { NG_VALUE_ACCESSOR, NG_VALIDATORS, NgControl, ControlValueAccessor, Validator, AbstractControl, ValidationErrors, Validators } from "@angular/forms";
+import { NG_VALUE_ACCESSOR, NG_VALIDATORS, NgControl, ControlValueAccessor, Validator, AbstractControl, ValidationErrors, Validators, ControlContainer, AbstractFormDirective, NgForm, FormSubmittedEvent, FormResetEvent } from "@angular/forms";
 import type { SimpleChanges } from "@angular/core";
 import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
@@ -139,6 +139,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     const tokens = [
       ...this.ariaDescribedBy().trim().split(/\s+/),
       this.displayError() || this.hint() ? this.feedbackId("message") : null,
+      this.pendingMessage() ? this.feedbackId("pending") : null,
       this.warningText() ? this.feedbackId("warning") : null,
       this.helpDescription() ? this.feedbackId("help") : null,
       extra,
@@ -150,7 +151,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","warning","help","draft","unit","options","calendar"].some(kind =>
+    while (["message","pending","warning","help","draft","unit","options","calendar"].some(kind =>
       document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -173,8 +174,13 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   invalid = input(false);
   /** Explicit application error for any binding mode; Signal Forms reserves invalid. */
   forceInvalid = input(false);
-  /** Intrinsic messages appear after editing or blur by default. Untouched controls remain quiet. */
-  validationMode = input<"touched" | "input" | "always" | "none">("input");
+  /** Reveal errors after editing, blur or actual owning-form submit by default. */
+  validationMode = input<"touched" | "input" | "submit" | "always" | "none">("input");
+  /** Explicit submit state for direct/app-managed or submit-only Signal Forms. */
+  submitted = input(false);
+  /** Application-owned pending state; classic and Signal Forms also supply it. */
+  pending = input(false);
+  pendingText = input("Checking…");
   validationMessages = input<Readonly<Partial<Record<VqValidationKind, string>>>>({});
   validateValue = input<((value: T) => string | null) | undefined>();
   // Signal Forms supplies these state inputs when using [formField].
@@ -200,7 +206,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   helpDescription = computed(() => this.helpText() || this.tooltip());
   statusDescription = computed(() => [
     this.displayError() || this.hint(),
-    this.warningText(), this.helpDescription(),
+    this.pendingMessage(), this.warningText(), this.helpDescription(),
   ].filter(Boolean).join(". ") || null);
   // Only accepted user commits emit this event; programmatic form/model
   // writes and a synchronous CVA rollback to the previous value do not.
@@ -216,7 +222,13 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private readonly signalField = signal<FormField<unknown> | null>(null);
   private observedControl: AbstractControl | null = null;
   private observedSubscription?: Subscription;
-  private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean } | null>(null);
+  private observedForm: AbstractControl | null = null;
+  private observedFormDirective: AbstractFormDirective | NgForm | null = null;
+  private formSubmissionSubscription?: Subscription;
+  private readonly legacySubmitted = signal(false);
+  private readonly formState = signal<{ errors: ValidationErrors | null; touched: boolean; dirty: boolean; pending: boolean } | null>(null);
+  fieldPending = computed(() => !this.off() && (this.pending() || !!this.signalField()?.state().pending() || !!this.formState()?.pending));
+  pendingMessage = computed(() => this.fieldPending() ? this.pendingText().trim() : "");
   private formSyncPending = false;
   private constraintChanged = () => {};
   /** Bind to [invalid]/errorText for application-owned validation state. */
@@ -263,7 +275,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (this.off() || mode === "none") return "";
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
     const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
-    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || touched || (mode === "input" && dirty);
+    const submitted = this.submitted() || this.legacySubmitted();
+    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode !== "submit" && (touched || (mode === "input" && dirty)));
     if (!show) return "";
     const external = this.formErrorMessage();
     if (external) return this.errorText() || external;
@@ -304,16 +317,41 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     // emitEvent:false intentionally skips the subscription, so reconcile once
     // on each actual host check even when the FormControl instance is unchanged.
     if (control || controlChanged) this.syncLegacyFormState();
+    this.observeOwningForm(control);
+  }
+  private observeOwningForm(control: AbstractControl | null) {
+    const container = control ? this.formInjector.get(ControlContainer, null, {skipSelf:true}) : null;
+    const directive = container?.formDirective;
+    // A standalone [formControl] or [ngModelOptions]="{standalone:true}"
+    // inside a form does not belong to the form's model tree.
+    const owner = (directive instanceof AbstractFormDirective || directive instanceof NgForm) && directive.control === control?.root ? directive : null;
+    const root = owner?.control ?? null;
+    if (root !== this.observedForm || owner !== this.observedFormDirective) {
+      this.formSubmissionSubscription?.unsubscribe();
+      this.observedForm = root;
+      this.observedFormDirective = owner;
+      this.formSubmissionSubscription = root?.events.subscribe(event => {
+        if (event instanceof FormSubmittedEvent) this.syncLegacySubmission();
+        if (event instanceof FormResetEvent) {
+          // Angular clears submitted after resetting the underlying model.
+          queueMicrotask(() => { if (!this.lifecycle.destroyed) this.syncLegacySubmission(); });
+        }
+      });
+    }
+    this.syncLegacySubmission();
+  }
+  private syncLegacySubmission() {
+    this.legacySubmitted.set(this.observedFormDirective?.submitted ?? false);
   }
   private syncLegacyFormState() {
     const control = this.observedControl;
     this.formState.update(previous => {
       if (!control) return null;
-      const { errors, touched, dirty } = control;
+      const { errors, touched, dirty, pending } = control;
       // Keep the identical signal value when nothing changed; checking a form
       // must not repeatedly invalidate OnPush views or cause form emissions.
-      return previous && previous.errors === errors && previous.touched === touched && previous.dirty === dirty
-        ? previous : { errors, touched, dirty };
+      return previous && previous.errors === errors && previous.touched === touched && previous.dirty === dirty && previous.pending === pending
+        ? previous : { errors, touched, dirty, pending };
     });
   }
   private syncLegacyFormStateAfterWrite() {
@@ -324,11 +362,14 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     // child whose OnPush host may not itself be checked on this render.
     queueMicrotask(() => {
       this.formSyncPending = false;
-      if (!this.lifecycle.destroyed) this.syncLegacyFormState();
+      if (!this.lifecycle.destroyed) { this.syncLegacyFormState(); this.syncLegacySubmission(); }
     });
   }
   constructor() {
-    this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe());
+    this.lifecycle.onDestroy(() => {
+      this.observedSubscription?.unsubscribe();
+      this.formSubmissionSubscription?.unsubscribe();
+    });
   }
   ngAfterViewInit() {
     // A DOM-free CVA can be constructed with no application render scheduler.
@@ -594,19 +635,23 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 .vq-field-copy{flex:1;min-width:0;overflow-wrap:anywhere}
 .vq-field-copy small{margin-top:0}
 .vq-field-copy small+small{margin-top:4px}
+.vq-pending{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));opacity:1}
 .vq-field-help{flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
 .vq-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 `;
 // Shared feedback for all field widgets. The collision-aware tooltip directive
 // escapes clipped containers and supports hover, focus, touch and Escape.
-const fieldMessages = `@if (displayError() || hint() || warningText() || helpDescription()) {
+const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warningText() || helpDescription()) {
   <div class="vq-field-status">
     <div class="vq-field-copy">
       @if (displayError()) {
         <small class="vq-error" [attr.id]="feedbackId('message')" role="alert">{{ displayError() }}</small>
       } @else if (hint()) {
         <small class="vq-hint" [attr.id]="feedbackId('message')">{{ hint() }}</small>
+      }
+      @if (pendingMessage()) {
+        <small class="vq-pending" [attr.id]="feedbackId('pending')" role="status">{{ pendingMessage() }}</small>
       }
       @if (warningText()) {
         <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
@@ -656,6 +701,7 @@ const fieldMessages = `@if (displayError() || hint() || warningText() || helpDes
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -732,6 +778,7 @@ export class VqInput
       [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
       #trigger
       type="button"
       [disabled]="off()"
@@ -1028,6 +1075,7 @@ export class VqSelect
       [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
       #trigger
       type="button"
       [disabled]="off()"
@@ -1369,6 +1417,7 @@ export class VqMultiSelect
             [tabIndex]="effectiveTabIndex()"
             [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
             [attr.aria-invalid]="effectiveInvalid() || null"
           />{{ x.label }}</label
         >
@@ -1437,6 +1486,7 @@ export class VqRadio
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
@@ -1492,6 +1542,7 @@ export class VqSwitch
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
@@ -1554,6 +1605,7 @@ export class VqCheckbox
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1620,6 +1672,7 @@ export class VqTextarea
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="numberDescription()"
         [attr.aria-describedby]="descriptionIds(format() === 'percent' ? feedbackId('unit') : null)"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1723,6 +1776,7 @@ export class VqNumber
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1842,6 +1896,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
           [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -2203,6 +2258,7 @@ const millisToLocalTime = (millis: number) => {
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
           [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -2585,6 +2641,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -2643,6 +2700,7 @@ export class VqColor
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -2743,6 +2801,7 @@ export class VqPassword
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -2818,6 +2877,7 @@ export class VqEmail
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -2926,6 +2986,7 @@ export class VqSearch
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="local()"
           (input)="
@@ -3063,6 +3124,7 @@ export class VqTel
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -3131,6 +3193,7 @@ export class VqUrl
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -3913,6 +3976,7 @@ function nextAutocompleteId(): string {
         [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         [attr.aria-expanded]="isExpanded()"
         [attr.aria-controls]="isExpanded() ? listboxId() : null"

@@ -93,6 +93,69 @@ try {
  await p.locator('#disable-picker-forms').click();await expectPickers(true);
  await p.locator('#enable-picker-forms').click();await expectPickers(false);
  await p.locator('#lock-pickers').click();await expectPickers(true);
+ // Classic owning-form submit reveals untouched errors, without affecting
+ // standalone controls or the explicit none policy. Submit-only ignores blur.
+ await field('submit-reactive').waitFor();
+ await noError('submit-reactive');await noError('submit-only-reactive');
+ await field('submit-only-reactive').focus();await blur();await noError('submit-only-reactive');
+ await p.locator('#submit-reactive-button').click();
+ await assertError('submit-reactive','This field is required.');
+ await assertError('submit-only-reactive','This field is required.');
+ await noError('submit-none');await noError('submit-unrelated');
+ assert.equal(await field('submit-reactive').evaluate(e=>document.activeElement===e),true);
+ await field('submit-only-reactive').fill('Orbit');
+ await waitText('#submit-only-value','');
+ await p.locator('#submit-reactive-button').click();
+ await waitText('#submit-only-value','Orbit');await noError('submit-only-reactive');
+ await p.locator('#reset-reactive-form').click();await noError('submit-reactive');await noError('submit-only-reactive');
+ // Template-driven submission and reset use the same public form event.
+ await noError('submit-template');await p.locator('#submit-template-button').click();
+ await assertError('submit-template','This field is required.');
+ await p.locator('#reset-template-form').click();await noError('submit-template');
+ await field('submit-direct').focus();await blur();await noError('submit-direct');
+ await p.locator('#submit-direct-button').click();await assertError('submit-direct','This field is required.');
+ await p.locator('#submit-direct-button').click();await noError('submit-direct');
+ // Pending is not invalid, does not prevent editing, and references the
+ // actual polite status while preserving explicit application errors.
+ const waitPending=async(id,text)=>{
+   const status=p.locator('#'+id+' .vq-pending');
+   await waitText('#'+id+' .vq-pending',text);
+   assert.equal(await field(id).getAttribute('aria-busy'),'true');
+   const idref=await status.getAttribute('id');
+   assert.ok(idref && (await field(id).getAttribute('aria-describedby')).split(/\s+/).includes(idref));
+   assert.equal(await field(id).isEditable(),true);
+ };
+ const clearPending=async(id)=>{
+   await p.locator('#'+id+' .vq-pending').waitFor({state:'detached'});
+   assert.equal(await field(id).getAttribute('aria-busy'),null);
+ };
+ await p.locator('#toggle-pending-direct').click();await waitPending('pending-direct','Checking custom policy…');
+ assert.notEqual(await field('pending-direct').getAttribute('aria-invalid'),'true');
+ await p.locator('#toggle-invalid-direct').click();await assertError('pending-direct','Server error should stay visible.');
+ await waitPending('pending-direct','Checking custom policy…');
+ await p.locator('#toggle-invalid-direct').click();await noError('pending-direct');
+ await p.locator('#toggle-pending-direct').click();await clearPending('pending-direct');
+ await field('async-reactive').fill('old@example.com');await waitPending('async-reactive','Checking account availability…');
+ await field('async-reactive').fill('taken@example.com');await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#resolve-old').click();await waitPending('async-reactive','Checking account availability…');await noError('async-reactive');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');await assertError('async-reactive','Account is unavailable.');
+ await field('async-reactive').fill('free@example.com');await waitPending('async-reactive','Checking account availability…');await noError('async-reactive');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');await noError('async-reactive');
+ await field('async-reactive').fill('another@example.com');await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#disable-async').click();await clearPending('async-reactive');
+ await p.locator('#enable-async').click();await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');
+ // Native Signal Forms submit already marks fields touched. Its own pending
+ // state is reflected, without confusing pending with a validation error.
+ await noError('submit-signal');await p.locator('#submit-signal-button').click();
+ await assertError('submit-signal','Provide the Signal email.');
+ assert.equal(await field('submit-signal').evaluate(e=>document.activeElement===e),true);
+ await p.locator('#reset-signal-form').click();await noError('submit-signal');
+ await field('async-signal').fill('taken');await waitPending('async-signal','Checking project name…');
+ await p.locator('#resolve-signal').click();await clearPending('async-signal');await assertError('async-signal','Project name is unavailable.');
+ await field('async-signal').fill('free');await waitPending('async-signal','Checking project name…');await noError('async-signal');
+ await p.locator('#resolve-signal').click();await clearPending('async-signal');await noError('async-signal');
+
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
