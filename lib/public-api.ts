@@ -3807,7 +3807,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     dialog::backdrop{background:#0006}
     header,footer{padding:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
     header{border-bottom:1px solid var(--vq-border,#9598ad)}header h2{font-size:1rem;margin:0;flex:1;overflow-wrap:anywhere}
-    header button{margin-inline-start:auto;flex:none}
+    header button{margin-inline-start:auto;flex:none;min-width:var(--_vq-target)}
     section{padding:1rem;min-height:0;flex:1;overflow:auto;overflow-wrap:anywhere}
     footer{border-top:1px solid var(--vq-border,#9598ad);justify-content:flex-end}
   `],
@@ -3876,13 +3876,13 @@ let menuSequence = 0;
   `],
   host: {'[attr.data-density]':'density()','[style.--menu-width]':'panelWidth()+"px"'},
   template: `<button #trigger type="button" class="vq-menu-trigger" [disabled]="disabled() || !hasActions()"
-      [attr.aria-label]="ariaLabel() || null" aria-haspopup="menu" [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="ariaLabel() || (label().trim() ? null : 'Actions')" aria-haspopup="menu" [attr.aria-expanded]="expanded()"
       [attr.aria-controls]="expanded() ? panelId() || null : null" (click)="toggle(trigger)"
       (keydown)="triggerKey($event,trigger)" (focusout)="leave($event)">
       {{label()}} <span aria-hidden="true">{{triggerIcon()}}</span>
     </button>
     @if(expanded()){
-      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label()"
+      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label().trim() || 'Actions'"
         [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
         @for(item of items(); track item.id){
           <button type="button" role="menuitem" tabindex="-1" [attr.data-label]="item.label" [disabled]="!!item.disabled || disabled()"

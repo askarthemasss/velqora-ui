@@ -104,6 +104,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#parent-escapes')?.textContent?.trim()==='1');
   await l('#rtl').focus();await overlay.waitFor();
   assert.equal(await overlay.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}),true);
+  const unnamed=l('#unnamed-menu button.vq-menu-trigger');assert.equal(await unnamed.getAttribute('aria-label'),'Explicit commands');
   const menu=l('#menu button.vq-menu-trigger');
   await menu.focus();await page.keyboard.press('ArrowDown');
   const commands=l('#menu [role=menuitem]');

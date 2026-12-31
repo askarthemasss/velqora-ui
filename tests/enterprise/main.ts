@@ -35,6 +35,7 @@ import { VqSkeleton, VqEmpty, VqTooltipDirective, VqMenu, VqDrawer, VqSegmented,
     <section (keydown.escape)="parentEscape.update(n=>n+1); $event.preventDefault()">
       <button id="nested-tip" vqTooltip="Description in nested picker">Action in picker</button>
     </section><output id="parent-escapes">{{parentEscape()}}</output>
+    <vq-menu id="unnamed-menu" ariaLabel="Explicit commands" label="" [items]="menuItems"/>
     <section id="menu-clipped" style="overflow:hidden;max-width:130px;transform:translateZ(0)">
       <vq-menu id="menu" [items]="menuItems" (action)="command.set($event)" [disabled]="disabled()" />
       <button id="after-menu">Following control</button>
