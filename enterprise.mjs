@@ -154,7 +154,11 @@ try{
     await l('#'+id+' input').fill('New tag');
     assert.equal(await tabControls(id).count(),5);
     assert.deepEqual(await tabControls(id).evaluateAll(nodes=>nodes.map(n=>n.tabIndex)),[-1,-1,-1,-1,-1]);
-    assert.equal(await l('#'+id).getByRole('button',{name:'Add tag',exact:true}).isEnabled(),true);
+    const add=l('#'+id).getByRole('button',{name:'Add tag',exact:true});
+    // Angular's zoneless view update can lag the input event. Require the
+    // actual enabled action (Playwright's trial checks without clicking).
+    await add.click({trial:true});
+    assert.equal(await add.isEnabled(),true);
   }
   await l('#skip-chips-before').focus();await page.keyboard.press('Tab');
   assert.equal(await l('#skip-chips-after').evaluate(e=>e===document.activeElement),true);
