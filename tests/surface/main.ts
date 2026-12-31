@@ -50,6 +50,15 @@ import {
     <vq-breadcrumb id="breadcrumb" [items]="crumbs" separator="/" (itemPressed)="$event.event.preventDefault(); crumb.set($event.item.label)" />
     <output id="crumb">{{crumb()}}</output>
     <vq-tooltip id="tooltip" text="More information" icon="?" ariaLabel="Help" position="bottom"/>
+    @if (showEdgeTip()) {
+      <div style="position:fixed;top:2px;right:2px;width:78px;height:42px;overflow:hidden;z-index:2">
+        <vq-tooltip id="edge-tooltip" icon="?" text="A long tooltip near the corner must remain entirely visible" ariaLabel="Edge help"/>
+      </div>
+    }
+    <button id="remove-edge-tooltip" (click)="showEdgeTip.set(false)">Remove corner help</button>
+    <vq-dialog id="tooltip-dialog" trigger="Open tooltip dialog" title="Tooltips in a dialog">
+      <vq-tooltip id="inner-tooltip" icon="?" text="Focus-sensitive help" ariaLabel="Dialog help"/>
+    </vq-dialog>
     <vq-tooltip id="tooltip-disabled" text="Unavailable" [disabled]="true">Disabled help</vq-tooltip>
     <vq-tabs id="tabs" orientation="vertical" [items]="panels" [(selected)]="tab"/>
     <output id="tab">{{tab()}}</output>
@@ -81,6 +90,7 @@ class SurfaceTest {
   crumbs = [{label:'Projects',href:'#projects',icon:'⌂',tooltip:'Project list'},{label:'Settings'}];
   crumb = signal('');
   panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
+  showEdgeTip = signal(true);
   tab = signal(0);
   rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
   rtlTab = signal(0);

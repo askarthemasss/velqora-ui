@@ -9,6 +9,11 @@ import {
   TemplateRef,
   OnDestroy,
   effect,
+  afterRenderEffect,
+  ElementRef,
+  NgZone,
+  inject,
+  viewChild,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { controlDensity } from "./density";
@@ -26,7 +31,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vq-focus,v
 let uid = 0;
 @Component({
   selector: "vq-tooltip",
-  host: { "(document:keydown.escape)": "escape()" },
+  host: { "(keydown.escape)": "escapeFocused($event)", "(document:keydown.escape)": "escape()" },
   changeDetection: CD.OnPush,
   styles: [
     common,
@@ -44,11 +49,13 @@ let uid = 0;
       }
       .vq-tip {
         display: block;
-        position: absolute;
-        inset-inline-start: 0;
-        bottom: 100%;
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        border: 0;
+        overflow-y: auto;
         width: max-content;
-        max-width: min(var(--vq-tip-width,16rem), 80vw);
+        max-width: min(var(--vq-tip-width,16rem), calc(100vw - 12px));
         padding: var(--vq-tip-padding,0.5rem 0.8rem);
         background: var(--vq-tip-bg, #202136);
         color: var(--vq-tip-text, #fff);
@@ -58,10 +65,6 @@ let uid = 0;
         box-shadow: 0 4px 18px #17193026;
         overflow-wrap: anywhere;
       }
-      .below {
-        bottom: auto;
-        top: 100%;
-      }
       .vq-tip[hidden] {
         display: none;
       }
@@ -69,11 +72,12 @@ let uid = 0;
   ],
   template: `<span
     class="vq-tip-root"
-    (mouseenter)="!disabled() && hover.set(true); dismissed.set(false)"
+    (mouseenter)="!disabled() && hover.set(true); !focus() && dismissed.set(false)"
     (mouseleave)="hover.set(false)"
 
   >
     <button
+      #trigger
       type="button"
       class="vq-help"
       [attr.aria-describedby]="disabled() ? null : id"
@@ -88,11 +92,11 @@ let uid = 0;
       @if(icon()) { <b aria-hidden="true">{{icon()}}</b> }<ng-content />
     </button>
     <span
+      #tip
       [id]="id"
       role="tooltip"
       class="vq-tip"
-      [class.below]="position() === 'bottom'"
-      [hidden]="disabled() || dismissed() || (!focus() && !hover())"
+      [hidden]="!visible()"
       >{{ text() }}</span
     ></span
   >`,
@@ -107,6 +111,68 @@ export class VqTooltip {
   hover = signal(false);
   focus = signal(false);
   dismissed = signal(false);
+  private readonly zone = inject(NgZone);
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>("trigger");
+  private readonly tip = viewChild<ElementRef<HTMLSpanElement>>("tip");
+  readonly visible = computed(() => !this.disabled() && !this.dismissed() && (this.focus() || this.hover()));
+  constructor() {
+    // A top-layer popover escapes scrolling or clipping ancestors. Keep the
+    // tooltip in the component's DOM so its styling tokens and description ID
+    // work unchanged, even when hosted inside a native dialog.
+    afterRenderEffect((cleanup) => {
+      const trigger = this.trigger()?.nativeElement, tip = this.tip()?.nativeElement;
+      const side = this.position(), win = trigger?.ownerDocument.defaultView;
+      if (!trigger || !tip || !win || !this.visible()) return;
+      if (typeof tip.showPopover === "function") {
+        tip.setAttribute("popover", "manual");
+        try { tip.showPopover(); } catch { tip.removeAttribute("popover"); }
+      }
+      let frame = 0;
+      const align = () => {
+        const viewport = win.visualViewport;
+        const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+        const right = left + (viewport?.width ?? trigger.ownerDocument.documentElement.clientWidth);
+        const bottom = top + (viewport?.height ?? trigger.ownerDocument.documentElement.clientHeight);
+        const edge = 6, anchor = trigger.getBoundingClientRect();
+        tip.style.visibility = anchor.bottom < top || anchor.top > bottom || anchor.right < left || anchor.left > right
+          ? "hidden" : "";
+        tip.style.width = "max-content";
+        if (tip.getBoundingClientRect().width > right - left - 2 * edge)
+          tip.style.width = Math.max(0, right - left - 2 * edge) + "px";
+        tip.style.maxHeight = Math.max(0, bottom - top - 2 * edge) + "px";
+        const bounds = tip.getBoundingClientRect();
+        const above = anchor.top - top, below = bottom - anchor.bottom;
+        const preferTop = side === "top";
+        const onTop = preferTop ? above >= bounds.height + edge || above >= below
+          : below < bounds.height + edge && above > below;
+        const x = anchor.left + (anchor.width - bounds.width) / 2;
+        const y = onTop ? anchor.top - bounds.height : anchor.bottom;
+        tip.style.left = Math.max(left + edge, Math.min(x, right - bounds.width - edge)) + "px";
+        tip.style.top = Math.max(top + edge, Math.min(y, bottom - bounds.height - edge)) + "px";
+        frame = win.requestAnimationFrame(align);
+      };
+      this.zone.runOutsideAngular(align);
+      cleanup(() => {
+        win.cancelAnimationFrame(frame);
+        tip.style.visibility = "";
+        if (tip.hasAttribute("popover")) {
+          try { tip.hidePopover(); } catch {}
+          tip.removeAttribute("popover");
+        }
+      });
+    });
+  }
+  escapeFocused(event: Event) {
+    if (this.focus() && this.visible()) {
+      this.dismissed.set(true);
+      // A tooltip inside a dialog or dropdown is the innermost layer. The
+      // first Escape dismisses only the tooltip and leaves keyboard focus.
+      if (!event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+  }
   escape() {
     if(this.hover() || this.focus()) this.dismissed.set(true);
   }

@@ -90,6 +90,31 @@ try {
     await page.getByRole('button',{name:'Help',exact:true}).focus();await loc('#tooltip [role=tooltip]').waitFor();
     await page.keyboard.press('Escape');await loc('#tooltip [role=tooltip]').waitFor({state:'hidden'});
     assert.equal(await loc('#tooltip-disabled button').isDisabled(),true);
+    const edge=loc('#edge-tooltip button'), edgeTip=loc('#edge-tooltip [role=tooltip]');
+    await edge.focus();await edgeTip.waitFor();
+    const edgeBounds=await edgeTip.evaluate(el=>{
+      const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,
+        hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+    });
+    assert.ok(edgeBounds.left>=0&&edgeBounds.right<=edgeBounds.width&&edgeBounds.top>=0&&edgeBounds.bottom<=edgeBounds.height&&edgeBounds.hit,JSON.stringify(edgeBounds));
+    await page.keyboard.press('Escape');await edgeTip.waitFor({state:'hidden'});
+    await loc('#remove-edge-tooltip').focus();
+    await edge.hover();await edgeTip.waitFor();
+    await edgeTip.hover();await page.waitForTimeout(220);
+    assert.equal(await edgeTip.isVisible(),true,'pointer can reach the tooltip');
+    await edge.focus();await edgeTip.waitFor();
+    // Remove the still-open tooltip without first blurring its trigger.
+    await loc('#remove-edge-tooltip').evaluate(el=>el.click());
+    await edgeTip.waitFor({state:'detached'});
+    assert.equal(await loc('#edge-tooltip').count(),0);
+
+    await page.getByRole('button',{name:'Open tooltip dialog'}).click();
+    const innerDialog=page.getByRole('dialog',{name:'Tooltips in a dialog'});
+    await innerDialog.waitFor();await page.getByRole('button',{name:'Dialog help'}).focus();
+    const innerTip=loc('#inner-tooltip [role=tooltip]');
+    await innerTip.waitFor();await page.keyboard.press('Escape');await innerTip.waitFor({state:'hidden'});
+    assert.equal(await innerDialog.evaluate(e=>e.open),true,'first Escape dismisses tooltip, not containing dialog');
+    await page.keyboard.press('Escape');await innerDialog.waitFor({state:'hidden'});
     const tabs=loc('#tabs [role=tab]');
     await tabs.first().focus();await page.keyboard.press('ArrowDown');await expectText('#tab','1');
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'),'true');
