@@ -121,6 +121,14 @@ try{
   await menu.click();await commands.first().waitFor();
   const menuBounds=await l('#menu [role=menu]').boundingBox();assert.ok(menuBounds.x>=0&&menuBounds.x+menuBounds.width<=width+1);
   await page.keyboard.press('Tab');await commands.first().waitFor({state:'detached'});assert.equal(await l('#after-menu').evaluate(e=>e===document.activeElement),true);
+  await menu.focus();await page.keyboard.press('ArrowDown');await commands.first().waitFor();
+  await page.keyboard.press('a');assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Archive/);
+  await l('#command').click();await commands.first().waitFor({state:'detached'});
+  const rtlMenu=l('#rtl-menu > button');await rtlMenu.click();
+  const rtlPanel=l('#rtl-menu [role=menu]');await rtlPanel.waitFor();
+  const rtlBounds=await rtlPanel.boundingBox(),rtlTrigger=await rtlMenu.boundingBox();
+  assert.ok(Math.abs(rtlBounds.x+rtlBounds.width-rtlTrigger.x-rtlTrigger.width)<8);
+  await page.keyboard.press('Escape');await rtlPanel.waitFor({state:'detached'});
   const drawer=l('#drawer > button');
   await drawer.click();const sheet=l('#drawer dialog');await sheet.waitFor();
   assert.equal(await sheet.evaluate(e=>e.matches(':modal')),true);

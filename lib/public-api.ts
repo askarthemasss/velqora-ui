@@ -472,6 +472,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
 class PickerPanelOverlay {
   anchor = input.required<HTMLElement>({ alias: 'vqPanelAnchor' });
   preferredWidth = input<number | undefined>(undefined, { alias: 'vqPanelWidth' });
+  logicalStart = input(false, { alias: 'vqPanelLogicalStart' });
   private readonly panel = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly destroy = inject(DestroyRef);
   private readonly zone = inject(NgZone);
@@ -506,7 +507,8 @@ class PickerPanelOverlay {
       const edge = 6, gap = 6;
       const preferred = this.preferredWidth();
       const width = Math.max(0, Math.min(preferred !== undefined && Number.isFinite(preferred) && preferred > 0 ? preferred : rect.width, right - left - 2 * edge));
-      const x = Math.max(left + edge, Math.min(rect.left, right - edge - width));
+      const start = this.logicalStart() && win.getComputedStyle(anchor).direction === 'rtl' ? rect.right - width : rect.left;
+      const x = Math.max(left + edge, Math.min(start, right - edge - width));
       panel.style.width = width + 'px';
       panel.style.left = x + 'px';
       // scrollHeight measures content even if a preceding placement constrained
@@ -527,7 +529,7 @@ class PickerPanelOverlay {
     const follow = () => {
       if (!panel.isConnected || this.destroy.destroyed) return;
       const rect = anchor.getBoundingClientRect();
-      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight, this.preferredWidth(),
+      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight, this.preferredWidth(),this.logicalStart() ? win.getComputedStyle(anchor).direction : "",
         viewport?.offsetLeft, viewport?.offsetTop, viewport?.width, viewport?.height,
         panel.ownerDocument.documentElement.clientWidth,
         panel.ownerDocument.documentElement.clientHeight].join(',');
@@ -3668,9 +3670,9 @@ export class VqDialog {
     fieldset{min-width:0}
     .vq-segments{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:var(--vq-radius,9px);background:var(--wash);max-width:100%;box-sizing:border-box}
     .vq-segments[data-full=true]{display:flex}
-    .vq-segment{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:max(var(--_vq-target),calc(var(--_vq-size) - 8px));padding:0 var(--_vq-inline-pad);border-radius:calc(var(--vq-radius,9px) * .7);cursor:pointer;text-align:center;font-size:var(--_vq-font);overflow-wrap:anywhere}
+    fieldset .vq-segment{position:relative;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:max(var(--_vq-target),calc(var(--_vq-size) - 8px));padding:0 var(--_vq-inline-pad);border-radius:calc(var(--vq-radius,9px) * .7);cursor:pointer;text-align:center;font-size:var(--_vq-font);overflow-wrap:anywhere}
     .vq-segments[data-full=true] .vq-segment{flex:1 1 auto}
-    .vq-segment:has(:checked){background:var(--a);color:var(--vq-on-accent,#fff)}
+    fieldset .vq-segment:has(:checked){background:var(--a);border-color:var(--a);color:var(--vq-on-accent,#fff)}
     .vq-segment:has(:focus-visible){outline:2px solid var(--a);outline-offset:2px}
     .vq-segment:has(:disabled){opacity:.55;cursor:not-allowed}
     .vq-segment input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:inherit}
@@ -3714,7 +3716,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
   ],
   styles:[field,`
     .vq-tag-field{display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:1px solid var(--edge);background:var(--vq-surface,Canvas);border-radius:var(--vq-radius,9px);padding:4px;min-height:var(--vq-control-height,var(--_vq-size));box-sizing:border-box;margin-top:4px;max-width:100%}
-    .vq-tag-field:focus-within{outline:2px solid var(--a);outline-offset:2px}.vq-tag-field[aria-invalid=true]{border-color:#c83648}
+    .vq-tag-field:focus-within{outline:2px solid var(--a);outline-offset:2px}.vq-tag-field:has(input[aria-invalid=true]){border-color:#c83648}
     .vq-tags{display:contents;list-style:none;padding:0;margin:0}
     .vq-tag{display:inline-flex;align-items:center;gap:.3em;background:var(--wash);border:1px solid var(--edge);border-radius:var(--vq-radius,9px);padding-inline-start:.45em;max-width:100%;overflow-wrap:anywhere}
     .vq-tag span{min-width:0}
@@ -3724,8 +3726,8 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
   `],
   template:`<div #group (focusout)="leave($event,group)">
       @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}</label>}
-      <div class="vq-tag-field" [class]="controlClass()" [attr.aria-invalid]="effectiveInvalid() || null">
-        <ul class="vq-tags" [attr.aria-label]="tagsLabel()">
+      <div class="vq-tag-field" [class]="controlClass()">
+        <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
           <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
             <button type="button" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
@@ -3797,7 +3799,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   changeDetection: CD.OnPush,
   styles: [controlDensity,`
     :host{display:inline-block;max-width:100%;--a:var(--vq-accent,#5344ce);color:var(--vq-text,inherit)}
-    button{font:inherit;cursor:pointer;color:inherit;background:var(--vq-surface,Canvas);border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size)}
+    button{font:inherit;font-size:var(--_vq-font);cursor:pointer;color:inherit;background:var(--vq-surface,Canvas);border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size)}
     button:focus-visible{outline:2px solid var(--a);outline-offset:2px}button:disabled{opacity:.5}
     dialog{box-sizing:border-box;position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:0;margin:0;width:min(var(--drawer-width,24rem),100%);max-width:100%;height:100%;height:100dvh;max-height:100%;padding:0;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:0;border-inline-start:1px solid var(--vq-border,#9598ad);box-shadow:0 8px 36px #0003}
     dialog[data-side=start]{inset-inline-start:0;inset-inline-end:auto;border-inline-start:0;border-inline-end:1px solid var(--vq-border,#9598ad)}
@@ -3863,7 +3865,7 @@ let menuSequence = 0;
   changeDetection: CD.OnPush,
   styles: [controlDensity, `
     :host{display:inline-block;position:relative;max-width:100%;color:var(--vq-text,inherit);--a:var(--vq-accent,#5344ce)}
-    button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;min-height:var(--_vq-target);border-radius:var(--vq-radius,8px)}
+    button{font:inherit;font-size:var(--_vq-font);color:inherit;cursor:pointer;border:0;background:transparent;min-height:var(--_vq-target);border-radius:var(--vq-radius,8px)}
     button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
     button:disabled{opacity:.5;cursor:not-allowed}
     .vq-menu-trigger{display:inline-flex;align-items:center;gap:.5em;padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);border:1px solid var(--vq-border,#9598ad);background:var(--vq-surface,Canvas);max-width:100%;overflow-wrap:anywhere}
@@ -3881,7 +3883,7 @@ let menuSequence = 0;
     </button>
     @if(expanded()){
       <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label()"
-        [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
+        [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
         @for(item of items(); track item.id){
           <button type="button" role="menuitem" tabindex="-1" [attr.data-label]="item.label" [disabled]="!!item.disabled || disabled()"
             (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}</button>

@@ -41,6 +41,7 @@ import { VqSkeleton, VqEmpty, VqTooltipDirective, VqMenu, VqDrawer, VqSegmented,
     </section><output id="command">{{command()}}</output>
     <vq-drawer id="drawer" title="Deployment details" trigger="Open details" (closed)="drawerClosed.update(n=>n+1)"><button id="sheet-action">Inspect</button></vq-drawer>
     <output id="drawer-closed">{{drawerClosed()}}</output>
+    <div dir="rtl" style="display:flex;justify-content:start"><vq-menu id="rtl-menu" label="RTL actions" [items]="menuItems"/></div>
     <div dir="rtl"><vq-drawer id="rtl-drawer" title="RTL details" trigger="Open RTL" side="start">Details</vq-drawer></div>
     <vq-segmented id="segment" label="Environment" [options]="menuItems" [(value)]="environment" [required]="true" hint="Choose environment"/>
     <vq-segmented id="segment-two" label="Other" [options]="menuItems" value="edit"/>

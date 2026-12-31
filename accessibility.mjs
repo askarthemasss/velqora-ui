@@ -103,6 +103,21 @@ try {
           }
         }
       }
+      if (hash === "#Segmented") {
+        await contrast(p.locator(".sample .vq-segment:has(input:checked)"),"selected segment "+dark);
+        await contrast(p.locator(".sample .vq-segment:has(input:not(:checked):not(:disabled))").first(),"unselected segment "+dark);
+        contrastChecks+=2;
+      }
+      if (hash === "#Chips") {
+        await contrast(p.locator(".sample .vq-tag").first(),"tag text "+dark);
+        contrastChecks++;
+      }
+      if (hash === "#Menu") {
+        await p.locator(".sample .vq-menu-trigger").click();
+        await contrast(p.locator(".sample [role=menuitem]:enabled").first(),"menu command "+dark);
+        await p.keyboard.press("Escape");
+        contrastChecks++;
+      }
       if (hash === "#Tabs") {
         await contrast(p.locator(".sample [role=tab][aria-selected=true]"),"active tab "+dark);
         contrastChecks++;
