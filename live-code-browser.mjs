@@ -150,6 +150,53 @@ try {
       name + " semantic error",
     );
     assert.match(await capture(name), /validationMode="always"/);
+    // Correct the real field, never just dismiss an artificial error flag.
+    // Choice controls are operated using their own triggers/options.
+    if (name === "Select" || name === "MultiSelect") {
+      await stage.locator(".vq-trigger").click();
+      await stage
+        .locator(".vq-option")
+        .filter({ hasText: "Development" })
+        .click();
+      if (name === "MultiSelect")
+        await stage.locator(".vq-trigger").press("Escape");
+    } else if (name === "Radio") {
+      await stage.locator("input[type=radio]").first().check();
+    } else if (name === "Switch" || name === "Checkbox") {
+      await stage.locator("input[type=checkbox]").check();
+    } else {
+      const values = {
+        Input: "Orbit",
+        Textarea: "Release ready",
+        Number: "8",
+        Slider: "90",
+        Date: "2026-12-29",
+        Time: "09:30",
+        Color: "#aabbcc",
+        Password: "sample-password",
+        Email: "name@example.com",
+        Search: "Orbit",
+        Tel: "9876543210",
+        Url: "https://example.com",
+        Month: "2026-12",
+        Autocomplete: "Apple",
+      };
+      const selector =
+        name === "Textarea"
+          ? "textarea"
+          : name === "Tel"
+            ? "input[type=tel]"
+            : "input";
+      await stage.locator(selector).first().fill(values[name]);
+    }
+    await error.waitFor({ state: "detached" });
+    assert.equal(
+      await stage.locator("[aria-invalid=true]").count(),
+      0,
+      name + " correction clears invalid state",
+    );
+    if (name === "Password")
+      assert.doesNotMatch(await code.innerText(), /sample-password/);
     await builder
       .getByRole("button", { name: "Valid example", exact: true })
       .click();
