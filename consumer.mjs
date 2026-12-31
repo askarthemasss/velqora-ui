@@ -103,7 +103,10 @@ try {
  await page.locator('#second-grid .vq-picker-apply').click();
  await expectText('#second-model','09:01:30');
  await page.locator('#minute-grid .vq-suffix').click();
- const hour=page.locator('#minute-grid select[aria-label="Hour"]'),minute=page.locator('#minute-grid select[aria-label="Minute"]');
+ const listRoot=page.locator('#minute-grid');
+ const hour=listRoot.getByRole('combobox',{name:'Hour',exact:true}),minute=listRoot.getByRole('combobox',{name:'Minute',exact:true});
+ assert.equal(await listRoot.locator('input[type=range],input[type=time]').count(),0);
+ assert.equal(await hour.getAttribute('size'),null);assert.equal(await minute.getAttribute('size'),null);
  assert.equal(await hour.inputValue(),'23');assert.equal(await minute.inputValue(),'30');
  await hour.selectOption('00');
  assert.equal(await minute.locator('option[value="15"]').isDisabled(),true);
@@ -116,6 +119,18 @@ try {
  await hour.selectOption('00');await minute.selectOption('30');
  await page.locator('#minute-grid .vq-picker-apply').click();
  await expectText('#minute-model','00:30');
+ assert.equal(await listRoot.locator('.vq-suffix').evaluate(el=>document.activeElement===el),true);
+ await listRoot.locator('.vq-frame input').press('Alt+ArrowDown');
+ await hour.waitFor();
+ // Arrow navigation in a closed native select skips disabled hours.
+ await hour.focus();
+ await hour.press('ArrowDown');
+ await page.waitForFunction(()=>document.querySelector('#minute-grid select[aria-label=Hour]')?.value==='01');
+ await expectText('#minute-model','00:30');
+ await listRoot.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expectText('#minute-model','00:30');
+ await listRoot.locator('.vq-suffix').click();
+ await listRoot.getByRole('button',{name:'Clear',exact:true}).click();await expectText('#minute-model','');
  // Keep the original two scrolling columns as an opt-in layout.
  const wheelTime=page.locator('#wheel-time-grid');
  await wheelTime.locator('.vq-suffix').click();
@@ -125,7 +140,7 @@ try {
  await wheelHour.selectOption('10');await wheelMinute.selectOption('45');
  await expectText('#wheel-time-model','09:30');
  await wheelTime.getByRole('button',{name:'Apply',exact:true}).click();await expectText('#wheel-time-model','10:45');
- // The default slider variant contains only selectable indices, including
+ // The explicit slider variant contains only selectable indices, including
  // overnight ranges, so keyboard arrows never land on disallowed times.
  const sliderRoot=page.locator('#minute-slider-grid');
  const sliderHour=sliderRoot.getByRole('slider',{name:'Hour'});
@@ -161,13 +176,13 @@ try {
  // as that would hide it independently of the input change.
  const pendingDirect=page.locator('#pending-direct-time');
  await pendingDirect.locator('.vq-suffix').click();
- await pendingDirect.getByRole('slider',{name:'Hour'}).press('ArrowRight');
+ await pendingDirect.getByRole('combobox',{name:'Hour'}).selectOption('10');
  await expectText('#pending-direct-model','09:00|0');
  await page.locator('#write-pending-direct-time').dispatchEvent('click');
  await expectText('#pending-direct-model','12:00|0');
  await pendingDirect.locator('.vq-panel').waitFor({state:'detached'});
  await pendingDirect.locator('.vq-suffix').click();
- assert.equal(await pendingDirect.getByRole('slider',{name:'Hour'}).getAttribute('aria-valuetext'),'12');
+ assert.equal(await pendingDirect.getByRole('combobox',{name:'Hour'}).inputValue(),'12');
  await pendingDirect.getByRole('button',{name:'Cancel',exact:true}).click();
  // Actual Reactive Forms and template-driven forms use the same transaction.
  // A constrained hour is disabled; customizing labels keeps an accessible
@@ -342,7 +357,7 @@ try {
  await page.locator('#sf-time input').fill('1115');
  await expectText('#sf-pickers','2026-02-09|11:15');
  await page.locator('#sf-time .vq-suffix').click();
- await page.locator('#sf-time').getByRole('slider',{name:'Minute'}).press('ArrowRight');
+ await page.locator('#sf-time').getByRole('combobox',{name:'Minute'}).selectOption('16');
  await page.locator('#sf-time .vq-picker-apply').click();await expectText('#sf-pickers','2026-02-09|11:16');
  // Static and bound tabindex do not create an extra host stop.
  await page.locator('#before').focus();await page.keyboard.press('Tab');

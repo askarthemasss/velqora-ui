@@ -2072,7 +2072,7 @@ const millisToLocalTime = (millis: number) => {
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
   pickerMode = input<"custom" | "native">("custom");
-  pickerVariant = input<"slider" | "list" | "wheel">("slider");
+  pickerVariant = input<"slider" | "list" | "wheel">("list");
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
   labels = computed(() => {
     const custom = this.pickerLabels();
