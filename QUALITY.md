@@ -16,6 +16,12 @@ Velqora is a standalone Angular UI library for applications, not a set of demos.
 | Compatibility | Declared Angular and RxJS host peers are intentional; do not ship duplicate framework runtimes. Test the exact supported framework and package artifact; broaden peer ranges only after tests demonstrate compatibility. |
 | Distribution | CI builds the exact package, checks public exports and package files, tests compiled examples and verifies archive integrity. Published archive bytes and historical checksums are immutable. Staging and publication remain separate owner-approved operations. |
 
+## Density and responsive review
+
+The compact/regular/large desktop control scale is 32/40/48 CSS px at a 16px root, with 14/14/16px type respectively, as a practical baseline consistent with the [Carbon text input](https://www.carbondesignsystem.com/building-blocks/core/components/text-input/guidelines) and [dropdown sizing](https://www.carbondesignsystem.com/building-blocks/core/components/dropdown/specifications). These are design-system choices, not a universal industry specification. Coarse-pointer controls use a 48px target and at least 44px for secondary actions, consistent with the [Material web density guidance](https://m3.material.io/blog/material-density-web) and [WCAG 2.5.5 enhanced target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html). Desktop interactive targets must meet [WCAG 2.5.8 minimum size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) or its applicable exceptions. Use rem-based geometry and document explicit consumer overrides. Verify groups with long labels, zoom, keyboard focus, dropdowns, and touch rather than shrinking text to achieve compact layout.
+
+Run the dedicated density fixture with both fine and coarse pointers and the full documentation viewport matrix (all 40 component/directive Studio pages at 320–1920px in light/dark, plus individual static guides). The tests do not substitute for manual assistive-technology and Safari/iOS checks.
+
 ## Review checklist
 
 For each fix or new primitive:

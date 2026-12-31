@@ -1,8 +1,6 @@
 <div
   class="shell"
   [class.dark]="dark()"
-  [style.--vq-accent]="tone()"
-  [style.--vq-radius]="round()+'px'"
 >
   <header>
     <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu" aria-controls="component-rail" [attr.aria-expanded]="menu()">
@@ -20,6 +18,11 @@
     ><button (click)="dark.set(!dark())">{{dark()?'Light':'Dark'}} mode</button>
   </header>
   <aside id="component-rail" class="rail" [class.show]="menu()" aria-label="Component navigation">
+    <nav class="rail-resources" aria-label="Documentation">
+      <a href="#Home" (click)="menu.set(false)">Home</a>
+      <a href="/components/">Guides</a>
+      <a href="/release-notes/">Releases</a>
+    </nav>
     <input
       placeholder="Find a component…"
       aria-label="Search components"
@@ -105,7 +108,9 @@
       <small>COMPONENT STUDIO　 /　 {{version}} · {{isCandidate ? 'candidate' : 'published'}}</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
-      <p class="guide-links"><a [href]="'/components/'+guidePath()+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a> · <a href="/release-notes/">Release notes</a></p>
+      <a class="component-guide" [href]="'/components/'+guidePath()+'/'">
+        Read component guide <span aria-hidden="true">→</span>
+      </a>
     </div>
     <div class="install">
       <code>{{install}}</code
@@ -117,6 +122,11 @@
         <code>{{archive}}</code><button (click)="copy(archive)">Copy candidate install</button>
       </div>
     }
+    @for(name of [active().name]; track name){
+      <studio-customizer [name]="name" [tag]="active().tag" />
+    }
+    <h2>Binding examples</h2>
+    <p>Try direct models and supported Angular form bindings with their corresponding examples.</p>
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -129,22 +139,7 @@
     }
     <section class="canvas">
       <div class="tools">
-        <h2 class="preview-heading">LIVE PREVIEW</h2> <span></span
-        ><label
-          >Accent
-          <input
-            type="color"
-            [ngModel]="tone()"
-            (ngModelChange)="tone.set($event)" /></label
-        ><label
-          >Radius
-          <input
-            type="range"
-            min="0"
-            max="28"
-            [ngModel]="round()"
-            (ngModelChange)="round.set($event)"
-        /></label>
+        <h2 class="preview-heading">BINDING PREVIEW</h2>
       </div>
       <div class="sample">
         @switch(active().name){ @case('Input'){

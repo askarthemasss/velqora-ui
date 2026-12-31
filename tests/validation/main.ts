@@ -2,7 +2,7 @@ import { Component, signal, input, ChangeDetectionStrategy } from '@angular/core
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { FormField, form, email, required } from '@angular/forms/signals';
-import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate } from 'velqora-ui';
+import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor, VqTime } from 'velqora-ui';
 
 
 // A reactive control belongs to the parent, but its field sits in a separate
@@ -20,7 +20,7 @@ class TestSilentOnPush {
 
 @Component({
  selector:'test-validation',
- imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate],
+ imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate,VqColor,VqTime],
  template:`
  <button id="blur">Blur fields</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
@@ -96,12 +96,33 @@ class TestSilentOnPush {
  <button id="code-only" (click)="telForm.setValue('+91')">Set calling code only</button>
  <output id="tel-form-state">{{telForm.errors?.['vqValidation']?.kind}}</output>
  <vq-month id="month" label="Month" validationMode="always" minimum="2026-01" maximum="2026-10" value="2026-12"/>
+ <vq-tel id="tel-dynamic" label="Dynamic country code" validationMode="always" [countries]="phoneCountries()" [minLength]="5" [formControl]="dynamicPhone"/>
+ <output id="tel-dynamic-state">{{dynamicPhone.value}}|{{dynamicPhone.invalid}}|{{dynamicPhone.errors?.['vqValidation']?.kind}}</output>
+ <button id="change-phone-countries" (click)="phoneCountries.set([{code:'+9',flag:'A'}])">Change available calling codes</button>
+ <button id="restore-phone-countries" (click)="phoneCountries.set([{code:'+91',flag:'A'}])">Restore calling codes</button>
  <vq-checkbox id="check" label="Consent" validationMode="always" [required]="true"/>
  <vq-switch id="switch" label="Agreement" validationMode="always" [required]="true"/>
  <vq-radio id="radio" label="Choice" validationMode="always" [required]="true" group="choice" [options]="options"/>
  <vq-select id="select" label="Selection" validationMode="always" [required]="true" [options]="options"/>
  <vq-multi-select id="multi" label="Selections" validationMode="always" [required]="true" [options]="options"/>
+ <button id="lock-catalogue" (click)="catalogueLocked.set(!catalogueLocked())">Toggle catalogue read-only</button>
+ <button id="disable-catalogue" (click)="catalogueDisabled.set(!catalogueDisabled())">Toggle catalogue disabled</button>
+ <vq-select id="lock-select" label="Single catalogue" [searchable]="true" [options]="catalogueOptions" [readOnly]="catalogueLocked()" [disabled]="catalogueDisabled()" (expandedChange)="catalogueEvents.update(e=>e+($event?'O':'C'))" />
+ <vq-multi-select id="lock-multi" label="Multiple catalogue" [searchable]="true" [options]="catalogueOptions" [readOnly]="catalogueLocked()" [disabled]="catalogueDisabled()" (expandedChange)="catalogueEvents.update(e=>e+($event?'O':'C'))" />
+ <output id="catalogue-events">{{catalogueEvents()}}</output>
  <vq-slider id="slider" label="Quantity" validationMode="always" [minimum]="1" [maximum]="5" [value]="8"/>
+ <vq-color id="color-invalid" label="Invalid color" validationMode="always" [formControl]="invalidColor"/>
+ <output id="color-invalid-state">{{invalidColor.value}}|{{invalidColor.invalid}}|{{invalidColor.errors?.['vqValidation']?.kind}}</output>
+ <button id="color-invalid-reset" (click)="invalidColor.setValue('not a color')">Write invalid color</button>
+ <vq-color id="color-empty" label="Optional color" validationMode="always"/>
+ <vq-color id="color-required" label="Required color" validationMode="always" [required]="true"/>
+ <button id="lock-pickers" (click)="pickersLocked.set(!pickersLocked())">Toggle picker input lock</button>
+ <button id="disable-picker-forms" (click)="invalidDate.disable();invalidTime.disable()">Disable picker FormControls</button>
+ <button id="enable-picker-forms" (click)="invalidDate.enable();invalidTime.enable()">Enable picker FormControls</button>
+ <vq-date id="date-disabled" label="Disabled invalid date" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidDate"/>
+ <output id="date-disabled-state">{{invalidDate.value}}|{{invalidDate.invalid}}|{{invalidDate.errors?.['vqPickerValue']?.message}}</output>
+ <vq-time id="time-disabled" label="Disabled invalid time" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidTime"/>
+ <output id="time-disabled-state">{{invalidTime.value}}|{{invalidTime.invalid}}|{{invalidTime.errors?.['vqPickerValue']?.message}}</output>
  <vq-date id="date" label="Date" validationMode="always" [required]="true"/>
  `
 })
@@ -117,6 +138,8 @@ class TestValidation {
 
  reenable=new FormControl("invalid",{nonNullable:true});
  telForm=new FormControl("+911234",{nonNullable:true});
+ dynamicPhone=new FormControl("+911234",{nonNullable:true});
+ phoneCountries=signal([{code:'+91',flag:'A'}]);
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
  bounded=new FormControl(5,{nonNullable:true}); ceiling=signal(10);
  percent=signal<number|null>(25); count=signal(0);
@@ -126,6 +149,14 @@ class TestValidation {
  ngmail='';
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
+ invalidColor=new FormControl('nonsense',{nonNullable:true});
+ invalidDate=new FormControl('invalid',{nonNullable:true});
+ invalidTime=new FormControl('invalid',{nonNullable:true});
+ pickersLocked=signal(true);
+ catalogueLocked=signal(false);
+ catalogueDisabled=signal(false);
+ catalogueEvents=signal('');
+ catalogueOptions=[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}];
  constructor(){
   this.nestedOriginal.markAsTouched();
   this.silent.events.subscribe(()=>this.silentEvents.update(n=>n+1));

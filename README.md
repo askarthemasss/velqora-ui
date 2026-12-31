@@ -34,7 +34,7 @@ Choose a component, switch between signals and forms, edit its live value and co
 
 The home screenshot shows a local candidate build; the preview archive hostname is illustrative. [Open the interactive studio](https://velqora-docs.pages.dev/#Select) to edit and inspect components.
 
-![Studio preview showing the binding switcher and live model](media/studio.png)
+![Studio live customizer with matching Angular markup](media/studio.png)
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
+For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.4`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All components and directives](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -78,13 +78,15 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
-### Current customization candidate (not yet published)
+### Current quality candidate (not yet published)
 
-The expanded studio and component guides show a required/optional API table, a standalone advanced TypeScript example, scoped CSS, validation and event handling for each component. The npm install command and current candidate archive are deliberately separate.
+The interactive studio customizer uses the actual component API for all 40 component/directive pages. Change inputs, test the live preview, and copy the matching Angular markup or standalone TypeScript. Complete binding-mode and advanced examples, scoped CSS, validation and event handling are kept separately. Published npm install and the current candidate archive are deliberately distinguished.
+
+Desktop controls follow a coherent compact/regular/large density scale of 32/40/48 CSS px at a 16px root, respectively. Coarse-pointer controls use 48px by default; smaller icon actions remain accessible. Set density or scoped sizing tokens deliberately instead of shrinking text. See [quality and compatibility policy](QUALITY.md#density-and-responsive-review) for measurement, touch targets and release checks. Test application-specific field/button alignment and custom height overrides when upgrading.
 
 Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
-Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="wheel"` keeps the previous scrolling-column design and `pickerVariant="list"` provides compact dropdowns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to compact hour/minute dropdowns (`pickerVariant="list"`); `pickerVariant="slider"` preserves the 0.3.4 slider design and `pickerVariant="wheel"` retains scrolling columns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
 
 ### Release history
 
@@ -96,7 +98,7 @@ The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish n
 
 </details>
 
-The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
+The latest verified npm version is **0.3.4**; the **0.3.5 quality candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.5.tgz` in an Angular application.
 
 ## Multiple selection
 
@@ -140,7 +142,7 @@ The following real studio screenshots were captured on a local candidate build (
 
 <details><summary>Time, numeric and email examples</summary>
 
-![Time picker default sliders](media/Time.png)
+![Time picker default hour and minute dropdowns](media/Time.png)
 
 ![Percentage value with a visible upper bound error](media/Number.png)
 
@@ -319,7 +321,7 @@ flowchart TD
   J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.4 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 

@@ -28,7 +28,7 @@ try {
   }
   let total = 0;
   const names = await p
-    .locator(".rail a")
+    .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
   assert.equal(names.length, 40);
   await p.locator('.rail a[href="#Select"]').click();
@@ -57,7 +57,7 @@ try {
     );
   });
   await p.waitForFunction(() =>
-    document.querySelector("output")?.textContent.includes("தமிழ்"),
+    document.querySelector(".sample output")?.textContent.includes("தமிழ்"),
   );
   for (const hash of names) {
     console.log("Testing studio", hash);
@@ -177,7 +177,7 @@ try {
       await p.locator(".sample input").fill("01234");
       await p.locator(".sample select").selectOption("+65");
       await p.waitForFunction(() =>
-        document.querySelector("output").textContent.includes("+6501234"),
+        document.querySelector(".sample output").textContent.includes("+6501234"),
       );
     }
     if (hash === "#Textarea") {
@@ -293,21 +293,20 @@ try {
         document.querySelector(".demo .vq-picker-preview")?.textContent.trim() === before,
         before,
       );
-      const hour = p.locator('.demo input[type=range][aria-label="Hour"]');
-      const minute = p.locator('.demo input[type=range][aria-label="Minute"]');
-      await hour.press("ArrowRight");
-      await minute.press("Home");
-      await minute.press("ArrowRight");
-      // Native range values update during the key event; Angular renders
-      // the derived aria labels and draft preview on the next frame. Wait
-      // for that exact state, preserving the rapid keyboard sequence.
+      const hour = p.locator('.demo select[aria-label="Hour"]');
+      const minute = p.locator('.demo select[aria-label="Minute"]');
+      assert.equal(await p.locator(".demo input[type=range]").count(), 0);
+      assert.equal(await hour.getAttribute("size"), null);
+      assert.equal(await minute.getAttribute("size"), null);
+      await hour.selectOption("11");
+      await minute.selectOption("15");
       await p.waitForFunction(() =>
-        document.querySelector('.demo input[type=range][aria-label="Hour"]')?.getAttribute("aria-valuetext") === "11" &&
-        document.querySelector('.demo input[type=range][aria-label="Minute"]')?.getAttribute("aria-valuetext") === "15" &&
+        document.querySelector('.demo select[aria-label="Hour"]')?.value === "11" &&
+        document.querySelector('.demo select[aria-label="Minute"]')?.value === "15" &&
         document.querySelector(".demo .vq-picker-preview")?.textContent.trim() === "11:15",
       );
-      assert.equal(await hour.getAttribute("aria-valuetext"), "11");
-      assert.equal(await minute.getAttribute("aria-valuetext"), "15");
+      assert.equal(await hour.inputValue(), "11");
+      assert.equal(await minute.inputValue(), "15");
       assert.equal(await input.inputValue(), before, "editing time must not commit before Apply");
       await p.locator(".demo").getByRole("button", {name:"Apply",exact:true}).click();
       await p.waitForFunction(
@@ -316,7 +315,7 @@ try {
 
       // Exercise the actual two-way Signal binding as well as the static
       // recipe. Neither the committed input nor the model may change while
-      // the default (one-minute-step) slider is edited.
+      // the default (one-minute-step) dropdowns are edited.
       await p.locator(".tabs").getByRole("button", {name:"Signal",exact:true}).click();
       await p.waitForFunction(() =>
         document.querySelector(".tabs button:first-child")?.getAttribute("aria-pressed") === "true" &&
@@ -335,8 +334,9 @@ try {
         await p.waitForFunction(() =>
           document.querySelector(".sample .vq-picker-preview")?.textContent.trim() === "09:30",
         );
-        await sample.locator('input[type=range][aria-label="Hour"]').press("ArrowRight");
-        await sample.locator('input[type=range][aria-label="Minute"]').press("ArrowRight");
+        assert.equal(await sample.locator('input[type=range],input[type=time]').count(), 0);
+        await sample.getByRole("combobox",{name:"Hour",exact:true}).selectOption("10");
+        await sample.getByRole("combobox",{name:"Minute",exact:true}).selectOption("31");
         await p.waitForFunction(() =>
           document.querySelector(".sample .vq-picker-preview")?.textContent.trim() === "10:31",
         );
@@ -378,7 +378,7 @@ try {
         )
         .first();
       await el.waitFor();
-      const out = p.locator("output");
+      const out = p.locator(".sample output");
       if (hash === "#Input" && j === 3) {
         const toggle = p.locator(".sample").getByRole("button",{name:"Toggle sample server error"});
         await toggle.click();
@@ -398,7 +398,7 @@ try {
         console.log(j, await out.innerText(), errors);
         await p.waitForFunction(
           (j) =>
-            document.querySelector("output").textContent.includes("Case" + j),
+            document.querySelector(".sample output").textContent.includes("Case" + j),
           j,
         );
       }
@@ -420,7 +420,7 @@ try {
         await p.locator(".sample dialog").waitFor({ state: "hidden" });
         await p.waitForFunction(
           (remove) =>
-            document.querySelector("output").textContent.includes("test") !==
+            document.querySelector(".sample output").textContent.includes("test") !==
             remove,
           removing,
         );
@@ -435,13 +435,13 @@ try {
       await p.locator(".sample .vq-trigger").click();
       await p.locator(".sample .vq-empty").click();
       await p.waitForFunction(
-        () => document.querySelector("output").textContent.trim() === '""',
+        () => document.querySelector(".sample output").textContent.trim() === '""',
       );
     }
     if (hash === "#Table") {
       await p.locator(".sample").getByRole("button", { name: /Build/ }).click();
-      await p.waitForSelector("th[aria-sort=ascending]");
-      assert.equal(await p.locator("td").first().innerText(), "Atlas");
+      await p.waitForSelector(".sample th[aria-sort=ascending]");
+      await p.waitForFunction(() => document.querySelector(".sample td")?.textContent.trim() === "Atlas");
     }
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();

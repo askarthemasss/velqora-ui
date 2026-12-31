@@ -29,6 +29,8 @@ import {
       [sortableColumns]="['name']" [cellText]="format" [cellTemplates]="{amount}" [pageSize]="2" [showRowCount]="false"
       (sortChanged)="sort.set($event.column+':'+$event.direction)"/>
     <output id="sort">{{sort()}}</output>
+    <vq-table id="numeric-table" [columns]="['amount']" [rows]="numericRows"/>
+    <vq-table id="natural-table" [columns]="['name']" [rows]="naturalRows"/>
     <vq-dialog id="dialog" trigger="" triggerAriaLabel="Edit" triggerIcon="✎" ariaLabel="Edit settings" closeLabel="Exit" closeIcon="✕" [showFooter]="false" [showClose]="false" [escapeCloses]="false" [backdropCloses]="true" (closed)="closed.update(n=>n+1)">
       <b vqTrigger>Open</b><b vqHeader>Custom header</b>Dialog body
     </vq-dialog><output id="closed">{{closed()}}</output>
@@ -48,20 +50,37 @@ import {
     <vq-breadcrumb id="breadcrumb" [items]="crumbs" separator="/" (itemPressed)="$event.event.preventDefault(); crumb.set($event.item.label)" />
     <output id="crumb">{{crumb()}}</output>
     <vq-tooltip id="tooltip" text="More information" icon="?" ariaLabel="Help" position="bottom"/>
+    @if (showEdgeTip()) {
+      <div style="position:fixed;top:2px;right:2px;width:78px;height:42px;overflow:hidden;z-index:2">
+        <vq-tooltip id="edge-tooltip" icon="?" text="A long tooltip near the corner must remain entirely visible" ariaLabel="Edge help"/>
+      </div>
+    }
+    <button id="remove-edge-tooltip" (click)="showEdgeTip.set(false)">Remove corner help</button>
+    <vq-dialog id="tooltip-dialog" trigger="Open tooltip dialog" title="Tooltips in a dialog">
+      <vq-tooltip id="inner-tooltip" icon="?" text="Focus-sensitive help" ariaLabel="Dialog help"/>
+    </vq-dialog>
     <vq-tooltip id="tooltip-disabled" text="Unavailable" [disabled]="true">Disabled help</vq-tooltip>
     <vq-tabs id="tabs" orientation="vertical" [items]="panels" [(selected)]="tab"/>
     <output id="tab">{{tab()}}</output>
+    <vq-tabs id="rtl-tabs" dir="rtl" [items]="rtlPanels" [(selected)]="rtlTab"/>
+    <output id="rtl-tab">{{rtlTab()}}</output>
     <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
     <output id="step">{{step()}}</output>
     <button id="snack-open" (click)="snack.set(true)">Open notification</button>
     <vq-snack-bar id="snack" [(open)]="snack" message="Saved" [duration]="0" dismissLabel="Close notice" dismissIcon="✕" (dismissed)="snackEvents.update(v=>v+1)"/>
     <output id="snack-events">{{snackEvents()}}</output>
+    <button id="rtl-snack-open" (click)="rtlSnack.set(true)">Open RTL notification</button>
+    <vq-snack-bar id="rtl-snack" dir="rtl" [(open)]="rtlSnack" message="Notification with an action" action="Undo" [duration]="0"/>
   `,
 })
 class SurfaceTest {
   buttonEvents = signal(0);
   expanded = signal(false);
   rows: readonly VqTableRow[] = [{id:'2',name:'Bob',amount:20},{id:'1',name:'Alice',amount:10}];
+  numericRows: readonly VqTableRow[] = Object.freeze([
+    {id:'a',amount:-2},{id:'b',amount:-12},{id:'c',amount:1.2},{id:'d',amount:1.11},{id:'e',amount:1.03},{id:'f',amount:0},{id:'g',amount:null},
+  ]);
+  naturalRows: readonly VqTableRow[] = Object.freeze([{id:'a',name:'Item 10'},{id:'b',name:'Item 2'}]);
   format = (value: unknown) => String(value).toUpperCase();
   sort = signal('');
   closed = signal(0);
@@ -71,9 +90,13 @@ class SurfaceTest {
   crumbs = [{label:'Projects',href:'#projects',icon:'⌂',tooltip:'Project list'},{label:'Settings'}];
   crumb = signal('');
   panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
+  showEdgeTip = signal(true);
   tab = signal(0);
+  rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
+  rtlTab = signal(0);
   step = signal(0);
   snack = signal(false);
   snackEvents = signal(0);
+  rtlSnack = signal(false);
 }
 bootstrapApplication(SurfaceTest).catch(console.error);

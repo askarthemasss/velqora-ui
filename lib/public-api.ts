@@ -15,6 +15,7 @@ import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
+import { controlDensity } from "./density";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -459,28 +460,28 @@ class PickerPanelOverlay {
     this.destroy.onDestroy(() => win.cancelAnimationFrame(frame));
   }
 }
-const field = `
+const field = controlDensity + `
 :host{display:block;color:var(--vq-text,inherit);font:inherit;width:var(--vq-control-width,auto);--a:var(--vq-accent,#5344ce)}
-:host([data-density=compact]){font-size:.85em}:host([data-density=large]){font-size:1.18em}:host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
-input,select,textarea{display:block;background-color:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;padding:.72em;margin-top:7px;accent-color:var(--a)}
+:host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
+input,select,textarea{display:block;background-color:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;margin-top:4px;accent-color:var(--a)}
 input:is([type=checkbox],[type=radio]){display:inline;width:1.2em;height:1.2em;vertical-align:middle;margin:0 .5em 0 0}
 input[role=switch]{appearance:none;width:2.6em;height:1.5em;background:#787d90;border:none;padding:3px;border-radius:2em}
 [role=switch]:checked{background-color:var(--a)}[role=switch]:before{content:"";display:block;width:calc(1.65em - 6px);height:calc(1.65em - 6px);background:white;border-radius:50%}[role=switch]:checked:before{margin-inline-start:auto}
-input[type=color]{height:3em;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
+input[type=color]{height:auto;padding:4px} :focus-visible{outline:2px solid var(--a);outline-offset:3px}
 [aria-invalid=true],:host.ng-invalid.ng-touched :is(input,textarea,select){border-color:#c83648}
-small{display:block;margin-top:6px}small[role=alert]{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
+small{display:block;margin-top:4px}small[role=alert]{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.actions button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--vq-border,#979ab3);border-radius:6px;padding:4px 10px}:disabled{opacity:.6}fieldset label{display:inline-block;margin:10px 12px 0 0}
 
 :host{--edge:var(--vq-border,#ccd2dd);--paper:var(--vq-surface,Canvas);--r:var(--vq-radius,11px);--wash:color-mix(in srgb,var(--a) 9%,var(--paper));min-width:0;max-width:100%;line-height:1.5}
 *,*:before,*:after{box-sizing:border-box}
-label,legend,.vq-label{font-size:.9rem;font-weight:600;letter-spacing:-.01em}
-input,textarea,select,.vq-frame,.vq-trigger{font:inherit;font-weight:400;color:inherit;min-width:0;max-width:100%;width:100%;padding:.75em .95em;line-height:1.45;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--paper);box-shadow:0 1px 3px #15193309;transition:border-color .14s,box-shadow .14s}
+label,legend,.vq-label{font-size:var(--vq-label-size,.875rem);font-weight:600;letter-spacing:-.01em}
+input,textarea,select,.vq-frame,.vq-trigger{font:inherit;font-size:var(--_vq-font);font-weight:400;color:inherit;min-width:0;max-width:100%;width:100%;padding:var(--_vq-block-pad) var(--_vq-inline-pad);line-height:1.4;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--paper);box-shadow:0 1px 3px #15193309;transition:border-color .14s,box-shadow .14s}
 input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus{outline:none;border-color:var(--vq-focus,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--vq-focus,var(--a)) 14%,transparent)}
 input:is([type=radio],[type=checkbox]):focus-visible,button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
-textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5em;max-height:var(--vq-textarea-height,60vh);max-width:100%}
-input[type=range]{padding:0;border:0;cursor:pointer;min-height:24px}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
+textarea.vq-textarea{resize:vertical;overflow:auto;min-height:5rem;max-height:var(--vq-textarea-height,60vh);max-width:100%}
+input[type=range]{padding:0;border:0;cursor:pointer;min-height:var(--_vq-target)}fieldset{min-width:0}fieldset label{border-radius:var(--r);padding:.55em .85em;border:1px solid var(--edge);cursor:pointer}fieldset label:has(:checked){background:var(--wash);border-color:var(--a)}
 input[type=checkbox][role=switch]{display:inline-block;width:2.9em;height:1.65em;padding:3px;cursor:pointer;transition:background-color .14s}
 input[role=switch]:checked{background-color:var(--a)}
-input:is([type=checkbox],[type=radio]){padding:0;cursor:pointer}
+input:is([type=checkbox],[type=radio]){font-size:inherit;padding:0;cursor:pointer}
 input[type=color]{cursor:pointer;border-radius:var(--r)}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:calc(var(--r) * .65)}
 input[type=range]{accent-color:var(--a)}input[type=range]:not(:focus){box-shadow:none}input[type=range]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
@@ -488,12 +489,13 @@ input:disabled,fieldset label:has(:disabled){cursor:not-allowed}
 :host([data-appearance=filled]) :is(.vq-trigger,.vq-frame){background:var(--wash)}
 :host([data-appearance=filled]) .vq-frame :is(input,select){background:transparent}
 input[role=switch]:before{box-shadow:0 1px 3px #0003}
-.vq-frame,.vq-trigger{display:flex;align-items:center;gap:.65em;margin-top:7px}
-.vq-frame input,.vq-frame select{margin:0;padding:0;outline:0;box-shadow:none;background:transparent;border:0;border-radius:0;flex:1}
+.vq-frame,.vq-trigger{display:flex;align-items:center;gap:.5rem;margin-top:4px}
+.vq-frame{padding-block:0}
+.vq-frame input,.vq-frame select{margin:0;padding:0;outline:0;box-shadow:none;background:transparent;border:0;border-radius:0;flex:1;align-self:stretch}
 .vq-frame select{flex:0 0 auto;width:auto;max-width:48%;border-inline-end:1px solid var(--edge);cursor:pointer;padding-inline-end:6px}
-.vq-frame svg,.vq-trigger svg{width:1.25rem;height:1.25rem;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vq-frame svg,.vq-trigger svg{width:1rem;height:1rem;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}button:disabled{cursor:default}
-.vq-suffix{display:inline-grid;place-items:center;min-width:26px;color:inherit}.vq-suffix:hover{color:var(--a)}
+.vq-suffix{display:inline-grid;place-items:center;min-width:var(--_vq-target);min-height:var(--_vq-target);color:inherit}.vq-suffix:hover{color:var(--a)}
 .vq-frame:has([aria-invalid=true]),.vq-trigger[aria-invalid=true]{border-color:#cb354a}
 small{font-size:.825rem;opacity:.82}small[role=alert]{opacity:1}
 @media(forced-colors:active){:focus,.vq-frame:focus-within{outline:2px solid Highlight}}
@@ -505,24 +507,24 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 .vq-trigger svg{margin-inline-start:auto;color:var(--a)}
 .vq-trigger[aria-expanded=true] .vq-caret{transform:rotate(180deg)}
 section:has(> .vq-panel){position:relative}
-.vq-panel{position:absolute;inset:auto 0 auto 0;z-index:var(--vq-overlay-z-index,1000);padding:10px;margin:6px 0 0;border-radius:var(--r);background-color:var(--paper);border:1px solid var(--edge);box-shadow:var(--vq-shadow,0 8px 24px #18204712);max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain}
+.vq-panel{position:absolute;inset:auto 0 auto 0;z-index:var(--vq-overlay-z-index,1000);padding:var(--vq-panel-padding,.5rem);font-size:var(--_vq-font);margin:6px 0 0;border-radius:var(--r);background-color:var(--paper);border:1px solid var(--edge);box-shadow:var(--vq-shadow,0 8px 24px #18204712);max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain}
 .vq-panel[popover]{position:fixed;inset:auto;margin:0;width:auto;color:inherit;font:inherit;max-width:none;z-index:auto}
 .vq-panel[popover]::backdrop{background:transparent}
-.vq-panel input{margin:0 0 8px}
+.vq-panel input{margin:0 0 6px;min-height:var(--_vq-size)}
 .vq-list{overflow:auto;max-height:var(--vq-list-height,16rem);scrollbar-width:thin}
-.vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.65em .8em;text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
+.vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:var(--_vq-font);min-height:var(--_vq-size);padding:var(--_vq-block-pad) var(--_vq-inline-pad);text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
 .vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-chip{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
-.vq-option:focus-visible{outline-offset:-2px}.vq-chip{padding:4px 9px;border-radius:999px;font-size:.85em;overflow-wrap:anywhere}
+.vq-option:focus-visible{outline-offset:-2px}.vq-chip{padding:.125rem .5rem;border-radius:999px;font-size:.85em;overflow-wrap:anywhere;min-height:var(--_vq-target)}
 .vq-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
-.vq-clear{font-size:.82em;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));margin-inline-start:auto}
+.vq-clear{min-height:var(--_vq-target);min-width:var(--_vq-target);font-size:.82em;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));margin-inline-start:auto}
 .vq-row{display:flex;align-items:center;gap:6px}
 .vq-placeholder{opacity:.64}
 
 
 .vq-frame input:not(.vq-native-time)::-webkit-calendar-picker-indicator{display:none}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
-.vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:2.25em;padding:4px;line-height:1.25}
-.vq-nav button{min-width:2.25em}
+.vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:var(--_vq-target);padding:4px;line-height:1.25}
+.vq-nav button{min-width:var(--_vq-target)}
 .vq-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-variant-numeric:tabular-nums}
 .vq-clock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vq-clock div{display:grid;max-height:13rem;overflow-y:auto;scrollbar-width:thin;gap:3px;padding:4px}
@@ -530,23 +532,24 @@ section:has(> .vq-panel){position:relative}
 .vq-panel button[aria-pressed=true]:enabled{background-color:var(--a);color:var(--vq-on-accent,white)}
 .vq-panel button:disabled{opacity:.36}.vq-days small{margin:0;padding:6px 0}
 .vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
+.vq-panel footer button{min-height:var(--_vq-target);min-width:var(--_vq-target)}
 .vq-panel button:focus-visible{outline-offset:-2px}
 
 :host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
 :host{max-width:100%}
-label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,0)}
-label>input[type=range]{min-height:var(--vq-control-height,24px)}
-label>textarea.vq-textarea{min-height:var(--vq-control-height,5em)}
+label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,var(--_vq-size))}
+label>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
+label>textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
 .vq-affix-frame:not(.vq-frame){display:contents}
 :host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>input{margin-top:0}
 .vq-affix{display:inline-flex;align-items:center;gap:.35em;flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
 .vq-suffix-icon{font-size:1.1em;line-height:1}
 .vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
-.vq-frame input,.vq-frame select{min-height:0}
+.vq-frame input,.vq-frame select{min-height:var(--_vq-target)}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
 .vq-warning-icon{margin-inline-end:.25em}
 .vq-field-help-wrap{display:inline-flex;position:relative;margin-top:6px;max-width:100%;vertical-align:middle}
-.vq-field-help{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:1.6em;min-height:1.6em}
+.vq-field-help{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-tooltip{display:none;position:absolute;inset-inline-start:0;bottom:100%;z-index:10;background:var(--vq-tip-bg,#202136);color:var(--vq-tip-text,#fff);font-size:.825rem;padding:.5rem .8rem;border-radius:var(--vq-radius,8px);width:max-content;max-width:min(16rem,80vw);overflow-wrap:anywhere}
 .vq-field-help:is(:focus,:hover)+.vq-field-tooltip:not([hidden]){display:block}
 `;
@@ -769,7 +772,22 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+  expanded = signal(false);
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (this.blocked()) this.collapse();
+  }
+  override setDisabledState(value: boolean) {
+    super.setDisabledState(value);
+    if (this.blocked()) this.collapse();
+  }
+  private collapse() {
+    if (this.expanded()) {
+      this.expanded.set(false);
+      this.expandedChange.emit(false);
+    }
+    this.resetSearch();
+  }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(
     () =>
@@ -793,18 +811,12 @@ export class VqSelect
   close(trigger: HTMLButtonElement) {
     if (this.expanded()) {
       trigger.focus();
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-      this.resetSearch();
+      this.collapse();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      if (this.expanded()) {
-        this.expanded.set(false);
-        this.expandedChange.emit(false);
-      }
-      this.resetSearch();
+      this.collapse();
       this.blur();
     }
   }
@@ -1046,7 +1058,22 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+  expanded = signal(false);
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (this.blocked()) this.collapse();
+  }
+  override setDisabledState(value: boolean) {
+    super.setDisabledState(value);
+    if (this.blocked()) this.collapse();
+  }
+  private collapse() {
+    if (this.expanded()) {
+      this.expanded.set(false);
+      this.expandedChange.emit(false);
+    }
+    this.resetSearch();
+  }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
@@ -1071,18 +1098,12 @@ export class VqMultiSelect
   close(trigger: HTMLButtonElement) {
     if (this.expanded()) {
       trigger.focus();
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-      this.resetSearch();
+      this.collapse();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      if (this.expanded()) {
-        this.expanded.set(false);
-        this.expandedChange.emit(false);
-      }
-      this.resetSearch();
+      this.collapse();
       this.blur();
     }
   }
@@ -1227,12 +1248,12 @@ export class VqMultiSelect
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqRadio) },
   ],
   styles: [field, `
-    .vq-radio-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-radio-gap,.75rem);min-height:var(--vq-control-height,0)}
+    .vq-radio-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-radio-gap,.75rem);min-height:var(--vq-control-height,var(--_vq-size))}
     fieldset[data-orientation=vertical] .vq-radio-options{flex-direction:column}
-    fieldset .vq-radio-option{display:inline-flex;align-items:center;gap:var(--vq-radio-label-gap,.5em);margin:0;padding:.25em 0;border:0;background:transparent}
+    fieldset .vq-radio-option{display:inline-flex;align-items:center;gap:var(--vq-radio-label-gap,.5em);margin:0;padding:.25em 0;border:0;min-height:var(--_vq-target);min-width:var(--_vq-target);background:transparent}
     fieldset .vq-radio-option:has(:checked){background:transparent;border:0}
     .vq-radio-option input{margin:0;box-shadow:none;flex:none}
-    fieldset[data-radio-style=boxed] .vq-radio-option{padding:.55em .85em;border:1px solid var(--edge)}
+    fieldset[data-radio-style=boxed] .vq-radio-option{padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);border:1px solid var(--edge)}
     fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
   `],
   template: `<fieldset #radios [class]="controlClass()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
@@ -1296,7 +1317,7 @@ export class VqRadio
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSwitch) },
   ],
   styles: [field, `
-    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-height:var(--vq-control-height,0)}
+    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-width:var(--_vq-target);min-height:var(--vq-control-height,var(--_vq-size))}
     .vq-check-label input{margin:0;flex:none}
     .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
     .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
@@ -1350,7 +1371,7 @@ export class VqSwitch
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqCheckbox) },
   ],
   styles: [field, `
-    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-height:var(--vq-control-height,0)}
+    .vq-check-label{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);min-width:var(--_vq-target);min-height:var(--vq-control-height,var(--_vq-size))}
     .vq-check-label input{margin:0;flex:none}
     .vq-check-label input[type=checkbox]:not([role=switch]){width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
     .vq-check-label input[role=switch]{width:var(--vq-switch-width,2.9em);height:var(--vq-switch-height,1.65em);background:var(--vq-switch-off,#787d90)}
@@ -1626,16 +1647,16 @@ export class VqSlider
 // native mode instead renders only that native editor, never a custom panel.
 const pickerField = `
 .vq-picker-frame .vq-suffix[hidden]{display:none}
-.vq-picker-frame .vq-suffix{min-width:var(--vq-picker-icon-size,28px);min-height:28px}
+.vq-picker-frame .vq-suffix{min-width:var(--vq-picker-icon-size,var(--_vq-target));min-height:var(--_vq-target)}
 .vq-picker-frame input{min-width:0}
 .vq-picker-panel{padding:var(--vq-picker-padding,12px);font-variant-numeric:tabular-nums}
 .vq-picker-panel .vq-nav button{border:1px solid var(--edge);border-radius:calc(var(--r)*.65)}
-.vq-picker-panel .vq-days button{min-height:var(--vq-picker-day-height,2.35em)}
+.vq-picker-panel .vq-days button{min-height:var(--vq-picker-day-height,max(2rem,var(--_vq-target)))}
 .vq-picker-panel .vq-days button.vq-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--a)}
 .vq-picker-panel [role=alert]{margin:6px 0 0}
 .vq-time-choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--vq-picker-gap,12px)}
 .vq-time-choices label{display:block;margin:0;min-width:0}
-.vq-time-choices select{margin-top:5px}
+.vq-time-choices select{margin-top:4px;min-height:var(--_vq-size)}
 .vq-time-wheel select{padding:4px;scrollbar-width:thin}
 .vq-time-wheel option{padding:var(--vq-time-wheel-option-padding,6px 8px)}
 .vq-time-sliders{display:grid;gap:var(--vq-time-slider-gap,12px);padding:5px 2px 8px}
@@ -1643,10 +1664,10 @@ const pickerField = `
 .vq-time-slider-label,.vq-time-slider-bounds{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vq-time-slider-label b{font-variant-numeric:tabular-nums;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-time-slider-bounds{font-size:.8em;font-weight:400;opacity:.82}
-.vq-time-sliders input[type=range]{margin:2px 0;min-height:var(--vq-time-slider-height,32px);background:transparent}
+.vq-time-sliders input[type=range]{margin:2px 0;min-height:var(--vq-time-slider-height,max(2rem,var(--_vq-target)));background:transparent}
 .vq-time-sliders input[type=range]:focus-visible{outline-offset:0}
 .vq-picker-panel .vq-picker-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.vq-picker-actions button{padding:6px 10px;border-radius:calc(var(--r)*.6)}
+.vq-picker-actions button{padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);border-radius:calc(var(--r)*.6)}
 .vq-picker-actions button:first-child{margin-inline-end:auto}
 .vq-picker-actions .vq-picker-apply{background-color:var(--a);color:var(--vq-on-accent,white);font-weight:600}
 .vq-picker-actions .vq-picker-apply:hover:enabled{background-color:var(--a);filter:brightness(.92)}
@@ -1788,7 +1809,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (editor?.type === "date" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
-  draftError = computed(() => {
+  private pickerError = computed(() => {
     if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid date (YYYY-MM-DD).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -1797,9 +1818,16 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : !this.valid(iso) ? "step" : null;
     return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : "Choose a date within the allowed range and step.") : "";
   });
+  // Keep the raw validator independent of UI disable state: during a CVA
+  // FormControl enable, Angular validates before unlocking the accessor.
+  draftError = computed(() => this.off() ? "" : this.pickerError());
   description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
-  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override validate(control: AbstractControl) {
+    if (control.disabled || this.disabled()) return null;
+    const message = this.pickerError();
+    return message ? { vqPickerValue: { message } } : super.validate(control);
+  }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
@@ -2072,7 +2100,7 @@ const millisToLocalTime = (millis: number) => {
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
   pickerMode = input<"custom" | "native">("custom");
-  pickerVariant = input<"slider" | "list" | "wheel">("slider");
+  pickerVariant = input<"slider" | "list" | "wheel">("list");
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
   labels = computed(() => {
     const custom = this.pickerLabels();
@@ -2104,7 +2132,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     if (editor?.type === "time" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
-  draftError = computed(() => {
+  private pickerError = computed(() => {
     if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid time (HH:mm or HH:mm:ss).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -2114,9 +2142,16 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : !this.valid(iso) ? "step" : null;
     return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : "Choose a time within the allowed range and step.") : "";
   });
+  // Keep the raw validator independent of UI disable state: during a CVA
+  // FormControl enable, Angular validates before unlocking the accessor.
+  draftError = computed(() => this.off() ? "" : this.pickerError());
   description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
-  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override validate(control: AbstractControl) {
+    if (control.disabled || this.disabled()) return null;
+    const message = this.pickerError();
+    return message ? { vqPickerValue: { message } } : super.validate(control);
+  }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
@@ -2350,6 +2385,13 @@ export class VqColor
 {
   inputId = input("");
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    // Native color controls silently substitute black for an invalid string.
+    // Keep the model intact, but expose that it is not a supported RGB value.
+    return value && !/^#[0-9a-f]{6}$/i.test(value)
+      ? issue("pattern", "Enter a six-digit RGB color (#RRGGBB).") : null;
+  }
   protected binding() {
     return this.value;
   }
@@ -2753,6 +2795,13 @@ export class VqTel
     if (this.required() && !local) return issue("required", errorDefaults.required);
     return textConstraint(local, this.minLength(), this.limit(), this.nativePattern());
   }
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    // The calling-code catalogue determines which characters are part of the
+    // local number. A replacement catalogue must re-run the CVA validator
+    // even if the stored international number itself has not changed.
+    if (changes["countries"]) this.refreshValidation();
+  }
   protected binding() {
     return this.value;
   }
@@ -2894,32 +2943,32 @@ export class VqMonth
   }
 }
 
-const surface = `
+const surface = controlDensity + `
 :host{--a:var(--vq-accent,#5344ce);--b:1px solid var(--vq-border,#d4d6df);--r:var(--vq-radius,10px);font:inherit;color:inherit}
-button,summary{font:inherit;cursor:pointer;font-weight:600}button{background-color:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,.7em 1.1em);border:none;border-radius:var(--vq-button-radius,var(--r))}button.outline,button.quiet{background:transparent;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
+button,summary{font:inherit;cursor:pointer;font-weight:600}button{background-color:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,var(--_vq-block-pad) var(--_vq-inline-pad));border:none;border-radius:var(--vq-button-radius,var(--r))}button.outline,button.quiet{background:transparent;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}button.outline{border:1px solid currentColor}button:hover{filter:brightness(1.12)}button:disabled{opacity:.52;cursor:default}
 article,details,dialog,aside,.vq-alert{background-color:var(--vq-surface,Canvas);color:inherit;border:var(--b);padding:var(--vq-surface-padding,1.1em);border-radius:var(--r)}dialog{max-width:min(85vw,32rem)}dialog::backdrop{background:#11152c77}
 summary{padding:.4em}details[open] summary,h3{margin:0 0 .8em}
 aside{border-inline-start:4px solid var(--a)}span{display:inline-flex;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a);border-radius:3em;font-weight:600}.vq-badge{color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)))}
-div{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:var(--vq-table-cell-padding,.8em);border-bottom:var(--b)}th button{background:none;color:inherit;padding:0}caption{text-align:start;font-weight:600;padding:.6em}
+div{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{height:var(--vq-table-row-height,var(--_vq-size));padding:var(--vq-table-cell-padding,.375rem .75rem);border-bottom:var(--b)}th button{background:none;color:inherit;padding:0}caption{text-align:start;font-weight:600;padding:.6em}
 progress,meter{accent-color:var(--a);width:100%}nav{display:flex;gap:1em;align-items:center;flex-wrap:wrap}
 i{display:inline-block;border:3px solid #9995;border-top-color:var(--a);border-radius:50%;width:1.3em;height:1.3em;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){i{animation:none}}
 hr{border:none;border-top:var(--b)}kbd{padding:.3em .5em;border:var(--b);border-bottom-width:3px;border-radius:var(--vq-kbd-radius,6px)}
 
 :host{--wash:color-mix(in srgb,var(--a) 10%,var(--vq-surface,Canvas));--shadow:var(--vq-shadow,0 3px 8px #181c3210);line-height:1.5;min-width:0}
 *,*:before,*:after{box-sizing:border-box}
-button{display:inline-flex;justify-content:center;align-items:center;gap:var(--vq-button-gap,.55em);min-height:var(--vq-button-min-height,2.55em);line-height:1.3;box-shadow:var(--shadow);transition:background .15s,transform .15s}
+button{display:inline-flex;justify-content:center;align-items:center;gap:var(--vq-button-gap,.55em);min-height:var(--vq-button-min-height,var(--_vq-size));font-size:var(--_vq-font);line-height:1.4;box-shadow:var(--shadow);transition:background .15s,transform .15s}
 button:active:enabled{transform:translateY(1px)}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
 button.quiet,button.outline,button.soft{box-shadow:none}
 button.soft,button.quiet:hover,button.outline:hover{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 button.pill{border-radius:99px}button.square{border-radius:4px}
-button.icon-only{padding:.6em;aspect-ratio:1}
+button.icon-only{padding:var(--vq-icon-button-padding,.25rem);min-width:var(--vq-button-min-height,var(--_vq-size));aspect-ratio:1}
 .vq-icon{font-size:1.15em;font-style:normal;line-height:1}
 article{box-shadow:var(--shadow);border-top:3px solid var(--vq-card-accent,var(--a))}article p{margin:.3em 0 .9em;color:var(--vq-card-subtitle,currentColor)}
 kbd{background-color:var(--vq-surface,Canvas);font-family:ui-monospace,monospace;box-shadow:0 1px 2px #18193312}hr{margin:var(--vq-divider-margin,1em 0);width:var(--vq-divider-length,auto)}hr.vertical{display:inline-block;width:0;height:var(--vq-divider-length,1em);margin:0 var(--vq-divider-gap,.5em);vertical-align:middle;border-top:0}i{border-width:var(--vq-spinner-width,3px)}
 
 
 details.vq-accordion{padding:0;margin:.375em 0;overflow:hidden}
-.vq-accordion summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:1em 1.1em;margin:0;outline-offset:-3px}
+.vq-accordion summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);font-size:var(--_vq-font);margin:0;outline-offset:-3px}
 .vq-accordion summary::-webkit-details-marker{display:none}
 .vq-accordion summary[aria-disabled=true]{cursor:default;opacity:.5}
 .vq-accordion summary:not(.vq-custom-arrow):after{content:"";width:.52em;height:.52em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-inline:.25em;transition:transform .2s}
@@ -2935,28 +2984,28 @@ dialog.vq-dialog{padding:0;border:0;border-radius:var(--vq-dialog-radius,18px);w
 .vq-dialog header{border-top:4px solid var(--a)}.vq-dialog h3{margin:0}
 .vq-dialog .vq-body{padding:0 1.5em 1.6em;overflow-wrap:anywhere}
 .vq-dialog footer{border-top:var(--b);justify-content:flex-end;flex-wrap:wrap}
-.vq-dialog header button{padding:.2em;min-height:1.75em;width:1.75em;font-size:1.2em}
+.vq-dialog header button{padding:.2em;min-height:var(--_vq-target);min-width:var(--_vq-target);font-size:1.2em}
 
 
 nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric:tabular-nums;padding:.6em 0}
-.vq-pager button{background:transparent;color:inherit;min-width:2.1em;min-height:2.1em;padding:0;box-shadow:none;font-size:1.05em}
+.vq-pager button{background:transparent;color:inherit;min-width:var(--_vq-size);min-height:var(--_vq-size);padding:0;box-shadow:none;font-size:var(--_vq-font)}
 .vq-pager svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vq-pager button:hover:enabled,.vq-pager button[aria-current=page]{background:var(--wash);color:var(--a)}
 .vq-pager button:disabled{opacity:.3}
 .vq-pager label{display:flex;align-items:center;gap:6px;margin-inline-end:.6em}
-.vq-pager select,.vq-table input{border:var(--b);border-radius:var(--r);font:inherit;color:inherit;background-color:var(--vq-surface,Canvas);padding:.5em}
+.vq-pager select,.vq-table input{border:var(--b);border-radius:var(--r);font:inherit;color:inherit;background-color:var(--vq-surface,Canvas);padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);font-size:var(--_vq-font)}
 
 
 .vq-table{border:var(--b);border-radius:var(--r);background-color:var(--vq-surface,Canvas);font-size:.93em}
-.vq-table input{margin:12px;width:calc(100% - 24px);padding:.7em}
+.vq-table input{margin:8px;width:calc(100% - 16px)}
 .vq-table caption{padding:1em;font-size:1.05em}
-.vq-table th{background:var(--vq-table-header-bg,var(--wash));font-size:.9em}.vq-table th button{min-height:0;box-shadow:none}
+.vq-table th{background:var(--vq-table-header-bg,var(--wash));font-size:.9em}.vq-table th button{min-height:var(--_vq-target);min-width:var(--_vq-target);box-shadow:none}
 .vq-table tbody tr:hover{background:var(--wash)}
 .vq-table footer{padding:.4em .9em;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 
 
 .vq-alert{overflow:visible;--ink:var(--vq-alert-color,var(--severity,var(--a)));display:flex;align-items:flex-start;gap:10px;background:color-mix(in srgb,var(--ink) 8%,var(--vq-surface,Canvas));border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-inline-start:4px solid var(--ink);padding:1em}
-.vq-alert section{flex:1;min-width:0;overflow-wrap:anywhere}.vq-alert strong{display:block;margin-bottom:.2em}.vq-alert button{box-shadow:none;color:inherit;background:none;padding:0 .35em;min-height:1.5em;font-size:.95em}.vq-alert .vq-action{text-decoration:underline;margin-top:.55em;padding:0}
+.vq-alert section{flex:1;min-width:0;overflow-wrap:anywhere}.vq-alert strong{display:block;margin-bottom:.2em}.vq-alert button{box-shadow:none;color:inherit;background:none;padding:0 .35em;min-height:var(--_vq-target);min-width:var(--_vq-target);font-size:var(--_vq-font)}.vq-alert .vq-action{text-decoration:underline;margin-top:.55em;padding:0}
 
 
 .vq-scale{display:block;width:100%;--track:var(--vq-track,color-mix(in srgb,currentColor 10%,transparent));--fill:var(--vq-fill,var(--a));font-variant-numeric:tabular-nums}
@@ -2981,7 +3030,10 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 `;
 @Component({
   selector: "vq-button",
-  host: { "[attr.tabindex]": "null" },
+  host: {
+    "[attr.tabindex]": "null",
+    "[attr.data-density]": "size() === 'small' ? 'compact' : size() === 'large' ? 'large' : 'regular'",
+  },
   changeDetection: CD.OnPush,
   styles: [surface],
   template: `<button
@@ -2997,9 +3049,6 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
     [style.width]="width() || (block() ? '100%' : null)"
     [style.height]="height() || null"
     [style.--a]="tone() || (danger() ? '#b61b36' : null)"
-    [style.font-size]="
-      size() === 'small' ? '.85em' : size() === 'large' ? '1.2em' : null
-    "
     (click)="pressed.emit($event)"
   >
     @if (busy()) {
@@ -3210,15 +3259,22 @@ export class VqTable {
           ),
         )
       : this.rows();
-    return k && this.canSort(k)
-      ? [...data].sort(
-          (a, b) =>
-            dir *
-            String(a[k] ?? "").localeCompare(String(b[k] ?? ""), undefined, {
-              numeric: true,
-            }),
-        )
-      : data;
+    if (!k || !this.canSort(k)) return data;
+    // Natural text sorting is useful for names such as "Item 2" and "Item 10",
+    // but it does not order signed or fractional numbers correctly. Determine
+    // the column type from all rows, not the current filter, so switching the
+    // search text cannot change the comparator. Mixed-type columns retain
+    // their natural-text ordering.
+    const numeric = this.rows().every((r) => r[k] == null || (typeof r[k] === "number" && Number.isFinite(r[k])));
+    return [...data].sort((a, b) => {
+      const left = a[k], right = b[k];
+      if (numeric) {
+        // Match the empty-string ordering used for nullish cells on text columns.
+        const order = left == null ? (right == null ? 0 : -1) : right == null ? 1 : Number(left) - Number(right);
+        return dir * order;
+      }
+      return dir * String(left ?? "").localeCompare(String(right ?? ""), undefined, { numeric: true });
+    });
   });
 }
 @Component({
@@ -3614,7 +3670,7 @@ function nextAutocompleteId(): string {
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }, { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
   styles: [field, `
     .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}
-    .vq-autocomplete-options .vq-option{min-height:2.5em;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+    .vq-autocomplete-options .vq-option{min-height:var(--_vq-size);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
     .vq-autocomplete-options .vq-option[aria-disabled=true]{cursor:not-allowed;opacity:.6}
     .vq-autocomplete-options .vq-option[aria-selected=true],
     .vq-autocomplete-options .vq-option:not([aria-disabled=true]):hover{background-color:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}

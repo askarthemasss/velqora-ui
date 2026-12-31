@@ -17,11 +17,17 @@ try {
     await page.locator('.sample > *').first().waitFor();
   };
   const save = name => page.screenshot({ path: 'media/' + name + '.png', animations:'disabled' });
+  await page.goto(base + '/');
+  await page.locator('.home-hero').waitFor();
+  await save('Home');
   await show('Select');
-  await page.locator('.sample .vq-trigger').click();
-  await page.locator('.sample .vq-option').first().waitFor();
+  await page.locator('studio-customizer .builder-stage .vq-trigger').waitFor();
+  await page.locator('studio-customizer .builder-stage .vq-trigger').click();
+  await page.locator('studio-customizer .builder-stage .vq-option').first().waitFor();
+  await page.locator('studio-customizer .builder-stage .vq-option').filter({hasText:'Development'}).click();
+  await page.locator('studio-customizer pre').filter({hasText:'value="dev"'}).waitFor();
+  await page.locator('studio-customizer').scrollIntoViewIfNeeded();
   await save('studio');
-  await page.keyboard.press('Escape');
   await page.locator('.recipes').screenshot({path:'media/Select.png',animations:'disabled'});
   await show('Input');
   await page.locator('.recipes > nav button').filter({hasText:'Warning and help'}).click();
@@ -32,8 +38,9 @@ try {
   await page.locator('.shell.dark').waitFor();
   await page.locator('.recipes').screenshot({path:'media/Table.png',animations:'disabled'});
   await show('Time');
-  await page.locator('.sample .vq-suffix').click();
-  await page.locator('.sample input[type=range]').first().waitFor();
+  await page.locator('studio-customizer').evaluate(el => { el.scrollIntoView({block:'start'}); window.scrollBy(0,-68); });
+  await page.locator('studio-customizer .builder-stage .vq-suffix').click();
+  await page.locator('studio-customizer .builder-stage select[aria-label="Hour"]').waitFor();
   await save('Time');
   await page.keyboard.press('Escape');
   await show('Number');
@@ -53,7 +60,7 @@ try {
   await page.getByRole('heading',{name:'Release notes',exact:true}).waitFor();
   await save('ReleaseNotes');
   assert.deepEqual(errors,[]);
-  console.log('Captured eight real studio and release-history screenshots.');
+  console.log('Captured nine real homepage, studio and release-history screenshots.');
 } finally {
   await browser.close();
 }

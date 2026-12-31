@@ -42,9 +42,20 @@ for(const path of expected){
     const history=JSON.parse(readFileSync('docs/release-history.json','utf8'));
     const release=JSON.parse(readFileSync('docs/release.json','utf8'));
     assert.match(html, /<h1>Release notes<\/h1>/);
-    assert.ok(html.includes('currently recorded in this repository is <strong>'+release.publishedVersion+'</strong>'));
+    const manifest=JSON.parse(readFileSync('lib/package.json','utf8'));
+    assert.ok(html.includes('<dt>Latest verified npm release</dt><dd>v'+release.publishedVersion));
+    assert.equal(html.includes('<dt>Documentation preview</dt>'), manifest.version!==release.publishedVersion);
+    assert.ok(html.includes('aria-label="Version history"'));
+    assert.ok(html.includes('aria-label="Jump to a version"'));
     for(const entry of history){
       assert.ok(html.includes('id="v'+entry.version+'"'),entry.version+' missing release note');
+      assert.ok(html.includes('href="#v'+entry.version+'"'),entry.version+' missing jump link');
+      const article=html.match(new RegExp('<article class="release-card" id="v'+entry.version.replaceAll('.','\\.')+'">[\\s\\S]*?<\\/article>'))?.[0];
+      assert.ok(article,entry.version+' release card missing');
+      const status=entry.version===release.publishedVersion?'published':entry.status;
+      assert.ok(article.includes('data-status="'+status+'"'),entry.version+' incorrect status');
+      if(entry.date) assert.ok(article.includes('datetime="'+entry.date+'"'),entry.version+' missing verified publication time');
+      if(entry.migration) assert.ok(article.includes('Upgrade notes'),entry.version+' migration missing');
       if(entry.status!=='placeholder'){
         const archive=await fetch(base+'/velqora-ui-'+entry.version+'.tgz',{method:'HEAD'});
         assert.equal(archive.status,200,entry.version+' archive link');
@@ -64,6 +75,9 @@ for(const path of expected){
     assert.match(html,/Type and default declaration/);
     assert.match(html,/brand-control/);
     assert.ok(!html.includes('@defer'), path+' must not duplicate the loading guide');
+    assert.equal((html.match(/href="\/components\/"/g) || []).length, 1, path+' duplicate directory links');
+    assert.equal((html.match(/href="\/release-notes\/"/g) || []).length, 1, path+' duplicate release links');
+    assert.ok(!html.includes('href="/components/#performance"'), path+' duplicate performance link');
   }
 }
 for (const [asset,type] of [['favicon.ico',/image/],['favicon.svg',/image\/svg/],['favicon-64.png',/image\/png/],['apple-touch-icon.png',/image\/png/],['og-image.png',/image\/png/]]) {

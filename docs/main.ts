@@ -3,6 +3,7 @@ import { parts, tokens } from "./theme";
 import { recipes } from "./recipes";
 import { api } from "./api";
 import customizationData from "./customization.json";
+import { StudioCustomizer } from "./customizer";
 import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
@@ -591,6 +592,7 @@ const items = [
   selector: "vq-docs",
   imports: [
     JsonPipe,
+    StudioCustomizer,
     FormsModule,
     ReactiveFormsModule,
     FormField,
@@ -760,8 +762,6 @@ class Docs {
   query = signal("");
   menu = signal(false);
   dark = signal(false);
-  tone = signal("#5745d6");
-  round = signal(10);
   home = signal(!location.hash || location.hash === "#Home");
   componentCount = items.length - 1;
   homeResources = [

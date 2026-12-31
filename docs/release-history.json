@@ -1,21 +1,71 @@
 [
   {
-    "version": "0.3.4",
+    "version": "0.3.5",
     "status": "candidate",
-    "title": "Enterprise component contracts, validation and customization",
-    "changes": [
-      "Date and time custom pickers no longer open a native chooser at the same time. Choose native mode explicitly or use the custom editor; date/time values retain their local ISO representation.",
-      "The custom time picker defaults to sliders for hour and minute selection; the original scrolling wheel UI and compact list UI are available via pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
-      "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
-      "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
-      "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
-      "The docs homepage brings the component studio, guides, release notes, installation, npm, GitHub, security and contribution links together, with published and preview versions clearly separated.",
-      "Reactive Forms validation messages reconcile silent control writes and resets after validation completes; regression coverage includes nested OnPush hosts and replaced controls.",
-      "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators.",
-      "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions.",
-      "Release checks audit the complete locked workspace and exact package consumer dependency tree, reject unexpected archive payloads or export targets, and preserve the owner-approved trusted publishing gates. A clean audit is a point-in-time result, not a guarantee of future safety."
+    "title": "Enterprise usability and correctness quality pass",
+    "groups": [
+      {
+        "title": "Enterprise sizing and accessibility",
+        "changes": [
+          "Unified regular, compact and large desktop control heights at 40, 32 and 48px respectively (at a 16px root), with coarser-pointer 48px controls and accessible discrete targets. Existing height and styling tokens remain available.",
+          "Component tooltips now use collision-aware top-layer positioning and dismiss on Escape before their containing dialog."
+        ]
+      },
+      {
+        "title": "Control behavior",
+        "changes": [
+          "Default Time picker now uses compact hour/minute dropdowns. Retain the 0.3.4 design explicitly with pickerVariant=\"slider\"; wheel and native modes remain available.",
+          "Telephone fields revalidate Reactive Forms when calling-code options change, and choice controls emit a close transition when disabled or read-only state closes their panel.",
+          "Numeric tables order signed and fractional numeric data correctly. Tabs honor horizontal RTL keyboard navigation and snack-bar notifications remain centered in RTL.",
+          "Invalid assigned RGB colors now report errors instead of silently showing a black swatch; disabled Date and Time controls suppress intrinsic draft errors until re-enabled."
+        ]
+      },
+      {
+        "title": "Developer documentation",
+        "changes": [
+          "Centralized shared guide navigation and removed duplicated links from component pages.",
+          "Release notes distinguish verified npm publications, archived candidates and the current candidate in a responsive version timeline.",
+          "Added a full component-guide and studio viewport regression matrix.",
+          "The interactive customizer now renders the actual component and generates matching copyable Angular templates or standalone TypeScript. Preserve complete binding-mode and advanced examples separately."
+        ]
+      }
     ],
-    "migration": "The candidate archive and its examples are separate from the published npm package. Custom picker, radio and field validation defaults change; verify your existing visual overrides, form validation display, and keyboard behavior before upgrading."
+    "migration": "This candidate is not yet published. The 0.3.4 archive bytes are unchanged. Time defaults to list; specify pickerVariant=\"slider\" to retain the 0.3.4 slider design. Default control geometry is smaller on desktop, so recheck consumer-specific label/action offsets and any custom height tokens. Verify touch layouts, form validity and keyboard behavior before upgrading."
+  },
+  {
+    "version": "0.3.4",
+    "status": "published",
+    "date": "2026-12-30T18:10:42.423Z",
+    "title": "Enterprise component contracts, validation and customization",
+    "groups": [
+      {
+        "title": "Field controls and validation",
+        "changes": [
+          "Date and time custom pickers no longer open a native chooser at the same time. Choose native mode explicitly or use the custom editor; date/time values retain their local ISO representation.",
+          "The custom time picker defaults to sliders for hour and minute selection; the original scrolling wheel UI and compact list UI are available via pickerVariant. High-precision input, Apply, Clear and Cancel preserve the committed form value.",
+          "Radio options are borderless by default with boxed styling optional; selected dropdown rows have independent spacing; checkbox labels are optional when an accessible name is supplied.",
+          "Reactive Forms validation messages reconcile silent control writes and resets after validation completes; regression coverage includes nested OnPush hosts and replaced controls.",
+          "Number supports numeric percentage-point values, configurable bounds/precision/step and accessible units. Form fields get actual required/format/bounds feedback with localized errors and consumer validators."
+        ]
+      },
+      {
+        "title": "Customization and developer experience",
+        "changes": [
+          "Field components expose shared accessible naming, dimensions, colors, radius, class, help/warning/error text and accepted-user-change events; surface widgets expose typed events, slots and instance styling.",
+          "Expanded component guides show actual examples, inputs, models, outputs, scoped styles and validation; deferred-loading guidance lives on the component directory.",
+          "The docs homepage brings the component studio, guides, release notes, installation, npm, GitHub, security and contribution links together, with published and preview versions clearly separated."
+        ]
+      },
+      {
+        "title": "New primitives and release integrity",
+        "changes": [
+          "Added Skeleton loading placeholders, Empty result states, a tooltip attribute directive and free-text Autocomplete with accessible local or external suggestions.",
+          "Release checks audit the complete locked workspace and exact package consumer dependency tree, reject unexpected archive payloads or export targets, and preserve the owner-approved trusted publishing gates. A clean audit is a point-in-time result, not a guarantee of future safety."
+        ]
+      }
+    ],
+    "migration": "The custom picker, radio and field validation defaults changed in 0.3.4. Verify existing visual overrides, form validation display, and keyboard behavior before upgrading.",
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/67"
   },
   {
     "version": "0.3.3",

@@ -60,9 +60,23 @@ try {
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   await page.waitForFunction(() => document.querySelector('button[aria-label=Menu]').getAttribute('aria-expanded') === 'true');
+  for (const name of ["Guides", "Releases"]) {
+    assert.ok(await page.locator(".rail-resources").getByRole("link", { name, exact: true }).isVisible(), name + " missing in mobile navigation");
+  }
   await page.locator('.rail a[href="#Date"]').click();
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Date");
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator(".intro a").count(), 1);
+  assert.match(await page.locator(".intro a").innerText(), /Read component guide/);
+  assert.equal(await page.locator(".intro a").getAttribute("href"), "/components/date/");
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const href of ["/components/", "/release-notes/"]) {
+      assert.equal(await page.locator(`.header-links a[href="${href}"]:visible, .rail-resources a[href="${href}"]:visible`).count(), 1,
+        width + " must expose exactly one global documentation link to " + href);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.getByRole("link", { name: "Velqora UI home" }).click();
   await home.waitFor();
   await home.getByRole("link", { name: "Explore components" }).click();
@@ -72,6 +86,24 @@ try {
   await home.locator(".home-resource").filter({ hasText: "Release notes" }).click();
   await page.waitForURL("**/release-notes/");
   assert.equal(await page.locator("h1").innerText(), "Release notes");
+  const history=JSON.parse(readFileSync("docs/release-history.json","utf8"));
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + " release notes overflow");
+      assert.equal(await page.locator(".release-card").count(), history.length);
+      assert.equal(await page.locator(".release-index a").count(), history.length);
+      assert.ok(await page.locator(".release-index").isVisible(), width + " release index hidden");
+      assert.ok(await page.locator(".release-card").last().isVisible(), width + " last release hidden");
+      assert.equal(await page.locator(".release-hero dd").first().innerText().then(t=>t.split("\n")[0]), "v"+publishedVersion);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.locator(".release-index a").last().click();
+  await page.waitForURL("**/release-notes/#v"+history.at(-1).version);
+  assert.equal(await page.locator(".release-card:target").getAttribute("id"), "v"+history.at(-1).version);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("link", { name: "Velqora Home" }).click();
   await home.waitFor();
   await home.locator(".home-resource").filter({ hasText: "Component guides" }).click();
@@ -82,7 +114,7 @@ try {
   await page.getByRole("link", { name: "Try Select in the interactive studio" }).click();
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Select");
   assert.deepEqual(errors, []);
-  console.log("Homepage: 8 resource links, versions, 12 theme/viewport combinations, mobile menu, root/hash/history and static guide routes passed.");
+  console.log("Homepage: resource links, mobile/global navigation, 24 homepage/release theme and viewport checks, release timeline links and static guide routes passed.");
 } finally {
   await browser.close();
 }

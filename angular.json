@@ -132,6 +132,23 @@
           }
         }
       }
+    },
+    "density-tests": {
+      "root": "tests/density",
+      "sourceRoot": "tests/density",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/density/main.ts",
+            "tsConfig": "tests/density/tsconfig.json",
+            "index": "tests/density/index.html",
+            "outputPath": "dist/density-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

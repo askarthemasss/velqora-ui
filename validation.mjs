@@ -31,6 +31,68 @@ try {
  const waitText=(selector,value)=>p.waitForFunction(([selector,value])=>document.querySelector(selector)?.textContent===value,[selector,value]);
  const assertError=async(id,value)=>{try{await waitText('#'+id+' .vq-error',value);}catch(e){console.error('Expected',id,value,await p.locator('#'+id).innerHTML(),await p.locator('#'+id+'-state').allTextContents(),await p.locator('#'+id+'-errors').allTextContents(),errors);throw e;}assert.equal(await field(id).getAttribute('aria-invalid'),'true');};
  const noError=id=>message(id).waitFor({state:'detached'});
+
+ // A host can lock a focused popup without shifting focus. Collapse must
+ // notify the owner exactly once, and reopen with the unfiltered options.
+ let catalogueTransitions='';
+ for(const key of ['select','multi']){
+   const c=p.locator('#lock-'+key);
+   const search=c.locator('input[type=search]');
+   for(const lock of ['lock-catalogue','disable-catalogue']){
+     await c.locator('.vq-trigger').click();await search.fill('Beta');
+     await waitText('#catalogue-events',catalogueTransitions+='O');
+     assert.equal(await c.locator('.vq-option').count(),1);
+     await p.locator('#'+lock).dispatchEvent('click');
+     await c.locator('.vq-panel').waitFor({state:'detached'});
+     await waitText('#catalogue-events',catalogueTransitions+='C');
+     await p.locator('#'+lock).dispatchEvent('click');
+     await c.locator('.vq-trigger').click();
+     await search.waitFor();
+     await waitText('#catalogue-events',catalogueTransitions+='O');
+     assert.equal(await search.inputValue(),'');
+     assert.equal(await c.locator('.vq-option').count(),2);
+     await search.press('Escape');
+     await c.locator('.vq-panel').waitFor({state:'detached'});
+     await waitText('#catalogue-events',catalogueTransitions+='C');
+   }
+ }
+ // The native swatch may display black while the assigned model is invalid.
+ // Report that invalid RGB value instead of silently validating the form.
+ await field('color-invalid').waitFor();
+ await waitText('#color-invalid-state','nonsense|true|pattern');
+ await assertError('color-invalid','Enter a six-digit RGB color (#RRGGBB).');
+ assert.equal(await field('color-invalid').inputValue(),'#000000');
+ await field('color-invalid').fill('#aabbcc');
+ await waitText('#color-invalid-state','#aabbcc|false|');
+ await noError('color-invalid');
+ await p.locator('#color-invalid-reset').click();
+ await waitText('#color-invalid-state','not a color|true|pattern');
+ await assertError('color-invalid','Enter a six-digit RGB color (#RRGGBB).');
+ await noError('color-empty');
+ await assertError('color-required','This field is required.');
+
+ // Disabled pickers share the intrinsic-validation contract of other fields.
+ // Explicit disabled input and CVA disable suppress draft errors, while
+ // re-enabling still validates the stored value before the CVA unlocks.
+ const pickerErrors={ 'date-disabled':'Enter a valid date (YYYY-MM-DD).', 'time-disabled':'Enter a valid time (HH:mm or HH:mm:ss).' };
+ const expectPickers=async (disabled)=>{
+   for(const [id,error] of Object.entries(pickerErrors)){
+     await waitText('#'+id+'-state',disabled?'invalid|false|':'invalid|true|'+error);
+     assert.equal(await field(id).isDisabled(),disabled);
+     if(disabled){
+       await p.locator('#'+id+' [role=alert]').waitFor({state:'detached'});
+       assert.equal(await field(id).getAttribute('aria-invalid'),null);
+     }else{
+       await waitText('#'+id+' [role=alert]',error);
+       assert.equal(await field(id).getAttribute('aria-invalid'),'true');
+     }
+   }
+ };
+ await expectPickers(true);
+ await p.locator('#lock-pickers').click();await expectPickers(false);
+ await p.locator('#disable-picker-forms').click();await expectPickers(true);
+ await p.locator('#enable-picker-forms').click();await expectPickers(false);
+ await p.locator('#lock-pickers').click();await expectPickers(true);
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
@@ -171,6 +233,18 @@ try {
  assert.equal(await message('tel-form').count(),0);
  await p.locator('#write-phone').click(); await waitText('#tel-form-state','minLength');
  await p.locator('#code-only').click(); await waitText('#tel-form-state','required');
+ // Updating the calling-code catalogue changes the local number used by
+ // intrinsic constraints without changing the FormControl's full value.
+ await waitText('#tel-dynamic-state','+911234|true|minLength');
+ await assertError('tel-dynamic','Enter at least 5 characters.');
+ await p.locator('#change-phone-countries').click();
+ await waitText('#tel-dynamic-state','+911234|false|');
+ await noError('tel-dynamic');
+ assert.equal(await field('tel-dynamic').inputValue(),'11234');
+ await p.locator('#restore-phone-countries').click();
+ await waitText('#tel-dynamic-state','+911234|true|minLength');
+ await assertError('tel-dynamic','Enter at least 5 characters.');
+ assert.equal(await field('tel-dynamic').inputValue(),'1234');
  await field('check').check();await noError('check');
  await p.locator('#radio input').check();await noError('radio');
  await p.locator('#select .vq-trigger').click();await p.locator('#select .vq-option').click();await noError('select');

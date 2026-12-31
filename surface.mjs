@@ -20,7 +20,7 @@ await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
   browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
-  for (const width of [390,1280]) {
+  for (const width of [320,390,1280]) {
     const page=await browser.newPage({viewport:{width,height:844}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
     await page.goto('http://127.0.0.1:'+server.address().port);
@@ -49,6 +49,16 @@ try {
     await page.getByRole('searchbox',{name:'Search orders'}).fill('Bob');
     await page.waitForFunction(()=>document.querySelectorAll('#table tbody tr').length===1);
     assert.match(await loc('#table tbody').innerText(),/BOB/);
+    const amounts=()=>loc('#numeric-table tbody td').allTextContents();
+    await loc('#numeric-table th button').click();
+    await loc('#numeric-table th[aria-sort=ascending]').waitFor();
+    assert.deepEqual(await amounts(),['','-12','-2','0','1.03','1.11','1.2']);
+    await loc('#numeric-table th button').click();
+    await loc('#numeric-table th[aria-sort=descending]').waitFor();
+    assert.deepEqual(await amounts(),['1.2','1.11','1.03','0','-2','-12','']);
+    await loc('#natural-table th button').click();
+    await loc('#natural-table th[aria-sort=ascending]').waitFor();
+    assert.deepEqual(await loc('#natural-table tbody td').allTextContents(),['Item 2','Item 10']);
     await page.getByRole('button',{name:'Edit',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Edit settings'});await dialog.waitFor();
     assert.equal(await dialog.locator('footer').count(),0);assert.equal(await dialog.locator('h3').count(),0);
@@ -80,12 +90,53 @@ try {
     await page.getByRole('button',{name:'Help',exact:true}).focus();await loc('#tooltip [role=tooltip]').waitFor();
     await page.keyboard.press('Escape');await loc('#tooltip [role=tooltip]').waitFor({state:'hidden'});
     assert.equal(await loc('#tooltip-disabled button').isDisabled(),true);
+    const edge=loc('#edge-tooltip button'), edgeTip=loc('#edge-tooltip [role=tooltip]');
+    await edge.focus();await edgeTip.waitFor();
+    const edgeBounds=await edgeTip.evaluate(el=>{
+      const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,
+        hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+    });
+    assert.ok(edgeBounds.left>=0&&edgeBounds.right<=edgeBounds.width&&edgeBounds.top>=0&&edgeBounds.bottom<=edgeBounds.height&&edgeBounds.hit,JSON.stringify(edgeBounds));
+    await page.keyboard.press('Escape');await edgeTip.waitFor({state:'hidden'});
+    await loc('#remove-edge-tooltip').focus();
+    await edge.hover();await edgeTip.waitFor();
+    await edgeTip.hover();await page.waitForTimeout(220);
+    assert.equal(await edgeTip.isVisible(),true,'pointer can reach the tooltip');
+    await edge.focus();await edgeTip.waitFor();
+    // Remove the still-open tooltip without first blurring its trigger.
+    await loc('#remove-edge-tooltip').evaluate(el=>el.click());
+    await edgeTip.waitFor({state:'detached'});
+    assert.equal(await loc('#edge-tooltip').count(),0);
+
+    await page.getByRole('button',{name:'Open tooltip dialog'}).click();
+    const innerDialog=page.getByRole('dialog',{name:'Tooltips in a dialog'});
+    await innerDialog.waitFor();await page.getByRole('button',{name:'Dialog help'}).focus();
+    const innerTip=loc('#inner-tooltip [role=tooltip]');
+    await innerTip.waitFor();await page.keyboard.press('Escape');await innerTip.waitFor({state:'hidden'});
+    assert.equal(await innerDialog.evaluate(e=>e.open),true,'first Escape dismisses tooltip, not containing dialog');
+    await page.keyboard.press('Escape');await innerDialog.waitFor({state:'hidden'});
     const tabs=loc('#tabs [role=tab]');
     await tabs.first().focus();await page.keyboard.press('ArrowDown');await expectText('#tab','1');
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'),'true');
+    const rtlTabs=loc('#rtl-tabs [role=tab]');
+    await rtlTabs.first().focus();
+    await page.keyboard.press('ArrowLeft');
+    await loc('#rtl-tabs [role=tab][aria-selected=true]').waitFor();
+    const active=await page.evaluate(()=>document.activeElement?.textContent ?? '');
+    assert.equal(active.trim(),'Second','Left arrow in RTL must move to the next visually left enabled tab');
+    await expectText('#rtl-tab','2');
+    await page.keyboard.press('ArrowRight');await expectText('#rtl-tab','0');
+    await page.keyboard.press('End');await expectText('#rtl-tab','3');
+    await page.keyboard.press('Home');await expectText('#rtl-tab','0');
     assert.equal(await loc('#stepper footer').count(),0);
     await loc('#stepper li button').nth(1).click();await expectText('#step','1');
     await loc('#snack-open').click();await page.getByRole('button',{name:'Close notice'}).click();await expectText('#snack-events','1');
+    await loc('#rtl-snack-open').click();
+    const rtlSnack=loc('#rtl-snack .vq-snack');
+    await rtlSnack.waitFor();
+    const rtlBounds=await rtlSnack.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,center:r.left+r.width/2,viewport:innerWidth}});
+    assert.ok(rtlBounds.left>=0&&rtlBounds.right<=rtlBounds.viewport&&Math.abs(rtlBounds.center-rtlBounds.viewport/2)<1,JSON.stringify(rtlBounds));
+    await loc('#rtl-snack button[aria-label]').click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(errors,[]);await page.close();
     console.log('18 surface widgets passed @ '+width+'px');

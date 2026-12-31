@@ -505,7 +505,7 @@ export const api: Record<string,string[]> = {
   ],
   "Time": [
     "pickerMode = input<\"custom\" | \"native\">(\"custom\");",
-    "pickerVariant = input<\"slider\" | \"list\" | \"wheel\">(\"slider\");",
+    "pickerVariant = input<\"slider\" | \"list\" | \"wheel\">(\"list\");",
     "pickerLabels = input<Partial<VqTimePickerLabels>>({});",
     "placeholder = input<string>();",
     "panelClass = input(\"\");",

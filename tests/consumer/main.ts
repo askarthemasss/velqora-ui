@@ -42,24 +42,24 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <vq-input id="direct" label="Direct" [(value)]="direct"/>
  <vq-input id="ngmodel" label="NgModel" [(ngModel)]="ngmodel"/>
  <output id="other-model">{{direct()}}|{{ngmodel}}</output>
- <vq-time id="second-grid" label="Second grid" minimum="09:00:30" maximum="09:02:30" [step]="60" [(value)]="seconds"/>
+ <vq-time id="second-grid" pickerVariant="slider" label="Second grid" minimum="09:00:30" maximum="09:02:30" [step]="60" [(value)]="seconds"/>
  <output id="second-model">{{seconds()}}</output>
- <vq-time id="minute-grid" label="Minute grid" pickerVariant="list" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
+ <vq-time id="minute-grid" label="Minute grid" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="minutes"/>
  <output id="minute-model">{{minutes()}}</output>
  <vq-time id="wheel-time-grid" ariaLabel="Scrolling clock" pickerVariant="wheel" minimum="08:00" maximum="11:00" [step]="900" [(value)]="wheelTime"/>
  <output id="wheel-time-model">{{wheelTime()}}</output>
- <vq-time id="minute-slider-grid" ariaLabel="Minute slider" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="sliderMinutes" (committed)="timeCommits.update(v=>v+1)"/>
+ <vq-time id="minute-slider-grid" pickerVariant="slider" ariaLabel="Minute slider" minimum="23:00" maximum="01:00" [step]="1800" [(value)]="sliderMinutes" (committed)="timeCommits.update(v=>v+1)"/>
  <output id="minute-slider-model">{{sliderMinutes()}}|{{timeCommits()}}</output>
  <vq-time id="pending-direct-time" label="Pending direct time" [(value)]="pendingDirectTime" (committed)="pendingTimeCommits.update(v=>v+1)"/>
  <output id="pending-direct-model">{{pendingDirectTime()}}|{{pendingTimeCommits()}}</output>
  <button id="write-pending-direct-time" (click)="pendingDirectTime.set('12:00')">Write direct time</button>
- <vq-time id="reactive-time-slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}" (committed)="reactiveTimeCommits.update(v=>v+1)"/>
+ <vq-time id="reactive-time-slider" pickerVariant="slider" label="Reactive time" minimum="09:00" maximum="09:10" [step]="300" [formControl]="reactiveTime" [pickerLabels]="{hour:'',minute:'Minute slot',apply:'Confirm',cancel:'Dismiss',clear:'Erase'}" (committed)="reactiveTimeCommits.update(v=>v+1)"/>
  <output id="reactive-time-model">{{reactiveTime.value}}|{{reactiveTime.valid}}|{{reactiveTime.touched}}</output>
  <output id="reactive-time-commits">{{reactiveTimeCommits()}}</output>
  <button id="reset-reactive-time" (click)="reactiveTime.reset('09:05')">Reset time</button>
  <button id="write-reactive-time" (click)="reactiveTime.setValue('09:00')">Write time</button>
  <button id="reset-same-reactive-time" (click)="reactiveTime.reset(reactiveTime.value)">Reset same time</button>
- <vq-time id="template-time-slider" label="Template time" minimum="08:00" maximum="10:00" [step]="900" [(ngModel)]="templateTime"/>
+ <vq-time id="template-time-slider" pickerVariant="slider" label="Template time" minimum="08:00" maximum="10:00" [step]="900" [(ngModel)]="templateTime"/>
  <output id="template-time-model">{{templateTime}}</output>
  <vq-time id="disabled-time-slider" ariaLabel="Disabled time" [disabled]="true" value="09:00"/>
  <vq-time id="readonly-time-slider" ariaLabel="Readonly time" [readonly]="true" value="09:00"/>
@@ -80,7 +80,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <vq-time id="native-reactive-time" label="Native reactive time" pickerMode="native" [formControl]="nativeReactiveTime"/>
  <output id="native-reactive-time-state">{{nativeReactiveTime.value}}|{{nativeReactiveTime.invalid}}</output>
  <button id="reset-native-reactive-time" (click)="nativeReactiveTime.reset(nativeReactiveTime.value)">Reset native time</button>
- <vq-time id="fractional-time" label="Fractional time" minimum="09:00:00.100" maximum="09:00:01.100" [step]="0.1" [(value)]="fractionalTime"/>
+ <vq-time id="fractional-time" pickerVariant="slider" label="Fractional time" minimum="09:00:00.100" maximum="09:00:01.100" [step]="0.1" [(value)]="fractionalTime"/>
  <output id="fractional-time-state">{{fractionalTime()}}</output>
  <vq-date id="sf-date" label="Signal date" [formField]="fields.date"/>
  <vq-time id="sf-time" label="Signal time" [formField]="fields.time"/>
