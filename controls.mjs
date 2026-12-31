@@ -51,6 +51,21 @@ multi.read({
 assert.deepEqual(multi.current(), ["remote", "new"]);
 multi.clear();
 assert.deepEqual(multi.current(), []);
+// CVA-driven disabling must close a choice panel synchronously and emit
+// exactly one matching close notification without requiring a view scheduler.
+for (const Component of [ui.VqSelect, ui.VqMultiSelect]) {
+  const control = create(Component);
+  const transitions = [];
+  control.expandedChange.subscribe(open => transitions.push(open));
+  control.show({ contains() { return false; }, ownerDocument: {} });
+  control.query.set("Beta");
+  control.setDisabledState(true);
+  assert.equal(control.expanded(), false);
+  assert.equal(control.query(), "");
+  assert.deepEqual(transitions, [true, false]);
+  control.setDisabledState(false);
+  assert.deepEqual(transitions, [true, false]);
+}
 const pager = create(ui.VqPagination);
 pager.pages = () => 2;
 pager.page.set(8);

@@ -3,7 +3,6 @@ import {
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
-  effect,
   signal,
   model,
   input,
@@ -774,11 +773,13 @@ export class VqSelect
   implements FormValueControl<string>
 {
   expanded = signal(false);
-  constructor() {
-    super();
-    effect(() => {
-      if (this.blocked()) this.collapse();
-    });
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (this.blocked()) this.collapse();
+  }
+  override setDisabledState(value: boolean) {
+    super.setDisabledState(value);
+    if (this.blocked()) this.collapse();
   }
   private collapse() {
     if (this.expanded()) {
@@ -1058,11 +1059,13 @@ export class VqMultiSelect
   implements FormValueControl<string[]>
 {
   expanded = signal(false);
-  constructor() {
-    super();
-    effect(() => {
-      if (this.blocked()) this.collapse();
-    });
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    if (this.blocked()) this.collapse();
+  }
+  override setDisabledState(value: boolean) {
+    super.setDisabledState(value);
+    if (this.blocked()) this.collapse();
   }
   private collapse() {
     if (this.expanded()) {
