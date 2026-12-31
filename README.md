@@ -44,7 +44,7 @@ Install from the [public npm registry](https://www.npmjs.com/package/velqora-ui)
 npm install velqora-ui
 ```
 
-For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.3`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
+For a reproducible install of the verified published version, run `npm install --save-exact velqora-ui@0.3.4`. The [package manifest](lib/package.json) declares `^22.3.0` for Angular core, common and forms, and `^7.8.0` for RxJS. Keep the Angular packages aligned. These are intentionally **peer dependencies** provided by the consuming Angular application, not private bundled copies. A package-only dependency graph may mark peers as missing because no host application is present. In the application run `npm ls velqora-ui @angular/core @angular/common @angular/forms rxjs` to verify the installed compatible versions. See [Security policy](SECURITY.md) for reporting and release audits. The studio explicitly distinguishes the published version from any newer candidate. New candidate-only examples require that candidate's preview archive or a local build; they are not automatically available on the npm registry.
 
 **Jump to** [Bindings](#choose-one-binding-per-field) · [All components and directives](#component-directory) · [Table pagination](#table-pagination) · [Theming](#theming-and-loading) · [Contributing](#development-and-release) · [Links](#project-links)
 
@@ -96,7 +96,7 @@ The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish n
 
 </details>
 
-The npm version remains **0.3.3**; the expanded **0.3.4 candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.4.tgz` in an Angular application.
+The latest verified npm version is **0.3.4**; the **0.3.5 quality candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.5.tgz` in an Angular application.
 
 ## Multiple selection
 
@@ -319,7 +319,7 @@ flowchart TD
   J --> K[Verify published registry version and provenance]
 ```
 
-The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.3 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
+The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the library and studio, tests forms and browser interactions, and verifies a clean archive install. Maintain the release notes entry with each candidate; record verified registry publication time and update the published-version marker only after npm approval. The two documentation hosts deploy from GitHub. The separate [npm staging workflow](.github/workflows/npm-stage.yml) is manually dispatched from main by the owner, reuses a successful exact-main CI artifact, verifies its committed SHA-256 and package metadata, and requires the configured GitHub environment reviewer gate. It submits an archive with OIDC only; a maintainer must separately review and approve on npm with 2FA to publish. No merge, tag or docs deployment publishes a package. Owner-side environment and stage-only trusted publisher setup are prerequisites. Version 0.3.4 was published through that approval-gated process. See the [release setup](CONTRIBUTING.md#owner-setup-for-approval-gated-npm-staging).
 
 ## Project links
 

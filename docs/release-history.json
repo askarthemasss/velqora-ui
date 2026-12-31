@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.3.5",
+    "status": "candidate",
+    "title": "Enterprise usability and correctness quality pass",
+    "groups": [
+      {
+        "title": "Control behavior",
+        "changes": [
+          "Default Time picker now uses compact hour/minute dropdowns. Retain the 0.3.4 design explicitly with pickerVariant=\"slider\"; wheel and native modes remain available.",
+          "Telephone fields revalidate Reactive Forms when calling-code options change, and choice controls emit a close transition when disabled or read-only state closes their panel.",
+          "Numeric tables order signed and fractional numeric data correctly. Tabs honor horizontal RTL keyboard navigation and snack-bar notifications remain centered in RTL."
+        ]
+      },
+      {
+        "title": "Developer documentation",
+        "changes": [
+          "Centralized shared guide navigation and removed duplicated links from component pages.",
+          "Release notes distinguish verified npm publications, archived candidates and the current candidate in a responsive version timeline.",
+          "Added a full component-guide and studio viewport regression matrix."
+        ]
+      }
+    ],
+    "migration": "This candidate is not yet published. Existing 0.3.4 archive bytes are unchanged. Test applications that depend on the previous Time picker default or custom CSS before upgrading."
+  },
+  {
     "version": "0.3.4",
     "status": "published",
     "date": "2026-12-30T18:10:42.423Z",
