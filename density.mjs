@@ -12,7 +12,8 @@ const server=createServer(async(req,res)=>{
   const path=resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   if(!path.startsWith(root+sep))return res.writeHead(404).end();
   try {
-    res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(await readFile(path));
+    const data=await readFile(path);
+    res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'}).end(data);
   } catch {res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -23,6 +24,11 @@ const measure=loc=>loc.evaluate(e=>{
 });
 const close=(actual,expected,label)=>assert.ok(Math.abs(actual-expected)<1,label+' expected '+expected+'px, got '+actual+'px');
 try{
+ const url='http://127.0.0.1:'+server.address().port;
+ const missing=await fetch(url+'/missing-density-test-asset.js');
+ assert.equal(missing.status,404,'a missing asset must return one 404 response');
+ await missing.text();
+ assert.equal((await fetch(url+'/')).status,200,'server survives missing assets');
  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
  for(const contextOptions of [
    {viewport:{width:1280,height:900}},
