@@ -131,7 +131,6 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   /** Space-separated external description IDs, retained beside field feedback. */
   ariaDescribedBy = input("");
   private feedbackPrefix = signal("");
-  private feedbackDocument = inject(DOCUMENT);
   feedbackId(kind: string): string | null {
     const prefix = this.feedbackPrefix();
     return prefix ? prefix + "-" + kind : null;
@@ -147,10 +146,12 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     return [...new Set(tokens)].join(" ") || null;
   }
   private assignFeedbackIds() {
+    const document = this.host?.nativeElement.ownerDocument;
+    if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
     while (["message","warning","help","draft","unit","options","calendar"].some(kind =>
-      this.feedbackDocument.getElementById(prefix + "-" + kind)));
+      document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
   accessibleName = computed(() => this.ariaLabel().trim() || this.label().trim() || null);
@@ -328,7 +329,12 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   }
   constructor() {
     this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe());
-    afterNextRender(() => this.assignFeedbackIds());
+  }
+  ngAfterViewInit() {
+    // A DOM-free CVA can be constructed with no application render scheduler.
+    // Only mounted views register the browser-only post-render work.
+    if (this.host?.nativeElement.ownerDocument)
+      afterNextRender(() => this.assignFeedbackIds(), { injector: this.formInjector });
   }
   protected markEdited() { this.localDirty.set(true); }
   reset() { this.localTouched.set(false); this.localDirty.set(false); }
@@ -2015,13 +2021,13 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   });
   weekdays = computed(() => Array.from({length:7}, (_, i) => {
     const day = new Date(Date.UTC(2024, 0, 7 + ((i + this.weekStart()) % 7)));
-    return {short:day.toLocaleDateString(this.effectiveLocale(), {weekday:"short",timeZone:"UTC"}),full:day.toLocaleDateString(this.effectiveLocale(),{weekday:"long",timeZone:"UTC"})};
+    return {short:day.toLocaleDateString(this.effectiveLocale(), {weekday:"short",timeZone:"UTC",calendar:"gregory"}),full:day.toLocaleDateString(this.effectiveLocale(),{weekday:"long",timeZone:"UTC",calendar:"gregory"})};
   }));
   month = signal(new Date(0));
-  heading = computed(() => this.month().toLocaleDateString(this.effectiveLocale(), {month: "long", year: "numeric", timeZone: "UTC"}));
+  heading = computed(() => this.month().toLocaleDateString(this.effectiveLocale(), {month: "long", year: "numeric", timeZone: "UTC", calendar: "gregory"}));
   offset = computed(() => (this.month().getUTCDay() - this.weekStart() + 7) % 7 + 1);
   focusedDate = signal("");
-  dateLabel(iso: string) { return new Date(iso+"T00:00:00Z").toLocaleDateString(this.effectiveLocale(),{dateStyle:"full",timeZone:"UTC"}); }
+  dateLabel(iso: string) { return new Date(iso+"T00:00:00Z").toLocaleDateString(this.effectiveLocale(),{dateStyle:"full",timeZone:"UTC",calendar:"gregory"}); }
   days = computed(() => {
     const m = this.month(), end = new Date(m);
     end.setUTCMonth(end.getUTCMonth() + 1, 0);

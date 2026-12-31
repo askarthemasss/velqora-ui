@@ -309,6 +309,11 @@ try {
  assert.equal(await calGrid.locator('button[tabindex="0"]').count(),1);
  await page.keyboard.press('Escape');await calGrid.waitFor({state:'detached'});
  await expectText('#calendar-keyboard-model','2029-02-25');
+ await page.locator('#calendar-arabic').click();
+ await trigger.click();await calGrid.waitFor();await focusDate('2029-02-25');
+ const arHeading=new Date('2029-02-01T00:00:00Z').toLocaleDateString('ar-SA',{month:'long',year:'numeric',calendar:'gregory',timeZone:'UTC'});
+ assert.equal(await calGrid.getAttribute('aria-label'),arHeading);
+ await page.keyboard.press('Escape');await calGrid.waitFor({state:'detached'});
  await page.setViewportSize({width:1280,height:900});
  // Native mode is exclusive and uses browser-native attributes and editor.
  assert.equal(await page.locator('#native-date input').getAttribute('type'),'date');
