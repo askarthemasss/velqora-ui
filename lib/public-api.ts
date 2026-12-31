@@ -3849,6 +3849,114 @@ export class VqDrawer {
     if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)box.close();
   }
 }
+/** A command, not a selected form value. Each ID must be unique. */
+export interface VqMenuItem {
+  id: string;
+  label: string;
+  disabled?: boolean;
+  icon?: string;
+}
+let menuSequence = 0;
+@Component({
+  selector: 'vq-menu',
+  imports: [PickerPanelOverlay],
+  changeDetection: CD.OnPush,
+  styles: [controlDensity, `
+    :host{display:inline-block;position:relative;max-width:100%;color:var(--vq-text,inherit);--a:var(--vq-accent,#5344ce)}
+    button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;min-height:var(--_vq-target);border-radius:var(--vq-radius,8px)}
+    button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .vq-menu-trigger{display:inline-flex;align-items:center;gap:.5em;padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);border:1px solid var(--vq-border,#9598ad);background:var(--vq-surface,Canvas);max-width:100%;overflow-wrap:anywhere}
+    .vq-menu-panel{box-sizing:border-box;position:absolute;inset-block-start:100%;inset-inline-start:0;margin-block-start:6px;z-index:20;min-width:0;width:var(--menu-width,12rem);max-width:calc(100vw - 12px);max-height:16rem;overflow:auto;padding:4px;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);box-shadow:0 8px 24px #0003}
+    .vq-menu-panel[popover]{position:fixed;inset:auto;margin:0}
+    .vq-menu-panel button{display:flex;width:100%;align-items:center;gap:.5em;text-align:start;padding:.4em .6em;overflow-wrap:anywhere}
+    .vq-menu-panel button:not(:disabled):is(:hover,:focus-visible){background:color-mix(in srgb,var(--a) 12%,var(--vq-surface,Canvas));outline-offset:-2px}
+  `],
+  host: {'[attr.data-density]':'density()','[style.--menu-width]':'panelWidth()+"px"'},
+  template: `<button #trigger type="button" class="vq-menu-trigger" [disabled]="disabled() || !hasActions()"
+      [attr.aria-label]="ariaLabel() || null" aria-haspopup="menu" [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="expanded() ? panelId() || null : null" (click)="toggle(trigger)"
+      (keydown)="triggerKey($event,trigger)" (focusout)="leave($event)">
+      {{label()}} <span aria-hidden="true">{{triggerIcon()}}</span>
+    </button>
+    @if(expanded()){
+      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label()"
+        [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
+        @for(item of items(); track item.id){
+          <button type="button" role="menuitem" tabindex="-1" [attr.data-label]="item.label" [disabled]="!!item.disabled || disabled()"
+            (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}</button>
+        }
+      </div>
+    }`,
+})
+export class VqMenu {
+  items = input.required<readonly VqMenuItem[]>();
+  label = input('Actions');
+  ariaLabel = input('');
+  triggerIcon = input('▾');
+  disabled = input(false);
+  density = input<'compact'|'regular'|'large'>('regular');
+  panelWidth = input(192, {transform: numberAttribute});
+  action = output<string>();
+  opened = output<void>();
+  closed = output<void>();
+  expanded = signal(false);
+  panelId = signal('');
+  hasActions = computed(() => this.items().some(item => !item.disabled));
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private injector = inject(Injector);
+  private destroy = inject(DestroyRef);
+  constructor(){
+    afterNextRender(() => {
+      let id:string;
+      do{id='vq-command-menu-'+ ++menuSequence;}while(this.host.ownerDocument.getElementById(id));
+      this.panelId.set(id);
+      const doc=this.host.ownerDocument;
+      const outside=(event:PointerEvent)=>{if(!event.composedPath().includes(this.host))this.close();};
+      doc.addEventListener('pointerdown',outside,true);
+      this.destroy.onDestroy(()=>doc.removeEventListener('pointerdown',outside,true));
+    });
+  }
+  ngOnChanges(){if(this.disabled()||!this.hasActions())this.close();}
+  private choices(){return [...this.host.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not(:disabled)')];}
+  private open(last=false){
+    if(this.disabled()||!this.hasActions())return;
+    this.expanded.set(true);this.opened.emit();
+    afterNextRender(()=>{const choices=this.choices(); if(this.expanded())choices[last?choices.length-1:0]?.focus();},{injector:this.injector});
+  }
+  close(trigger?:HTMLButtonElement){
+    if(!this.expanded())return;
+    this.expanded.set(false);this.closed.emit();trigger?.focus();
+  }
+  toggle(trigger:HTMLButtonElement){if(this.expanded())this.close(trigger);else this.open();}
+  triggerKey(event:KeyboardEvent,trigger:HTMLButtonElement){
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(!this.expanded())this.open(event.key==='ArrowUp');else this.choices().at(event.key==='ArrowUp'?-1:0)?.focus();}
+    else if(event.key==='Escape'&&this.expanded()){event.preventDefault();event.stopPropagation();this.close(trigger);}
+  }
+  menuKey(event:KeyboardEvent,trigger:HTMLButtonElement){
+    const choices=this.choices();
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.close(trigger);return;}
+    // Let native Tab move out from the trigger's place in the document.
+    if(event.key==='Tab'){this.close(trigger);return;}
+    const current=choices.indexOf(this.host.ownerDocument.activeElement as HTMLButtonElement);
+    let next=-1;
+    switch(event.key){
+      case 'ArrowDown':next=(current+1)%choices.length;break;
+      case 'ArrowUp':next=(current-1+choices.length)%choices.length;break;
+      case 'Home':next=0;break;
+      case 'End':next=choices.length-1;break;
+      default: if(event.key.length===1&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&event.key!==' '){
+        for(let i=1;i<=choices.length;i++){const index=(current+i)%choices.length;if(choices[index].dataset["label"]?.trim().toLocaleLowerCase().startsWith(event.key.toLocaleLowerCase())){next=index;break;}}
+      }
+    }
+    if(next>=0){event.preventDefault();choices[next]?.focus();}
+  }
+  leave(event:FocusEvent){if(!this.host.contains(event.relatedTarget as Node|null))this.close();}
+  choose(item:VqMenuItem,trigger:HTMLButtonElement){
+    if(item.disabled||this.disabled())return;
+    this.close(trigger);this.action.emit(item.id);
+  }
+}
 @Component({
   selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,

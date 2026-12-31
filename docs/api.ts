@@ -1159,6 +1159,18 @@ export const api: Record<string,string[]> = {
     "opened=output<void>();",
     "closed=output<void>();"
   ],
+  "Menu": [
+    "items = input.required<readonly VqMenuItem[]>();",
+    "label = input('Actions');",
+    "ariaLabel = input('');",
+    "triggerIcon = input('▾');",
+    "disabled = input(false);",
+    "density = input<'compact'|'regular'|'large'>('regular');",
+    "panelWidth = input(192, {transform: numberAttribute});",
+    "action = output<string>();",
+    "opened = output<void>();",
+    "closed = output<void>();"
+  ],
   "Pagination": [
     "pageSize = model(0);",
     "pageSizes = input<readonly number[]>([5, 10, 25, 50]);",
