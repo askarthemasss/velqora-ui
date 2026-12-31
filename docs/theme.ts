@@ -68,6 +68,7 @@ export const tokens: Record<string, string> = {
   "Button": "shadow on-accent accent-text button-bg button-text button-padding button-radius button-gap button-min-height",
   "Accordion": "surface-padding",
   "Table": "table-cell-padding table-header-bg",
+  "Pagination": "accent radius border surface text focus",
   "Alert": "alert-color surface-padding",
   "Progress": "track track-height track-radius fill",
   "Meter": "track track-height track-radius fill low critical",
@@ -84,3 +85,14 @@ export const tokens: Record<string, string> = {
   "Tel": "control-width control-height accent border surface text focus radius error-text warning-text",
   "Month": "control-width control-height accent border surface text focus radius error-text warning-text"
 };
+
+// Shared density tokens apply to the actual interactive fields and surface
+// actions. Do not list action sizing tokens for decorative-only primitives.
+const densityTokens = "density-height density-font-size density-detail-size control-padding-block control-padding-inline";
+for (const name of [
+  "Input", "Select", "MultiSelect", "Radio", "Switch", "Checkbox", "Textarea",
+  "Number", "Slider", "Date", "Time", "Color", "Password", "Email", "Search",
+  "Tel", "Url", "Month", "Autocomplete", "Button", "Accordion", "Table",
+  "Dialog", "Pagination", "Tooltip", "Tabs", "Stepper", "SnackBar", "Empty",
+  "Alert", "Breadcrumb",
+]) tokens[name] += " " + densityTokens;
