@@ -2,6 +2,11 @@ export const recipes: Record<
   string,
   { title: string; example: string; desc: string }[]
 > = {
+  Menu: [{"title": "Keyboard interaction", "desc": "Action commands, not selectable values. Arrow keys move, Enter runs, Escape returns focus.", "example": "<vq-menu label=\"Project actions\" [items]=\"[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]\" />"}, {"title": "Compact icon and disabled commands", "example": "<vq-menu label=\"Export\" triggerIcon=\"+\" density=\"compact\" [panelWidth]=\"210\" [items]=\"[{id:'csv',label:'CSV'},{id:'pdf',label:'PDF',disabled:true}]\" />", "desc": "Choose a command with arrow keys or tap. A disabled command never emits an action."}],
+  Drawer: [{"title": "Contextual details", "desc": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction.", "example": "<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>"}, {"title": "Start side and explicit dismissal", "example": "<vq-drawer trigger=\"Review policy\" title=\"Review policy\" side=\"start\" width=\"20rem\" [showFooter]=\"true\" [backdropCloses]=\"false\">Read the policy, then close the sheet.</vq-drawer>", "desc": "The start side follows writing direction. Disable backdrop dismissal when accidental closure would interrupt a task. Escape and labelled close remain available."}],
+  Segmented: [{"title": "Keyboard interaction", "desc": "Native radio semantics for a compact, mutually exclusive choice. Use stable IDs.", "example": "<vq-segmented label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]\" [fullWidth]=\"true\" value=\"dev\"/>"}, {"title": "Required choice", "example": "<vq-segmented label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]\" [required]=\"true\" validationMode=\"always\" hint=\"Choose an environment\" />", "desc": "Select a real option to clear the required error. The native group supports keyboard navigation."}],
+  Chips: [{"title": "Keyboard interaction", "desc": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected.", "example": "<vq-chips label=\"Topics\" [maxTags]=\"5\" [maxTagLength]=\"24\" [value]=\"['Angular']\" hint=\"Add a different topic\"/>"}, {"title": "Required tags and limit", "example": "<vq-chips label=\"Topics\" [required]=\"true\" validationMode=\"always\" [maxTags]=\"2\" [maxTagLength]=\"16\" hint=\"Enter or comma commits a tag\" />", "desc": "Commit a tag to clear the required error. Duplicate or excessive tags are rejected without changing the accepted model."}],
+
   Input: [
     {
       title: "Placeholder and limit",
@@ -57,7 +62,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "The trigger opens a labelled listbox; Arrow Up/Down, Home/End and typing a label move one roving focus without changing selection. Enter or Space selects the focused option. Escape returns to the trigger. Set tabIndex to -1 to skip sequential navigation.",
     },
     {
       title: "Loading options",
@@ -113,7 +118,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-multi-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "The trigger opens a labelled listbox; Arrow Up/Down, Home/End and typing a label move one roving focus without changing selection. Enter or Space selects the focused option. Escape returns to the trigger. Set tabIndex to -1 to skip sequential navigation.",
     },
     {
       title: "Loading options",
@@ -363,8 +368,8 @@ export const recipes: Record<
     },
     {
       title: "Custom picker only",
-      example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
-      desc: "The calendar and editable ISO field use a single custom picker. Native mode is available explicitly with pickerMode=\"native\".",
+      example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" locale=\"fr-FR\" [firstDayOfWeek]=\"1\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
+      desc: "The calendar uses French labels and a Monday week start while the model remains ISO. Arrow keys move focus (RTL-aware); Home/End navigate the week; Page Up/Down moves months, Shift moves years. Enter selects, Escape cancels. Native mode remains explicit.",
     },
     { title: "Native picker", example: "<vq-date label=\"Local calendar\" value=\"2027-01-15\" pickerMode=\"native\" />", desc: "Native mode is exclusive; the custom calendar is not shown." },
     { title: "Actual validation and correction", example: "<vq-date label=\"Start date\" minimum=\"2027-01-01\" value=\"2026-12-30\" validationMode=\"always\" />", desc: "The initial committed date precedes the allowed minimum. Choose a date on or after 2027-01-01." },
@@ -497,7 +502,7 @@ export const recipes: Record<
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
     { title: "Invalid email and correction", example: "<vq-email label=\"Work email\" value=\"team@\" validationMode=\"always\" [validationMessages]=\"{email:'Enter a complete address, for example team@example.com.'}\" />", desc: "The entered value is invalid, rather than a forced error flag. Edit it to team@example.com to remove the message. The example uses a reserved sample domain." },
-    { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch; valid input clears the built-in message." },
+    { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch or owning-form submission; valid input clears the built-in message." },
   ],
   Search: [
     {

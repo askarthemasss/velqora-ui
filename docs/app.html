@@ -125,8 +125,19 @@
     @for(name of [active().name]; track name){
       <studio-customizer [name]="name" [tag]="active().tag" />
     }
-    <h2>Binding examples</h2>
-    <p>Try direct models and supported Angular form bindings with their corresponding examples.</p>
+    @if(active().name === 'Email') {
+      <section class="workflow-example" aria-label="Real form validation workflow">
+        <h2>Enterprise form validation</h2>
+        <p>Submit an untouched form to reveal required errors. Try <code>taken@example.com</code> to see an asynchronous availability check, then a different sample address. Try <code>reserved</code> for a custom project rule. This example uses a local simulation, never an external request.</p>
+        <div class="workflow-preview"><app-example /></div>
+        <div class="source">
+          <div class="tools"><b>account-form.ts</b><button type="button" (click)="copy(formWorkflowCode)">Copy complete form TS</button></div>
+          <details class="workflow-source"><summary>View complete TypeScript</summary><pre aria-label="Complete form TypeScript">{{formWorkflowCode}}</pre></details>
+        </div>
+      </section>
+    }
+    <h2>{{active().key ? 'Binding examples' : 'Usage example'}}</h2>
+    <p>{{active().key ? 'Try direct models and supported Angular form bindings with their corresponding examples.' : 'Try the component and see the matching Angular example.'}}</p>
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -139,7 +150,7 @@
     }
     <section class="canvas">
       <div class="tools">
-        <h2 class="preview-heading">BINDING PREVIEW</h2>
+        <h2 class="preview-heading">{{active().key ? "BINDING PREVIEW" : "USAGE PREVIEW"}}</h2>
       </div>
       <div class="sample">
         @switch(active().name){ @case('Input'){
@@ -478,7 +489,7 @@
           confirmLabel="Continue" title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
-        >} @case('Pagination'){<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>}
+        >} @case('Menu'){<vq-menu label="Project actions" [items]="menuActions" (action)="lastAction.set($event)"/><output>{{lastAction()}}</output>}@case('Drawer'){<vq-drawer trigger="View details" title="Project details" side="end">Build completed. Review deployment details.</vq-drawer>}@case('Segmented'){@switch(mode()){@case(0){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [(value)]="vSegmented"/><output>{{vSegmented() | json}}</output>}@case(1){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [(value)]="vSegmentedPlain"/><output>{{vSegmentedPlain | json}}</output>}@case(2){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [formControl]="vSegmentedControl"/><output>{{vSegmentedControl.value | json}}</output>}@case(3){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [formField]="vSegmentedForm.entry"/><output>{{vSegmentedForm.entry().value() | json}}</output>}@case(4){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [(ngModel)]="vSegmentedPlain"/><output>{{vSegmentedPlain | json}}</output>}}}@case('Chips'){@switch(mode()){@case(0){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [(value)]="vChips"/><output>{{vChips() | json}}</output>}@case(1){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [(value)]="vChipsPlain"/><output>{{vChipsPlain | json}}</output>}@case(2){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [formControl]="vChipsControl"/><output>{{vChipsControl.value | json}}</output>}@case(3){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [formField]="vChipsForm.entry"/><output>{{vChipsForm.entry().value() | json}}</output>}@case(4){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [(ngModel)]="vChipsPlain"/><output>{{vChipsPlain | json}}</output>}}}@case('Pagination'){<vq-pagination [pageSize]="10" [pages]="8"></vq-pagination>}
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('Badge'){<vq-badge>Published</vq-badge>}
@@ -770,7 +781,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" locale="fr-FR" [firstDayOfWeek]="1" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
@@ -1003,7 +1014,7 @@
             [columns]="['Order']"
             [rows]="[]"
             emptyText="No open orders"
-          />} @case('Dialog0'){<vq-dialog
+          />} @case('Menu1'){<vq-menu label="Export" triggerIcon="+" density="compact" [panelWidth]="210" [items]="[{id:'csv',label:'CSV'},{id:'pdf',label:'PDF',disabled:true}]" />}@case('Menu0'){<vq-menu label="Project actions" [items]="[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]" />}@case('Drawer1'){<vq-drawer trigger="Review policy" title="Review policy" side="start" width="20rem" [showFooter]="true" [backdropCloses]="false">Read the policy, then close the sheet.</vq-drawer>}@case('Drawer0'){<vq-drawer trigger="View details" title="Project details" side="end">Build completed. Review deployment details.</vq-drawer>}@case('Segmented1'){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" [required]="true" validationMode="always" hint="Choose an environment" />}@case('Segmented0'){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [fullWidth]="true" value="dev"/>}@case('Chips1'){<vq-chips label="Topics" [required]="true" validationMode="always" [maxTags]="2" [maxTagLength]="16" hint="Enter or comma commits a tag" />}@case('Chips0'){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [value]="['Angular']" hint="Add a different topic"/>}@case('Dialog0'){<vq-dialog
             trigger="Inspect"
             title="Build report"
             closeLabel="Done"

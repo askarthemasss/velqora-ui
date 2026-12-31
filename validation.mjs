@@ -93,21 +93,163 @@ try {
  await p.locator('#disable-picker-forms').click();await expectPickers(true);
  await p.locator('#enable-picker-forms').click();await expectPickers(false);
  await p.locator('#lock-pickers').click();await expectPickers(true);
+ // Classic owning-form submit reveals untouched errors, without affecting
+ // standalone controls or the explicit none policy. Submit-only ignores blur.
+ await field('submit-reactive').waitFor();
+ await noError('submit-reactive');await noError('submit-only-reactive');
+ await field('submit-only-reactive').focus();await blur();await noError('submit-only-reactive');
+ await p.locator('#submit-reactive-button').click();
+ await assertError('submit-reactive','This field is required.');
+ await assertError('submit-only-reactive','This field is required.');
+ await noError('submit-none');await noError('submit-unrelated');
+ assert.equal(await field('submit-reactive').evaluate(e=>document.activeElement===e),true);
+ await field('submit-only-reactive').fill('Orbit');
+ await waitText('#submit-only-value','');
+ await p.locator('#submit-reactive-button').click();
+ await waitText('#submit-only-value','Orbit');await noError('submit-only-reactive');
+ await p.locator('#reset-reactive-form').click();await noError('submit-reactive');await noError('submit-only-reactive');
+ // Template-driven submission and reset use the same public form event.
+ await noError('submit-template');await p.locator('#submit-template-button').click();
+ await assertError('submit-template','This field is required.');
+ await p.locator('#reset-template-form').click();await noError('submit-template');
+ await field('submit-direct').focus();await blur();await noError('submit-direct');
+ await p.locator('#submit-direct-button').click();await assertError('submit-direct','This field is required.');
+ await p.locator('#submit-direct-button').click();await noError('submit-direct');
+ // Focus never replaces the invalid red border with the valid purple border.
+ // The purple focus ring remains distinct on plain and affixed controls in
+ // either color scheme, including submit-only errors revealed while focused.
+ const focusStyle = async (target) => {
+   await target.evaluate(async element=>{
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await Promise.all(element.getAnimations().map(a=>a.finished.catch(()=>{})));
+   });
+   return target.evaluate(element=>{const css=getComputedStyle(element);return {border:css.borderTopColor,shadow:css.boxShadow};});
+ };
+ for(const theme of ['light','dark']){
+   await p.emulateMedia({colorScheme:theme});
+   await p.evaluate(theme=>document.documentElement.style.colorScheme=theme,theme);
+   for(const id of ['focus-plain','focus-affix']){
+     const element=field(id),target=id==='focus-plain'?element:p.locator('#'+id+' .vq-frame');
+     await element.fill('broken');await noError(id);
+     await element.focus();
+     const validFocused=await focusStyle(target);
+     assert.equal(validFocused.border,'rgb(101, 66, 203)',theme+'/'+id+' valid focus border');
+     const purpleRing=await target.evaluate(element=>{
+       const probe=element.ownerDocument.createElement('i');
+       probe.style.boxShadow='0 0 0 3px color-mix(in srgb,rgb(101, 66, 203) 14%,transparent)';
+       element.ownerDocument.body.append(probe);
+       const expected=getComputedStyle(probe).boxShadow;probe.remove();return expected;
+     });
+     assert.equal(validFocused.shadow,purpleRing,theme+'/'+id+' purple focus ring');
+     await p.locator('#toggle-focus-submit').dispatchEvent('click');
+     await assertError(id,'Enter a valid email address (name@example.com).');
+     assert.equal(await element.evaluate(e=>document.activeElement===e),true);
+     const invalidFocused=await focusStyle(target);
+     assert.equal(invalidFocused.border,'rgb(203, 53, 74)',theme+'/'+id+' invalid focus border');
+     assert.equal(invalidFocused.shadow,validFocused.shadow,theme+'/'+id+' retains focus ring');
+     await blur();const invalidBlur=await focusStyle(target);
+     assert.equal(invalidBlur.border,invalidFocused.border,theme+'/'+id+' invalid blur border');
+     assert.notEqual(invalidBlur.shadow,invalidFocused.shadow,theme+'/'+id+' blur clears focus ring');
+     await element.focus();assert.deepEqual(await focusStyle(target),invalidFocused);
+     await element.fill('valid@example.com');await noError(id);
+     assert.deepEqual(await focusStyle(target),validFocused);
+     await p.locator('#toggle-focus-submit').dispatchEvent('click');
+   }
+ }
+ await p.emulateMedia({colorScheme:'light'});await p.evaluate(()=>document.documentElement.style.colorScheme='');
+ // Pending is not invalid, does not prevent editing, and references the
+ // actual polite status while preserving explicit application errors.
+ const waitPending=async(id,text)=>{
+   const status=p.locator('#'+id+' .vq-pending');
+   await waitText('#'+id+' .vq-pending',text);
+   assert.equal(await field(id).getAttribute('aria-busy'),'true');
+   const idref=await status.getAttribute('id');
+   assert.ok(idref && (await field(id).getAttribute('aria-describedby')).split(/\s+/).includes(idref));
+   assert.equal(await field(id).isEditable(),true);
+ };
+ const clearPending=async(id)=>{
+   await p.locator('#'+id+' .vq-pending').waitFor({state:'detached'});
+   assert.equal(await field(id).getAttribute('aria-busy'),null);
+ };
+ await p.locator('#toggle-pending-direct').click();await waitPending('pending-direct','Checking custom policy…');
+ assert.notEqual(await field('pending-direct').getAttribute('aria-invalid'),'true');
+ await p.locator('#toggle-invalid-direct').click();await assertError('pending-direct','Server error should stay visible.');
+ await waitPending('pending-direct','Checking custom policy…');
+ await p.locator('#toggle-invalid-direct').click();await noError('pending-direct');
+ await p.locator('#toggle-pending-direct').click();await clearPending('pending-direct');
+ await field('async-reactive').fill('old@example.com');await waitPending('async-reactive','Checking account availability…');
+ await field('async-reactive').fill('taken@example.com');await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#resolve-old').click();await waitPending('async-reactive','Checking account availability…');await noError('async-reactive');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');await assertError('async-reactive','Account is unavailable.');
+ await field('async-reactive').fill('free@example.com');await waitPending('async-reactive','Checking account availability…');await noError('async-reactive');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');await noError('async-reactive');
+ await field('async-reactive').fill('another@example.com');await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#disable-async').click();await clearPending('async-reactive');
+ await p.locator('#enable-async').click();await waitPending('async-reactive','Checking account availability…');
+ await p.locator('#resolve-current').click();await clearPending('async-reactive');
+ // Native Signal Forms submit already marks fields touched. Its own pending
+ // state is reflected, without confusing pending with a validation error.
+ await noError('submit-signal');await p.locator('#submit-signal-button').click();
+ await assertError('submit-signal','Provide the Signal email.');
+ assert.equal(await field('submit-signal').evaluate(e=>document.activeElement===e),true);
+ await p.locator('#reset-signal-form').click();await noError('submit-signal');
+ await field('async-signal').fill('taken');await waitPending('async-signal','Checking project name…');
+ await p.locator('#resolve-signal').click();await clearPending('async-signal');await assertError('async-signal','Project name is unavailable.');
+ await field('async-signal').fill('free');await waitPending('async-signal','Checking project name…');await noError('async-signal');
+ await p.locator('#resolve-signal').click();await clearPending('async-signal');await noError('async-signal');
+
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
- assert.equal(await message('email').count(),0);await blur();
  await assertError('email','Enter a valid email address (name@example.com).');
  assert.match(await field('email').getAttribute('aria-description'),/valid email/);
  await field('email').fill('name@example.com');await noError('email');
+ await field('email-blur').fill('broken');
+ await noError('email-blur');await blur();await assertError('email-blur','Enter a valid email address (name@example.com).');
+ await field('email-none').fill('broken');await blur();await noError('email-none');
+ await field('default-required').fill('');await assertError('default-required','This field is required.');
+ await field('default-required').fill('restored');await noError('default-required');
+ await field('default-url').fill('broken');await assertError('default-url','Enter a valid absolute URL (https://example.com).');
+ await field('default-url').fill('https://example.com');await noError('default-url');
+ await field('default-number').fill('11');await assertError('default-number','Enter a value no greater than 10.');
+ await field('default-number').fill('10');await noError('default-number');
+ await p.locator('#default-textarea textarea').fill('a');await waitText('#default-textarea .vq-error','Enter at least 3 characters.');
+ await p.locator('#default-textarea textarea').fill('abc');await noError('default-textarea');
+ await field('default-check').uncheck();await assertError('default-check','This field is required.');
+ await field('default-check').check();await noError('default-check');
+ // Every visible feedback association must resolve to its own text, not a
+ // different field's description. External IDs are preserved and deduplicated.
+ const describe=id=>field(id).evaluate(el=>(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>({id,text:document.getElementById(id)?.textContent})));
+ await p.waitForFunction(()=>document.querySelector('#email-help input')?.getAttribute('aria-describedby')?.includes('vq-feedback'));
+ const first=await describe('email-help'),second=await describe('email-help-second');
+ assert.deepEqual(first.map(x=>x.text?.trim()),['Your address is used for account recovery.','Use your work address.','⚠Never share your password.','Only your team receives updates.']);
+ assert.ok(second.every(x=>!first.some(y=>y.id===x.id)&&x.text));
+ assert.equal(await field('email-help').getAttribute('aria-labelledby'),'external-email-label');
+ assert.equal(new Set(first.map(x=>x.id)).size,first.length);
+ await field('email-help').fill('invalid');
+ await assertError('email-help','Enter a valid email address (name@example.com).');
+ assert.equal((await describe('email-help'))[1].text,'Enter a valid email address (name@example.com).');
+ assert.equal((await describe('email-help'))[1].id,first[1].id);
+ await field('email-help').fill('help@example.com');
+ await noError('email-help');
+ assert.equal((await describe('email-help'))[1].text,'Use your work address.');
+ const help=p.locator('#email-help .vq-field-help');
+ const helpTip=p.locator('.vq-tooltip-overlay').filter({hasText:'Only your team receives updates.'});
+ await help.focus();await helpTip.waitFor();
+ assert.equal(await help.getAttribute('aria-label'),'Help for Help email');
+ const boxes=await p.locator('#email-help').evaluate(el=>({hint:el.querySelector('.vq-hint').getBoundingClientRect().right,help:el.querySelector('.vq-field-help').getBoundingClientRect().left}));
+ assert.ok(boxes.help>=boxes.hint,'help must trail feedback instead of occupying the leading side');
+ await help.press('Escape');await helpTip.waitFor({state:'hidden'});
+ await help.hover();await helpTip.waitFor();
+ await field('email').hover();await field('email').focus();await helpTip.waitFor({state:'hidden'});
+
  await field('email-custom').fill('malformed');await assertError('email-custom','Use a corporate email.');
  assert.equal(await message('optional').count(),0);
  assert.equal(await message('off').count(),0);
  await assertError('manual','Server rejected the address.');
  // Reactive validators coexist under their own keys; updates emit once per edit.
  let before=Number((await p.locator('#reactive-state').textContent()).split('|').at(-1));
- await field('reactive').fill('not-email');await blur();
- await assertError('reactive','Enter a valid email address (name@example.com).');
+ await field('reactive').fill('not-email');await assertError('reactive','Enter a valid email address (name@example.com).');await blur();
  await waitText('#reactive-state','not-email|true|true|email||'+(before+1));
  await p.locator('#untouch-reactive').click();await noError('reactive');
  await p.locator('#touch-reactive').click();await assertError('reactive','Enter a valid email address (name@example.com).');
@@ -177,7 +319,7 @@ try {
 
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
  assert.equal(await message('signal').count(),0);
- await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
+ await field('signal').fill('bad');await assertError('signal','Use a valid schema email.');await blur();
  await waitText('#signal-state','bad|true|true');
  await p.locator('#reset-signal').click(); await noError('signal');
  await waitText('#signal-state','bad|true|false');
@@ -185,7 +327,7 @@ try {
  await waitText('#signal-state','good@example.com|false|true');
  await p.locator('#force-invalid').click();await assertError('signal-manual','Explicit external error.');
  // Template-driven validators are registered too.
- await field('ngmodel').fill('broken');await blur();await assertError('ngmodel','Enter a valid email address (name@example.com).');
+ await field('ngmodel').fill('broken');await assertError('ngmodel','Enter a valid email address (name@example.com).');await blur();
  await waitText('#ngmail-state','broken|true|true');
  // Percentage points: no hidden scaling or rounding, native number type.
  assert.equal(await field('percent').inputValue(),'25'); assert.equal(await field('percent').getAttribute('min'),'0');

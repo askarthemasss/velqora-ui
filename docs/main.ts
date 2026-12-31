@@ -4,6 +4,8 @@ import { recipes } from "./recipes";
 import { api } from "./api";
 import customizationData from "./customization.json";
 import { StudioCustomizer } from "./customizer";
+import { Example as FormWorkflowDemo } from "./form-workflow";
+import { formWorkflowCode } from "./form-workflow-code";
 import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
@@ -51,6 +53,7 @@ import {
   VqEmpty,
   VqTooltipDirective,
   VqAutocomplete,
+  VqMenu, VqDrawer, VqSegmented, VqChips,
 } from "velqora-ui";
 const items = [
   {
@@ -575,6 +578,60 @@ const items = [
     ]
   }
 ,
+  {
+    "name": "Menu",
+    "tag": "vq-menu",
+    "note": "Action commands, not selectable values. Arrow keys move, Enter runs, Escape returns focus.",
+    "ex": "<vq-menu label=\"Project actions\" [items]=\"[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]\" (action)=\"lastAction=$event\"/>",
+    "examples": [
+      "import { Component, signal } from '@angular/core';\nimport { VqMenu } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqMenu],\n  template: `<vq-menu\n    label=\"Project actions\"\n    [items]=\"[\n      { id: 'edit', label: 'Edit' },\n      { id: 'archive', label: 'Archive' },\n      { id: 'delete', label: 'Delete', disabled: true },\n    ]\"\n    (action)=\"lastAction = $event\"\n  />`,\n})\nexport class Example {\n  lastAction = '';\n}\n"
+    ]
+  },
+  {
+    "name": "Drawer",
+    "tag": "vq-drawer",
+    "note": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction.",
+    "ex": "<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>",
+    "examples": [
+      "import { Component, signal } from '@angular/core';\nimport { VqDrawer } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDrawer],\n  template: `<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\"\n    >Build completed. Review deployment details.</vq-drawer\n  >`,\n})\nexport class Example {}\n"
+    ]
+  },
+  {
+    "name": "Segmented",
+    "tag": "vq-segmented",
+    "note": "Native radio semantics for a compact, mutually exclusive choice. Use stable IDs.",
+    "label": "Environment",
+    "key": "value",
+    "type": "string",
+    "init": "dev",
+    "options": true,
+    "examples": [
+      "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented],\n  template: `<vq-segmented\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [(value)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry = signal<string>('dev');\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented],\n  template: `<vq-segmented\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [(value)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string = 'dev';\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\nimport { FormControl, ReactiveFormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented, ReactiveFormsModule],\n  template: `<vq-segmented\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [formControl]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry = new FormControl<string>('dev', { nonNullable: true });\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented, FormField],\n  template: `<vq-segmented\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [formField]=\"fields.entry\"\n  />`,\n})\nexport class Example {\n  fields = form(signal({ entry: 'dev' as string }));\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented, FormsModule],\n  template: `<vq-segmented\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [(ngModel)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string = 'dev';\n}\n"
+    ]
+  },
+  {
+    "name": "Chips",
+    "tag": "vq-chips",
+    "note": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected.",
+    "label": "Topics",
+    "key": "value",
+    "type": "string[]",
+    "init": [
+      "Angular"
+    ],
+    "options": false,
+    "examples": [
+      "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqChips],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(value)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry = signal<string[]>(['Angular']);\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqChips],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(value)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string[] = ['Angular'];\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormControl, ReactiveFormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, ReactiveFormsModule],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [formControl]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry = new FormControl<string[]>(['Angular'], { nonNullable: true });\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, FormField],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [formField]=\"fields.entry\"\n  />`,\n})\nexport class Example {\n  fields = form(signal({ entry: ['Angular'] as string[] }));\n}\n",
+      "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, FormsModule],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(ngModel)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string[] = ['Angular'];\n}\n"
+    ]
+  },
 ] as {
   label?: string;
   attr?: string;
@@ -593,6 +650,7 @@ const items = [
   imports: [
     JsonPipe,
     StudioCustomizer,
+    FormWorkflowDemo,
     FormsModule,
     ReactiveFormsModule,
     FormField,
@@ -636,10 +694,17 @@ const items = [
     VqEmpty,
     VqTooltipDirective,
     VqAutocomplete,
+  VqMenu, VqDrawer, VqSegmented, VqChips,
   ],
   templateUrl: "./app.html",
 })
 class Docs {
+  menuActions=[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}];
+  lastAction=signal("");
+  vSegmented=signal<string>("dev");vSegmentedPlain="dev";vSegmentedControl=new FormControl("dev",{nonNullable:true});vSegmentedForm=form(signal({entry:"dev"}));
+  vChips=signal<string[]>(["Angular"]);vChipsPlain=["Angular"];vChipsControl=new FormControl<string[]>(["Angular"],{nonNullable:true});vChipsForm=form(signal({entry:["Angular"]}));
+
+  formWorkflowCode = formWorkflowCode;
   brandColorPolicy = (value: string) => ["#6241ba","#128056"].includes(value) ? null : "Choose an approved brand color.";
   vAutocomplete = signal("Apple");
   vAutocompletePlain = "Apple";

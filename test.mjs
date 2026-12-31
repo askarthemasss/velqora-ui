@@ -30,7 +30,7 @@ try {
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 40);
+  assert.equal(names.length, 44);
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -203,9 +203,9 @@ try {
       await warning.waitFor();
       assert.match(await warning.innerText(), /Review before publishing/);
       await p.locator(".demo .vq-field-help").focus();
-      await p.locator(".demo .vq-field-tooltip").waitFor();
+      await p.locator(".vq-tooltip-overlay:visible").waitFor();
       await p.keyboard.press("Escape");
-      await p.locator(".demo .vq-field-tooltip").waitFor({state:"hidden"});
+      await p.locator(".vq-tooltip-overlay:visible").waitFor({state:"hidden"});
     }
     if (hash === "#Radio") {
       const plain = p.locator(".sample .vq-radio-option");
@@ -224,7 +224,7 @@ try {
     if (hash === "#MultiSelect") {
       await p.locator(".recipes > nav").getByText("Spaced selections and custom chips", {exact:true}).click();
       await p.locator(".demo .vq-trigger").click();
-      const selected = p.locator(".demo .vq-option[aria-pressed=true]");
+      const selected = p.locator(".demo .vq-option[aria-selected=true]");
       await selected.nth(1).waitFor();
       const first = await selected.nth(0).boundingBox(), second = await selected.nth(1).boundingBox();
       assert.ok(second.y - first.y - first.height >= 7, "selected options have visual separation");
@@ -271,7 +271,7 @@ try {
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=date]").count(), 0);
       await p.locator(".demo .vq-suffix").click();
-      await p.locator('.demo [aria-label="2027-01-20"]').click();
+      await p.locator('.demo [data-date="2027-01-20"]').click();
       await p.waitForFunction(
         () => document.querySelector(".demo input").value === "2027-01-20",
       );
@@ -414,7 +414,7 @@ try {
           .filter({ hasText: "Staging" });
         const removing =
           hash === "#MultiSelect" &&
-          (await option.getAttribute("aria-pressed")) === "true";
+          (await option.getAttribute("aria-selected")) === "true";
         await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
         await p.locator(".sample dialog").waitFor({ state: "hidden" });
@@ -424,6 +424,14 @@ try {
             remove,
           removing,
         );
+      }
+      if (hash === "#Segmented") {
+        await p.locator(".sample input").nth(1).check();
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("prod"));
+      }
+      if (hash === "#Chips") {
+        await el.fill("Topic "+j);await el.press("Enter");
+        await p.waitForFunction(n=>document.querySelector(".sample output")?.textContent.includes("Topic "+n),j);
       }
       if (hash === "#Radio") {
         await p.locator(".sample input").last().check();
@@ -455,10 +463,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 201, "All maintained enterprise recipes must render");
+  assert.equal(total, 209, "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
-    names.length + " previews, " + total + " recipes, 95 field binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, 105 field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();

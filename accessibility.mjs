@@ -9,7 +9,7 @@ try {
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,40);
+  assert.equal(names.length,44);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
@@ -102,6 +102,21 @@ try {
             contrastChecks++;
           }
         }
+      }
+      if (hash === "#Segmented") {
+        await contrast(p.locator(".sample .vq-segment:has(input:checked)"),"selected segment "+dark);
+        await contrast(p.locator(".sample .vq-segment:has(input:not(:checked):not(:disabled))").first(),"unselected segment "+dark);
+        contrastChecks+=2;
+      }
+      if (hash === "#Chips") {
+        await contrast(p.locator(".sample .vq-tag").first(),"tag text "+dark);
+        contrastChecks++;
+      }
+      if (hash === "#Menu") {
+        await p.locator(".sample .vq-menu-trigger").click();
+        await contrast(p.locator(".sample [role=menuitem]:enabled").first(),"menu command "+dark);
+        await p.keyboard.press("Escape");
+        contrastChecks++;
       }
       if (hash === "#Tabs") {
         await contrast(p.locator(".sample [role=tab][aria-selected=true]"),"active tab "+dark);

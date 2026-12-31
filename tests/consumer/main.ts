@@ -69,6 +69,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <output id="date-control-state">{{dateControl.value}}|{{dateControl.invalid}}|{{dateControl.touched}}</output>
  <button id="write-date" (click)="dateControl.setValue('2026-02-09')">Write date</button>
  <button id="reset-date" (click)="dateControl.reset(dateControl.value)">Reset date</button>
+ <vq-date id="calendar-keyboard" label="Calendar keyboard" [locale]="calendarLocale()" [firstDayOfWeek]="1" minimum="2028-01-01" maximum="2029-03-31" [(value)]="calendarDate"/>
+ <output id="calendar-keyboard-model">{{calendarDate()}}</output>
+ <button id="calendar-arabic" (click)="calendarLocale.set('ar-SA')">Arabic locale</button>
  <vq-date id="native-date" label="Native date" [pickerMode]="dateMode()" minimum="2026-02-01" maximum="2026-02-28" [(ngModel)]="nativeDate"/>
  <button id="switch-date-mode" (click)="dateMode.set(dateMode()==='native'?'custom':'native')">Switch date mode</button>
  <vq-time id="native-time" label="Native time" [pickerMode]="timeMode()" [step]="0.1" [(ngModel)]="nativeTime"/>
@@ -198,6 +201,7 @@ class Consumer {
  sliderMinutes=signal('23:30');wheelTime=signal('09:30');timeCommits=signal(0);
  pendingDirectTime=signal('09:00');pendingTimeCommits=signal(0);
  reactiveTime=new FormControl('09:00',{nonNullable:true,validators:[Validators.required]});reactiveTimeCommits=signal(0);templateTime='08:30';
+ calendarDate=signal('2028-01-31');calendarLocale=signal('fr-FR');
  dateControl=new FormControl('2026-02-01',{nonNullable:true});nativeDate='2026-02-03';nativeTime='09:00:00.100';dateMode=signal<'native'|'custom'>('native');timeMode=signal<'native'|'custom'>('native');fractionalTime=signal('09:00:00.100');
  nativeReactiveDate=new FormControl('2026-02-03',{nonNullable:true});nativeReactiveTime=new FormControl('09:30',{nonNullable:true});
  buttonTab=signal(-1);

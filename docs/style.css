@@ -503,3 +503,5 @@ h2 small {
   .shell > header { gap:6px; }
   .shell > header button { padding:6px 8px; }
 }
+
+.workflow-example{margin:24px 0;min-width:0}.workflow-preview{padding:16px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);min-width:0}.workflow-source summary{padding:12px 20px;cursor:pointer}.workflow-source summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}

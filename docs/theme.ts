@@ -1,5 +1,9 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Menu: ".vq-menu-trigger .vq-menu-panel [role=menuitem]",
+  Drawer: "dialog header section footer dialog::backdrop",
+  Segmented: ".vq-segments .vq-segment input[type=radio]",
+  Chips: ".vq-tag-field .vq-tags .vq-tag input button",
   Skeleton: ".vq-skeleton .vq-skeleton-line .vq-visually-hidden",
   Empty: ".vq-empty .vq-empty-icon .vq-empty-heading .vq-empty-description .vq-empty-action",
   TooltipDirective: "button [role=tooltip]",
@@ -44,6 +48,10 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Menu: "accent radius border surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",
+  Drawer: "accent border radius surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",
+  Segmented: "accent on-accent border radius surface text density-height density-font-size density-detail-size control-padding-inline",
+  Chips: "accent border radius surface text density-height density-font-size density-detail-size control-padding-inline",
   "Skeleton": "skeleton-gap skeleton-width skeleton-height skeleton-radius skeleton-color",
   "Empty": "empty-gap empty-padding empty-tone empty-icon-size empty-radius empty-heading-size accent on-accent radius focus density-height density-font-size density-detail-size control-padding-block control-padding-inline",
   "TooltipDirective": "tooltip-bg tooltip-text tooltip-radius tooltip-padding tooltip-width",

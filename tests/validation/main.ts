@@ -1,7 +1,8 @@
-import { Component, signal, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, input, resource, ChangeDetectionStrategy } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { FormField, form, email, required } from '@angular/forms/signals';
+import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators, type ValidationErrors } from '@angular/forms';
+import { FormField, form, email, required, submit, validateAsync } from '@angular/forms/signals';
+import { Subject } from 'rxjs';
 import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor, VqTime } from 'velqora-ui';
 
 
@@ -23,8 +24,55 @@ class TestSilentOnPush {
  imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate,VqColor,VqTime],
  template:`
  <button id="blur">Blur fields</button>
+ <form [formGroup]="submitGroup" #reactiveForm="ngForm" (ngSubmit)="submitGroup.invalid ? submitEmail.focus() : null">
+   <div formGroupName="account">
+     <vq-email id="submit-reactive" #submitEmail label="Required account email" formControlName="mail"/>
+     <vq-input id="submit-only-reactive" label="Submit-only project" formControlName="project" validationMode="submit"/>
+     <output id="submit-only-value">{{submitGroup.controls.account.controls.project.value}}</output>
+     <vq-email id="submit-none" label="Hidden errors" formControlName="silent" validationMode="none"/>
+   </div>
+   <vq-email id="submit-unrelated" label="Unrelated standalone" [formControl]="unrelated"/>
+   <button id="submit-reactive-button" type="submit">Submit account</button>
+   <button id="reset-reactive-form" type="button" (click)="reactiveForm.resetForm()">Reset account</button>
+ </form>
+ <form #templateForm="ngForm">
+   <vq-email id="submit-template" label="Required contact email" name="mail" [(ngModel)]="templateMail" [required]="true"/>
+   <button id="submit-template-button" type="submit">Submit contact</button>
+   <button id="reset-template-form" type="button" (click)="templateForm.resetForm()">Reset contact</button>
+ </form>
+ <vq-input id="submit-direct" label="Direct submit-only" [required]="true" validationMode="submit" [submitted]="directSubmitted()"/>
+ <button id="submit-direct-button" type="button" (click)="directSubmitted.set(!directSubmitted())">Toggle direct submit state</button>
+ <vq-email id="focus-plain" label="Plain submit email" value="bad" validationMode="submit" [submitted]="focusSubmitted()" focusColor="#6542cb"/>
+ <vq-email id="focus-affix" label="Affix submit email" prefixIcon="@" value="bad" validationMode="submit" [submitted]="focusSubmitted()" focusColor="#6542cb"/>
+ <button id="toggle-focus-submit" type="button" (click)="focusSubmitted.set(!focusSubmitted())">Toggle email submitted</button>
+ <vq-input id="pending-direct" label="Custom async status" [pending]="directPending()" pendingText="Checking custom policy…" hint="No network request." [forceInvalid]="directInvalid()" errorText="Server error should stay visible." />
+ <button id="toggle-pending-direct" (click)="directPending.set(!directPending())">Toggle pending</button>
+ <button id="toggle-invalid-direct" (click)="directInvalid.set(!directInvalid())">Toggle external error</button>
+ <vq-email id="async-reactive" label="Availability" [formControl]="asyncControl" pendingText="Checking account availability…" />
+ <output id="async-reactive-state">{{asyncControl.status}}|{{asyncControl.value}}</output>
+ <button id="resolve-old" (click)="resolveAsync('old@example.com',true)">Resolve old response</button>
+ <button id="resolve-current" (click)="resolveAsync(asyncControl.value,asyncControl.value.startsWith('taken'))">Resolve current response</button>
+ <button id="disable-async" (click)="asyncControl.disable()">Disable while checking</button>
+ <button id="enable-async" (click)="asyncControl.enable()">Enable async field</button>
+ <vq-email id="submit-signal" label="Required Signal email" [formField]="signalSubmitFields.mail"/>
+ <button id="submit-signal-button" (click)="submitSignal()">Submit Signal form</button>
+ <button id="reset-signal-form" (click)="signalSubmitFields().reset()">Reset Signal form</button>
+ <vq-input id="async-signal" label="Signal project" [formField]="signalAsyncFields.name" pendingText="Checking project name…" />
+ <output id="async-signal-state">{{signalAsyncFields.name().pending()}}|{{signalAsyncFields.name().invalid()}}</output>
+ <button id="resolve-signal" (click)="resolveSignal()">Resolve Signal response</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
  <output id="email-value">{{plainEmail()}}</output>
+ <vq-email id="email-blur" label="Blur-only email" validationMode="touched"/>
+ <p id="external-email-help">Your address is used for account recovery.</p>
+ <span id="external-email-label">Alternate email label</span>
+ <vq-email id="email-help" label="Help email" ariaLabelledBy="external-email-label" ariaDescribedBy="external-email-help external-email-help" hint="Use your work address." tooltip="Only your team receives updates." warningText="Never share your password."/>
+ <vq-email id="email-help-second" label="Second email" hint="Use a second address." tooltip="Second help."/>
+ <vq-input id="default-required" label="Required input" [required]="true" value="initial"/>
+ <vq-url id="default-url" label="Default URL" />
+ <vq-number id="default-number" label="Default bounds" [maximum]="10"/>
+ <vq-textarea id="default-textarea" label="Default min length" [minLength]="3"/>
+ <vq-checkbox id="default-check" label="Default required checkbox" [required]="true" [checked]="true"/>
+ <vq-email id="email-none" label="Suppressed error" validationMode="none"/>
  <vq-email id="email-custom" label="Custom email" validationMode="input" [validationMessages]="{email:'Use a corporate email.'}"/>
  <vq-email id="optional" label="Optional email" validationMode="always"/>
  <vq-email id="off" label="Disabled email" value="broken" [disabled]="true" validationMode="always"/>
@@ -128,6 +176,37 @@ class TestSilentOnPush {
 })
 class TestValidation {
  plainEmail = signal('');
+ submitGroup = new FormGroup({account:new FormGroup({
+   mail:new FormControl('',{nonNullable:true,validators:[Validators.required]}),
+   project:new FormControl('',{nonNullable:true,validators:[Validators.required],updateOn:'submit'}),
+   silent:new FormControl('',{nonNullable:true,validators:[Validators.required]})
+ })});
+ unrelated=new FormControl('',{nonNullable:true,validators:[Validators.required]});
+ templateMail='';
+ directSubmitted=signal(false);
+ focusSubmitted=signal(false);
+ directPending=signal(false);
+ directInvalid=signal(false);
+ private asyncRequests=new Map<string,Subject<ValidationErrors|null>>();
+ asyncControl=new FormControl('',{nonNullable:true,validators:[Validators.required],asyncValidators:[control=>{
+   const request=new Subject<ValidationErrors|null>();this.asyncRequests.set(control.value,request);return request;
+ }]});
+ resolveAsync(value:string,rejected:boolean){const request=this.asyncRequests.get(value);request?.next(rejected?{unavailable:{message:'Account is unavailable.'}}:null);request?.complete();}
+ signalSubmitData=signal({mail:''});
+ signalSubmitFields=form(this.signalSubmitData,path=>required(path.mail,{message:'Provide the Signal email.'}));
+ submitSignal(){return submit(this.signalSubmitFields,{action:async()=>undefined,onInvalid:()=>this.signalSubmitFields.mail().focusBoundControl()});}
+ private signalRequests=new Map<string,(value:boolean)=>void>();
+ signalAsyncData=signal({name:''});
+ signalAsyncFields=form(this.signalAsyncData,path=>{
+   required(path.name);
+   validateAsync(path.name,{
+     params:ctx=>ctx.value(),
+     factory:params=>resource({params,loader:({params})=>new Promise<boolean>(resolve=>{this.signalRequests.set(params,resolve);})}),
+     onSuccess:available=>available?null:{kind:'unavailable',message:'Project name is unavailable.'},
+     onError:()=>({kind:'network',message:'Unable to check project name.'})
+   });
+ });
+ resolveSignal(){const value=this.signalAsyncData().name;this.signalRequests.get(value)?.(value!=='taken');}
  reactive = new FormControl('', {nonNullable:true, validators:[Validators.required, c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});
  reactiveEvents=signal(0);
  silent = new FormControl('ops@blocked.example', {nonNullable:true, validators:[c=>c.value.endsWith('@blocked.example') ? {policy:{message:'Policy rejects this domain.'}} : null]});

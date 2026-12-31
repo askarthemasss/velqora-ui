@@ -54,7 +54,7 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete,
+  VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -66,9 +66,16 @@ import {
   type Literal,
   type Inputs,
   type Field,
+  type FieldGroup,
+  fieldGroups,
+  groupFor,
+  friendlyName,
+  fieldDescription,
+  invalidExamples,
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
   Select: VqSelect,
   MultiSelect: VqMultiSelect,
@@ -120,8 +127,9 @@ const components: Record<string, Type<unknown>> = {
           <small>INTERACTIVE CUSTOMIZER</small>
           <h2>Configure and copy</h2>
           <p>
-            Set input values, try the result, then copy the matching Angular
-            template. Omitted inputs keep the library defaults.
+            Choose a category, customize the component and try it in the live
+            preview. Copy the matching template when it is ready; unchanged
+            inputs retain their defaults.
           </p>
         </div>
         <button type="button" class="secondary" (click)="reset()">
@@ -129,8 +137,18 @@ const components: Record<string, Type<unknown>> = {
         </button>
       </div>
       <div class="builder-grid">
-        <div class="builder-preview">
-          <p class="eyebrow">LIVE COMPONENT</p>
+        <div class="builder-preview" id="studio-preview" tabindex="-1">
+          <p class="eyebrow">LIVE PREVIEW</p>
+          @if (invalidExample()) {
+            <div class="example-actions">
+              <button type="button" class="secondary" (click)="reset()">
+                Valid example
+              </button>
+              <button type="button" class="secondary" (click)="showInvalid()">
+                Try invalid example
+              </button>
+            </div>
+          }
           <div class="builder-stage">
             @if (name() === "TooltipDirective") {
               <button
@@ -173,33 +191,61 @@ const components: Record<string, Type<unknown>> = {
               </p>
             }
           }
+          <div class="builder-code">
+            <div class="builder-code-head">
+              <div>
+                <strong>Angular template</strong
+                ><small>Current inputs · literal one-way example</small>
+              </div>
+              <button type="button" (click)="copy(markup())">Copy HTML</button
+              ><button type="button" (click)="copy(example())">
+                Copy standalone TS
+              </button>
+            </div>
+            <pre aria-label="Customized Angular markup">{{ markup() }}</pre>
+            @if (event()) {
+              <p class="event-help">
+                The optional event binding uses <code>lastEvent</code> in your
+                class. Copy standalone TS for the complete component.
+              </p>
+            }
+            <span aria-live="polite">{{ feedback() }}</span>
+          </div>
         </div>
         <div class="builder-fields">
-          <div class="field-add">
-            <label
-              >Add an input
-              <select
-                aria-label="Add an input"
-                [value]="''"
-                (change)="
-                  add($any($event.target).value); $any($event.target).value = ''
-                "
+          <p class="eyebrow">CUSTOMIZE</p>
+          <nav class="field-groups" aria-label="Input categories">
+            @for (category of groups(); track category) {
+              <button
+                type="button"
+                [class.active]="group() === category && !query()"
+                [attr.aria-pressed]="group() === category && !query()"
+                (click)="choose(category)"
               >
-                <option value="">Choose from the component API…</option>
-                @for (field of available(); track field.name) {
-                  <option [value]="field.name">{{ field.name }}</option>
-                }
-              </select></label
-            >
-          </div>
+                {{ category }}
+              </button>
+            }
+          </nav>
+          <label class="field-search"
+            >Find an input
+            <input
+              type="search"
+              placeholder="Search all inputs…"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+          </label>
+          <p class="field-count">
+            {{ shown().length }} inputs · changes apply instantly
+          </p>
           <div class="field-list">
             @for (field of shown(); track field.name) {
               <div class="builder-field">
                 <div class="field-title">
                   <label [for]="'custom-' + field.name"
-                    >{{ field.name }}
+                    >{{ friendlyName(field.name) }}
                     <small>{{
-                      explicit(field.name) ? "Applied" : "Not set"
+                      explicit(field.name) ? "Configured" : "Default"
                     }}</small></label
                   >
                   @if (!field.required) {
@@ -213,71 +259,95 @@ const components: Record<string, Type<unknown>> = {
                     </button>
                   }
                 </div>
-                @switch (field.kind) {
-                  @case ("boolean") {
-                    <label class="toggle-field"
-                      ><input
-                        [id]="'custom-' + field.name"
-                        type="checkbox"
-                        [checked]="value(field) === true"
-                        (change)="set(field.name, $any($event.target).checked)"
-                      />
-                      {{ value(field) === true ? "True" : "False" }}</label
-                    >
-                  }
-                  @case ("enum") {
-                    <select
-                      [id]="'custom-' + field.name"
-                      [value]="value(field)"
-                      (change)="set(field.name, $any($event.target).value)"
-                    >
-                      @for (choice of field.choices; track choice) {
-                        <option [value]="choice">{{ choice }}</option>
-                      }
-                    </select>
-                  }
-                  @case ("number") {
-                    <input
-                      [id]="'custom-' + field.name"
-                      type="number"
-                      step="any"
-                      [value]="value(field) ?? ''"
-                      (input)="number(field, $any($event.target).value)"
-                    />
-                  }
-                  @case ("step") {
-                    <input
-                      [id]="'custom-' + field.name"
-                      [value]="value(field)"
-                      placeholder="Number or any"
-                      (change)="step(field, $any($event.target).value)"
-                    />
-                  }
-                  @case ("json") {
-                    <textarea
-                      [id]="'custom-' + field.name"
-                      rows="4"
-                      [value]="drafts()[field.name] ?? json(value(field))"
-                      (input)="jsonEdit(field, $any($event.target).value)"
-                    ></textarea
-                    ><small>JSON · changes apply when valid</small>
-                  }
-                  @default {
-                    <div class="text-field">
-                      @if (isColor(field.name)) {
+                @if (description(field.name)) {
+                  <p class="field-description">{{ description(field.name) }}</p>
+                }
+                @if (field.name === "validationMessages") {
+                  <div class="message-editor" id="custom-validationMessages">
+                    @for (kind of messageKinds(); track kind) {
+                      <label [for]="'custom-validationMessages-' + kind"
+                        >{{ friendlyName(kind) }}
                         <input
-                          type="color"
-                          [attr.aria-label]="'Pick ' + field.name"
-                          [value]="color(field)"
-                          (input)="set(field.name, $any($event.target).value)"
+                          [id]="'custom-validationMessages-' + kind"
+                          [value]="messageValue(kind)"
+                          placeholder="Use built-in message"
+                          (input)="setMessage(kind, $any($event.target).value)"
                         />
-                      }
+                      </label>
+                    }
+                  </div>
+                } @else {
+                  @switch (field.kind) {
+                    @case ("boolean") {
+                      <label class="toggle-field"
+                        ><input
+                          [id]="'custom-' + field.name"
+                          type="checkbox"
+                          [checked]="value(field) === true"
+                          (change)="
+                            set(field.name, $any($event.target).checked)
+                          "
+                        />
+                        {{ value(field) === true ? "On" : "Off" }}</label
+                      >
+                    }
+                    @case ("enum") {
+                      <select
+                        [id]="'custom-' + field.name"
+                        [value]="value(field) ?? ''"
+                        (change)="set(field.name, $any($event.target).value)"
+                      >
+                        @if (field.initial === null) {
+                          <option value="" disabled>Library default</option>
+                        }
+                        @for (choice of field.choices; track choice) {
+                          <option [value]="choice">{{ choice }}</option>
+                        }
+                      </select>
+                    }
+                    @case ("number") {
+                      <input
+                        [id]="'custom-' + field.name"
+                        type="number"
+                        step="any"
+                        [value]="value(field) ?? ''"
+                        (input)="number(field, $any($event.target).value)"
+                      />
+                    }
+                    @case ("step") {
                       <input
                         [id]="'custom-' + field.name"
                         [value]="value(field)"
-                        (input)="set(field.name, $any($event.target).value)"
+                        placeholder="Number or any"
+                        (change)="step(field, $any($event.target).value)"
                       />
-                    </div>
+                    }
+                    @case ("json") {
+                      <textarea
+                        [id]="'custom-' + field.name"
+                        rows="4"
+                        [value]="drafts()[field.name] ?? json(value(field))"
+                        (input)="jsonEdit(field, $any($event.target).value)"
+                      ></textarea
+                      ><small>JSON · changes apply when valid</small>
+                    }
+                    @default {
+                      <div class="text-field">
+                        @if (isColor(field.name)) {
+                          <input
+                            type="color"
+                            [attr.aria-label]="'Pick ' + field.name"
+                            [value]="color(field)"
+                            (input)="set(field.name, $any($event.target).value)"
+                          />
+                        }
+                        <input
+                          [id]="'custom-' + field.name"
+                          [value]="value(field)"
+                          (input)="set(field.name, $any($event.target).value)"
+                        />
+                      </div>
+                    }
                   }
                 }
                 @if (fieldErrors()[field.name]) {
@@ -286,35 +356,22 @@ const components: Record<string, Type<unknown>> = {
                   }}</small>
                 }
               </div>
+            } @empty {
+              <p>No matching inputs. Try a different search.</p>
             }
           </div>
+          <a
+            class="preview-jump"
+            href="#studio-preview"
+            (click)="jumpPreview($event)"
+            >Back to preview and code ↑</a
+          >
         </div>
-      </div>
-      <div class="builder-code">
-        <div class="builder-code-head">
-          <div>
-            <strong>Angular template</strong
-            ><small>Current inputs · literal one-way example</small>
-          </div>
-          <button type="button" (click)="copy(markup())">Copy HTML</button
-          ><button type="button" (click)="copy(example())">
-            Copy standalone TS
-          </button>
-        </div>
-        <pre aria-label="Customized Angular markup">{{ markup() }}</pre>
-        @if (event()) {
-          <p class="event-help">
-            The optional event binding uses <code>lastEvent</code> in your
-            class. Copy standalone TS for the complete component.
-          </p>
-        }
-        <span aria-live="polite">{{ feedback() }}</span>
       </div>
       <p class="builder-foot">
-        Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>. For
-        reactive, signal and template-driven form binding, see the separate
-        examples below. Functions and Angular templates are covered in the API
-        reference and advanced examples.
+        Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>.
+        @if(invalidExample()) { For reactive, signal and template-driven form binding, see the separate examples below. }
+        Functions and Angular templates are covered in the API reference and advanced examples.
       </p>
     </section>
   `,
@@ -329,7 +386,6 @@ const components: Record<string, Type<unknown>> = {
         border: 1px solid var(--edge);
         border-radius: 12px;
         background: var(--panel);
-        overflow: hidden;
       }
       .builder-head {
         display: flex;
@@ -377,6 +433,16 @@ const components: Record<string, Type<unknown>> = {
         padding: 20px;
         min-width: 0;
         background: var(--bg);
+        position: sticky;
+        top: 80px;
+        align-self: start;
+        border-radius: 0 0 0 12px;
+      }
+      .example-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
       }
       .builder-stage {
         min-height: 132px;
@@ -397,14 +463,44 @@ const components: Record<string, Type<unknown>> = {
         border-left: 1px solid var(--edge);
       }
       .field-list {
-        max-height: 330px;
-        overflow: auto;
         display: grid;
-        gap: 9px;
-        padding: 10px 2px 2px;
+        gap: 10px;
+        padding: 10px 0;
       }
-      .field-add {
-        margin-bottom: 5px;
+      .field-groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .field-groups button {
+        border: 1px solid var(--edge);
+        border-radius: 7px;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .field-groups button.active {
+        background: color-mix(
+          in srgb,
+          var(--vq-accent, #5745d6) 15%,
+          var(--panel)
+        );
+        border-color: var(--vq-accent, #5745d6);
+      }
+      .field-search input {
+        margin-top: 5px;
+      }
+      .field-count,
+      .field-description {
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .field-description {
+        margin: 0 0 8px;
+      }
+      .preview-jump {
+        display: none;
       }
       .field-title {
         display: flex;
@@ -435,6 +531,13 @@ const components: Record<string, Type<unknown>> = {
         font-weight: 400;
         color: var(--muted);
         margin-left: 3px;
+      }
+      .message-editor {
+        display: grid;
+        gap: 9px;
+      }
+      .message-editor input {
+        margin-top: 4px;
       }
       .text-field {
         display: flex;
@@ -495,8 +598,10 @@ const components: Record<string, Type<unknown>> = {
       .builder-code {
         background: #191a31;
         color: #e6e8ff;
-        border-top: 1px solid var(--edge);
+        border: 1px solid var(--edge);
+        border-radius: 8px;
         padding: 12px 16px;
+        margin-top: 16px;
         min-width: 0;
       }
       .builder-code-head {
@@ -521,7 +626,8 @@ const components: Record<string, Type<unknown>> = {
       pre {
         font: 12px/1.6 monospace;
         overflow: auto;
-        white-space: pre;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
         max-height: 300px;
         margin: 12px 0;
       }
@@ -551,8 +657,15 @@ const components: Record<string, Type<unknown>> = {
         .builder-head {
           flex-wrap: wrap;
         }
-        .field-list {
-          max-height: 300px;
+        .builder-preview {
+          position: static;
+        }
+        .preview-jump {
+          display: inline-block;
+          margin-top: 8px;
+        }
+        pre {
+          max-height: 220px;
         }
       }
       @media (max-width: 500px) {
@@ -580,16 +693,91 @@ export class StudioCustomizer implements OnInit {
   event = signal("");
   latestEvent = signal("");
   feedback = signal("");
-  visibleFields = signal<string[]>([]);
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
-  shown = computed(() =>
-    this.visibleFields()
-      .map((name) => this.fields().find((f) => f.name === name))
-      .filter((f): f is Field => !!f),
+  groups = computed(() =>
+    fieldGroups.filter((group) =>
+      this.fields().some((f) => groupFor(f.name) === group),
+    ),
   );
-  available = computed(() =>
-    this.fields().filter((f) => !this.visibleFields().includes(f.name)),
-  );
+  group = signal<FieldGroup>("Content");
+  query = signal("");
+  friendlyName = friendlyName;
+  description = fieldDescription;
+  invalidExample = computed(() => invalidExamples[this.name()]);
+  messageKinds = computed(() => {
+    const extras: Record<string, string[]> = {
+      Input: ["pattern", "minLength", "maxLength"],
+      Textarea: ["minLength", "maxLength"],
+      Email: ["email", "pattern", "minLength", "maxLength"],
+      Url: ["url", "pattern"],
+      Password: ["pattern", "minLength", "maxLength"],
+      Search: ["pattern", "minLength", "maxLength"],
+      Number: ["number", "minimum", "maximum", "step", "precision"],
+      Slider: ["minimum", "maximum", "step"],
+      Date: ["pattern", "minimum", "maximum"],
+      Time: ["pattern", "minimum", "maximum", "step"],
+      Color: ["pattern"],
+      Tel: ["pattern"],
+      Month: ["month", "minimum", "maximum"],
+      Autocomplete: ["pattern", "minLength", "maxLength"],
+    };
+    return ["required", ...(extras[this.name()] ?? []), "custom"];
+  });
+  messageValue(kind: string) {
+    const values = this.config().validationMessages;
+    return values && typeof values === "object" && !Array.isArray(values)
+      ? String(values[kind] ?? "")
+      : "";
+  }
+  setMessage(kind: string, message: string) {
+    const old = this.config().validationMessages;
+    const values: Record<string, Literal> =
+      old && typeof old === "object" && !Array.isArray(old) ? { ...old } : {};
+    if (message) values[kind] = message;
+    else delete values[kind];
+    if (Object.keys(values).length) this.set("validationMessages", values);
+    else this.remove("validationMessages");
+  }
+  shown = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const order = Object.keys(seeds[this.name()].inputs);
+    return this.fields()
+      .filter((f) =>
+        query
+          ? [friendlyName(f.name), f.name, fieldDescription(f.name)]
+              .join(" ")
+              .toLowerCase()
+              .includes(query)
+          : groupFor(f.name) === this.group(),
+      )
+      .sort((a, b) => {
+        const priority = (f: Field) =>
+          f.required ? -2 : order.includes(f.name) ? -1 : 0;
+        return priority(a) - priority(b);
+      });
+  });
+  choose(group: FieldGroup) {
+    this.query.set("");
+    this.group.set(group);
+  }
+  jumpPreview(event: Event) {
+    event.preventDefault();
+    this.doc.getElementById("studio-preview")?.focus({ preventScroll: true });
+    this.doc
+      .getElementById("studio-preview")
+      ?.scrollIntoView({ block: "start" });
+  }
+  showInvalid() {
+    const example = this.invalidExample();
+    if (!example) return;
+    this.reset();
+    this.config.update((value) => ({
+      ...value,
+      ...structuredClone(example),
+      validationMode: "always",
+    }));
+    this.choose("Validation");
+  }
   mirror = computed(() =>
     components[this.name()]
       ? reflectComponentType(components[this.name()])
@@ -633,17 +821,8 @@ export class StudioCustomizer implements OnInit {
     this.applied = {};
     const config = structuredClone(seeds[this.name()].inputs);
     this.config.set(config);
-    const quick = [
-      "density",
-      "appearance",
-      "accentColor",
-      "radius",
-      "pickerVariant",
-      "variant",
-      "size",
-      "tone",
-    ].filter((n) => this.fields().some((f) => f.name === n));
-    this.visibleFields.set([...new Set([...Object.keys(config), ...quick])]);
+    this.query.set("");
+    this.group.set(this.groups()[0] ?? "Content");
     this.drafts.set({});
     this.fieldErrors.set({});
     this.event.set("");
@@ -683,11 +862,6 @@ export class StudioCustomizer implements OnInit {
               ...previous,
               [field.name]: value,
             }));
-            this.visibleFields.update((previous) =>
-              previous.includes(field.name)
-                ? previous
-                : [...previous, field.name],
-            );
             this.drafts.update((previous) => {
               const next = { ...previous };
               delete next[field.name];
@@ -746,22 +920,12 @@ export class StudioCustomizer implements OnInit {
       return next;
     });
   }
-  add(name: string) {
-    const field = this.fields().find((f) => f.name === name);
-    if (!field) return;
-    this.visibleFields.update((old) =>
-      old.includes(name) ? old : [...old, name],
-    );
-  }
   remove(key: string) {
     this.config.update((previous) => {
       const next = { ...previous };
       delete next[key];
       return next;
     });
-    this.visibleFields.update((previous) =>
-      previous.filter((name) => name !== key),
-    );
     this.drafts.update((previous) => {
       const next = { ...previous };
       delete next[key];

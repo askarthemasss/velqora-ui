@@ -104,6 +104,106 @@ try{
   await page.waitForFunction(()=>document.querySelector('#parent-escapes')?.textContent?.trim()==='1');
   await l('#rtl').focus();await overlay.waitFor();
   assert.equal(await overlay.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}),true);
+  const unnamed=l('#unnamed-menu button.vq-menu-trigger');assert.equal(await unnamed.getAttribute('aria-label'),'Explicit commands');
+  const menu=l('#menu button.vq-menu-trigger');
+  await menu.focus();await page.keyboard.press('ArrowDown');
+  const commands=l('#menu [role=menuitem]');
+  await commands.first().waitFor();await page.waitForFunction(()=>document.activeElement?.textContent?.includes('Edit'));
+  assert.equal(await menu.getAttribute('aria-expanded'),'true');
+  const menuId=await menu.getAttribute('aria-controls');assert.ok(menuId);assert.equal(await l('#'+menuId).getAttribute('role'),'menu');
+  assert.equal(await commands.nth(1).isDisabled(),true);
+  await page.keyboard.press('ArrowDown');assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Archive/);
+  await page.keyboard.press('Home');assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Edit/);
+  await page.keyboard.press('End');await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#command')?.textContent==='archive');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');assert.equal(await menu.evaluate(e=>e===document.activeElement),true);
+  await page.keyboard.press('Space');await commands.first().waitFor();
+  await page.keyboard.press('Escape');await commands.first().waitFor({state:'detached'});assert.equal(await menu.evaluate(e=>e===document.activeElement),true);
+  await menu.click();await commands.first().waitFor();
+  const menuBounds=await l('#menu [role=menu]').boundingBox();assert.ok(menuBounds.x>=0&&menuBounds.x+menuBounds.width<=width+1);
+  await page.keyboard.press('Tab');await commands.first().waitFor({state:'detached'});assert.equal(await l('#after-menu').evaluate(e=>e===document.activeElement),true);
+  await menu.focus();await page.keyboard.press('ArrowDown');await commands.first().waitFor();
+  await page.keyboard.press('a');assert.match(await page.evaluate(()=>document.activeElement?.textContent),/Archive/);
+  await l('#command').click();await commands.first().waitFor({state:'detached'});
+  const rtlMenu=l('#rtl-menu > button');await rtlMenu.click();
+  const rtlPanel=l('#rtl-menu [role=menu]');await rtlPanel.waitFor();
+  const rtlBounds=await rtlPanel.boundingBox(),rtlTrigger=await rtlMenu.boundingBox();
+  assert.ok(Math.abs(rtlBounds.x+rtlBounds.width-rtlTrigger.x-rtlTrigger.width)<8);
+  await page.keyboard.press('Escape');await rtlPanel.waitFor({state:'detached'});
+  const drawer=l('#drawer > button');
+  await drawer.click();const sheet=l('#drawer dialog');await sheet.waitFor();
+  assert.equal(await sheet.evaluate(e=>e.matches(':modal')),true);
+  assert.equal(await sheet.getAttribute('aria-label'),'Deployment details');
+  const sheetBox=await sheet.boundingBox();assert.ok(Math.abs(sheetBox.x+sheetBox.width-width)<2);
+  await l('#sheet-action').focus();await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.querySelector('#drawer-closed')?.textContent==='1');
+  assert.equal(await drawer.evaluate(e=>e===document.activeElement),true);
+  await l('#rtl-drawer > button').click();const rtlSheet=l('#rtl-drawer dialog');await rtlSheet.waitFor();
+  const rtlBox=await rtlSheet.boundingBox();assert.ok(Math.abs(rtlBox.x+rtlBox.width-width)<2);
+  await page.keyboard.press('Escape');await rtlSheet.waitFor({state:'hidden'});
+  const segment=l('#segment input[type=radio]');assert.equal(await segment.nth(0).isChecked(),true);
+  const groupName=await segment.first().getAttribute('name');assert.ok(groupName);assert.notEqual(groupName,await l('#segment-two input').first().getAttribute('name'));
+  await segment.first().focus();await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#environment')?.textContent==='archive');
+  assert.equal(await segment.nth(2).isChecked(),true);assert.equal(await l('#segment-two input').first().isChecked(),true);
+  // All active actions must honor both forms of the tab-index API, including
+  // dynamically enabling/disabling sequential focus, while remaining usable
+  // through programmatic focus and explicit click.
+  const tabControls=(id)=>l('#'+id+' input, #'+id+' button');
+  for(const id of ['skip-chips','bound-tab-chips']){
+    await l('#'+id+' input').fill('New tag');
+    assert.equal(await tabControls(id).count(),5);
+    assert.deepEqual(await tabControls(id).evaluateAll(nodes=>nodes.map(n=>n.tabIndex)),[-1,-1,-1,-1,-1]);
+    const add=l('#'+id).getByRole('button',{name:'Add tag',exact:true});
+    // Angular's zoneless view update can lag the input event. Require the
+    // actual enabled action (Playwright's trial checks without clicking).
+    await add.click({trial:true});
+    assert.equal(await add.isEnabled(),true);
+  }
+  await l('#skip-chips-before').focus();await page.keyboard.press('Tab');
+  assert.equal(await l('#skip-chips-after').evaluate(e=>e===document.activeElement),true);
+  await l('#toggle-chip-tab').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#bound-tab-chips input, #bound-tab-chips button')).every(e=>e.tabIndex===0));
+  await l('#toggle-chip-tab').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#bound-tab-chips input, #bound-tab-chips button')).every(e=>e.tabIndex===-1));
+  await l('#skip-chips').getByRole('button',{name:'Add tag',exact:true}).click();
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).waitFor();
+  assert.equal(await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).evaluate(e=>e.tabIndex),-1);
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).click();
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).waitFor({state:'detached'});
+
+  const chips=l('#chips input');await chips.fill('Angular');await chips.press('Enter');
+  assert.equal(await l('#chips [role=alert]').innerText(),'This tag is already added.');
+  const draftAlert=l('#chips [role=alert]');const draftId=await draftAlert.getAttribute('id');
+  assert.ok(draftId);assert.equal(await chips.getAttribute('aria-invalid'),'true');
+  assert.ok((await chips.getAttribute('aria-describedby')).split(/\s+/).includes(draftId));
+  for(const toggle of ['toggle-chip-disabled','toggle-chip-readonly']){
+    await l('#'+toggle).click();await draftAlert.waitFor({state:'detached'});
+    assert.equal(await chips.getAttribute('aria-invalid'),null);
+    assert.ok(!(await chips.getAttribute('aria-describedby')||'').split(/\s+/).includes(draftId));
+    assert.equal(await l('#'+draftId).count(),0);
+    assert.equal(await chips.inputValue(),'Angular');
+    await l('#'+toggle).click();await draftAlert.waitFor();
+    assert.equal(await draftAlert.getAttribute('id'),draftId);
+    assert.ok((await chips.getAttribute('aria-describedby')).split(/\s+/).includes(draftId));
+    assert.equal(await chips.getAttribute('aria-invalid'),'true');
+  }
+  for(const [id,reset] of [['chips','reset-direct-chips'],['signal-chips','reset-signal-chips'],['reactive-chips','reset-reactive-chips']]){
+    const input=l('#'+id+' input');const alert=l('#'+id+' [role=alert]');
+    await input.fill('Angular');await input.press('Enter');await alert.waitFor();
+    const oldId=await alert.getAttribute('id');
+    await l('#'+reset).click();await alert.waitFor({state:'detached'});
+    assert.equal(await input.inputValue(),'');assert.equal(await input.getAttribute('aria-invalid'),null);
+    assert.ok(!(await input.getAttribute('aria-describedby')||'').split(/\s+/).includes(oldId));
+    assert.equal(await l('#'+id+' .vq-tag span').innerText(),'Angular','Reset preserves committed values');
+  }
+
+  await chips.fill('TypeScript');await chips.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular|TypeScript');
+  await chips.fill('CSS');await chips.press('Enter');assert.equal(await l('#chips [role=alert]').innerText(),'The tag limit has been reached.');
+  await chips.fill('');await chips.press('Backspace');await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular');
+  await l('#chips').getByRole('button',{name:'Remove tag Angular'}).click();await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='');
+  assert.equal(await chips.evaluate(e=>e===document.activeElement),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.deepEqual(errors,[]);
   await page.close();console.log('Enterprise primitives passed @ '+width+'px');
