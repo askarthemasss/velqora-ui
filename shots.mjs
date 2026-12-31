@@ -17,6 +17,9 @@ try {
     await page.locator('.sample > *').first().waitFor();
   };
   const save = name => page.screenshot({ path: 'media/' + name + '.png', animations:'disabled' });
+  await page.goto(base + '/');
+  await page.locator('.home-hero').waitFor();
+  await save('Home');
   await show('Select');
   await page.locator('studio-customizer .builder-stage .vq-trigger').waitFor();
   await page.locator('studio-customizer .builder-stage .vq-trigger').click();
@@ -57,7 +60,7 @@ try {
   await page.getByRole('heading',{name:'Release notes',exact:true}).waitFor();
   await save('ReleaseNotes');
   assert.deepEqual(errors,[]);
-  console.log('Captured eight real studio and release-history screenshots.');
+  console.log('Captured nine real homepage, studio and release-history screenshots.');
 } finally {
   await browser.close();
 }
