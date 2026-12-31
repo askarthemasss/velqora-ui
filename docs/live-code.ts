@@ -46,7 +46,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Password: { inputs: { label: "Password" } },
   Email: { inputs: { label: "Work email", value: "team@example.com" } },
   Search: { inputs: { label: "Search projects", value: "" } },
-  Tel: { inputs: { label: "Phone", value: "+91" } },
+  Tel: { inputs: { label: "Phone", value: "+919876543210" } },
   Url: { inputs: { label: "Website", value: "https://example.com" } },
   Month: { inputs: { label: "Billing month", value: "2026-12" } },
   Button: { inputs: {}, content: "Save changes" },
@@ -142,6 +142,42 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
     },
   },
 };
+// Concrete examples, not placeholder labels: the preview and generated
+// template share feedback inputs. A valid initial value avoids an alarming
+// first render; the validation tab lets readers try a real invalid value.
+const fieldHelp: Record<string, string> = {
+  Input: "Use a name that teammates recognize.",
+  Select: "Choose one environment for this deployment.",
+  MultiSelect: "Choose one or more environments.",
+  Radio: "Only one environment can be selected.",
+  Switch: "Turn on to enable automatic deployments.",
+  Checkbox: "Choose whether to receive a receipt.",
+  Textarea: "Add release context for the team.",
+  Number: "Enter the number of seats.",
+  Slider: "Adjust the volume within its permitted range.",
+  Date: "Choose the local calendar date; no timezone conversion.",
+  Time: "Choose a local time in hours and minutes.",
+  Color: "Choose a six-digit RGB color.",
+  Password: "Try a sample password; its value is never copied.",
+  Email: "Use an address like team@example.com.",
+  Search: "Enter a project name or keyword.",
+  Tel: "Choose the country code, then enter the local number.",
+  Url: "Include https:// and a complete hostname.",
+  Month: "Choose a billing month and year.",
+  Autocomplete: "Enter free text or select a matching suggestion.",
+};
+for (const [name, tooltip] of Object.entries(fieldHelp)) {
+  Object.assign(seeds[name].inputs, {
+    tooltip,
+  });
+}
+Object.assign(seeds.Email.inputs, {
+  placeholder: "name@example.com",
+  hint: "Try entering an invalid address, then correct it.",
+  suffixIcon: "✉",
+});
+Object.assign(seeds.Url.inputs, { placeholder: "https://example.com" });
+
 // A few public aliases are not spelled as literal unions in the generated API.
 const enums: Record<string, string[]> = {
   VqButtonShape: ["default", "pill", "square"],
@@ -205,12 +241,22 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       (literals.length >= 2 && !/number\s*\|/.test(generic)
         ? literals
         : undefined);
+    if (key === "validationMessages") {
+      fields.push({
+        name: key,
+        kind: "json",
+        initial: {},
+        required,
+        model,
+      });
+      continue;
+    }
     if (choices) {
       const defaultValue = /^["']([^"']*)["']/.exec(args)?.[1];
       fields.push({
         name: key,
         kind: "enum",
-        initial: initial ?? defaultValue ?? choices[0],
+        initial: defaultValue ?? null,
         choices,
         required,
         model,
@@ -221,7 +267,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       fields.push({
         name: key,
         kind: "step",
-        initial: initial ?? "any",
+        initial: null,
         required,
         model,
       });
@@ -231,7 +277,13 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       Array.isArray(initial) ||
       (initial !== null && typeof initial === "object")
     ) {
-      fields.push({ name: key, kind: "json", initial, required, model });
+      fields.push({
+        name: key,
+        kind: "json",
+        initial: Array.isArray(initial) ? [] : {},
+        required,
+        model,
+      });
       continue;
     }
     const defaultString = /^["']([^"']*)["']/.exec(args)?.[1];
@@ -245,7 +297,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       fields.push({
         name: key,
         kind: "boolean",
-        initial: initial ?? defaultBoolean === "true",
+        initial: defaultBoolean === "true",
         required,
         model,
       });
@@ -259,8 +311,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       fields.push({
         name: key,
         kind: "number",
-        initial:
-          initial ?? (defaultNumber === undefined ? 0 : Number(defaultNumber)),
+        initial: defaultNumber === undefined ? null : Number(defaultNumber),
         required,
         model,
       });
@@ -272,20 +323,10 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       ) ||
       /^number\s*\|\s*string$/.test(generic)
     ) {
-      const fallback =
-        key === "accentColor" || key === "tone"
-          ? "#5745d6"
-          : key === "radius"
-            ? "10px"
-            : key === "width"
-              ? "100%"
-              : key === "height"
-                ? "40px"
-                : "";
       fields.push({
         name: key,
         kind: "string",
-        initial: initial ?? defaultString ?? fallback,
+        initial: defaultString ?? "",
         required,
         model,
       });
@@ -375,6 +416,31 @@ export function validJson(
   key: string,
   value: unknown,
 ): value is Literal {
+  if (key === "validationMessages") {
+    const kinds = [
+      "required",
+      "email",
+      "url",
+      "pattern",
+      "minLength",
+      "maxLength",
+      "minimum",
+      "maximum",
+      "step",
+      "number",
+      "precision",
+      "month",
+      "custom",
+    ];
+    return (
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Object.entries(value).every(
+        ([k, v]) => kinds.includes(k) && typeof v === "string",
+      )
+    );
+  }
   const list = Array.isArray(value);
   const objects =
     list &&
@@ -454,3 +520,124 @@ export function validJson(
     );
   return false;
 }
+
+export type FieldGroup =
+  "Content" | "Appearance" | "Validation" | "Help & accessibility" | "Advanced";
+export const fieldGroups: FieldGroup[] = [
+  "Content",
+  "Appearance",
+  "Validation",
+  "Help & accessibility",
+  "Advanced",
+];
+export function groupFor(key: string): FieldGroup {
+  if (
+    /^(label|value|checked|indeterminate|placeholder|options|suggestions|items|columns|rows|title|heading|description|message|caption|content|text|trigger|actionLabel|confirmLabel|cancelLabel|emptyText|loadingText|clearText)$/.test(
+      key,
+    )
+  )
+    return "Content";
+  if (
+    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|minimum|maximum|minLength|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
+      key,
+    )
+  )
+    return "Validation";
+  if (/^(aria|hint|help|tooltip|warning|vqTooltip)/i.test(key))
+    return "Help & accessibility";
+  if (
+    /(?:Color|Radius|Width|Height|Icon|Gap|Class|Style|Size|Position)$/.test(
+      key,
+    ) ||
+    /^(density|appearance|tone|radius|width|height|variant|shape|size|align|orientation|severity)$/.test(
+      key,
+    )
+  )
+    return "Appearance";
+  return "Advanced";
+}
+const labels: Record<string, string> = {
+  value: "Value",
+  label: "Field label",
+  ariaLabel: "Accessible name",
+  checked: "Selected",
+  placeholder: "Placeholder",
+  helpText: "Help text",
+  tooltip: "Tooltip description",
+  helpIcon: "Help icon",
+  hint: "Hint below field",
+  required: "Required",
+  validationMode: "When to show errors",
+  validationMessages: "Per-error messages",
+  errorText: "Error message override",
+  warningText: "Warning message",
+  warningIcon: "Warning icon",
+  prefixIcon: "Leading icon",
+  suffixIcon: "Trailing icon",
+  accentColor: "Accent color",
+  invalid: "External invalid state",
+  forceInvalid: "Force invalid state",
+  radius: "Corner radius",
+  minLength: "Minimum length",
+  limit: "Maximum length",
+  nativePattern: "Allowed pattern",
+  readonly: "Read only",
+  readOnly: "Read only (camel-case)",
+  vqTooltip: "Tooltip description",
+  vqTooltipPosition: "Tooltip placement",
+};
+export const friendlyName = (key: string) =>
+  labels[key] ??
+  key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/^./, (c) => c.toUpperCase());
+const fieldDescriptions: Record<string, string> = {
+  label: "Visible text. Optional if the control has an accessible name.",
+  value:
+    "Starting model value. It also updates when you interact with the preview.",
+  tooltip: "Text shown on hover, focus or tap using the trailing help button.",
+  helpText: "Alternate help message; takes precedence over tooltip text.",
+  helpIcon: "Glyph for the help button. Set help text or a tooltip to show it.",
+  hint: "Persistent context beneath the control; replaced by an error when invalid.",
+  validationMode:
+    "Input: after editing or blur. Touched: after blur. Always: even for an invalid initial value. None: hide built-in messages.",
+  validationMessages:
+    "Enter a translated or application-specific message for each validation rule. Leave blank to use the built-in message.",
+  errorText: "Override the displayed message when validation fails.",
+  required: "Make an empty value invalid. Optional by default.",
+  disabled: "Disable editing and intrinsic validation.",
+  readonly: "Prevent editing without removing the current value.",
+  prefixIcon: "Place a glyph before the value.",
+  suffixIcon: "Place a glyph after the value.",
+  ariaLabel:
+    "Give the control an accessible name, especially when the visible label is hidden.",
+  nativePattern: "Full-value regular-expression pattern (not JavaScript code).",
+  options: "List of id, label and optional disabled fields.",
+  density:
+    "Compact, regular or large desktop control sizes. Touch targets stay accessible.",
+};
+export const fieldDescription = (key: string) => fieldDescriptions[key] ?? "";
+
+// Real invalid model examples. The invalid values are copied with exactly the
+// constraints that explain them. Password uses an empty required value only.
+export const invalidExamples: Record<string, Inputs> = {
+  Input: { required: true, value: "" },
+  Select: { required: true, value: "" },
+  MultiSelect: { required: true, value: [] },
+  Radio: { required: true, value: "" },
+  Switch: { required: true, checked: false },
+  Checkbox: { required: true, checked: false },
+  Textarea: { required: true, value: "" },
+  Number: { maximum: 10, value: 11 },
+  Slider: { maximum: 100, value: 101 },
+  Date: { required: true, value: "" },
+  Time: { required: true, value: "" },
+  Color: { value: "not a color" },
+  Password: { required: true },
+  Email: { value: "test" },
+  Search: { required: true, value: "" },
+  Tel: { required: true, value: "" },
+  Url: { value: "not a url" },
+  Month: { required: true, value: "" },
+  Autocomplete: { required: true, value: "" },
+};

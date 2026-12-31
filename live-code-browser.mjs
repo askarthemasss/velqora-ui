@@ -4,6 +4,9 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { resolve, extname, sep } from "node:path";
+import { mkdirSync } from "node:fs";
 const base = process.env.BASE || "http://localhost:4173";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -11,6 +14,9 @@ const browser = await chromium.launch({
 });
 const dir = mkdtempSync(".live-code-check-");
 const files = [];
+const copiedNames = [];
+const screenshotDir = process.env.SCREENSHOT_DIR;
+if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
@@ -42,6 +48,10 @@ try {
     // must be mounted in the actual configured preview.
     await stage.locator(expected).first().waitFor({ state: "attached" });
   };
+  const findInput = async (key) => {
+    await builder.getByLabel("Find an input").fill(key);
+    await builder.locator("#custom-" + key).waitFor();
+  };
   const capture = async (name) => {
     const markup = (await code.innerText()).trim();
     await builder
@@ -64,6 +74,7 @@ try {
     const filename = "example-" + files.length + ".ts";
     writeFileSync(dir + "/" + filename, ts);
     files.push(filename);
+    copiedNames.push(name);
     return markup;
   };
   for (const name of components) {
@@ -105,12 +116,130 @@ try {
         .textContent.includes('[checked]="true"'),
   );
   assert.equal(await editorCheckbox.isChecked(), true);
+  // Every field has a real invalid example and a reset to its actual valid
+  // default; both exact copied templates are compiled with all other examples.
+  const fieldNames = [
+    "Input",
+    "Select",
+    "MultiSelect",
+    "Radio",
+    "Switch",
+    "Checkbox",
+    "Textarea",
+    "Number",
+    "Slider",
+    "Date",
+    "Time",
+    "Color",
+    "Password",
+    "Email",
+    "Search",
+    "Tel",
+    "Url",
+    "Month",
+    "Autocomplete",
+  ];
+  for (const name of fieldNames) {
+    await goto(name);
+    await builder.getByRole("button", { name: "Try invalid example" }).click();
+    const error = stage.locator(".vq-error").first();
+    await error.waitFor();
+    assert.ok((await error.innerText()).trim(), name + " real error");
+    assert.ok(
+      await stage.locator("[aria-invalid=true]").count(),
+      name + " semantic error",
+    );
+    assert.match(await capture(name), /validationMode="always"/);
+    await builder
+      .getByRole("button", { name: "Valid example", exact: true })
+      .click();
+    await stage.locator(".vq-error").waitFor({ state: "detached" });
+  }
+  await goto("Email");
+  const email = stage.locator("input[type=email]");
+  await email.fill("test");
+  await stage.locator(".vq-error").waitFor();
+  assert.equal(await email.evaluate((e) => document.activeElement === e), true);
+  assert.match(await stage.locator(".vq-error").innerText(), /valid email/i);
+  assert.match(await code.innerText(), /value="test"/);
+  assert.doesNotMatch(await code.innerText(), /validationMode=/);
+  if (screenshotDir) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page
+      .locator(".builder-head")
+      .evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 80));
+    await page.screenshot({
+      path: screenshotDir + "/email-invalid-desktop.png",
+    });
+  }
+  const help = stage.locator(".vq-field-help");
+  await help.hover();
+  await page
+    .locator(".vq-tooltip-overlay:visible")
+    .filter({ hasText: "Use an address like team@example.com." })
+    .waitFor();
+  const hintBox = await stage.locator(".vq-error").boundingBox();
+  const helpBox = await help.boundingBox();
+  assert.ok(helpBox.x >= hintBox.x + hintBox.width - 1, "Help trails error");
+  await help.focus();
+  await help.press("Escape");
+  await page
+    .locator(".vq-tooltip-overlay:visible")
+    .waitFor({ state: "hidden" });
+  const touchContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const mobile = await touchContext.newPage();
+    await mobile.goto(base + "/#Email");
+    const mobileBuilder = mobile.locator("studio-customizer");
+    const mobileStage = mobileBuilder.locator(".builder-stage");
+    await mobileStage.locator("input[type=email]").fill("test");
+    await mobileStage.locator(".vq-error").waitFor();
+    await mobileStage.locator(".vq-field-help").tap();
+    await mobile
+      .locator(".vq-tooltip-overlay:visible")
+      .filter({ hasText: "Use an address like team@example.com." })
+      .waitFor();
+    if (screenshotDir) {
+      await mobile.screenshot({
+        path: screenshotDir + "/email-help-mobile.png",
+      });
+    }
+    await mobileStage.locator("input[type=email]").tap();
+    await mobileStage.locator("input[type=email]").fill("name@example.com");
+    await mobileStage.locator(".vq-error").waitFor({ state: "detached" });
+    assert.equal(
+      await mobile.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+  } finally {
+    await touchContext.close();
+  }
+  await email.fill("name@example.com");
+  await stage.locator(".vq-error").waitFor({ state: "detached" });
+  await builder
+    .getByRole("button", { name: "Validation", exact: true })
+    .click();
+  await builder
+    .locator("#custom-validationMessages-email")
+    .fill("Enter a company email.");
+  await email.fill("test");
+  await stage.getByText("Enter a company email.").waitFor();
+  assert.match(await capture("Email"), /Enter a company email/);
+  await builder.getByRole("button", { name: "Reset customization" }).click();
+  await stage.locator(".vq-error").waitFor({ state: "detached" });
   await goto("Input");
   const original = await code.innerText();
   assert.match(original, /label="Project name"/);
   // Values with HTML, Angular syntax, quotes and newline are not interpreted.
   const label =
     'Project "quote" & {{literal}} <b> apostrophe \' \\ newline\nsecond line';
+  await findInput("label");
   await builder.locator("#custom-label").fill(label);
   // HTML text inputs strip LF; use a JSON field for multiline strings below.
   const accepted = await builder.locator("#custom-label").inputValue();
@@ -122,12 +251,13 @@ try {
     accepted,
   );
   assert.match(await code.innerText(), /\[label\]/);
+  await findInput("density");
   await builder.locator("#custom-density").selectOption("compact");
+  await findInput("radius");
   await builder.locator("#custom-radius").fill("6px");
+  await findInput("accentColor");
   await builder.locator("#custom-accentColor").fill("#ff6600");
-  await builder
-    .getByLabel("Add an input", { exact: true })
-    .selectOption("disabled");
+  await findInput("disabled");
   await builder.locator("#custom-disabled").check();
   await page.waitForFunction(
     () => document.querySelector(".builder-stage input").disabled === true,
@@ -155,6 +285,11 @@ try {
     () => document.querySelector(".builder-stage input").disabled === false,
   );
   assert.doesNotMatch(await code.innerText(), /disabled/);
+  await findInput("label");
+  await builder.getByRole("button", { name: "Use default for label" }).click();
+  assert.equal(await builder.locator("#custom-label").inputValue(), "");
+  assert.doesNotMatch(await code.innerText(), /label=/);
+  await builder.locator("#custom-label").fill("Project name");
   await stage.locator("input").fill("New project");
   await page.waitForFunction(() =>
     document
@@ -162,6 +297,7 @@ try {
       .textContent.includes('value="New project"'),
   );
   await capture("Input");
+  await findInput("value");
   await builder.locator("#custom-value").fill("Orbit");
   await page.waitForFunction(
     () => document.querySelector(".builder-stage input").value === "Orbit",
@@ -171,7 +307,9 @@ try {
     { id: "x", label: 'Option "A" & {B}' },
     { id: "y", label: "Second" },
   ]);
+  await findInput("options");
   await builder.locator("#custom-options").fill(valid);
+  await findInput("value");
   await builder.locator("#custom-value").fill("x");
   await page.waitForFunction(() =>
     document
@@ -179,6 +317,7 @@ try {
       .textContent.includes('Option "A" & {B}'),
   );
   const good = await code.innerText();
+  await findInput("options");
   await builder.locator("#custom-options").fill('[{"bad":true}]');
   await builder.locator(".invalid").waitFor();
   assert.equal(await code.innerText(), good);
@@ -211,10 +350,9 @@ try {
     });
     assert.ok(ratio >= 4.5, "Invalid JSON contrast " + ratio);
   }
+  await findInput("options");
   await builder.locator("#custom-options").fill(valid);
-  await builder
-    .getByLabel("Add an input", { exact: true })
-    .selectOption("searchable");
+  await findInput("searchable");
   await builder.locator("#custom-searchable").check();
   await stage.locator(".vq-trigger").click();
   await stage.locator(".vq-option").filter({ hasText: "Second" }).click();
@@ -225,14 +363,13 @@ try {
   );
   await capture("Select");
   await goto("Number");
+  await findInput("value");
   await builder.locator("#custom-value").fill("0");
   await page.waitForFunction(
     () => document.querySelector(".builder-stage input").value === "0",
   );
   assert.match(await code.innerText(), /\[value\]="0"/);
-  await builder
-    .getByLabel("Add an input", { exact: true })
-    .selectOption("step");
+  await findInput("step");
   await builder.locator("#custom-step").fill("0.5");
   await builder.locator("#custom-step").press("Tab");
   await page.waitForFunction(() =>
@@ -240,6 +377,7 @@ try {
       .querySelector(".builder-code pre")
       .textContent.includes('[step]="0.5"'),
   );
+  await findInput("step");
   await builder.locator("#custom-step").fill("any");
   await builder.locator("#custom-step").press("Tab");
   await page.waitForFunction(() =>
@@ -270,6 +408,7 @@ try {
       "",
   );
   await goto("TooltipDirective");
+  await findInput("vqTooltip");
   await builder.locator("#custom-vqTooltip").fill("Custom tooltip");
   await stage.getByRole("button", { name: "Export" }).focus();
   await page
@@ -278,6 +417,7 @@ try {
     .waitFor();
   await capture("TooltipDirective");
   await goto("MultiSelect");
+  await findInput("value");
   await builder.locator("#custom-value").fill('["dev","prod"]');
   assert.match(await code.innerText(), /\[value\]="\['dev', 'prod'\]"/);
   await capture("MultiSelect");
@@ -320,11 +460,135 @@ try {
   execFileSync("node_modules/.bin/ngc", ["-p", dir + "/tsconfig.json"], {
     stdio: "inherit",
   });
+  // Bootstrap a second, standalone Angular consumer with the exact copied
+  // component source files. No Studio runtime, metadata or fixture inputs used.
+  writeFileSync(
+    dir + "/main.ts",
+    `import { Component } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { bootstrapApplication } from '@angular/platform-browser';
+` +
+      files
+        .map(
+          (file, i) =>
+            `import { Example as Example${i} } from './${file.replace(".ts", "")}';`,
+        )
+        .join("\n") +
+      `\n@Component({ selector:'app-root', imports:[NgComponentOutlet], template:'<ng-container *ngComponentOutlet="example" />' })
+class TestApp { example = [${files.map((_, i) => "Example" + i).join(",")}][Number(location.hash.slice(1))] ?? Example0; }
+bootstrapApplication(TestApp).catch(e=>console.error(e));`,
+  );
+  writeFileSync(
+    dir + "/index.html",
+    '<!doctype html><html><head><meta charset="utf-8"><base href="/"></head><body><app-root></app-root></body></html>',
+  );
+  writeFileSync(
+    dir + "/consumer-tsconfig.json",
+    JSON.stringify({
+      extends: "../tsconfig.json",
+      files: ["main.ts"],
+      compilerOptions: { noEmit: false },
+    }),
+  );
+  const build = resolve(dir, "consumer-build");
+  execFileSync(
+    "node_modules/.bin/ng",
+    [
+      "build",
+      "docs",
+      "--browser=" + dir + "/main.ts",
+      "--ts-config=" + dir + "/consumer-tsconfig.json",
+      "--index=" + dir + "/index.html",
+      "--output-path=" + build,
+    ],
+    { stdio: "inherit" },
+  );
+  const mountRoot = resolve(build, "browser");
+  const server = createServer((request, response) => {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    const path = resolve(
+      mountRoot,
+      "." + (pathname === "/" ? "/index.html" : pathname),
+    );
+    if (!path.startsWith(mountRoot + sep)) {
+      response.writeHead(404).end();
+      return;
+    }
+    try {
+      const content = readFileSync(path);
+      response.writeHead(200, {
+        "Content-Type":
+          {
+            ".html": "text/html",
+            ".js": "text/javascript",
+            ".css": "text/css",
+          }[extname(path)] ?? "application/octet-stream",
+      });
+      response.end(content);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const consumer = await browser.newPage();
+    consumer.on("pageerror", (e) => errors.push(e.message));
+    for (let i = 0; i < files.length; i++) {
+      await consumer.goto(
+        "http://127.0.0.1:" +
+          server.address().port +
+          "/?example=" +
+          i +
+          "#" +
+          i,
+      );
+      const name = copiedNames[i];
+      const expected =
+        name === "TooltipDirective"
+          ? "button"
+          : "vq-" + name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+      await consumer
+        .locator("app-example " + expected)
+        .first()
+        .waitFor({ state: "attached" });
+      if (name === "Email" && i === copiedNames.indexOf("Email")) {
+        const input = consumer.locator("app-example input[type=email]");
+        await input.fill("test");
+        await consumer.locator("app-example .vq-error").waitFor();
+        assert.match(
+          await consumer.locator("app-example .vq-error").innerText(),
+          /valid email/i,
+        );
+        assert.equal(
+          await input.evaluate((e) => document.activeElement === e),
+          true,
+        );
+        const help = consumer.locator("app-example .vq-field-help");
+        await help.focus();
+        await consumer
+          .locator(".vq-tooltip-overlay:visible")
+          .filter({ hasText: "Use an address like team@example.com." })
+          .waitFor();
+        await help.press("Escape");
+        await consumer
+          .locator(".vq-tooltip-overlay:visible")
+          .waitFor({ state: "hidden" });
+        await input.fill("name@example.com");
+        await consumer
+          .locator("app-example .vq-error")
+          .waitFor({ state: "detached" });
+      }
+    }
+    await consumer.close();
+    assert.deepEqual(errors, []);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
   console.log(
     components.length +
       " live customizers, " +
       files.length +
-      " exact copied TS examples compiled with strict AOT; model/typed/escaped inputs, validation, clipboard, events, password privacy and responsive themes checked.",
+      " exact copied TS examples compiled with strict AOT and mounted in independent Angular consumer; model/typed/escaped inputs, validation, clipboard, events, password privacy and responsive themes checked.",
   );
 } finally {
   await browser.close();
