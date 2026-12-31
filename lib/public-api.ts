@@ -151,7 +151,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","pending","warning","help","draft","unit","options","calendar"].some(kind =>
+    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments"].some(kind =>
       document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -3654,6 +3654,54 @@ export class VqDialog {
   opened = output<void>();
   trigger = input("Open dialog");
   closed = output<void>();
+}
+/** A compact mutually-exclusive choice group with native radio semantics. */
+@Component({
+  selector:'vq-segmented',
+  imports:[VqTooltipDirective],
+  changeDetection:CD.OnPush,
+  providers:[
+    {provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqSegmented)},
+    {provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqSegmented)}
+  ],
+  styles:[field,`
+    fieldset{min-width:0}
+    .vq-segments{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--edge);border-radius:var(--vq-radius,9px);background:var(--wash);max-width:100%;box-sizing:border-box}
+    .vq-segments[data-full=true]{display:flex}
+    .vq-segment{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:max(var(--_vq-target),calc(var(--_vq-size) - 8px));padding:0 var(--_vq-inline-pad);border-radius:calc(var(--vq-radius,9px) * .7);cursor:pointer;text-align:center;font-size:var(--_vq-font);overflow-wrap:anywhere}
+    .vq-segments[data-full=true] .vq-segment{flex:1 1 auto}
+    .vq-segment:has(:checked){background:var(--a);color:var(--vq-on-accent,#fff)}
+    .vq-segment:has(:focus-visible){outline:2px solid var(--a);outline-offset:2px}
+    .vq-segment:has(:disabled){opacity:.55;cursor:not-allowed}
+    .vq-segment input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:inherit}
+  `],
+  template:`<fieldset #group [attr.aria-label]="accessibleName()"
+      [attr.aria-labelledby]="ariaLabelledBy() || null" (focusout)="leave($event,group)">
+      @if(label()){<legend>{{label()}}</legend>}
+      <div class="vq-segments" [class]="controlClass()" role="radiogroup" [attr.aria-label]="accessibleName() || 'Options'"
+        [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || null"
+        [attr.aria-busy]="fieldPending() || null" [attr.data-full]="fullWidth()">
+        @for(item of options();track item.id){
+          <label class="vq-segment"><input type="radio" [name]="nativeGroupName()" [value]="item.id" [checked]="current()===item.id"
+            [disabled]="off() || !!item.disabled" [required]="required()" [attr.aria-disabled]="isReadonly() || null"
+            [attr.aria-describedby]="descriptionIds()" [tabIndex]="effectiveTabIndex()"
+            (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)" (change)="choose(item.id,group)"/>
+            <span>{{item.label}}</span></label>
+        }
+      </div>
+    </fieldset>${fieldMessages}`
+})
+export class VqSegmented extends VqControl<string> implements FormValueControl<string>{
+  options=input.required<readonly VqOption[]>();
+  value=model('');
+  fullWidth=input(false);
+  nativeGroupName=computed(()=>this.feedbackId('segments') || '');
+  protected binding(){return this.value;}
+  choose(id:string,group:HTMLElement){
+    this.commit(id);
+    if(this.current()!==id)for(const element of group.querySelectorAll<HTMLInputElement>('input[type=radio]'))element.checked=element.value===this.current();
+  }
 }
 @Component({
   selector: "vq-pagination, vq-paginator",
