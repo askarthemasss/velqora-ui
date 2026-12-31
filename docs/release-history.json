@@ -1,7 +1,28 @@
 [
   {
-    "version": "0.3.6",
+    "version": "0.3.7",
     "status": "candidate",
+    "title": "Accessible field associations and keyboard navigation",
+    "groups": [
+      {
+        "title": "Field feedback",
+        "changes": [
+          "Actual error, hint, warning and help text are associated with editable controls through aria-describedby. External IDs can be supplied through ariaDescribedBy and are preserved."
+        ]
+      },
+      {
+        "title": "Selection and calendar controls",
+        "changes": [
+          "Select and MultiSelect use listbox/option semantics and one roving option focus, with keyboard navigation, type-ahead, and selection separate from focus.",
+          "Date calendar uses a labelled grid, localized dates/weekdays and configurable firstDayOfWeek. Navigate local dates by arrow/Home/End/Page keys and Shift+Page for years. ISO values and native mode are unchanged."
+        ]
+      }
+    ],
+    "migration": "Unpublished candidate. Select and MultiSelect option styling should target [aria-selected=true] rather than [aria-pressed=true]; date automation should use data-date for machine-readable ISO values rather than localized accessible labels. Previous candidate archives are unchanged."
+  },
+  {
+    "version": "0.3.6",
+    "status": "archive",
     "title": "Field feedback and interactive customization usability",
     "groups": [
       {
