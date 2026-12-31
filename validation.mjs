@@ -31,6 +31,31 @@ try {
  const waitText=(selector,value)=>p.waitForFunction(([selector,value])=>document.querySelector(selector)?.textContent===value,[selector,value]);
  const assertError=async(id,value)=>{try{await waitText('#'+id+' .vq-error',value);}catch(e){console.error('Expected',id,value,await p.locator('#'+id).innerHTML(),await p.locator('#'+id+'-state').allTextContents(),await p.locator('#'+id+'-errors').allTextContents(),errors);throw e;}assert.equal(await field(id).getAttribute('aria-invalid'),'true');};
  const noError=id=>message(id).waitFor({state:'detached'});
+
+ // A host can lock a focused popup without shifting focus. Collapse must
+ // notify the owner exactly once, and reopen with the unfiltered options.
+ let catalogueTransitions='';
+ for(const key of ['select','multi']){
+   const c=p.locator('#lock-'+key);
+   const search=c.locator('input[type=search]');
+   for(const lock of ['lock-catalogue','disable-catalogue']){
+     await c.locator('.vq-trigger').click();await search.fill('Beta');
+     await waitText('#catalogue-events',catalogueTransitions+='O');
+     assert.equal(await c.locator('.vq-option').count(),1);
+     await p.locator('#'+lock).dispatchEvent('click');
+     await c.locator('.vq-panel').waitFor({state:'detached'});
+     await waitText('#catalogue-events',catalogueTransitions+='C');
+     await p.locator('#'+lock).dispatchEvent('click');
+     await c.locator('.vq-trigger').click();
+     await search.waitFor();
+     await waitText('#catalogue-events',catalogueTransitions+='O');
+     assert.equal(await search.inputValue(),'');
+     assert.equal(await c.locator('.vq-option').count(),2);
+     await search.press('Escape');
+     await c.locator('.vq-panel').waitFor({state:'detached'});
+     await waitText('#catalogue-events',catalogueTransitions+='C');
+   }
+ }
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');

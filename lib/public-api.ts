@@ -3,6 +3,7 @@ import {
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
+  effect,
   signal,
   model,
   input,
@@ -769,7 +770,20 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+  expanded = signal(false);
+  constructor() {
+    super();
+    effect(() => {
+      if (this.blocked()) this.collapse();
+    });
+  }
+  private collapse() {
+    if (this.expanded()) {
+      this.expanded.set(false);
+      this.expandedChange.emit(false);
+    }
+    this.resetSearch();
+  }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(
     () =>
@@ -793,18 +807,12 @@ export class VqSelect
   close(trigger: HTMLButtonElement) {
     if (this.expanded()) {
       trigger.focus();
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-      this.resetSearch();
+      this.collapse();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      if (this.expanded()) {
-        this.expanded.set(false);
-        this.expandedChange.emit(false);
-      }
-      this.resetSearch();
+      this.collapse();
       this.blur();
     }
   }
@@ -1046,7 +1054,20 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
-  expanded = linkedSignal({ source: this.blocked, computation: () => false });
+  expanded = signal(false);
+  constructor() {
+    super();
+    effect(() => {
+      if (this.blocked()) this.collapse();
+    });
+  }
+  private collapse() {
+    if (this.expanded()) {
+      this.expanded.set(false);
+      this.expandedChange.emit(false);
+    }
+    this.resetSearch();
+  }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
@@ -1071,18 +1092,12 @@ export class VqMultiSelect
   close(trigger: HTMLButtonElement) {
     if (this.expanded()) {
       trigger.focus();
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-      this.resetSearch();
+      this.collapse();
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (!root.contains(e.relatedTarget as Node | null)) {
-      if (this.expanded()) {
-        this.expanded.set(false);
-        this.expandedChange.emit(false);
-      }
-      this.resetSearch();
+      this.collapse();
       this.blur();
     }
   }

@@ -105,6 +105,11 @@ class TestSilentOnPush {
  <vq-radio id="radio" label="Choice" validationMode="always" [required]="true" group="choice" [options]="options"/>
  <vq-select id="select" label="Selection" validationMode="always" [required]="true" [options]="options"/>
  <vq-multi-select id="multi" label="Selections" validationMode="always" [required]="true" [options]="options"/>
+ <button id="lock-catalogue" (click)="catalogueLocked.set(!catalogueLocked())">Toggle catalogue read-only</button>
+ <button id="disable-catalogue" (click)="catalogueDisabled.set(!catalogueDisabled())">Toggle catalogue disabled</button>
+ <vq-select id="lock-select" label="Single catalogue" [searchable]="true" [options]="catalogueOptions" [readOnly]="catalogueLocked()" [disabled]="catalogueDisabled()" (expandedChange)="catalogueEvents.update(e=>e+($event?'O':'C'))" />
+ <vq-multi-select id="lock-multi" label="Multiple catalogue" [searchable]="true" [options]="catalogueOptions" [readOnly]="catalogueLocked()" [disabled]="catalogueDisabled()" (expandedChange)="catalogueEvents.update(e=>e+($event?'O':'C'))" />
+ <output id="catalogue-events">{{catalogueEvents()}}</output>
  <vq-slider id="slider" label="Quantity" validationMode="always" [minimum]="1" [maximum]="5" [value]="8"/>
  <vq-date id="date" label="Date" validationMode="always" [required]="true"/>
  `
@@ -132,6 +137,10 @@ class TestValidation {
  ngmail='';
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
+ catalogueLocked=signal(false);
+ catalogueDisabled=signal(false);
+ catalogueEvents=signal('');
+ catalogueOptions=[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}];
  constructor(){
   this.nestedOriginal.markAsTouched();
   this.silent.events.subscribe(()=>this.silentEvents.update(n=>n+1));
