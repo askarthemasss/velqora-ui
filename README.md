@@ -98,7 +98,7 @@ The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish n
 
 </details>
 
-The latest verified npm version is **0.3.4**; the **0.3.6 usability candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.6.tgz` in an Angular application.
+The latest verified npm version is **0.3.4**; the **0.3.7 accessibility candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.7.tgz` in an Angular application.
 
 ## Multiple selection
 
@@ -338,3 +338,18 @@ The [CI workflow](.github/workflows/ci.yml) audits dependencies, builds the libr
 This is an early release. Search filters a keyboard-operated option panel. Import VqMultiSelect for `<vq-select multiple />` with string array bindings. Large virtualized option lists, drag-and-drop grids, advanced calendar overlays, and comprehensive SSR and assistive-technology coverage are still open. Validate untrusted data on the server and keep credentials out of examples. Report suspected vulnerabilities privately to the maintainer.
 
 Design references include [Angular Signal Forms](https://angular.dev/guide/forms/signals/custom-controls), [PrimeNG Select](https://primeng.org/select), [Angular Material Table](https://material.angular.dev/components/table/overview), and [NG-ZORRO Button](https://ng.ant.design/components/button/en).
+
+## Accessible field feedback and selection
+
+Supply separate external description IDs if the surrounding form contains additional instructions. Velqora links the visible hint or error, warning and configured help to the actual editable field, preserving the external reference.
+
+```html
+<p id="account-email-help">Use an address your team can access.</p>
+<vq-email label="Work email" ariaDescribedBy="account-email-help"
+  hint="Used for account recovery" tooltip="Only your team receives updates"
+  validationMode="input" />
+<vq-date label="Arrival date" locale="fr-FR" [firstDayOfWeek]="1"
+  value="2028-01-31" />
+```
+
+Select and MultiSelect expose labelled listboxes and a single roving option. Use arrows, Home/End and type-ahead to move focus; Enter or Space activates the option, and Escape restores focus. Calendar keys navigate local dates, weeks, months (Page Up/Down) and years (Shift+Page Up/Down); keyboard movement does not commit the date. Date labels follow the locale input, and the stored ISO date is unchanged. Native date mode remains explicit.

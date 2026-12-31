@@ -57,7 +57,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "The trigger opens a labelled listbox; Arrow Up/Down, Home/End and typing a label move one roving focus without changing selection. Enter or Space selects the focused option. Escape returns to the trigger. Set tabIndex to -1 to skip sequential navigation.",
     },
     {
       title: "Loading options",
@@ -113,7 +113,7 @@ export const recipes: Record<
       title: "Keyboard walkthrough",
       example:
         '<vq-multi-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [tabIndex]="0" hint="Tab from search to choices" />',
-      desc: "Tab follows document order. Arrow Down focuses the next available option. Use arrows to navigate and Shift+Tab to return. Set tabIndex to -1 to skip the controls in sequential navigation.",
+      desc: "The trigger opens a labelled listbox; Arrow Up/Down, Home/End and typing a label move one roving focus without changing selection. Enter or Space selects the focused option. Escape returns to the trigger. Set tabIndex to -1 to skip sequential navigation.",
     },
     {
       title: "Loading options",
@@ -363,8 +363,8 @@ export const recipes: Record<
     },
     {
       title: "Custom picker only",
-      example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
-      desc: "The calendar and editable ISO field use a single custom picker. Native mode is available explicitly with pickerMode=\"native\".",
+      example: "<vq-date label=\"Start date\" value=\"2026-12-28\" pickerMode=\"custom\" locale=\"fr-FR\" [firstDayOfWeek]=\"1\" placeholder=\"YYYY-MM-DD\" [panelWidth]=\"320\" panelClass=\"calendar-panel\"><span vq-picker-icon aria-hidden=\"true\">▦</span></vq-date>",
+      desc: "The calendar uses French labels and a Monday week start while the model remains ISO. Arrow keys move focus (RTL-aware); Home/End navigate the week; Page Up/Down moves months, Shift moves years. Enter selects, Escape cancels. Native mode remains explicit.",
     },
     { title: "Native picker", example: "<vq-date label=\"Local calendar\" value=\"2027-01-15\" pickerMode=\"native\" />", desc: "Native mode is exclusive; the custom calendar is not shown." },
     { title: "Actual validation and correction", example: "<vq-date label=\"Start date\" minimum=\"2027-01-01\" value=\"2026-12-30\" validationMode=\"always\" />", desc: "The initial committed date precedes the allowed minimum. Choose a date on or after 2027-01-01." },

@@ -770,7 +770,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
+          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" locale="fr-FR" [firstDayOfWeek]="1" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"

@@ -149,7 +149,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private assignFeedbackIds() {
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","warning","help","draft","unit","options"].some(kind =>
+    while (["message","warning","help","draft","unit","options","calendar"].some(kind =>
       this.feedbackDocument.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -556,7 +556,10 @@ section:has(> .vq-panel){position:relative}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
 .vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:var(--_vq-target);padding:4px;line-height:1.25}
 .vq-nav button{min-width:var(--_vq-target)}
-.vq-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+.vq-days{display:grid;gap:2px;text-align:center;font-variant-numeric:tabular-nums}
+.vq-calendar-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.vq-calendar-row>[role=gridcell]>button{width:100%}
+.vq-calendar-row>[aria-selected=true]>button:enabled{background-color:var(--a);color:var(--vq-on-accent,white)}
 .vq-clock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vq-clock div{display:grid;max-height:13rem;overflow-y:auto;scrollbar-width:thin;gap:3px;padding:4px}
 .vq-panel button:hover:enabled{background:var(--wash)}
@@ -1848,6 +1851,8 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [tabIndex]="nativePicker() ? -1 : effectiveTabIndex()"
           [disabled]="off() || nativePicker()"
           [attr.aria-expanded]="nativePicker() ? null : expanded() && !blocked()"
+          [attr.aria-haspopup]="nativePicker() ? null : 'grid'"
+          [attr.aria-controls]="expanded() && !blocked() && !nativePicker() ? feedbackId('calendar') : null"
           [attr.aria-label]="accessibleName() ? 'Open calendar for ' + accessibleName() : 'Open calendar'"
           [attr.aria-disabled]="isReadonly() || null"
           (click)="expanded() ? hide(trigger) : open()"
@@ -1864,19 +1869,27 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
             <span aria-live="polite">{{ heading() }}</span>
             <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" type="button" aria-label="Next month" [disabled]="!canShift(1)" (click)="shift(1)">›</button>
           </div>
-          <div class="vq-days">
-            @for (w of weekdays; track w) { <small aria-hidden="true">{{ w }}</small> }
-            @for (d of days(); track d.iso) {
-              <button [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0"
-                type="button"
-                [style.grid-column-start]="$first ? offset() : null"
-                [attr.aria-pressed]="current() === d.iso"
-                [attr.aria-current]="d.iso === today() ? 'date' : null"
-                [class.vq-today]="d.iso === today()"
-                [attr.aria-label]="d.iso"
-                [disabled]="!valid(d.iso)"
-                (click)="choose(d.iso, trigger)"
-              >{{ d.day }}</button>
+          <div class="vq-days" role="grid" [attr.id]="feedbackId('calendar')" [attr.aria-label]="heading()" (keydown)="calendarKey($event)">
+            <div class="vq-calendar-row" role="row">
+              @for (w of weekdays(); track $index) { <small role="columnheader" [attr.aria-label]="w.full">{{ w.short }}</small> }
+            </div>
+            @for (week of weeks(); track $index) {
+              <div class="vq-calendar-row" role="row">
+                @for (d of week; track $index) {
+                  @if(d) {
+                    <div role="gridcell" [attr.aria-selected]="current() === d.iso" [attr.aria-disabled]="!valid(d.iso) || null">
+                      <button [tabIndex]="effectiveTabIndex() < 0 || activeDay() !== d.iso ? -1 : effectiveTabIndex()"
+                        type="button" [attr.data-date]="d.iso"
+                        [attr.aria-current]="d.iso === today() ? 'date' : null"
+                        [class.vq-today]="d.iso === today()"
+                        [attr.aria-label]="dateLabel(d.iso)"
+                        [disabled]="!valid(d.iso)" (focus)="focusedDate.set(d.iso)"
+                        (click)="choose(d.iso, trigger)"
+                      >{{ d.day }}</button>
+                    </div>
+                  } @else { <span role="gridcell" aria-disabled="true"></span> }
+                }
+              </div>
             }
           </div>
           <footer class="vq-picker-actions">
@@ -1991,10 +2004,24 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     this.draft.set(this.current() ?? ""); this.validatorChanged();
   }
 
-  weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  /** Locale of the calendar heading, day labels and weekdays; ISO model stays unchanged. */
+  locale = input("en");
+  /** 0=Sunday, 1=Monday, ... 6=Saturday. */
+  firstDayOfWeek = input(0, {transform:numberAttribute});
+  weekStart = computed(() => Number.isInteger(this.firstDayOfWeek()) && this.firstDayOfWeek() >= 0 && this.firstDayOfWeek() <= 6 ? this.firstDayOfWeek() : 0);
+  private effectiveLocale = computed(() => {
+    try { return Intl.DateTimeFormat.supportedLocalesOf([this.locale()])[0] || "en"; }
+    catch { return "en"; }
+  });
+  weekdays = computed(() => Array.from({length:7}, (_, i) => {
+    const day = new Date(Date.UTC(2024, 0, 7 + ((i + this.weekStart()) % 7)));
+    return {short:day.toLocaleDateString(this.effectiveLocale(), {weekday:"short",timeZone:"UTC"}),full:day.toLocaleDateString(this.effectiveLocale(),{weekday:"long",timeZone:"UTC"})};
+  }));
   month = signal(new Date(0));
-  heading = computed(() => this.month().toLocaleDateString("en", {month: "long", year: "numeric", timeZone: "UTC"}));
-  offset = computed(() => this.month().getUTCDay() + 1);
+  heading = computed(() => this.month().toLocaleDateString(this.effectiveLocale(), {month: "long", year: "numeric", timeZone: "UTC"}));
+  offset = computed(() => (this.month().getUTCDay() - this.weekStart() + 7) % 7 + 1);
+  focusedDate = signal("");
+  dateLabel(iso: string) { return new Date(iso+"T00:00:00Z").toLocaleDateString(this.effectiveLocale(),{dateStyle:"full",timeZone:"UTC"}); }
   days = computed(() => {
     const m = this.month(), end = new Date(m);
     end.setUTCMonth(end.getUTCMonth() + 1, 0);
@@ -2002,6 +2029,82 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
       day: i + 1, iso: m.toISOString().slice(0, 8) + String(i + 1).padStart(2, "0"),
     }));
   });
+  weeks = computed(() => {
+    const cells: ({day:number;iso:string}|null)[] = [
+      ...Array.from({length:this.offset()-1},()=>null), ...this.days()
+    ];
+    while(cells.length % 7)cells.push(null);
+    return Array.from({length:cells.length/7},(_,i)=>cells.slice(i*7,i*7+7));
+  });
+  activeDay = computed(() => {
+    const days = this.days();
+    return days.some(d=>d.iso===this.focusedDate() && this.valid(d.iso)) ? this.focusedDate() :
+      days.find(d=>d.iso===this.current() && this.valid(d.iso))?.iso ??
+      days.find(d=>this.valid(d.iso))?.iso ?? "";
+  });
+  private focusDaySoon() {
+    const root=this.pickerHost?.nativeElement;
+    if(!root)return;
+    setTimeout(()=>{
+      if(!this.expanded() || !root.isConnected || !root.contains(root.ownerDocument.activeElement))return;
+      root.querySelector<HTMLButtonElement>('[data-date="'+this.activeDay()+'"]')?.focus({preventScroll:true});
+    });
+  }
+  private focusCalendarDay(iso:string) {
+    const root=this.pickerHost?.nativeElement;
+    if(!root || !this.valid(iso))return;
+    if(this.month().toISOString().slice(0,7)!==iso.slice(0,7)){
+      // Keep focus in a persistent element before Angular removes old cells.
+      root.querySelector<HTMLButtonElement>(".vq-suffix")?.focus({preventScroll:true});
+      this.month.set(new Date(iso.slice(0,7)+"-01T00:00:00Z"));
+    }
+    this.focusedDate.set(iso);
+    this.focusDaySoon();
+  }
+  calendarKey(event: KeyboardEvent) {
+    if(event.isComposing || event.altKey || event.ctrlKey || event.metaKey)return;
+    const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button[data-date]");
+    if(!button)return;
+    const iso=button.dataset["date"]!, current=dateDay(iso);
+    if(current===null)return;
+    const key=event.key,rtl=button.ownerDocument.defaultView?.getComputedStyle(button).direction==="rtl";
+    if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown"].includes(key))return;
+    event.preventDefault();
+    const d=new Date(current*86400000);
+    const first= dateDay("0001-01-01")!,last=dateDay("9999-12-31")!;
+    const min=dateDay(String(this.minimum()??""))??first,max=dateDay(String(this.maximum()??""))??last;
+    const toIso=(day:number)=>new Date(day*86400000).toISOString().slice(0,10);
+    let start=current, direction=1, lower=min,upper=max;
+    if(key==="PageUp"||key==="PageDown"){
+      direction=key==="PageUp"?-1:1;
+      const day=d.getUTCDate();
+      d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+direction*(event.shiftKey?12:1));
+      if(d.getUTCFullYear()<1||d.getUTCFullYear()>9999)return;
+      const monthStart=d.getTime()/86400000;
+      const end=new Date(d);end.setUTCMonth(end.getUTCMonth()+1,0);
+      lower=Math.max(min,monthStart);upper=Math.min(max,end.getTime()/86400000);
+      if(lower>upper)return;
+      start=Math.max(lower,Math.min(upper,monthStart+day-1));
+      // Find the nearest enabled day in the target month, toward the original day before falling back.
+      for(let distance=0;distance<=31;distance++){
+        for(const candidate of [start+distance*direction,start-distance*direction]){
+          if(candidate>=lower&&candidate<=upper&&this.valid(toIso(candidate))){this.focusCalendarDay(toIso(candidate));return;}
+        }
+      }
+      return;
+    }
+    if(key==="Home"||key==="End"){
+      const offset=(d.getUTCDay()-this.weekStart()+7)%7;
+      lower=Math.max(min,current-offset);upper=Math.min(max,current-offset+6);
+      direction=key==="Home"?1:-1;start=direction===1?lower:upper;
+    }else{
+      const delta=key==="ArrowUp"?-7:key==="ArrowDown"?7:key==="ArrowLeft"?(rtl?1:-1):(rtl?-1:1);
+      direction=Math.sign(delta);start=current+delta;
+    }
+    for(let day=start,attempt=0;day>=lower&&day<=upper&&attempt<366;day+=direction,attempt++){
+      if(this.valid(toIso(day))){this.focusCalendarDay(toIso(day));return;}
+    }
+  }
   today() {
     const d = new Date();
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -2015,7 +2118,9 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (min && v < min) v = min;
     if (max && v > max) v = max;
     this.month.set(new Date(v.slice(0, 7) + "-01T00:00:00Z"));
+    this.focusedDate.set(v);
     this.expanded.set(true);
+    this.focusDaySoon();
   }
   canShift(delta: number) {
     const d = new Date(this.month()); d.setUTCMonth(d.getUTCMonth() + delta);
@@ -2028,6 +2133,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   shift(delta: number) {
     if (!this.canShift(delta)) return;
     const d = new Date(this.month()); d.setUTCMonth(d.getUTCMonth() + delta); this.month.set(d);
+    this.focusedDate.set("");
   }
   valid(v: string) {
     const day = dateDay(v); if (day === null) return false;

@@ -269,7 +269,7 @@ try {
  await expectText('#date-control-state','2026-02-09|false|false');
  await page.locator('#custom-date .vq-suffix').click();
  await datePanel.waitFor();
- await datePanel.getByRole('button',{name:'2026-02-09',exact:true}).focus();
+ await datePanel.locator('[data-date="2026-02-09"]').focus();
  await page.locator('#reset-date').evaluate(e=>e.click());
  await datePanel.waitFor({state:'detached'});
  assert.equal(await page.locator('#custom-date .vq-suffix').evaluate(e=>document.activeElement===e),true);
@@ -279,6 +279,37 @@ try {
  await datePanel.getByRole('button',{name:'Clear',exact:true}).click();
  await page.locator('#native-date input').focus();
  await expectText('#date-control-state','|false|true');
+ // Calendar is a real grid with localized weekdays, one roving tab stop,
+ // month/year clamping at a leap year, and RTL visual navigation. Navigation
+ // must not change the form until Enter chooses a date.
+ const calendar=page.locator('#calendar-keyboard');
+ const trigger=calendar.locator('.vq-suffix');
+ const calGrid=calendar.getByRole('grid');
+ const focusDate=iso=>page.waitForFunction(iso=>document.activeElement?.getAttribute('data-date')===iso,iso);
+ await trigger.click();await calGrid.waitFor();
+ await focusDate('2028-01-31');
+ assert.equal(await trigger.getAttribute('aria-controls'),await calGrid.getAttribute('id'));
+ assert.equal(await calGrid.getByRole('columnheader').first().getAttribute('aria-label'),'lundi');
+ assert.equal(await calGrid.locator('button[tabindex="0"]').count(),1);
+ assert.equal(await calGrid.locator('[aria-selected=true] button').getAttribute('data-date'),'2028-01-31');
+ await page.keyboard.press('PageDown');await focusDate('2028-02-29');
+ await page.keyboard.press('Shift+PageDown');await focusDate('2029-02-28');
+ await page.keyboard.press('Home');await focusDate('2029-02-26');
+ await calendar.evaluate(e=>e.setAttribute('dir','rtl'));
+ await page.keyboard.press('ArrowRight');await focusDate('2029-02-25');
+ await expectText('#calendar-keyboard-model','2028-01-31');
+ await page.keyboard.press('Enter');await calGrid.waitFor({state:'detached'});
+ await expectText('#calendar-keyboard-model','2029-02-25');
+ assert.equal(await trigger.evaluate(e=>document.activeElement===e),true);
+ // The same grid remains navigable at a narrow viewport.
+ await page.setViewportSize({width:390,height:844});
+ await trigger.click();await calGrid.waitFor();await focusDate('2029-02-25');
+ await page.keyboard.press('End');await focusDate('2029-02-25');
+ await page.keyboard.press('ArrowDown');await focusDate('2029-03-04');
+ assert.equal(await calGrid.locator('button[tabindex="0"]').count(),1);
+ await page.keyboard.press('Escape');await calGrid.waitFor({state:'detached'});
+ await expectText('#calendar-keyboard-model','2029-02-25');
+ await page.setViewportSize({width:1280,height:900});
  // Native mode is exclusive and uses browser-native attributes and editor.
  assert.equal(await page.locator('#native-date input').getAttribute('type'),'date');
  assert.equal(await page.locator('#native-time input').getAttribute('type'),'time');
@@ -444,7 +475,7 @@ try {
   await page.locator(selector+' .vq-days button').first().waitFor();
   const mismatches=await page.locator(selector+' .vq-days button').evaluateAll((buttons,{step,min})=>{
    const native=document.createElement('input'); native.type='date';native.min=min;native.step=step;
-   return buttons.filter(button=>{native.value=button.getAttribute('aria-label');return button.disabled===native.checkValidity()}).map(button=>button.getAttribute('aria-label'));
+   return buttons.filter(button=>{native.value=button.getAttribute('data-date');return button.disabled===native.checkValidity()}).map(button=>button.getAttribute('data-date'));
   },{step,min});
   assert.deepEqual(mismatches,[],selector);
   await page.keyboard.press('Escape');
