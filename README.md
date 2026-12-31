@@ -34,7 +34,7 @@ Choose a component, switch between signals and forms, edit its live value and co
 
 The home screenshot shows a local candidate build; the preview archive hostname is illustrative. [Open the interactive studio](https://velqora-docs.pages.dev/#Select) to edit and inspect components.
 
-![Studio preview showing the binding switcher and live model](media/studio.png)
+![Studio live customizer with matching Angular markup](media/studio.png)
 
 ## Quick start
 
@@ -142,7 +142,7 @@ The following real studio screenshots were captured on a local candidate build (
 
 <details><summary>Time, numeric and email examples</summary>
 
-![Time picker optional slider design](media/Time.png)
+![Time picker default hour and minute dropdowns](media/Time.png)
 
 ![Percentage value with a visible upper bound error](media/Number.png)
 
