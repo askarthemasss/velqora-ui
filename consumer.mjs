@@ -336,7 +336,26 @@ try {
   await page.waitForFunction(k=>document.querySelector('#native-'+k+' input')?.type===k,kind);
  }
  await click('#switch-time-mode');await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='text');
- await page.locator('#native-time .vq-suffix').click();await page.locator('#native-time .vq-panel').waitFor();
+ const precisionRoot=page.locator('#native-time');
+ await precisionRoot.locator('.vq-suffix').click();
+ const precisionPanel=precisionRoot.locator('.vq-panel');
+ await precisionPanel.waitFor();
+ // Ordinary dropdown mode keeps an exact editor for sub-minute grids;
+ // it never forces a slider or rounds away existing fractional precision.
+ assert.equal(await precisionPanel.locator('input[type=range],select,input[type=time]').count(),0);
+ const precisionInput=precisionPanel.locator('.vq-precision-editor input');
+ assert.equal(await precisionInput.inputValue(),'09:00:00.100');
+ await precisionInput.fill('09:00:00.150');
+ const precisionApply=precisionPanel.getByRole('button',{name:'Apply',exact:true});
+ await precisionApply.and(page.locator('button:disabled')).waitFor();
+ await expectText('#native-picker-state','2026-02-05|09:00:00.100');
+ await precisionInput.fill('09:00:00.200');
+ await precisionApply.and(page.locator('button:not(:disabled)')).waitFor();
+ await expectText('#native-picker-state','2026-02-05|09:00:00.100');
+ await precisionApply.click();
+ await expectText('#native-picker-state','2026-02-05|09:00:00.200');
+ await precisionRoot.locator('.vq-suffix').click();
+ await precisionPanel.waitFor();
  await click('#switch-time-mode');
  await page.waitForFunction(()=>document.querySelector('#native-time input')?.type==='time'&&!document.querySelector('#native-time .vq-panel'));
  // Integer millisecond arithmetic preserves fractional native step behavior.
