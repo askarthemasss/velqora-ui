@@ -98,7 +98,7 @@ The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish n
 
 </details>
 
-The latest verified npm version is **0.3.4**; the **0.3.5 quality candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.5.tgz` in an Angular application.
+The latest verified npm version is **0.3.4**; the **0.3.6 usability candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.6.tgz` in an Angular application.
 
 ## Multiple selection
 

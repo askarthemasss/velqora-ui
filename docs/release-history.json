@@ -1,7 +1,29 @@
 [
   {
-    "version": "0.3.5",
+    "version": "0.3.6",
     "status": "candidate",
+    "title": "Field feedback and interactive customization usability",
+    "groups": [
+      {
+        "title": "Form interaction",
+        "changes": [
+          "Intrinsic validation now appears after editing or blur; untouched optional fields remain quiet. Set validationMode=\"touched\" for the earlier blur-only behavior.",
+          "Field help uses shared collision-aware tooltips and is aligned at the trailing edge of the feedback row."
+        ]
+      },
+      {
+        "title": "Documentation studio",
+        "changes": [
+          "Categorized, searchable input settings show human-readable names and default versus configured values. Live preview and matching Angular code sit together.",
+          "Each of the 19 form-control guides includes a valid and explicitly invalid example. Change per-error messages and copy the same inputs used by the live preview."
+        ]
+      }
+    ],
+    "migration": "Unpublished candidate. The previous 0.3.5 archive is preserved. Set validationMode=\"touched\" to retain blur-only messages; review field-feedback layouts and accessible help in consuming applications."
+  },
+  {
+    "version": "0.3.5",
+    "status": "archive",
     "title": "Enterprise usability and correctness quality pass",
     "groups": [
       {
