@@ -58,10 +58,16 @@ import { VqSkeleton, VqEmpty, VqTooltipDirective, VqMenu, VqDrawer, VqSegmented,
     <vq-chips id="reactive-chips" label="Reactive tags" [formControl]="reactiveTags"/>
     <button id="reset-reactive-chips" (click)="reactiveTags.reset(['Angular'])">Reset Reactive chip editor</button>
     <output id="tags">{{tags().join('|')}}</output>
+    <button id="skip-chips-before">Before excluded chip editor</button>
+    <vq-chips id="skip-chips" label="Excluded tags" tabindex="-1" [value]="excludedTags" helpText="Enter a tag"/>
+    <button id="skip-chips-after">After excluded chip editor</button>
+    <vq-chips id="bound-tab-chips" label="Bound tab index tags" [tabIndex]="chipTab()" [value]="excludedTags" helpText="Enter a tag"/>
+    <button id="toggle-chip-tab" (click)="chipTab.update(n=>n===-1?0:-1)">Toggle chip tab index</button>
     <div dir="rtl"><button id="rtl" vqTooltip="RTL logical start" vqTooltipPosition="start">Help</button></div>
   `
 })
 class EnterpriseTest{
+  excludedTags=['Angular','TypeScript'];chipTab=signal(-1);
   tagsDisabled=signal(false);tagsReadonly=signal(false);chipFields=form(signal({tags:['Angular']}));reactiveTags=new FormControl<string[]>(['Angular'],{nonNullable:true});
   drawerClosed=signal(0);environment=signal('edit');tags=signal(['Angular']);command=signal('');menuItems=[{id:'edit',label:'Edit'},{id:'delete',label:'Delete',disabled:true},{id:'archive',label:'Archive',icon:'A'}];calls=signal(0);disabled=signal(false);parentEscape=signal(0);
   tip=signal('Download all customer rows');

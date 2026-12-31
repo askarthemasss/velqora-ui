@@ -3733,7 +3733,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
         <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
           <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
-            <button type="button" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
+            <button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
           }</li>
         }
         </ul>
@@ -3743,7 +3743,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
           [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)"
           (keydown)="key($event,entry)"/>
-        @if(!isReadonly()){<button type="button" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
+        @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
       </div>
       @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
     </div>${fieldMessages}`

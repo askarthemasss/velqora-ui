@@ -146,6 +146,28 @@ try{
   await segment.first().focus();await page.keyboard.press('ArrowRight');
   await page.waitForFunction(()=>document.querySelector('#environment')?.textContent==='archive');
   assert.equal(await segment.nth(2).isChecked(),true);assert.equal(await l('#segment-two input').first().isChecked(),true);
+  // All active actions must honor both forms of the tab-index API, including
+  // dynamically enabling/disabling sequential focus, while remaining usable
+  // through programmatic focus and explicit click.
+  const tabControls=(id)=>l('#'+id+' input, #'+id+' button');
+  for(const id of ['skip-chips','bound-tab-chips']){
+    await l('#'+id+' input').fill('New tag');
+    assert.equal(await tabControls(id).count(),5);
+    assert.deepEqual(await tabControls(id).evaluateAll(nodes=>nodes.map(n=>n.tabIndex)),[-1,-1,-1,-1,-1]);
+    assert.equal(await l('#'+id).getByRole('button',{name:'Add tag',exact:true}).isEnabled(),true);
+  }
+  await l('#skip-chips-before').focus();await page.keyboard.press('Tab');
+  assert.equal(await l('#skip-chips-after').evaluate(e=>e===document.activeElement),true);
+  await l('#toggle-chip-tab').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#bound-tab-chips input, #bound-tab-chips button')).every(e=>e.tabIndex===0));
+  await l('#toggle-chip-tab').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#bound-tab-chips input, #bound-tab-chips button')).every(e=>e.tabIndex===-1));
+  await l('#skip-chips').getByRole('button',{name:'Add tag',exact:true}).click();
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).waitFor();
+  assert.equal(await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).evaluate(e=>e.tabIndex),-1);
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).click();
+  await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).waitFor({state:'detached'});
+
   const chips=l('#chips input');await chips.fill('Angular');await chips.press('Enter');
   assert.equal(await l('#chips [role=alert]').innerText(),'This tag is already added.');
   const draftAlert=l('#chips [role=alert]');const draftId=await draftAlert.getAttribute('id');
