@@ -1,8 +1,6 @@
 <div
   class="shell"
   [class.dark]="dark()"
-  [style.--vq-accent]="tone()"
-  [style.--vq-radius]="round()+'px'"
 >
   <header>
     <button class="mobile" (click)="menu.set(!menu())" aria-label="Menu" aria-controls="component-rail" [attr.aria-expanded]="menu()">
@@ -124,6 +122,11 @@
         <code>{{archive}}</code><button (click)="copy(archive)">Copy candidate install</button>
       </div>
     }
+    @for(name of [active().name]; track name){
+      <studio-customizer [name]="name" [tag]="active().tag" />
+    }
+    <h2>Binding examples</h2>
+    <p>Try direct models and supported Angular form bindings with their corresponding examples.</p>
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -136,22 +139,7 @@
     }
     <section class="canvas">
       <div class="tools">
-        <h2 class="preview-heading">LIVE PREVIEW</h2> <span></span
-        ><label
-          >Accent
-          <input
-            type="color"
-            [ngModel]="tone()"
-            (ngModelChange)="tone.set($event)" /></label
-        ><label
-          >Radius
-          <input
-            type="range"
-            min="0"
-            max="28"
-            [ngModel]="round()"
-            (ngModelChange)="round.set($event)"
-        /></label>
+        <h2 class="preview-heading">BINDING PREVIEW</h2>
       </div>
       <div class="sample">
         @switch(active().name){ @case('Input'){
