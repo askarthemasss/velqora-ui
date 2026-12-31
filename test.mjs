@@ -28,7 +28,7 @@ try {
   }
   let total = 0;
   const names = await p
-    .locator(".rail a")
+    .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
   assert.equal(names.length, 40);
   await p.locator('.rail a[href="#Select"]').click();

@@ -8,7 +8,7 @@ try {
   p.on("pageerror",e=>errors.push(e.message));
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
-  const names=await p.locator(".rail a").evaluateAll(a=>a.map(x=>x.hash));
+  const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
   assert.equal(names.length,40);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.

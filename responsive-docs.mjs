@@ -15,7 +15,7 @@ try {
   page.on("pageerror", (error) => failures.push({ url: page.url(), error: error.message }));
   await page.goto(base + "/#Select");
   await page.locator(".sample").waitFor();
-  const components = await page.locator(".rail a").evaluateAll((links) => links.map((link) => link.hash));
+  const components = await page.locator(".rail > a").evaluateAll((links) => links.map((link) => link.hash));
   assert.equal(new Set(components).size, 40);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
