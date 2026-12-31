@@ -1,9 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { VqSkeleton, VqEmpty, VqTooltipDirective, VqMenu, VqDrawer, VqSegmented, VqChips } from 'velqora-ui';
 @Component({
   selector:'test-enterprise',
-  imports:[VqSkeleton,VqEmpty,VqTooltipDirective,VqMenu,VqDrawer,VqSegmented,VqChips],
+  imports:[VqSkeleton,VqEmpty,VqTooltipDirective,VqMenu,VqDrawer,VqSegmented,VqChips,ReactiveFormsModule,FormField],
   styles:[':host{display:block;font:16px system-ui;max-width:100%;overflow-wrap:anywhere} section{margin:12px 0} #near-edge{position:fixed;inset-inline-end:4px;top:1px} #scroll-area{overflow:hidden;max-width:150px;height:36px;transform:translateZ(0)} #tip{margin:2px;border:1px solid;padding:5px}'],
   template:`
     <vq-skeleton id="skeleton" [lines]="4" label="Loading customers" width="260px" height="12px" radius="3px" tone="#789abc" controlClass="custom-skeleton"/>
@@ -47,12 +49,20 @@ import { VqSkeleton, VqEmpty, VqTooltipDirective, VqMenu, VqDrawer, VqSegmented,
     <vq-segmented id="segment" label="Environment" [options]="menuItems" [(value)]="environment" [required]="true" hint="Choose environment"/>
     <vq-segmented id="segment-two" label="Other" [options]="menuItems" value="edit"/>
     <output id="environment">{{environment()}}</output>
-    <vq-chips id="chips" label="Tags" [(value)]="tags" [maxTags]="2" [maxTagLength]="20" hint="Enter to commit"/>
+    <vq-chips #chips id="chips" label="Tags" [(value)]="tags" [maxTags]="2" [maxTagLength]="20" hint="Enter to commit" [disabled]="tagsDisabled()" [readOnly]="tagsReadonly()"/>
+    <button id="toggle-chip-disabled" (click)="tagsDisabled.set(!tagsDisabled())">Toggle tags disabled</button>
+    <button id="toggle-chip-readonly" (click)="tagsReadonly.set(!tagsReadonly())">Toggle tags readonly</button>
+    <button id="reset-direct-chips" (click)="chips.reset()">Reset direct chip editor</button>
+    <vq-chips id="signal-chips" label="Signal tags" [formField]="chipFields.tags"/>
+    <button id="reset-signal-chips" (click)="chipFields.tags().reset()">Reset Signal chip editor</button>
+    <vq-chips id="reactive-chips" label="Reactive tags" [formControl]="reactiveTags"/>
+    <button id="reset-reactive-chips" (click)="reactiveTags.reset(['Angular'])">Reset Reactive chip editor</button>
     <output id="tags">{{tags().join('|')}}</output>
     <div dir="rtl"><button id="rtl" vqTooltip="RTL logical start" vqTooltipPosition="start">Help</button></div>
   `
 })
 class EnterpriseTest{
+  tagsDisabled=signal(false);tagsReadonly=signal(false);chipFields=form(signal({tags:['Angular']}));reactiveTags=new FormControl<string[]>(['Angular'],{nonNullable:true});
   drawerClosed=signal(0);environment=signal('edit');tags=signal(['Angular']);command=signal('');menuItems=[{id:'edit',label:'Edit'},{id:'delete',label:'Delete',disabled:true},{id:'archive',label:'Archive',icon:'A'}];calls=signal(0);disabled=signal(false);parentEscape=signal(0);
   tip=signal('Download all customer rows');
   descriptionId=signal('prior-description');

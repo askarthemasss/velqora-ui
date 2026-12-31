@@ -3758,10 +3758,23 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   maxTagLength=input<number|undefined>();
   separator=input(',');
   draft=signal('');
-  draftError=signal('');
+  private draftRejected=signal(false);
+  private draftViolation= computed(() => {
+    const tag=this.draft().trim(),tags=this.current()||[];
+    if(!tag)return null;
+    if(tags.includes(tag))return {message:this.duplicateMessage()};
+    if(Number.isFinite(this.maxTags())&&tags.length>=this.maxTags()!)return {message:this.limitMessage()};
+    if(Number.isFinite(this.maxTagLength())&&tag.length>this.maxTagLength()!)return {message:this.lengthMessage()};
+    return null;
+  });
+  // A rejected edit is UI state, not a committed form value. Suppress it
+  // while editing is unavailable and re-evaluate the retained draft on unlock.
+  draftError=computed(()=>!this.blocked()&&this.draftRejected()?this.draftViolation()?.message??'':'');
   protected binding(){return this.value;}
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes["maxTags"]||changes["maxTagLength"]||changes["duplicateMessage"]||changes["limitMessage"]||changes["lengthMessage"])this.refreshValidation();}
-  override writeValue(value:string[]){super.writeValue(value);this.draft.set('');this.draftError.set('');}
+  override writeValue(value:string[]){super.writeValue(value);this.clearDraft();}
+  override reset(){super.reset();this.clearDraft();}
+  private clearDraft(){this.draft.set('');this.draftRejected.set(false);}
   protected override validationIssue(value:string[]):VqValidationIssue|null {
     const base=super.validationIssue(value);if(base)return base;
     if(!Array.isArray(value))return null;
@@ -3770,19 +3783,17 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     if(new Set(value).size!==value.length)return issue('custom',this.duplicateMessage());
     return null;
   }
-  edited(value:string){this.draft.set(value);this.draftError.set('');}
+  edited(value:string){this.draft.set(value);this.draftRejected.set(false);}
   add(entry:HTMLInputElement){
     if(this.blocked())return;
     const tag=this.draft().trim(),tags=this.current()||[];
     if(!tag)return;
-    if(tags.includes(tag)){this.draftError.set(this.duplicateMessage());return;}
-    if(Number.isFinite(this.maxTags())&&tags.length>=this.maxTags()!){this.draftError.set(this.limitMessage());return;}
-    if(Number.isFinite(this.maxTagLength())&&tag.length>this.maxTagLength()!){this.draftError.set(this.lengthMessage());return;}
-    this.commit([...tags,tag]);this.draft.set('');this.draftError.set('');entry.value='';entry.focus();
+    if(this.draftViolation()){this.draftRejected.set(true);return;}
+    this.commit([...tags,tag]);this.clearDraft();entry.value='';entry.focus();
   }
   remove(index:number,entry:HTMLInputElement){
     if(this.blocked())return;
-    this.commit((this.current()||[]).filter((_,i)=>i!==index));this.draftError.set('');entry.focus();
+    this.commit((this.current()||[]).filter((_,i)=>i!==index));this.draftRejected.set(false);entry.focus();
   }
   key(event:KeyboardEvent,entry:HTMLInputElement){
     if(this.blocked()||event.isComposing||event.keyCode===229)return;

@@ -148,11 +148,35 @@ try{
   assert.equal(await segment.nth(2).isChecked(),true);assert.equal(await l('#segment-two input').first().isChecked(),true);
   const chips=l('#chips input');await chips.fill('Angular');await chips.press('Enter');
   assert.equal(await l('#chips [role=alert]').innerText(),'This tag is already added.');
+  const draftAlert=l('#chips [role=alert]');const draftId=await draftAlert.getAttribute('id');
+  assert.ok(draftId);assert.equal(await chips.getAttribute('aria-invalid'),'true');
+  assert.ok((await chips.getAttribute('aria-describedby')).split(/\s+/).includes(draftId));
+  for(const toggle of ['toggle-chip-disabled','toggle-chip-readonly']){
+    await l('#'+toggle).click();await draftAlert.waitFor({state:'detached'});
+    assert.equal(await chips.getAttribute('aria-invalid'),null);
+    assert.ok(!(await chips.getAttribute('aria-describedby')||'').split(/\s+/).includes(draftId));
+    assert.equal(await l('#'+draftId).count(),0);
+    assert.equal(await chips.inputValue(),'Angular');
+    await l('#'+toggle).click();await draftAlert.waitFor();
+    assert.equal(await draftAlert.getAttribute('id'),draftId);
+    assert.ok((await chips.getAttribute('aria-describedby')).split(/\s+/).includes(draftId));
+    assert.equal(await chips.getAttribute('aria-invalid'),'true');
+  }
+  for(const [id,reset] of [['chips','reset-direct-chips'],['signal-chips','reset-signal-chips'],['reactive-chips','reset-reactive-chips']]){
+    const input=l('#'+id+' input');const alert=l('#'+id+' [role=alert]');
+    await input.fill('Angular');await input.press('Enter');await alert.waitFor();
+    const oldId=await alert.getAttribute('id');
+    await l('#'+reset).click();await alert.waitFor({state:'detached'});
+    assert.equal(await input.inputValue(),'');assert.equal(await input.getAttribute('aria-invalid'),null);
+    assert.ok(!(await input.getAttribute('aria-describedby')||'').split(/\s+/).includes(oldId));
+    assert.equal(await l('#'+id+' .vq-tag span').innerText(),'Angular','Reset preserves committed values');
+  }
+
   await chips.fill('TypeScript');await chips.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular|TypeScript');
   await chips.fill('CSS');await chips.press('Enter');assert.equal(await l('#chips [role=alert]').innerText(),'The tag limit has been reached.');
   await chips.fill('');await chips.press('Backspace');await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular');
-  await page.getByRole('button',{name:'Remove tag Angular'}).click();await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='');
+  await l('#chips').getByRole('button',{name:'Remove tag Angular'}).click();await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='');
   assert.equal(await chips.evaluate(e=>e===document.activeElement),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.deepEqual(errors,[]);
