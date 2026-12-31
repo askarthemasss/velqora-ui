@@ -576,7 +576,6 @@ input[role=switch]:before{box-shadow:0 1px 3px #0003}
 .vq-frame svg,.vq-trigger svg{width:1rem;height:1rem;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}button:disabled{cursor:default}
 .vq-suffix{display:inline-grid;place-items:center;min-width:var(--_vq-target);min-height:var(--_vq-target);color:inherit}.vq-suffix:hover{color:var(--a)}
-.vq-frame:has([aria-invalid=true]),.vq-trigger[aria-invalid=true]{border-color:#cb354a}
 small{font-size:.825rem;opacity:.82}small[role=alert]{opacity:1}
 @media(forced-colors:active){:focus,.vq-frame:focus-within{outline:2px solid Highlight}}
 
@@ -584,6 +583,10 @@ input[type=search]::-webkit-search-cancel-button{appearance:none}
 
 .vq-trigger{justify-content:space-between;text-align:start;gap:8px;cursor:pointer}
 .vq-trigger[aria-expanded=true]{border-color:var(--a)}
+/* The invalid border communicates state even while the distinct focus ring
+   is visible. Keep this after focus/expanded styling; framed inputs keep
+   their borderless interior and the wrapper displays the invalid edge. */
+:is(input:not([type=checkbox],[type=radio]),textarea,select)[aria-invalid=true],.vq-frame:has([aria-invalid=true]),.vq-trigger[aria-invalid=true]{border-color:#cb354a}
 .vq-trigger svg{margin-inline-start:auto;color:var(--a)}
 .vq-trigger[aria-expanded=true] .vq-caret{transform:rotate(180deg)}
 section:has(> .vq-panel){position:relative}

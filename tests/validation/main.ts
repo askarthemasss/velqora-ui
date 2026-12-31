@@ -42,6 +42,9 @@ class TestSilentOnPush {
  </form>
  <vq-input id="submit-direct" label="Direct submit-only" [required]="true" validationMode="submit" [submitted]="directSubmitted()"/>
  <button id="submit-direct-button" type="button" (click)="directSubmitted.set(!directSubmitted())">Toggle direct submit state</button>
+ <vq-email id="focus-plain" label="Plain submit email" value="bad" validationMode="submit" [submitted]="focusSubmitted()" focusColor="#6542cb"/>
+ <vq-email id="focus-affix" label="Affix submit email" prefixIcon="@" value="bad" validationMode="submit" [submitted]="focusSubmitted()" focusColor="#6542cb"/>
+ <button id="toggle-focus-submit" type="button" (click)="focusSubmitted.set(!focusSubmitted())">Toggle email submitted</button>
  <vq-input id="pending-direct" label="Custom async status" [pending]="directPending()" pendingText="Checking custom policy…" hint="No network request." [forceInvalid]="directInvalid()" errorText="Server error should stay visible." />
  <button id="toggle-pending-direct" (click)="directPending.set(!directPending())">Toggle pending</button>
  <button id="toggle-invalid-direct" (click)="directInvalid.set(!directInvalid())">Toggle external error</button>
@@ -181,6 +184,7 @@ class TestValidation {
  unrelated=new FormControl('',{nonNullable:true,validators:[Validators.required]});
  templateMail='';
  directSubmitted=signal(false);
+ focusSubmitted=signal(false);
  directPending=signal(false);
  directInvalid=signal(false);
  private asyncRequests=new Map<string,Subject<ValidationErrors|null>>();

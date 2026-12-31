@@ -115,6 +115,48 @@ try {
  await field('submit-direct').focus();await blur();await noError('submit-direct');
  await p.locator('#submit-direct-button').click();await assertError('submit-direct','This field is required.');
  await p.locator('#submit-direct-button').click();await noError('submit-direct');
+ // Focus never replaces the invalid red border with the valid purple border.
+ // The purple focus ring remains distinct on plain and affixed controls in
+ // either color scheme, including submit-only errors revealed while focused.
+ const focusStyle = async (target) => {
+   await target.evaluate(async element=>{
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     await Promise.all(element.getAnimations().map(a=>a.finished.catch(()=>{})));
+   });
+   return target.evaluate(element=>{const css=getComputedStyle(element);return {border:css.borderTopColor,shadow:css.boxShadow};});
+ };
+ for(const theme of ['light','dark']){
+   await p.emulateMedia({colorScheme:theme});
+   await p.evaluate(theme=>document.documentElement.style.colorScheme=theme,theme);
+   for(const id of ['focus-plain','focus-affix']){
+     const element=field(id),target=id==='focus-plain'?element:p.locator('#'+id+' .vq-frame');
+     await element.fill('broken');await noError(id);
+     await element.focus();
+     const validFocused=await focusStyle(target);
+     assert.equal(validFocused.border,'rgb(101, 66, 203)',theme+'/'+id+' valid focus border');
+     const purpleRing=await target.evaluate(element=>{
+       const probe=element.ownerDocument.createElement('i');
+       probe.style.boxShadow='0 0 0 3px color-mix(in srgb,rgb(101, 66, 203) 14%,transparent)';
+       element.ownerDocument.body.append(probe);
+       const expected=getComputedStyle(probe).boxShadow;probe.remove();return expected;
+     });
+     assert.equal(validFocused.shadow,purpleRing,theme+'/'+id+' purple focus ring');
+     await p.locator('#toggle-focus-submit').dispatchEvent('click');
+     await assertError(id,'Enter a valid email address (name@example.com).');
+     assert.equal(await element.evaluate(e=>document.activeElement===e),true);
+     const invalidFocused=await focusStyle(target);
+     assert.equal(invalidFocused.border,'rgb(203, 53, 74)',theme+'/'+id+' invalid focus border');
+     assert.equal(invalidFocused.shadow,validFocused.shadow,theme+'/'+id+' retains focus ring');
+     await blur();const invalidBlur=await focusStyle(target);
+     assert.equal(invalidBlur.border,invalidFocused.border,theme+'/'+id+' invalid blur border');
+     assert.notEqual(invalidBlur.shadow,invalidFocused.shadow,theme+'/'+id+' blur clears focus ring');
+     await element.focus();assert.deepEqual(await focusStyle(target),invalidFocused);
+     await element.fill('valid@example.com');await noError(id);
+     assert.deepEqual(await focusStyle(target),validFocused);
+     await p.locator('#toggle-focus-submit').dispatchEvent('click');
+   }
+ }
+ await p.emulateMedia({colorScheme:'light'});await p.evaluate(()=>document.documentElement.style.colorScheme='');
  // Pending is not invalid, does not prevent editing, and references the
  // actual polite status while preserving explicit application errors.
  const waitPending=async(id,text)=>{
