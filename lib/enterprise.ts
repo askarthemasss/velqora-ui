@@ -3,6 +3,7 @@ import {
   Component, computed, Directive, ElementRef, effect, inject,
   input, NgZone, OnDestroy, output,
 } from '@angular/core';
+import { controlDensity } from './density';
 
 // Restrict component style inputs to a single typed CSS value. Color and
 // geometry bindings never accept URLs or arbitrary declarations.
@@ -66,7 +67,7 @@ export class VqSkeleton {
 @Component({
   selector:'vq-empty',
   changeDetection:CD.OnPush,
-  styles:[`
+  styles:[controlDensity + `
     :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
     .vq-empty{display:grid;gap:var(--vq-empty-gap,.75rem);justify-items:center;text-align:center;padding:var(--vq-empty-padding,1.5rem 1rem);
       box-sizing:border-box;overflow-wrap:anywhere}
@@ -76,7 +77,7 @@ export class VqSkeleton {
     .vq-empty-heading{font-size:var(--vq-empty-heading-size,1.125rem);font-weight:650;margin:0}
     .vq-empty-description{max-width:42ch;margin:0;font-size:.92em;opacity:.8}
     .vq-empty-action{font:inherit;background-color:var(--vq-accent,#5344ce);color:var(--vq-on-accent,white);border:1px solid transparent;border-radius:var(--vq-radius,8px);
-      padding:.65em 1em;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+      padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size);min-width:var(--_vq-target);font-size:var(--_vq-font);cursor:pointer;max-width:100%;overflow-wrap:anywhere}
     .vq-empty-action:disabled{opacity:.55;cursor:not-allowed}
     .vq-empty-action:focus-visible{outline:2px solid var(--vq-focus,var(--vq-accent,#5344ce));outline-offset:3px}
     @media(forced-colors:active){.vq-empty-action{border-color:ButtonText}}

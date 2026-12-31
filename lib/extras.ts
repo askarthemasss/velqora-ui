@@ -11,11 +11,12 @@ import {
   effect,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
+import { controlDensity } from "./density";
 
-const common = `
+const common = controlDensity + `
 :host{display:block;--accent:var(--vq-accent,#5848d4);--paper:var(--vq-surface,Canvas);--edge:var(--vq-border,#cdd1e0);--wash:color-mix(in srgb,var(--accent) 10%,var(--paper));--radius:var(--vq-radius,10px);color:inherit;line-height:1.55}
 *,*:before,*:after{box-sizing:border-box}
-button{font:inherit;color:inherit;font-size:.94em;font-weight:550;padding:var(--vq-extra-button-padding,.65em .95em);border:0;background:transparent;border-radius:var(--radius);cursor:pointer}
+button{font:inherit;color:inherit;font-size:var(--_vq-font);font-weight:550;min-height:var(--_vq-size);min-width:var(--_vq-target);padding:var(--vq-extra-button-padding,var(--_vq-block-pad) var(--_vq-inline-pad));border:0;background:transparent;border-radius:var(--radius);cursor:pointer}
 button:hover:enabled{background:var(--wash)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vq-focus,var(--accent));outline-offset:-2px}
@@ -227,7 +228,7 @@ export class VqTabs {
         display: flex;
         align-items: center;
         gap: 0.4em;
-        padding: 0.45em;
+        padding: var(--_vq-block-pad) var(--_vq-inline-pad);
       }
       .vq-steps b {
         display: grid;
@@ -330,7 +331,8 @@ export class VqStepper {
       }
       .vq-snack button {
         color: var(--vq-snack-action, #c8c1ff);
-        padding: 0.5em;
+        padding: var(--_vq-block-pad) var(--_vq-inline-pad);
+        min-height: var(--_vq-target);
       }
       .vq-snack button:hover {
         background: #ffffff1a;
