@@ -53,6 +53,8 @@ import {
     <vq-tooltip id="tooltip-disabled" text="Unavailable" [disabled]="true">Disabled help</vq-tooltip>
     <vq-tabs id="tabs" orientation="vertical" [items]="panels" [(selected)]="tab"/>
     <output id="tab">{{tab()}}</output>
+    <vq-tabs id="rtl-tabs" dir="rtl" [items]="rtlPanels" [(selected)]="rtlTab"/>
+    <output id="rtl-tab">{{rtlTab()}}</output>
     <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
     <output id="step">{{step()}}</output>
     <button id="snack-open" (click)="snack.set(true)">Open notification</button>
@@ -80,6 +82,8 @@ class SurfaceTest {
   crumb = signal('');
   panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
   tab = signal(0);
+  rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
+  rtlTab = signal(0);
   step = signal(0);
   snack = signal(false);
   snackEvents = signal(0);

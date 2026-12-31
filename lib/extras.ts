@@ -188,8 +188,10 @@ export class VqTabs {
     const tabs = Array.from(
       root.querySelectorAll<HTMLButtonElement>("button:enabled"),
     );
-    const backward = this.orientation() === "vertical" ? "ArrowUp" : "ArrowLeft";
-    const forward = this.orientation() === "vertical" ? "ArrowDown" : "ArrowRight";
+    const vertical = this.orientation() === "vertical";
+    const rtl = root.ownerDocument.defaultView?.getComputedStyle(root).direction === "rtl";
+    const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+    const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
     if (!tabs.length || ![backward, forward, "Home", "End"].includes(e.key)) return;
     e.preventDefault();
     const i = tabs.indexOf(e.target as HTMLButtonElement);

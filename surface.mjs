@@ -93,6 +93,16 @@ try {
     const tabs=loc('#tabs [role=tab]');
     await tabs.first().focus();await page.keyboard.press('ArrowDown');await expectText('#tab','1');
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'),'true');
+    const rtlTabs=loc('#rtl-tabs [role=tab]');
+    await rtlTabs.first().focus();
+    await page.keyboard.press('ArrowLeft');
+    await loc('#rtl-tabs [role=tab][aria-selected=true]').waitFor();
+    const active=await page.evaluate(()=>document.activeElement?.textContent ?? '');
+    assert.equal(active.trim(),'Second','Left arrow in RTL must move to the next visually left enabled tab');
+    await expectText('#rtl-tab','2');
+    await page.keyboard.press('ArrowRight');await expectText('#rtl-tab','0');
+    await page.keyboard.press('End');await expectText('#rtl-tab','3');
+    await page.keyboard.press('Home');await expectText('#rtl-tab','0');
     assert.equal(await loc('#stepper footer').count(),0);
     await loc('#stepper li button').nth(1).click();await expectText('#step','1');
     await loc('#snack-open').click();await page.getByRole('button',{name:'Close notice'}).click();await expectText('#snack-events','1');
