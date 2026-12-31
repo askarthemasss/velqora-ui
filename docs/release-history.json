@@ -1,7 +1,40 @@
 [
   {
-    "version": "0.3.7",
+    "version": "0.3.8",
     "status": "candidate",
+    "title": "Enterprise form foundations and four new component families",
+    "groups": [
+      {
+        "title": "Combined usability and accessibility foundation",
+        "changes": [
+          "Includes the previously archived 0.3.5–0.3.7 improvements: compact desktop density and touch sizing, classic list Time picker by default, categorized interactive customization, accessible trailing help and feedback IDs, listbox semantics with roving keyboard navigation, and a localized calendar grid with keyboard shortcuts.",
+          "Intrinsic error messages appear after editing, blur or actual owning-form submission by default. Submit-only and blur-only modes remain available. Reactive and template-driven form submission/reset, explicit submitted state for app-managed forms, asynchronous pending feedback and localized error messages are covered by real examples.",
+          "A rejected uncommitted tag draft is hidden while disabled or read-only; re-enabling re-evaluates the retained draft, and direct, Reactive Forms and Signal Forms reset clear editor state without deleting accepted values. Invalid border color stays visible while the distinct focus ring remains active."
+        ]
+      },
+      {
+        "title": "Original standalone component families",
+        "changes": [
+          "Menu: an anchored single-level command menu emitting stable action IDs, with keyboard navigation, disabled items, Escape focus restoration and outside dismissal. It is not a selected-value control.",
+          "Drawer: a native modal logical-side sheet with projected content, optional footer, configurable Escape/backdrop behavior, focus containment/restoration and a measured coarse-pointer close target.",
+          "Segmented: compact exclusive radio choices, native keyboard behavior, unique group names, shared validation and form bindings.",
+          "Chips: free-form typed string-array tags, explicit Enter or configured separator to commit, duplicate/length/count rejection, accessible removal and empty Backspace. Form binding and localized draft/error messages are supported."
+        ]
+      },
+      {
+        "title": "Documentation and quality gates",
+        "changes": [
+          "The Studio has 44 component/directive pages, categorized customization, practical recipes, typed API references, and copyable standalone Angular code with actual previews.",
+          "Added a real submit and asynchronous-validation workflow, exact clipboard-generated code compile/mount checks, and regression coverage for both invalid and corrected values, keyboard behavior, theme contrast, responsive viewports and touch interactions.",
+          "This is a local, unpublished candidate. The complete existing npm staging approval process and archive integrity controls remain in place. No claim of complete Material or NG-ZORRO parity; actual Safari/Firefox, assistive-technology and comprehensive SSR testing remain outstanding."
+        ]
+      }
+    ],
+    "migration": "0.3.8 is the combined unpublished candidate after the 0.3.5–0.3.7 archival snapshots, not a registry release. Latest verified npm is 0.3.4. Check control densities and touch layout; choose pickerVariant=\"slider\" to retain the 0.3.4 Time design. Select/MultiSelect selected styling uses [aria-selected=true] rather than [aria-pressed=true]; calendar automation should use stable data-date ISO values. Set validationMode=\"touched\" for blur-first feedback or \"submit\" for submit-only. For Signal Forms use schema validation, not forceInvalid alone; custom pending/error presentation does not replace server validation. New component families are additive. Preserve all older archive checksums."
+  },
+  {
+    "version": "0.3.7",
+    "status": "archive",
     "title": "Accessible field associations and keyboard navigation",
     "groups": [
       {
