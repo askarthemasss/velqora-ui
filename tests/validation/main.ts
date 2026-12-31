@@ -96,6 +96,10 @@ class TestSilentOnPush {
  <button id="code-only" (click)="telForm.setValue('+91')">Set calling code only</button>
  <output id="tel-form-state">{{telForm.errors?.['vqValidation']?.kind}}</output>
  <vq-month id="month" label="Month" validationMode="always" minimum="2026-01" maximum="2026-10" value="2026-12"/>
+ <vq-tel id="tel-dynamic" label="Dynamic country code" validationMode="always" [countries]="phoneCountries()" [minLength]="5" [formControl]="dynamicPhone"/>
+ <output id="tel-dynamic-state">{{dynamicPhone.value}}|{{dynamicPhone.invalid}}|{{dynamicPhone.errors?.['vqValidation']?.kind}}</output>
+ <button id="change-phone-countries" (click)="phoneCountries.set([{code:'+9',flag:'A'}])">Change available calling codes</button>
+ <button id="restore-phone-countries" (click)="phoneCountries.set([{code:'+91',flag:'A'}])">Restore calling codes</button>
  <vq-checkbox id="check" label="Consent" validationMode="always" [required]="true"/>
  <vq-switch id="switch" label="Agreement" validationMode="always" [required]="true"/>
  <vq-radio id="radio" label="Choice" validationMode="always" [required]="true" group="choice" [options]="options"/>
@@ -117,6 +121,8 @@ class TestValidation {
 
  reenable=new FormControl("invalid",{nonNullable:true});
  telForm=new FormControl("+911234",{nonNullable:true});
+ dynamicPhone=new FormControl("+911234",{nonNullable:true});
+ phoneCountries=signal([{code:'+91',flag:'A'}]);
  growth=new FormControl(125.5,{nonNullable:true}); growthEvents=signal(0);
  bounded=new FormControl(5,{nonNullable:true}); ceiling=signal(10);
  percent=signal<number|null>(25); count=signal(0);

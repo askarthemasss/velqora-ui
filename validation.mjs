@@ -171,6 +171,18 @@ try {
  assert.equal(await message('tel-form').count(),0);
  await p.locator('#write-phone').click(); await waitText('#tel-form-state','minLength');
  await p.locator('#code-only').click(); await waitText('#tel-form-state','required');
+ // Updating the calling-code catalogue changes the local number used by
+ // intrinsic constraints without changing the FormControl's full value.
+ await waitText('#tel-dynamic-state','+911234|true|minLength');
+ await assertError('tel-dynamic','Enter at least 5 characters.');
+ await p.locator('#change-phone-countries').click();
+ await waitText('#tel-dynamic-state','+911234|false|');
+ await noError('tel-dynamic');
+ assert.equal(await field('tel-dynamic').inputValue(),'11234');
+ await p.locator('#restore-phone-countries').click();
+ await waitText('#tel-dynamic-state','+911234|true|minLength');
+ await assertError('tel-dynamic','Enter at least 5 characters.');
+ assert.equal(await field('tel-dynamic').inputValue(),'1234');
  await field('check').check();await noError('check');
  await p.locator('#radio input').check();await noError('radio');
  await p.locator('#select .vq-trigger').click();await p.locator('#select .vq-option').click();await noError('select');

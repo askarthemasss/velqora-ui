@@ -2753,6 +2753,13 @@ export class VqTel
     if (this.required() && !local) return issue("required", errorDefaults.required);
     return textConstraint(local, this.minLength(), this.limit(), this.nativePattern());
   }
+  override ngOnChanges(changes: SimpleChanges) {
+    super.ngOnChanges(changes);
+    // The calling-code catalogue determines which characters are part of the
+    // local number. A replacement catalogue must re-run the CVA validator
+    // even if the stored international number itself has not changed.
+    if (changes["countries"]) this.refreshValidation();
+  }
   protected binding() {
     return this.value;
   }
