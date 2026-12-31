@@ -200,22 +200,22 @@
     "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID."
   },
   "Menu": {
-    "example": "import { Component, signal } from '@angular/core';\nimport { VqMenu } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqMenu], template: `<vq-menu class=\"brand-control\" label=\"Project actions\" [items]=\"[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]\" (action)=\"lastAction=$event\"/>`})\nexport class Example { lastAction=\"\" }\n",
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqMenu } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqMenu],\n  template: `<vq-menu\n    class=\"brand-control\"\n    label=\"Project actions\"\n    [items]=\"[\n      { id: 'edit', label: 'Edit' },\n      { id: 'archive', label: 'Archive' },\n      { id: 'delete', label: 'Delete', disabled: true },\n    ]\"\n    (action)=\"lastAction = $event\"\n  />`,\n})\nexport class Example {\n  lastAction = '';\n}\n",
     "css": "vq-menu.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
     "note": "Action commands, not selectable values. Arrow keys move, Enter runs, Escape returns focus."
   },
   "Drawer": {
-    "example": "import { Component, signal } from '@angular/core';\nimport { VqDrawer } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqDrawer], template: `<vq-drawer class=\"brand-control\" trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>`})\nexport class Example {  }\n",
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqDrawer } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDrawer],\n  template: `<vq-drawer\n    class=\"brand-control\"\n    trigger=\"View details\"\n    title=\"Project details\"\n    side=\"end\"\n    >Build completed. Review deployment details.</vq-drawer\n  >`,\n})\nexport class Example {}\n",
     "css": "vq-drawer.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
     "note": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction."
   },
   "Segmented": {
-    "example": "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqSegmented], template: `<vq-segmented class=\"brand-control\" label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]\" [fullWidth]=\"true\" value=\"dev\"/>`})\nexport class Example {  }\n",
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSegmented],\n  template: `<vq-segmented\n    class=\"brand-control\"\n    label=\"Environment\"\n    [options]=\"[\n      { id: 'dev', label: 'Development' },\n      { id: 'prod', label: 'Production' },\n      { id: 'test', label: 'Staging', disabled: true },\n    ]\"\n    [fullWidth]=\"true\"\n    value=\"dev\"\n  />`,\n})\nexport class Example {}\n",
     "css": "vq-segmented.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
     "note": "Native radio semantics for a compact, mutually exclusive choice. Use stable IDs."
   },
   "Chips": {
-    "example": "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqChips], template: `<vq-chips class=\"brand-control\" label=\"Topics\" [maxTags]=\"5\" [maxTagLength]=\"24\" [value]=\"['Angular']\" hint=\"Use Enter to add a tag\"/>`})\nexport class Example {  }\n",
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqChips],\n  template: `<vq-chips\n    class=\"brand-control\"\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [value]=\"['Angular']\"\n    hint=\"Use Enter to add a tag\"\n  />`,\n})\nexport class Example {}\n",
     "css": "vq-chips.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
     "note": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected."
   }

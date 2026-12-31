@@ -309,7 +309,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
     } else if (
       typeof initial === "number" ||
       defaultNumber !== undefined ||
-      /^number(?:\s*\|\s*null)?$/.test(generic) ||
+      /^number(?:\s*\|\s*(?:null|undefined))?$/.test(generic) ||
       (/^number\s*\|\s*string$/.test(generic) &&
         ["Number", "Slider"].includes(name))
     ) {
@@ -544,7 +544,7 @@ export function groupFor(key: string): FieldGroup {
   )
     return "Content";
   if (
-    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
+    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|maxTags|maxTagLength|duplicateMessage|limitMessage|lengthMessage|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
       key,
     )
   )
@@ -555,7 +555,7 @@ export function groupFor(key: string): FieldGroup {
     /(?:Color|Radius|Width|Height|Icon|Gap|Class|Style|Size|Position)$/.test(
       key,
     ) ||
-    /^(density|appearance|tone|radius|width|height|variant|shape|size|align|orientation|severity)$/.test(
+    /^(density|appearance|tone|radius|width|height|variant|shape|size|align|orientation|severity|side|fullWidth)$/.test(
       key,
     )
   )
@@ -573,6 +573,11 @@ const labels: Record<string, string> = {
   helpIcon: "Help icon",
   hint: "Hint below field",
   required: "Required",
+  maxTags: "Maximum number of tags",
+  maxTagLength: "Maximum characters per tag",
+  separator: "Additional commit key",
+  side: "Drawer side (logical)",
+  fullWidth: "Stretch to full width",
   validationMode: "When to show errors",
   submitted: "Form submitted (external)",
   pending: "Validation in progress",
@@ -628,6 +633,10 @@ const fieldDescriptions: Record<string, string> = {
     "Give the control an accessible name, especially when the visible label is hidden.",
   nativePattern: "Full-value regular-expression pattern (not JavaScript code).",
   options: "List of id, label and optional disabled fields.",
+  maxTags: "Maximum number of tags. Omit for no limit.",
+  maxTagLength: "Maximum character count per tag. Omit for no limit.",
+  separator: "Additional key that commits a tag; clear to use Enter only.",
+  side: "Logical start or end. Respects writing direction.",
   density:
     "Compact, regular or large desktop control sizes. Touch targets stay accessible.",
 };
@@ -655,4 +664,6 @@ export const invalidExamples: Record<string, Inputs> = {
   Url: { value: "not a url" },
   Month: { required: true, value: "" },
   Autocomplete: { required: true, value: "" },
+  Segmented: {required:true,value:""},
+  Chips: {required:true,value:[]},
 };

@@ -5,8 +5,8 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(12000);
   const base=process.env.BASE||'http://localhost:4173';
-  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete'];
-  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction'};
+  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips'];
+  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit'};
   let checks=0;
   for(const name of cases){
     await page.goto(base+'/#'+name);
@@ -18,9 +18,11 @@ try {
     assert.ok(message,name+' requires genuine visible error text');
     const invalid=page.locator('.demo [aria-invalid=true]');
     assert.ok(await invalid.count(),name+' requires accessible invalid state');
+    if(name==='Segmented'){await page.locator('.demo input[type=radio]').first().check();await alert.waitFor({state:'detached'});}
+    if(name==='Chips'){await page.locator('.demo input').fill('Angular');await page.locator('.demo input').press('Enter');await alert.waitFor({state:'detached'});}
     console.log(name+': '+message);
     checks++;
   }
-  assert.equal(checks,19);
+  assert.equal(checks,21);
   console.log(checks+' genuine validation recipes verified.');
 }finally{await browser.close();}

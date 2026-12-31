@@ -132,6 +132,25 @@ try {
     if (["Input", "Number", "Time", "Select"].includes(name))
       assert.equal(await page.locator(".tabs button").count(), 5);
   }
+  await goto("Menu");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("action");
+  await stage.getByRole("button",{name:"Project actions"}).click();
+  await stage.getByRole("menuitem",{name:"Archive"}).click();
+  await builder.getByRole("status").filter({hasText:"Last event: action"}).waitFor();
+  assert.match(await capture("Menu"),/\(action\)=/);
+  await goto("Drawer");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("opened");
+  await stage.getByRole("button",{name:"View details"}).click();
+  await stage.getByRole("dialog",{name:"Project details"}).waitFor();
+  await page.keyboard.press("Escape");await stage.locator("dialog").waitFor({state:"hidden"});
+  assert.match(await capture("Drawer"),/\(opened\)=/);
+  await goto("Chips");
+  await findInput("maxTags");
+  await builder.locator("#custom-maxTags").fill("1");
+  await builder.locator("#custom-maxTags").press("Tab");
+  await stage.locator("input").fill("TypeScript");await stage.locator("input").press("Enter");
+  assert.equal(await stage.getByRole("alert").innerText(),"The tag limit has been reached.");
+  assert.match(await capture("Chips"),/\[maxTags\]="1"/);
   // A preview-originated model update must not leave Angular's input cache
   // stale when an editor restores the original value.
   await goto("Checkbox");
@@ -183,6 +202,8 @@ try {
     "Url",
     "Month",
     "Autocomplete",
+    "Segmented",
+    "Chips",
   ];
   for (const name of fieldNames) {
     await goto(name);
@@ -214,8 +235,10 @@ try {
         .click();
       if (name === "MultiSelect")
         await stage.locator(".vq-trigger").press("Escape");
-    } else if (name === "Radio") {
+    } else if (name === "Radio" || name === "Segmented") {
       await stage.locator("input[type=radio]").first().check();
+    } else if (name === "Chips") {
+      const input=stage.locator("input");await input.fill("Angular");await input.press("Enter");
     } else if (name === "Switch" || name === "Checkbox") {
       await stage.locator("input[type=checkbox]").check();
     } else {
@@ -705,6 +728,25 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
         .waitFor({ state: "attached" });
       if (name === "FormWorkflow")
         await verifyWorkflow(consumer.locator("app-example"));
+      if(name==="Menu" && i===copiedNames.indexOf("Menu")){
+        const trigger=consumer.locator("app-example").getByRole("button",{name:"Project actions"});
+        await trigger.click();await consumer.getByRole("menuitem",{name:"Archive"}).click();
+        await consumer.locator("[role=menu]").waitFor({state:"detached"});assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+      }
+      if(name==="Drawer" && i===copiedNames.indexOf("Drawer")){
+        const trigger=consumer.locator("app-example").getByRole("button",{name:"View details"});
+        await trigger.click();await consumer.getByRole("dialog",{name:"Project details"}).waitFor();
+        await consumer.keyboard.press("Escape");await consumer.locator("dialog").waitFor({state:"hidden"});
+        assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+      }
+      if(name==="Segmented" && i===copiedNames.indexOf("Segmented")){
+        await consumer.locator("app-example").getByRole("radio",{name:"Production"}).check();
+        assert.equal(await consumer.locator("app-example").getByRole("radio",{name:"Production"}).isChecked(),true);
+      }
+      if(name==="Chips" && i===copiedNames.indexOf("Chips")){
+        const input=consumer.locator("app-example input");await input.fill("TypeScript");await input.press("Enter");
+        await consumer.getByRole("button",{name:"Remove tag TypeScript"}).waitFor();
+      }
       if (name === "Email" && i === copiedNames.indexOf("Email")) {
         const input = consumer.locator("app-example input[type=email]");
         await input.fill("test");

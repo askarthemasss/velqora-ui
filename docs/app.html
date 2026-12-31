@@ -136,8 +136,8 @@
         </div>
       </section>
     }
-    <h2>Binding examples</h2>
-    <p>Try direct models and supported Angular form bindings with their corresponding examples.</p>
+    <h2>{{active().key ? 'Binding examples' : 'Usage example'}}</h2>
+    <p>{{active().key ? 'Try direct models and supported Angular form bindings with their corresponding examples.' : 'Try the component and see the matching Angular example.'}}</p>
     @if(active().key){
     <nav class="tabs">
       @for(m of modes;track m){<button
@@ -150,7 +150,7 @@
     }
     <section class="canvas">
       <div class="tools">
-        <h2 class="preview-heading">BINDING PREVIEW</h2>
+        <h2 class="preview-heading">{{active().key ? "BINDING PREVIEW" : "USAGE PREVIEW"}}</h2>
       </div>
       <div class="sample">
         @switch(active().name){ @case('Input'){
@@ -1014,7 +1014,7 @@
             [columns]="['Order']"
             [rows]="[]"
             emptyText="No open orders"
-          />} @case('Menu0'){<vq-menu label="Project actions" [items]="[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]" />}@case('Drawer0'){<vq-drawer trigger="View details" title="Project details" side="end">Build completed. Review deployment details.</vq-drawer>}@case('Segmented0'){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [fullWidth]="true" value="dev"/>}@case('Chips0'){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [value]="['Angular']" hint="Add a different topic"/>}@case('Dialog0'){<vq-dialog
+          />} @case('Menu1'){<vq-menu label="Export" triggerIcon="+" density="compact" [panelWidth]="210" [items]="[{id:'csv',label:'CSV'},{id:'pdf',label:'PDF',disabled:true}]" />}@case('Menu0'){<vq-menu label="Project actions" [items]="[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]" />}@case('Drawer1'){<vq-drawer trigger="Review policy" title="Review policy" side="start" width="20rem" [showFooter]="true" [backdropCloses]="false">Read the policy, then close the sheet.</vq-drawer>}@case('Drawer0'){<vq-drawer trigger="View details" title="Project details" side="end">Build completed. Review deployment details.</vq-drawer>}@case('Segmented1'){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" [required]="true" validationMode="always" hint="Choose an environment" />}@case('Segmented0'){<vq-segmented label="Environment" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]" [fullWidth]="true" value="dev"/>}@case('Chips1'){<vq-chips label="Topics" [required]="true" validationMode="always" [maxTags]="2" [maxTagLength]="16" hint="Enter or comma commits a tag" />}@case('Chips0'){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [value]="['Angular']" hint="Add a different topic"/>}@case('Dialog0'){<vq-dialog
             trigger="Inspect"
             title="Build report"
             closeLabel="Done"

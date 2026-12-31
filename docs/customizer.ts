@@ -369,10 +369,9 @@ const components: Record<string, Type<unknown>> = {
         </div>
       </div>
       <p class="builder-foot">
-        Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>. For
-        reactive, signal and template-driven form binding, see the separate
-        examples below. Functions and Angular templates are covered in the API
-        reference and advanced examples.
+        Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>.
+        @if(invalidExample()) { For reactive, signal and template-driven form binding, see the separate examples below. }
+        Functions and Angular templates are covered in the API reference and advanced examples.
       </p>
     </section>
   `,
