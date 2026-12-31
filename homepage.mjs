@@ -60,9 +60,23 @@ try {
   const menu = page.getByRole("button", { name: "Menu" });
   await menu.click();
   await page.waitForFunction(() => document.querySelector('button[aria-label=Menu]').getAttribute('aria-expanded') === 'true');
+  for (const name of ["Guides", "Releases"]) {
+    assert.ok(await page.locator(".rail-resources").getByRole("link", { name, exact: true }).isVisible(), name + " missing in mobile navigation");
+  }
   await page.locator('.rail a[href="#Date"]').click();
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Date");
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.locator(".intro a").count(), 1);
+  assert.match(await page.locator(".intro a").innerText(), /Read component guide/);
+  assert.equal(await page.locator(".intro a").getAttribute("href"), "/components/date/");
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const href of ["/components/", "/release-notes/"]) {
+      assert.equal(await page.locator(`.header-links a[href="${href}"]:visible, .rail-resources a[href="${href}"]:visible`).count(), 1,
+        width + " must expose exactly one global documentation link to " + href);
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.getByRole("link", { name: "Velqora UI home" }).click();
   await home.waitFor();
   await home.getByRole("link", { name: "Explore components" }).click();

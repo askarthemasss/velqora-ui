@@ -20,6 +20,11 @@
     ><button (click)="dark.set(!dark())">{{dark()?'Light':'Dark'}} mode</button>
   </header>
   <aside id="component-rail" class="rail" [class.show]="menu()" aria-label="Component navigation">
+    <nav class="rail-resources" aria-label="Documentation">
+      <a href="#Home" (click)="menu.set(false)">Home</a>
+      <a href="/components/">Guides</a>
+      <a href="/release-notes/">Releases</a>
+    </nav>
     <input
       placeholder="Find a component…"
       aria-label="Search components"
@@ -105,7 +110,9 @@
       <small>COMPONENT STUDIO　 /　 {{version}} · {{isCandidate ? 'candidate' : 'published'}}</small>
       <h1>{{active().name}}</h1>
       <p>{{active().note}}</p>
-      <p class="guide-links"><a [href]="'/components/'+guidePath()+'/'">Read component guide</a> · <a href="/components/">All component guides</a> · <a href="/components/#performance">Loading and performance</a> · <a href="/release-notes/">Release notes</a></p>
+      <a class="component-guide" [href]="'/components/'+guidePath()+'/'">
+        Read component guide <span aria-hidden="true">→</span>
+      </a>
     </div>
     <div class="install">
       <code>{{install}}</code

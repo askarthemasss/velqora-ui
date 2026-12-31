@@ -64,6 +64,9 @@ for(const path of expected){
     assert.match(html,/Type and default declaration/);
     assert.match(html,/brand-control/);
     assert.ok(!html.includes('@defer'), path+' must not duplicate the loading guide');
+    assert.equal((html.match(/href="\/components\/"/g) || []).length, 1, path+' duplicate directory links');
+    assert.equal((html.match(/href="\/release-notes\/"/g) || []).length, 1, path+' duplicate release links');
+    assert.ok(!html.includes('href="/components/#performance"'), path+' duplicate performance link');
   }
 }
 for (const [asset,type] of [['favicon.ico',/image/],['favicon.svg',/image\/svg/],['favicon-64.png',/image\/png/],['apple-touch-icon.png',/image\/png/],['og-image.png',/image\/png/]]) {
