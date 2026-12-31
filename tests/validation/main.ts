@@ -2,7 +2,7 @@ import { Component, signal, input, ChangeDetectionStrategy } from '@angular/core
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { FormField, form, email, required } from '@angular/forms/signals';
-import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate } from 'velqora-ui';
+import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor } from 'velqora-ui';
 
 
 // A reactive control belongs to the parent, but its field sits in a separate
@@ -20,7 +20,7 @@ class TestSilentOnPush {
 
 @Component({
  selector:'test-validation',
- imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate],
+ imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate,VqColor],
  template:`
  <button id="blur">Blur fields</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
@@ -111,6 +111,11 @@ class TestSilentOnPush {
  <vq-multi-select id="lock-multi" label="Multiple catalogue" [searchable]="true" [options]="catalogueOptions" [readOnly]="catalogueLocked()" [disabled]="catalogueDisabled()" (expandedChange)="catalogueEvents.update(e=>e+($event?'O':'C'))" />
  <output id="catalogue-events">{{catalogueEvents()}}</output>
  <vq-slider id="slider" label="Quantity" validationMode="always" [minimum]="1" [maximum]="5" [value]="8"/>
+ <vq-color id="color-invalid" label="Invalid color" validationMode="always" [formControl]="invalidColor"/>
+ <output id="color-invalid-state">{{invalidColor.value}}|{{invalidColor.invalid}}|{{invalidColor.errors?.['vqValidation']?.kind}}</output>
+ <button id="color-invalid-reset" (click)="invalidColor.setValue('not a color')">Write invalid color</button>
+ <vq-color id="color-empty" label="Optional color" validationMode="always"/>
+ <vq-color id="color-required" label="Required color" validationMode="always" [required]="true"/>
  <vq-date id="date" label="Date" validationMode="always" [required]="true"/>
  `
 })
@@ -137,6 +142,7 @@ class TestValidation {
  ngmail='';
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
+ invalidColor=new FormControl('nonsense',{nonNullable:true});
  catalogueLocked=signal(false);
  catalogueDisabled=signal(false);
  catalogueEvents=signal('');

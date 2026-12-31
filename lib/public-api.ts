@@ -2365,6 +2365,13 @@ export class VqColor
 {
   inputId = input("");
   value = model<string>("");
+  protected override validationIssue(value: string): VqValidationIssue | null {
+    const base = super.validationIssue(value); if (base) return base;
+    // Native color controls silently substitute black for an invalid string.
+    // Keep the model intact, but expose that it is not a supported RGB value.
+    return value && !/^#[0-9a-f]{6}$/i.test(value)
+      ? issue("pattern", "Enter a six-digit RGB color (#RRGGBB).") : null;
+  }
   protected binding() {
     return this.value;
   }

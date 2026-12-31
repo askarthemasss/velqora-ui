@@ -56,6 +56,20 @@ try {
      await waitText('#catalogue-events',catalogueTransitions+='C');
    }
  }
+ // The native swatch may display black while the assigned model is invalid.
+ // Report that invalid RGB value instead of silently validating the form.
+ await field('color-invalid').waitFor();
+ await waitText('#color-invalid-state','nonsense|true|pattern');
+ await assertError('color-invalid','Enter a six-digit RGB color (#RRGGBB).');
+ assert.equal(await field('color-invalid').inputValue(),'#000000');
+ await field('color-invalid').fill('#aabbcc');
+ await waitText('#color-invalid-state','#aabbcc|false|');
+ await noError('color-invalid');
+ await p.locator('#color-invalid-reset').click();
+ await waitText('#color-invalid-state','not a color|true|pattern');
+ await assertError('color-invalid','Enter a six-digit RGB color (#RRGGBB).');
+ await noError('color-empty');
+ await assertError('color-required','This field is required.');
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
