@@ -5,11 +5,19 @@
     "title": "Enterprise usability and correctness quality pass",
     "groups": [
       {
+        "title": "Enterprise sizing and accessibility",
+        "changes": [
+          "Unified regular, compact and large desktop control heights at 40, 32 and 48px respectively (at a 16px root), with coarser-pointer 48px controls and accessible discrete targets. Existing height and styling tokens remain available.",
+          "Component tooltips now use collision-aware top-layer positioning and dismiss on Escape before their containing dialog."
+        ]
+      },
+      {
         "title": "Control behavior",
         "changes": [
           "Default Time picker now uses compact hour/minute dropdowns. Retain the 0.3.4 design explicitly with pickerVariant=\"slider\"; wheel and native modes remain available.",
           "Telephone fields revalidate Reactive Forms when calling-code options change, and choice controls emit a close transition when disabled or read-only state closes their panel.",
-          "Numeric tables order signed and fractional numeric data correctly. Tabs honor horizontal RTL keyboard navigation and snack-bar notifications remain centered in RTL."
+          "Numeric tables order signed and fractional numeric data correctly. Tabs honor horizontal RTL keyboard navigation and snack-bar notifications remain centered in RTL.",
+          "Invalid assigned RGB colors now report errors instead of silently showing a black swatch; disabled Date and Time controls suppress intrinsic draft errors until re-enabled."
         ]
       },
       {
@@ -17,11 +25,12 @@
         "changes": [
           "Centralized shared guide navigation and removed duplicated links from component pages.",
           "Release notes distinguish verified npm publications, archived candidates and the current candidate in a responsive version timeline.",
-          "Added a full component-guide and studio viewport regression matrix."
+          "Added a full component-guide and studio viewport regression matrix.",
+          "The interactive customizer now renders the actual component and generates matching copyable Angular templates or standalone TypeScript. Preserve complete binding-mode and advanced examples separately."
         ]
       }
     ],
-    "migration": "This candidate is not yet published. Existing 0.3.4 archive bytes are unchanged. Test applications that depend on the previous Time picker default or custom CSS before upgrading."
+    "migration": "This candidate is not yet published. The 0.3.4 archive bytes are unchanged. Time defaults to list; specify pickerVariant=\"slider\" to retain the 0.3.4 slider design. Default control geometry is smaller on desktop, so recheck consumer-specific label/action offsets and any custom height tokens. Verify touch layouts, form validity and keyboard behavior before upgrading."
   },
   {
     "version": "0.3.4",

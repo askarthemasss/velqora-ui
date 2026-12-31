@@ -78,9 +78,11 @@ export class OfficePicker {
 
 In the search field, Enter chooses the first enabled match. Escape closes the panel. Tab moves through enabled controls. Keep IDs unique and stable when refreshing options. Clearing a single selection emits `''`.
 
-### Current customization candidate (not yet published)
+### Current quality candidate (not yet published)
 
-The expanded studio and component guides show a required/optional API table, a standalone advanced TypeScript example, scoped CSS, validation and event handling for each component. The npm install command and current candidate archive are deliberately separate.
+The interactive studio customizer uses the actual component API for all 40 component/directive pages. Change inputs, test the live preview, and copy the matching Angular markup or standalone TypeScript. Complete binding-mode and advanced examples, scoped CSS, validation and event handling are kept separately. Published npm install and the current candidate archive are deliberately distinguished.
+
+Desktop controls follow a coherent compact/regular/large density scale of 32/40/48 CSS px at a 16px root, respectively. Coarse-pointer controls use 48px by default; smaller icon actions remain accessible. Set density or scoped sizing tokens deliberately instead of shrinking text. See [quality and compatibility policy](QUALITY.md#density-and-responsive-review) for measurement, touch targets and release checks. Test application-specific field/button alignment and custom height overrides when upgrading.
 
 Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
