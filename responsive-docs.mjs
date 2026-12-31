@@ -32,9 +32,11 @@ try {
         const geometry = await page.evaluate(() => {
           const sample = document.querySelector(".sample");
           const bounds = sample.getBoundingClientRect();
-          return { documentWidth: document.documentElement.scrollWidth, viewport: innerWidth, sampleLeft: bounds.left, sampleRight: bounds.right, sampleHeight: bounds.height };
+          const builder = document.querySelector(".builder");
+          const builderBounds = builder?.getBoundingClientRect();
+          return { documentWidth: document.documentElement.scrollWidth, viewport: innerWidth, sampleLeft: bounds.left, sampleRight: bounds.right, sampleHeight: bounds.height, builderLeft: builderBounds?.left ?? 0, builderRight: builderBounds?.right ?? innerWidth };
         });
-        if (geometry.documentWidth > width + 1 || geometry.sampleLeft < -1 || geometry.sampleRight > width + 1 || geometry.sampleHeight <= 0) {
+        if (geometry.documentWidth > width + 1 || geometry.sampleLeft < -1 || geometry.sampleRight > width + 1 || geometry.sampleHeight <= 0 || geometry.builderLeft < -1 || geometry.builderRight > width + 1) {
           failures.push({ component: hash, theme: dark ? "dark" : "light", width, ...geometry });
         }
         checked++;
