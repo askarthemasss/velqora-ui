@@ -3703,6 +3703,94 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
     if(this.current()!==id)for(const element of group.querySelectorAll<HTMLInputElement>('input[type=radio]'))element.checked=element.value===this.current();
   }
 }
+/** Free-form tag entry, unlike MultiSelect's constrained option list. */
+@Component({
+  selector:'vq-chips',
+  imports:[VqTooltipDirective],
+  changeDetection:CD.OnPush,
+  providers:[
+    {provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqChips)},
+    {provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqChips)}
+  ],
+  styles:[field,`
+    .vq-tag-field{display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:1px solid var(--edge);background:var(--vq-surface,Canvas);border-radius:var(--vq-radius,9px);padding:4px;min-height:var(--vq-control-height,var(--_vq-size));box-sizing:border-box;margin-top:4px;max-width:100%}
+    .vq-tag-field:focus-within{outline:2px solid var(--a);outline-offset:2px}.vq-tag-field[aria-invalid=true]{border-color:#c83648}
+    .vq-tags{display:contents;list-style:none;padding:0;margin:0}
+    .vq-tag{display:inline-flex;align-items:center;gap:.3em;background:var(--wash);border:1px solid var(--edge);border-radius:var(--vq-radius,9px);padding-inline-start:.45em;max-width:100%;overflow-wrap:anywhere}
+    .vq-tag span{min-width:0}
+    .vq-tag-field input{flex:1 0 6em;width:0;max-width:100%;min-width:0;border:0;margin:0;background:transparent;padding:4px;min-height:var(--_vq-target);outline:none;box-shadow:none}
+    .vq-tag-field button{flex:none;border:0;border-radius:5px;padding:0 .3em;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+    .vq-tag-field button:hover{background:var(--wash)}
+  `],
+  template:`<div #group (focusout)="leave($event,group)">
+      @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}</label>}
+      <div class="vq-tag-field" [class]="controlClass()" [attr.aria-invalid]="effectiveInvalid() || null">
+        <ul class="vq-tags" [attr.aria-label]="tagsLabel()">
+        @for(tag of current() || [];track $index){
+          <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
+            <button type="button" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
+          }</li>
+        }
+        </ul>
+        <input #entry type="text" [attr.id]="feedbackId('tag-input')" [value]="draft()" [placeholder]="placeholder()"
+          [disabled]="off()" [readOnly]="isReadonly()" [attr.aria-label]="accessibleName() || placeholder() || 'Add tag'"
+          [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds(draftError() ? feedbackId('tag-error') : null)"
+          [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
+          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)"
+          (keydown)="key($event,entry)"/>
+        @if(!isReadonly()){<button type="button" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
+      </div>
+      @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
+    </div>${fieldMessages}`
+})
+export class VqChips extends VqControl<string[]> implements FormValueControl<string[]>{
+  value=model<string[]>([]);
+  placeholder=input('Add a tag');
+  tagsLabel=input('Tags');
+  addLabel=input('Add tag');
+  removeLabel=input('Remove tag');
+  duplicateMessage=input('This tag is already added.');
+  limitMessage=input('The tag limit has been reached.');
+  lengthMessage=input('This tag is too long.');
+  maxTags=input<number|undefined>();
+  maxTagLength=input<number|undefined>();
+  separator=input(',');
+  draft=signal('');
+  draftError=signal('');
+  protected binding(){return this.value;}
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes["maxTags"]||changes["maxTagLength"]||changes["duplicateMessage"]||changes["limitMessage"]||changes["lengthMessage"])this.refreshValidation();}
+  override writeValue(value:string[]){super.writeValue(value);this.draft.set('');this.draftError.set('');}
+  protected override validationIssue(value:string[]):VqValidationIssue|null {
+    const base=super.validationIssue(value);if(base)return base;
+    if(!Array.isArray(value))return null;
+    if(Number.isFinite(this.maxTags())&&value.length>this.maxTags()!)return issue('maximum',this.limitMessage());
+    if(Number.isFinite(this.maxTagLength())&&value.some(tag=>tag.length>this.maxTagLength()!))return issue('maxLength',this.lengthMessage());
+    if(new Set(value).size!==value.length)return issue('custom',this.duplicateMessage());
+    return null;
+  }
+  edited(value:string){this.draft.set(value);this.draftError.set('');}
+  add(entry:HTMLInputElement){
+    if(this.blocked())return;
+    const tag=this.draft().trim(),tags=this.current()||[];
+    if(!tag)return;
+    if(tags.includes(tag)){this.draftError.set(this.duplicateMessage());return;}
+    if(Number.isFinite(this.maxTags())&&tags.length>=this.maxTags()!){this.draftError.set(this.limitMessage());return;}
+    if(Number.isFinite(this.maxTagLength())&&tag.length>this.maxTagLength()!){this.draftError.set(this.lengthMessage());return;}
+    this.commit([...tags,tag]);this.draft.set('');this.draftError.set('');entry.value='';entry.focus();
+  }
+  remove(index:number,entry:HTMLInputElement){
+    if(this.blocked())return;
+    this.commit((this.current()||[]).filter((_,i)=>i!==index));this.draftError.set('');entry.focus();
+  }
+  key(event:KeyboardEvent,entry:HTMLInputElement){
+    if(this.blocked()||event.isComposing||event.keyCode===229)return;
+    if((event.key==='Enter'||(this.separator()&&event.key===this.separator()))&&this.draft().trim()){
+      event.preventDefault();this.add(entry);
+    }else if(event.key==='Backspace'&&!this.draft()&&(this.current()||[]).length){
+      event.preventDefault();this.remove(this.current().length-1,entry);
+    }
+  }
+}
 @Component({
   selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,
