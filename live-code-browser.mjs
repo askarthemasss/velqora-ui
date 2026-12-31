@@ -118,9 +118,38 @@ try {
         exact: true,
       })
       .waitFor();
-    await root.getByRole("button", { name: "Reset form", exact: true }).click();
-    await root.locator(".vq-error").waitFor({ state: "detached" });
+    const reset = root.getByRole("button", { name: "Reset form", exact: true });
+    const verifyReset = async () => {
+      await reset.click();
+      // Angular's zoneless render may follow the click. Waiting for an absent
+      // error alone is insufficient when the submitted form is already valid.
+      // Wait for the actual reset state, not an arbitrary sleep.
+      const form = root.locator("form").first();
+      await form.page().waitForFunction(
+        (node) =>
+          node.isConnected &&
+          node.querySelector("vq-email input")?.value === "" &&
+          node.querySelector("vq-input input")?.value === "" &&
+          node.querySelector(".outcome")?.textContent?.trim() === "" &&
+          !node.querySelector(".vq-error, .vq-pending"),
+        await form.elementHandle(),
+      );
+      assert.equal(await email.inputValue(), "");
+      assert.equal(await project.inputValue(), "");
+      assert.equal(await email.getAttribute("aria-busy"), null);
+    };
+    await verifyReset();
+    // Reset must clear submission state, yet submit must still reveal required
+    // errors again. Also reset while asynchronous validation is in flight.
+    await root.getByRole("button", { name: "Submit account", exact: true }).click();
+    await root.locator("vq-email .vq-error").waitFor();
+    await email.fill("taken@example.com");
+    await root.locator("vq-email .vq-pending").waitFor();
+    await verifyReset();
+    await root.getByRole("button", { name: "Submit account", exact: true }).click();
+    await root.locator("vq-email .vq-error").waitFor();
     assert.equal(await email.inputValue(), "");
+    await verifyReset();
   }
   for (const name of components) {
     await goto(name);
