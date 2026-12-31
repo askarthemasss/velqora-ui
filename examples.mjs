@@ -37,7 +37,10 @@ try {
     writeFileSync(dir + "/" + name, example);
     files.push(name);
   }
-  assert.equal(files.length, 156, "All example modes and all 40 standalone customizations must compile");
+  const workflow = readFileSync("docs/form-workflow.ts", "utf8");
+  writeFileSync(dir + "/form-workflow.ts", workflow);
+  files.push("form-workflow.ts");
+  assert.equal(files.length, 157, "All binding modes, 40 standalone customizations and real form workflow must compile");
   writeFileSync(
     dir + "/tsconfig.json",
     JSON.stringify({

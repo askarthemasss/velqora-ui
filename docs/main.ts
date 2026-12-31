@@ -4,6 +4,8 @@ import { recipes } from "./recipes";
 import { api } from "./api";
 import customizationData from "./customization.json";
 import { StudioCustomizer } from "./customizer";
+import { Example as FormWorkflowDemo } from "./form-workflow";
+import { formWorkflowCode } from "./form-workflow-code";
 import release from "./release.json";
 import { Component, signal, computed, HostListener } from "@angular/core";
 import { JsonPipe } from "@angular/common";
@@ -593,6 +595,7 @@ const items = [
   imports: [
     JsonPipe,
     StudioCustomizer,
+    FormWorkflowDemo,
     FormsModule,
     ReactiveFormsModule,
     FormField,
@@ -640,6 +643,7 @@ const items = [
   templateUrl: "./app.html",
 })
 class Docs {
+  formWorkflowCode = formWorkflowCode;
   brandColorPolicy = (value: string) => ["#6241ba","#128056"].includes(value) ? null : "Choose an approved brand color.";
   vAutocomplete = signal("Apple");
   vAutocompletePlain = "Apple";

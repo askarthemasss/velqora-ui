@@ -539,7 +539,7 @@ export function groupFor(key: string): FieldGroup {
   )
     return "Content";
   if (
-    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|minimum|maximum|minLength|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
+    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
       key,
     )
   )
@@ -569,6 +569,9 @@ const labels: Record<string, string> = {
   hint: "Hint below field",
   required: "Required",
   validationMode: "When to show errors",
+  submitted: "Form submitted (external)",
+  pending: "Validation in progress",
+  pendingText: "Pending message",
   validationMessages: "Per-error messages",
   errorText: "Error message override",
   warningText: "Warning message",
@@ -601,7 +604,13 @@ const fieldDescriptions: Record<string, string> = {
   helpIcon: "Glyph for the help button. Set help text or a tooltip to show it.",
   hint: "Persistent context beneath the control; replaced by an error when invalid.",
   validationMode:
-    "Input: after editing or blur. Touched: after blur. Always: even for an invalid initial value. None: hide built-in messages.",
+    "Input: after editing, blur or submit. Touched: after blur or submit. Submit: only after submit. Always: even for initial invalid values. None: hide built-in messages.",
+  submitted:
+    "Explicit submit state for app-managed forms; classic form directives are observed automatically.",
+  pending:
+    "External validation activity. Angular reactive and Signal Forms also report pending automatically; editing stays enabled.",
+  pendingText:
+    "Announced while validation is in progress. Leave blank to hide the text, while retaining the busy state.",
   validationMessages:
     "Enter a translated or application-specific message for each validation rule. Leave blank to use the built-in message.",
   errorText: "Override the displayed message when validation fails.",

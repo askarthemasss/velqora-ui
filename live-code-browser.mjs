@@ -77,6 +77,51 @@ try {
     copiedNames.push(name);
     return markup;
   };
+  async function verifyWorkflow(root) {
+    const email = root.locator("vq-email input");
+    const project = root.locator("vq-input input");
+    await root.locator(".vq-error").waitFor({ state: "detached" });
+    await root
+      .getByRole("button", { name: "Submit account", exact: true })
+      .click();
+    await root.locator("vq-email .vq-error").waitFor();
+    assert.equal(
+      await email.evaluate((e) => document.activeElement === e),
+      true,
+    );
+    await email.fill("taken@example.com");
+    await root.locator("vq-email .vq-pending").waitFor();
+    assert.equal(await email.getAttribute("aria-busy"), "true");
+    await root
+      .getByText("This email is unavailable.", { exact: true })
+      .waitFor();
+    await project.fill("reserved");
+    await root
+      .getByText("Choose a different project name.", { exact: true })
+      .waitFor();
+    await email.fill("free@example.com");
+    await root.locator("vq-email .vq-pending").waitFor({ state: "detached" });
+    await root.locator("vq-email .vq-error").waitFor({ state: "detached" });
+    await root
+      .getByRole("button", { name: "Submit account", exact: true })
+      .click();
+    assert.equal(
+      await project.evaluate((e) => document.activeElement === e),
+      true,
+    );
+    await project.fill("Orbit");
+    await root
+      .getByRole("button", { name: "Submit account", exact: true })
+      .click();
+    await root
+      .getByText("Valid form. The demo does not send account data.", {
+        exact: true,
+      })
+      .waitFor();
+    await root.getByRole("button", { name: "Reset form", exact: true }).click();
+    await root.locator(".vq-error").waitFor({ state: "detached" });
+    assert.equal(await email.inputValue(), "");
+  }
   for (const name of components) {
     await goto(name);
     const markup = await capture(name);
@@ -289,6 +334,48 @@ try {
   assert.match(await capture("Email"), /Enter a company email/);
   await builder.getByRole("button", { name: "Reset customization" }).click();
   await stage.locator(".vq-error").waitFor({ state: "detached" });
+  // Exercise the real standalone form, then copy its exact source for the
+  // same independent AOT mount used by every customizer example.
+  await goto("Email");
+  const workflow = page.getByRole("region", {
+    name: "Real form validation workflow",
+  });
+  await verifyWorkflow(workflow);
+  await workflow
+    .getByRole("button", { name: "Copy complete form TS", exact: true })
+    .click();
+  const exactCode = await workflow
+    .getByLabel("Complete form TypeScript")
+    .textContent();
+  await page.waitForFunction(
+    (value) =>
+      navigator.clipboard.readText().then((copied) => copied === value),
+    exactCode,
+  );
+  const completeSource = await page.evaluate(() =>
+    navigator.clipboard.readText(),
+  );
+  assert.equal(completeSource, readFileSync("docs/form-workflow.ts", "utf8"));
+  const workflowName = "example-" + files.length + ".ts";
+  writeFileSync(dir + "/" + workflowName, completeSource);
+  files.push(workflowName);
+  copiedNames.push("FormWorkflow");
+  // Externally managed pending state is also editable and copyable.
+  await findInput("pending");
+  await builder.locator("#custom-pending").check();
+  await builder.locator("#custom-pendingText").fill("Checking local policy…");
+  await stage.getByText("Checking local policy…", { exact: true }).waitFor();
+  assert.match(await code.innerText(), /\[pending\]="true"/);
+  assert.match(await capture("Email"), /pendingText="Checking local policy…"/);
+  await builder.getByRole("button", { name: "Reset customization" }).click();
+  await findInput("validationMode");
+  await builder.locator("#custom-validationMode").selectOption("submit");
+  await stage.locator("input[type=email]").fill("test");
+  await stage.locator(".vq-error").waitFor({ state: "detached" });
+  await findInput("submitted");
+  await builder.locator("#custom-submitted").check();
+  await stage.locator(".vq-error").waitFor();
+  assert.match(await capture("Email"), /\[submitted\]="true"/);
   await goto("Input");
   const original = await code.innerText();
   assert.match(original, /label="Project name"/);
@@ -609,11 +696,15 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
       const expected =
         name === "TooltipDirective"
           ? "button"
-          : "vq-" + name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+          : name === "FormWorkflow"
+            ? "vq-email"
+            : "vq-" + name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
       await consumer
         .locator("app-example " + expected)
         .first()
         .waitFor({ state: "attached" });
+      if (name === "FormWorkflow")
+        await verifyWorkflow(consumer.locator("app-example"));
       if (name === "Email" && i === copiedNames.indexOf("Email")) {
         const input = consumer.locator("app-example input[type=email]");
         await input.fill("test");

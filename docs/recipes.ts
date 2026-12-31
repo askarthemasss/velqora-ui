@@ -497,7 +497,7 @@ export const recipes: Record<
       desc: "This example forces the error state. Bind invalid to touched and invalid in your app. Provide a specific corrective message.",
     },
     { title: "Invalid email and correction", example: "<vq-email label=\"Work email\" value=\"team@\" validationMode=\"always\" [validationMessages]=\"{email:'Enter a complete address, for example team@example.com.'}\" />", desc: "The entered value is invalid, rather than a forced error flag. Edit it to team@example.com to remove the message. The example uses a reserved sample domain." },
-    { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch; valid input clears the built-in message." },
+    { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch or owning-form submission; valid input clears the built-in message." },
   ],
   Search: [
     {

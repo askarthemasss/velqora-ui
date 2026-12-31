@@ -125,6 +125,17 @@
     @for(name of [active().name]; track name){
       <studio-customizer [name]="name" [tag]="active().tag" />
     }
+    @if(active().name === 'Email') {
+      <section class="workflow-example" aria-label="Real form validation workflow">
+        <h2>Enterprise form validation</h2>
+        <p>Submit an untouched form to reveal required errors. Try <code>taken@example.com</code> to see an asynchronous availability check, then a different sample address. Try <code>reserved</code> for a custom project rule. This example uses a local simulation, never an external request.</p>
+        <div class="workflow-preview"><app-example /></div>
+        <div class="source">
+          <div class="tools"><b>account-form.ts</b><button type="button" (click)="copy(formWorkflowCode)">Copy complete form TS</button></div>
+          <details class="workflow-source"><summary>View complete TypeScript</summary><pre aria-label="Complete form TypeScript">{{formWorkflowCode}}</pre></details>
+        </div>
+      </section>
+    }
     <h2>Binding examples</h2>
     <p>Try direct models and supported Angular form bindings with their corresponding examples.</p>
     @if(active().key){
