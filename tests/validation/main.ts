@@ -26,7 +26,10 @@ class TestSilentOnPush {
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
  <output id="email-value">{{plainEmail()}}</output>
  <vq-email id="email-blur" label="Blur-only email" validationMode="touched"/>
- <vq-email id="email-help" label="Help email" hint="Use your work address." tooltip="Only your team receives updates."/>
+ <p id="external-email-help">Your address is used for account recovery.</p>
+ <span id="external-email-label">Alternate email label</span>
+ <vq-email id="email-help" label="Help email" ariaLabelledBy="external-email-label" ariaDescribedBy="external-email-help external-email-help" hint="Use your work address." tooltip="Only your team receives updates." warningText="Never share your password."/>
+ <vq-email id="email-help-second" label="Second email" hint="Use a second address." tooltip="Second help."/>
  <vq-input id="default-required" label="Required input" [required]="true" value="initial"/>
  <vq-url id="default-url" label="Default URL" />
  <vq-number id="default-number" label="Default bounds" [maximum]="10"/>

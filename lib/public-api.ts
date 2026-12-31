@@ -102,6 +102,9 @@ const errorDefaults: Record<string, string> = {
   number: "Enter a valid number.", precision: "Enter a value with fewer decimal places.",
   month: "Enter a valid month (YYYY-MM).", custom: "Check the entered value.",
 };
+// Assigned only after the browser has rendered/hydrated; SSR markup retains
+// the text description fallback instead of generating mismatching global IDs.
+let fieldFeedbackSequence = 0;
 @Directive({
   host: {
     "[attr.data-density]": "density()",
@@ -125,6 +128,31 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   label = input("");
   ariaLabel = input("");
   ariaLabelledBy = input("");
+  /** Space-separated external description IDs, retained beside field feedback. */
+  ariaDescribedBy = input("");
+  private feedbackPrefix = signal("");
+  private feedbackDocument = inject(DOCUMENT);
+  feedbackId(kind: string): string | null {
+    const prefix = this.feedbackPrefix();
+    return prefix ? prefix + "-" + kind : null;
+  }
+  descriptionIds(extra?: string | null): string | null {
+    const tokens = [
+      ...this.ariaDescribedBy().trim().split(/\s+/),
+      this.displayError() || this.hint() ? this.feedbackId("message") : null,
+      this.warningText() ? this.feedbackId("warning") : null,
+      this.helpDescription() ? this.feedbackId("help") : null,
+      extra,
+    ].filter(Boolean);
+    return [...new Set(tokens)].join(" ") || null;
+  }
+  private assignFeedbackIds() {
+    let prefix: string;
+    do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
+    while (["message","warning","help","draft","unit","options"].some(kind =>
+      this.feedbackDocument.getElementById(prefix + "-" + kind)));
+    this.feedbackPrefix.set(prefix);
+  }
   accessibleName = computed(() => this.ariaLabel().trim() || this.label().trim() || null);
   width = input<string | undefined, string | undefined>(undefined, { transform: cssWidth });
   height = input<string | undefined, string | undefined>(undefined, { transform: cssHeight });
@@ -298,7 +326,10 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       if (!this.lifecycle.destroyed) this.syncLegacyFormState();
     });
   }
-  constructor() { this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe()); }
+  constructor() {
+    this.lifecycle.onDestroy(() => this.observedSubscription?.unsubscribe());
+    afterNextRender(() => this.assignFeedbackIds());
+  }
   protected markEdited() { this.localDirty.set(true); }
   reset() { this.localTouched.set(false); this.localDirty.set(false); }
   private host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
@@ -556,6 +587,7 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 .vq-field-copy small+small{margin-top:4px}
 .vq-field-help{flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
+.vq-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 `;
 // Shared feedback for all field widgets. The collision-aware tooltip directive
 // escapes clipped containers and supports hover, focus, touch and Escape.
@@ -563,15 +595,16 @@ const fieldMessages = `@if (displayError() || hint() || warningText() || helpDes
   <div class="vq-field-status">
     <div class="vq-field-copy">
       @if (displayError()) {
-        <small class="vq-error" role="alert">{{ displayError() }}</small>
+        <small class="vq-error" [attr.id]="feedbackId('message')" role="alert">{{ displayError() }}</small>
       } @else if (hint()) {
-        <small class="vq-hint">{{ hint() }}</small>
+        <small class="vq-hint" [attr.id]="feedbackId('message')">{{ hint() }}</small>
       }
       @if (warningText()) {
-        <small class="vq-warning" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
+        <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
       }
     </div>
     @if (helpDescription()) {
+      <span class="vq-visually-hidden" [attr.id]="feedbackId('help')">{{ helpDescription() }}</span>
       <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
         [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
         [vqTooltip]="helpDescription()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
@@ -613,6 +646,7 @@ const fieldMessages = `@if (displayError() || hint() || warningText() || helpDes
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -688,6 +722,7 @@ export class VqInput
       [class]="controlClass()"
       [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
       #trigger
       type="button"
       [disabled]="off()"
@@ -961,6 +996,7 @@ export class VqSelect
       [class]="controlClass()"
       [attr.aria-disabled]="isReadonly() || null"
       [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
       #trigger
       type="button"
       [disabled]="off()"
@@ -1282,6 +1318,7 @@ export class VqMultiSelect
             [required]="required()"
             [tabIndex]="effectiveTabIndex()"
             [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
             [attr.aria-invalid]="effectiveInvalid() || null"
           />{{ x.label }}</label
         >
@@ -1349,6 +1386,7 @@ export class VqRadio
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
@@ -1403,6 +1441,7 @@ export class VqSwitch
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [checked]="!!current()"
@@ -1464,6 +1503,7 @@ export class VqCheckbox
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1529,6 +1569,7 @@ export class VqTextarea
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="numberDescription()"
+        [attr.aria-describedby]="descriptionIds(format() === 'percent' ? feedbackId('unit') : null)"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1537,6 +1578,7 @@ export class VqTextarea
       @if (format() === "percent" && percentSymbol()) { <span class="vq-affix vq-percent" aria-hidden="true">{{ percentSymbol() }}</span> }
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
       </span></label>
+    @if (format() === "percent") { <span class="vq-visually-hidden" [attr.id]="feedbackId('unit')">{{ percentUnitLabel() }}</span> }
     ${fieldMessages}`,
 })
 export class VqNumber
@@ -1630,6 +1672,7 @@ export class VqNumber
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -1748,6 +1791,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
+          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -1802,7 +1846,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert">{{ draftError() }}</small> }
+    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
@@ -2005,6 +2049,7 @@ const millisToLocalTime = (millis: number) => {
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
+          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
@@ -2108,7 +2153,7 @@ const millisToLocalTime = (millis: number) => {
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert">{{ draftError() }}</small> }
+    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
@@ -2386,6 +2431,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -2443,6 +2489,7 @@ export class VqColor
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -2542,6 +2589,7 @@ export class VqPassword
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -2616,6 +2664,7 @@ export class VqEmail
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="current() ?? ''"
           (input)="
@@ -2723,6 +2772,7 @@ export class VqSearch
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
           [attr.aria-invalid]="effectiveInvalid() || null"
           [value]="local()"
           (input)="
@@ -2859,6 +2909,7 @@ export class VqTel
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -2926,6 +2977,7 @@ export class VqUrl
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
@@ -3707,6 +3759,7 @@ function nextAutocompleteId(): string {
         [id]="comboboxId()" [class]="controlClass()" [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.aria-description]="statusDescription()"
+        [attr.aria-describedby]="descriptionIds()"
         [attr.aria-invalid]="effectiveInvalid() || null"
         [attr.aria-expanded]="isExpanded()"
         [attr.aria-controls]="isExpanded() ? listboxId() : null"

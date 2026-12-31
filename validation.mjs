@@ -112,6 +112,22 @@ try {
  await p.locator('#default-textarea textarea').fill('abc');await noError('default-textarea');
  await field('default-check').uncheck();await assertError('default-check','This field is required.');
  await field('default-check').check();await noError('default-check');
+ // Every visible feedback association must resolve to its own text, not a
+ // different field's description. External IDs are preserved and deduplicated.
+ const describe=id=>field(id).evaluate(el=>(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>({id,text:document.getElementById(id)?.textContent})));
+ await p.waitForFunction(()=>document.querySelector('#email-help input')?.getAttribute('aria-describedby')?.includes('vq-feedback'));
+ const first=await describe('email-help'),second=await describe('email-help-second');
+ assert.deepEqual(first.map(x=>x.text?.trim()),['Your address is used for account recovery.','Use your work address.','⚠Never share your password.','Only your team receives updates.']);
+ assert.ok(second.every(x=>!first.some(y=>y.id===x.id)&&x.text));
+ assert.equal(await field('email-help').getAttribute('aria-labelledby'),'external-email-label');
+ assert.equal(new Set(first.map(x=>x.id)).size,first.length);
+ await field('email-help').fill('invalid');
+ await assertError('email-help','Enter a valid email address (name@example.com).');
+ assert.equal((await describe('email-help'))[1].text,'Enter a valid email address (name@example.com).');
+ assert.equal((await describe('email-help'))[1].id,first[1].id);
+ await field('email-help').fill('help@example.com');
+ await noError('email-help');
+ assert.equal((await describe('email-help'))[1].text,'Use your work address.');
  const help=p.locator('#email-help .vq-field-help');
  const helpTip=p.locator('.vq-tooltip-overlay').filter({hasText:'Only your team receives updates.'});
  await help.focus();await helpTip.waitFor();

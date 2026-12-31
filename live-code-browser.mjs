@@ -149,6 +149,15 @@ try {
       await stage.locator("[aria-invalid=true]").count(),
       name + " semantic error",
     );
+    const errorId = await error.getAttribute("id");
+    assert.ok(errorId, name + " feedback has a unique ID");
+    const invalidControl = stage.locator("[aria-invalid=true]").first();
+    assert.ok(
+      (await invalidControl.getAttribute("aria-describedby"))
+        ?.split(/\s+/)
+        .includes(errorId),
+      name + " invalid control describes its actual error",
+    );
     assert.match(await capture(name), /validationMode="always"/);
     // Correct the real field, never just dismiss an artificial error flag.
     // Choice controls are operated using their own triggers/options.

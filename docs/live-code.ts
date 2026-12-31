@@ -201,6 +201,7 @@ const excluded = new Set([
   "cellText",
   "cellTemplates",
   "ariaLabelledBy",
+  "ariaDescribedBy",
   "inputId",
   "tabindex",
   "tabIndex",
