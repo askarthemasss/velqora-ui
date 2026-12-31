@@ -271,7 +271,7 @@ try {
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=date]").count(), 0);
       await p.locator(".demo .vq-suffix").click();
-      await p.locator('.demo [aria-label="2027-01-20"]').click();
+      await p.locator('.demo [data-date="2027-01-20"]').click();
       await p.waitForFunction(
         () => document.querySelector(".demo input").value === "2027-01-20",
       );
