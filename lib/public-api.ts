@@ -16,6 +16,7 @@ import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
 import { controlDensity } from "./density";
+import { VqTooltipDirective } from "./enterprise";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -143,8 +144,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   invalid = input(false);
   /** Explicit application error for any binding mode; Signal Forms reserves invalid. */
   forceInvalid = input(false);
-  /** Intrinsic messages appear after blur by default. Explicit invalid/errorText always win. */
-  validationMode = input<"touched" | "input" | "always" | "none">("touched");
+  /** Intrinsic messages appear after editing or blur by default. Untouched controls remain quiet. */
+  validationMode = input<"touched" | "input" | "always" | "none">("input");
   validationMessages = input<Readonly<Partial<Record<VqValidationKind, string>>>>({});
   validateValue = input<((value: T) => string | null) | undefined>();
   // Signal Forms supplies these state inputs when using [formField].
@@ -172,7 +173,6 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     this.displayError() || this.hint(),
     this.warningText(), this.helpDescription(),
   ].filter(Boolean).join(". ") || null);
-  helpDismissed = signal(false);
   // Only accepted user commits emit this event; programmatic form/model
   // writes and a synchronous CVA rollback to the previous value do not.
   committed = output<T>();
@@ -548,31 +548,38 @@ label>textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
 .vq-frame input,.vq-frame select{min-height:var(--_vq-target)}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
 .vq-warning-icon{margin-inline-end:.25em}
-.vq-field-help-wrap{display:inline-flex;position:relative;margin-top:6px;max-width:100%;vertical-align:middle}
-.vq-field-help{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
-.vq-field-tooltip{display:none;position:absolute;inset-inline-start:0;bottom:100%;z-index:10;background:var(--vq-tip-bg,#202136);color:var(--vq-tip-text,#fff);font-size:.825rem;padding:.5rem .8rem;border-radius:var(--vq-radius,8px);width:max-content;max-width:min(16rem,80vw);overflow-wrap:anywhere}
-.vq-field-help:is(:focus,:hover)+.vq-field-tooltip:not([hidden]){display:block}
+/* Feedback shares one compact row; the trailing assistance button never
+   displaces the field or overlaps its error and hint text. */
+.vq-field-status{display:flex;align-items:flex-start;gap:.5rem;max-width:100%;margin-top:4px}
+.vq-field-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.vq-field-copy small{margin-top:0}
+.vq-field-copy small+small{margin-top:4px}
+.vq-field-help{flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+.vq-field-help:hover{background:var(--wash)}
 `;
-// Static template used by every form field; no trusted HTML, dynamic markup
-// parsing, duplicate IDs or generated SSR-sensitive tooltip identifiers.
-const fieldMessages = `@if (displayError()) {
-    <small class="vq-error" role="alert">{{ displayError() }}</small>
-  } @else if (hint()) {
-    <small class="vq-hint">{{ hint() }}</small>
-  }
-  @if (warningText()) {
-    <small class="vq-warning" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
-  }
-  @if (helpDescription()) {
-    <span class="vq-field-help-wrap">
+// Shared feedback for all field widgets. The collision-aware tooltip directive
+// escapes clipped containers and supports hover, focus, touch and Escape.
+const fieldMessages = `@if (displayError() || hint() || warningText() || helpDescription()) {
+  <div class="vq-field-status">
+    <div class="vq-field-copy">
+      @if (displayError()) {
+        <small class="vq-error" role="alert">{{ displayError() }}</small>
+      } @else if (hint()) {
+        <small class="vq-hint">{{ hint() }}</small>
+      }
+      @if (warningText()) {
+        <small class="vq-warning" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
+      }
+    </div>
+    @if (helpDescription()) {
       <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
-        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'" [attr.aria-description]="helpDescription()"
-        (focus)="helpDismissed.set(false)" (pointerenter)="helpDismissed.set(false)"
-        (keydown.escape)="helpDismissed.set(true); $event.preventDefault(); $event.stopPropagation()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
-      <span class="vq-field-tooltip" [hidden]="helpDismissed()" aria-hidden="true">{{ helpDescription() }}</span>
-    </span>
-  }`;
+        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
+        [vqTooltip]="helpDescription()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
+    }
+  </div>
+}`;
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-input",
   changeDetection: CD.OnPush,
   providers: [
@@ -645,7 +652,7 @@ export class VqInput
 @Component({
   selector: "vq-select:not([multiple])",
   changeDetection: CD.OnPush,
-  imports: [PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -918,7 +925,7 @@ export class VqSelect
 @Component({
   selector: "vq-multi-select, vq-select[multiple]",
   changeDetection: CD.OnPush,
-  imports: [PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -1237,6 +1244,7 @@ export class VqMultiSelect
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-radio",
   changeDetection: CD.OnPush,
   providers: [
@@ -1306,6 +1314,7 @@ export class VqRadio
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-switch",
   changeDetection: CD.OnPush,
   providers: [
@@ -1360,6 +1369,7 @@ export class VqSwitch
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-checkbox",
   changeDetection: CD.OnPush,
   providers: [
@@ -1421,6 +1431,7 @@ export class VqCheckbox
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-textarea",
   changeDetection: CD.OnPush,
   providers: [
@@ -1486,6 +1497,7 @@ export class VqTextarea
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-number",
   changeDetection: CD.OnPush,
   providers: [
@@ -1587,6 +1599,7 @@ export class VqNumber
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-slider",
   changeDetection: CD.OnPush,
   providers: [
@@ -1707,7 +1720,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
 @Component({
   selector: "vq-date",
   changeDetection: CD.OnPush,
-  imports: [PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay],
   providers: [
     { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqDate) },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqDate) },
@@ -1968,7 +1981,7 @@ const millisToLocalTime = (millis: number) => {
 @Component({
   selector: "vq-time",
   changeDetection: CD.OnPush,
-  imports: [PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay],
   providers: [
     { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqTime) },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTime) },
@@ -2345,6 +2358,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   protected binding() { return this.value; }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-color",
   changeDetection: CD.OnPush,
   providers: [
@@ -2397,6 +2411,7 @@ export class VqColor
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-password",
   changeDetection: CD.OnPush,
   providers: [
@@ -2493,6 +2508,7 @@ export class VqPassword
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-email",
   changeDetection: CD.OnPush,
   providers: [
@@ -2566,6 +2582,7 @@ export class VqEmail
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-search",
   changeDetection: CD.OnPush,
   providers: [
@@ -2658,6 +2675,7 @@ export class VqSearch
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-tel",
   changeDetection: CD.OnPush,
   providers: [
@@ -2807,6 +2825,7 @@ export class VqTel
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-url",
   changeDetection: CD.OnPush,
   providers: [
@@ -2878,6 +2897,7 @@ export class VqUrl
   }
 }
 @Component({
+  imports: [VqTooltipDirective],
   selector: "vq-month",
   changeDetection: CD.OnPush,
   providers: [
@@ -3666,7 +3686,7 @@ function nextAutocompleteId(): string {
 @Component({
   selector: 'vq-autocomplete',
   changeDetection: CD.OnPush,
-  imports: [PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay],
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }, { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
   styles: [field, `
     .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}

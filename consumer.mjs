@@ -488,9 +488,9 @@ try {
  assert.deepEqual(style,{width:240,frame:'52px',border:'rgb(18, 52, 86)',bg:'rgb(171, 205, 239)',radius:'14px',color:'rgb(16, 32, 48)'});
  assert.match(await page.locator('#custom-native .vq-warning').textContent(),/!Check currency/);
  const help=page.locator('#custom-native .vq-field-help');
- await help.focus();await page.locator('#custom-native .vq-field-tooltip').waitFor();
- assert.equal(await page.locator('#custom-native .vq-field-tooltip').textContent(),'Helpful explanation');
- await help.press('Escape');await page.locator('#custom-native .vq-field-tooltip').waitFor({state:'hidden'});
+ await help.focus();await page.locator('.vq-tooltip-overlay').filter({hasText:'Helpful explanation'}).waitFor();
+ assert.equal(await page.locator('.vq-tooltip-overlay').filter({hasText:'Helpful explanation'}).textContent(),'Helpful explanation');
+ await help.press('Escape');await page.locator('.vq-tooltip-overlay').filter({hasText:'Helpful explanation'}).waitFor({state:'hidden'});
  assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-surface')), '');
  assert.equal(await page.locator('#custom-unsafe').evaluate(el=>el.style.getPropertyValue('--vq-control-width')), '');
  assert.equal(await page.locator('#custom-unsafe-token input').evaluate(el=>getComputedStyle(el).backgroundImage),'none');

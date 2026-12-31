@@ -203,9 +203,9 @@ try {
       await warning.waitFor();
       assert.match(await warning.innerText(), /Review before publishing/);
       await p.locator(".demo .vq-field-help").focus();
-      await p.locator(".demo .vq-field-tooltip").waitFor();
+      await p.locator(".vq-tooltip-overlay:visible").waitFor();
       await p.keyboard.press("Escape");
-      await p.locator(".demo .vq-field-tooltip").waitFor({state:"hidden"});
+      await p.locator(".vq-tooltip-overlay:visible").waitFor({state:"hidden"});
     }
     if (hash === "#Radio") {
       const plain = p.locator(".sample .vq-radio-option");

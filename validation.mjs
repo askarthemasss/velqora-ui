@@ -96,18 +96,39 @@ try {
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
- assert.equal(await message('email').count(),0);await blur();
  await assertError('email','Enter a valid email address (name@example.com).');
  assert.match(await field('email').getAttribute('aria-description'),/valid email/);
  await field('email').fill('name@example.com');await noError('email');
+ await field('email-blur').fill('broken');
+ await noError('email-blur');await blur();await assertError('email-blur','Enter a valid email address (name@example.com).');
+ await field('email-none').fill('broken');await blur();await noError('email-none');
+ await field('default-required').fill('');await assertError('default-required','This field is required.');
+ await field('default-required').fill('restored');await noError('default-required');
+ await field('default-url').fill('broken');await assertError('default-url','Enter a valid absolute URL (https://example.com).');
+ await field('default-url').fill('https://example.com');await noError('default-url');
+ await field('default-number').fill('11');await assertError('default-number','Enter a value no greater than 10.');
+ await field('default-number').fill('10');await noError('default-number');
+ await p.locator('#default-textarea textarea').fill('a');await waitText('#default-textarea .vq-error','Enter at least 3 characters.');
+ await p.locator('#default-textarea textarea').fill('abc');await noError('default-textarea');
+ await field('default-check').uncheck();await assertError('default-check','This field is required.');
+ await field('default-check').check();await noError('default-check');
+ const help=p.locator('#email-help .vq-field-help');
+ const helpTip=p.locator('.vq-tooltip-overlay').filter({hasText:'Only your team receives updates.'});
+ await help.focus();await helpTip.waitFor();
+ assert.equal(await help.getAttribute('aria-label'),'Help for Help email');
+ const boxes=await p.locator('#email-help').evaluate(el=>({hint:el.querySelector('.vq-hint').getBoundingClientRect().right,help:el.querySelector('.vq-field-help').getBoundingClientRect().left}));
+ assert.ok(boxes.help>=boxes.hint,'help must trail feedback instead of occupying the leading side');
+ await help.press('Escape');await helpTip.waitFor({state:'hidden'});
+ await help.hover();await helpTip.waitFor();
+ await field('email').hover();await field('email').focus();await helpTip.waitFor({state:'hidden'});
+
  await field('email-custom').fill('malformed');await assertError('email-custom','Use a corporate email.');
  assert.equal(await message('optional').count(),0);
  assert.equal(await message('off').count(),0);
  await assertError('manual','Server rejected the address.');
  // Reactive validators coexist under their own keys; updates emit once per edit.
  let before=Number((await p.locator('#reactive-state').textContent()).split('|').at(-1));
- await field('reactive').fill('not-email');await blur();
- await assertError('reactive','Enter a valid email address (name@example.com).');
+ await field('reactive').fill('not-email');await assertError('reactive','Enter a valid email address (name@example.com).');await blur();
  await waitText('#reactive-state','not-email|true|true|email||'+(before+1));
  await p.locator('#untouch-reactive').click();await noError('reactive');
  await p.locator('#touch-reactive').click();await assertError('reactive','Enter a valid email address (name@example.com).');
@@ -177,7 +198,7 @@ try {
 
  // Signal Forms schema errors take priority; reset clears UI state while schema owns validity.
  assert.equal(await message('signal').count(),0);
- await field('signal').fill('bad');await blur();await assertError('signal','Use a valid schema email.');
+ await field('signal').fill('bad');await assertError('signal','Use a valid schema email.');await blur();
  await waitText('#signal-state','bad|true|true');
  await p.locator('#reset-signal').click(); await noError('signal');
  await waitText('#signal-state','bad|true|false');
@@ -185,7 +206,7 @@ try {
  await waitText('#signal-state','good@example.com|false|true');
  await p.locator('#force-invalid').click();await assertError('signal-manual','Explicit external error.');
  // Template-driven validators are registered too.
- await field('ngmodel').fill('broken');await blur();await assertError('ngmodel','Enter a valid email address (name@example.com).');
+ await field('ngmodel').fill('broken');await assertError('ngmodel','Enter a valid email address (name@example.com).');await blur();
  await waitText('#ngmail-state','broken|true|true');
  // Percentage points: no hidden scaling or rounding, native number type.
  assert.equal(await field('percent').inputValue(),'25'); assert.equal(await field('percent').getAttribute('min'),'0');

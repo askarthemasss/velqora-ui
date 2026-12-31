@@ -25,6 +25,14 @@ class TestSilentOnPush {
  <button id="blur">Blur fields</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
  <output id="email-value">{{plainEmail()}}</output>
+ <vq-email id="email-blur" label="Blur-only email" validationMode="touched"/>
+ <vq-email id="email-help" label="Help email" hint="Use your work address." tooltip="Only your team receives updates."/>
+ <vq-input id="default-required" label="Required input" [required]="true" value="initial"/>
+ <vq-url id="default-url" label="Default URL" />
+ <vq-number id="default-number" label="Default bounds" [maximum]="10"/>
+ <vq-textarea id="default-textarea" label="Default min length" [minLength]="3"/>
+ <vq-checkbox id="default-check" label="Default required checkbox" [required]="true" [checked]="true"/>
+ <vq-email id="email-none" label="Suppressed error" validationMode="none"/>
  <vq-email id="email-custom" label="Custom email" validationMode="input" [validationMessages]="{email:'Use a corporate email.'}"/>
  <vq-email id="optional" label="Optional email" validationMode="always"/>
  <vq-email id="off" label="Disabled email" value="broken" [disabled]="true" validationMode="always"/>
