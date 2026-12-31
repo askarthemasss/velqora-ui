@@ -3217,15 +3217,22 @@ export class VqTable {
           ),
         )
       : this.rows();
-    return k && this.canSort(k)
-      ? [...data].sort(
-          (a, b) =>
-            dir *
-            String(a[k] ?? "").localeCompare(String(b[k] ?? ""), undefined, {
-              numeric: true,
-            }),
-        )
-      : data;
+    if (!k || !this.canSort(k)) return data;
+    // Natural text sorting is useful for names such as "Item 2" and "Item 10",
+    // but it does not order signed or fractional numbers correctly. Determine
+    // the column type from all rows, not the current filter, so switching the
+    // search text cannot change the comparator. Mixed-type columns retain
+    // their natural-text ordering.
+    const numeric = this.rows().every((r) => r[k] == null || (typeof r[k] === "number" && Number.isFinite(r[k])));
+    return [...data].sort((a, b) => {
+      const left = a[k], right = b[k];
+      if (numeric) {
+        // Match the empty-string ordering used for nullish cells on text columns.
+        const order = left == null ? (right == null ? 0 : -1) : right == null ? 1 : Number(left) - Number(right);
+        return dir * order;
+      }
+      return dir * String(left ?? "").localeCompare(String(right ?? ""), undefined, { numeric: true });
+    });
   });
 }
 @Component({

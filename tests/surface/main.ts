@@ -29,6 +29,8 @@ import {
       [sortableColumns]="['name']" [cellText]="format" [cellTemplates]="{amount}" [pageSize]="2" [showRowCount]="false"
       (sortChanged)="sort.set($event.column+':'+$event.direction)"/>
     <output id="sort">{{sort()}}</output>
+    <vq-table id="numeric-table" [columns]="['amount']" [rows]="numericRows"/>
+    <vq-table id="natural-table" [columns]="['name']" [rows]="naturalRows"/>
     <vq-dialog id="dialog" trigger="" triggerAriaLabel="Edit" triggerIcon="✎" ariaLabel="Edit settings" closeLabel="Exit" closeIcon="✕" [showFooter]="false" [showClose]="false" [escapeCloses]="false" [backdropCloses]="true" (closed)="closed.update(n=>n+1)">
       <b vqTrigger>Open</b><b vqHeader>Custom header</b>Dialog body
     </vq-dialog><output id="closed">{{closed()}}</output>
@@ -62,6 +64,10 @@ class SurfaceTest {
   buttonEvents = signal(0);
   expanded = signal(false);
   rows: readonly VqTableRow[] = [{id:'2',name:'Bob',amount:20},{id:'1',name:'Alice',amount:10}];
+  numericRows: readonly VqTableRow[] = Object.freeze([
+    {id:'a',amount:-2},{id:'b',amount:-12},{id:'c',amount:1.2},{id:'d',amount:1.11},{id:'e',amount:1.03},{id:'f',amount:0},{id:'g',amount:null},
+  ]);
+  naturalRows: readonly VqTableRow[] = Object.freeze([{id:'a',name:'Item 10'},{id:'b',name:'Item 2'}]);
   format = (value: unknown) => String(value).toUpperCase();
   sort = signal('');
   closed = signal(0);

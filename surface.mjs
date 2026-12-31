@@ -49,6 +49,16 @@ try {
     await page.getByRole('searchbox',{name:'Search orders'}).fill('Bob');
     await page.waitForFunction(()=>document.querySelectorAll('#table tbody tr').length===1);
     assert.match(await loc('#table tbody').innerText(),/BOB/);
+    const amounts=()=>loc('#numeric-table tbody td').allTextContents();
+    await loc('#numeric-table th button').click();
+    await loc('#numeric-table th[aria-sort=ascending]').waitFor();
+    assert.deepEqual(await amounts(),['','-12','-2','0','1.03','1.11','1.2']);
+    await loc('#numeric-table th button').click();
+    await loc('#numeric-table th[aria-sort=descending]').waitFor();
+    assert.deepEqual(await amounts(),['1.2','1.11','1.03','0','-2','-12','']);
+    await loc('#natural-table th button').click();
+    await loc('#natural-table th[aria-sort=ascending]').waitFor();
+    assert.deepEqual(await loc('#natural-table tbody td').allTextContents(),['Item 2','Item 10']);
     await page.getByRole('button',{name:'Edit',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Edit settings'});await dialog.waitFor();
     assert.equal(await dialog.locator('footer').count(),0);assert.equal(await dialog.locator('h3').count(),0);
