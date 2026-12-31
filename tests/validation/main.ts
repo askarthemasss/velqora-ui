@@ -2,7 +2,7 @@ import { Component, signal, input, ChangeDetectionStrategy } from '@angular/core
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { FormField, form, email, required } from '@angular/forms/signals';
-import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor } from 'velqora-ui';
+import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor, VqTime } from 'velqora-ui';
 
 
 // A reactive control belongs to the parent, but its field sits in a separate
@@ -20,7 +20,7 @@ class TestSilentOnPush {
 
 @Component({
  selector:'test-validation',
- imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate,VqColor],
+ imports:[FormsModule,ReactiveFormsModule,FormField,TestSilentOnPush,VqInput,VqEmail,VqNumber,VqTextarea,VqPassword,VqTel,VqUrl,VqMonth,VqCheckbox,VqSelect,VqMultiSelect,VqRadio,VqSwitch,VqSlider,VqDate,VqColor,VqTime],
  template:`
  <button id="blur">Blur fields</button>
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
@@ -116,6 +116,13 @@ class TestSilentOnPush {
  <button id="color-invalid-reset" (click)="invalidColor.setValue('not a color')">Write invalid color</button>
  <vq-color id="color-empty" label="Optional color" validationMode="always"/>
  <vq-color id="color-required" label="Required color" validationMode="always" [required]="true"/>
+ <button id="lock-pickers" (click)="pickersLocked.set(!pickersLocked())">Toggle picker input lock</button>
+ <button id="disable-picker-forms" (click)="invalidDate.disable();invalidTime.disable()">Disable picker FormControls</button>
+ <button id="enable-picker-forms" (click)="invalidDate.enable();invalidTime.enable()">Enable picker FormControls</button>
+ <vq-date id="date-disabled" label="Disabled invalid date" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidDate"/>
+ <output id="date-disabled-state">{{invalidDate.value}}|{{invalidDate.invalid}}|{{invalidDate.errors?.['vqPickerValue']?.message}}</output>
+ <vq-time id="time-disabled" label="Disabled invalid time" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidTime"/>
+ <output id="time-disabled-state">{{invalidTime.value}}|{{invalidTime.invalid}}|{{invalidTime.errors?.['vqPickerValue']?.message}}</output>
  <vq-date id="date" label="Date" validationMode="always" [required]="true"/>
  `
 })
@@ -143,6 +150,9 @@ class TestValidation {
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
  invalidColor=new FormControl('nonsense',{nonNullable:true});
+ invalidDate=new FormControl('invalid',{nonNullable:true});
+ invalidTime=new FormControl('invalid',{nonNullable:true});
+ pickersLocked=signal(true);
  catalogueLocked=signal(false);
  catalogueDisabled=signal(false);
  catalogueEvents=signal('');

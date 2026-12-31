@@ -70,6 +70,29 @@ try {
  await assertError('color-invalid','Enter a six-digit RGB color (#RRGGBB).');
  await noError('color-empty');
  await assertError('color-required','This field is required.');
+
+ // Disabled pickers share the intrinsic-validation contract of other fields.
+ // Explicit disabled input and CVA disable suppress draft errors, while
+ // re-enabling still validates the stored value before the CVA unlocks.
+ const pickerErrors={ 'date-disabled':'Enter a valid date (YYYY-MM-DD).', 'time-disabled':'Enter a valid time (HH:mm or HH:mm:ss).' };
+ const expectPickers=async (disabled)=>{
+   for(const [id,error] of Object.entries(pickerErrors)){
+     await waitText('#'+id+'-state',disabled?'invalid|false|':'invalid|true|'+error);
+     assert.equal(await field(id).isDisabled(),disabled);
+     if(disabled){
+       await p.locator('#'+id+' [role=alert]').waitFor({state:'detached'});
+       assert.equal(await field(id).getAttribute('aria-invalid'),null);
+     }else{
+       await waitText('#'+id+' [role=alert]',error);
+       assert.equal(await field(id).getAttribute('aria-invalid'),'true');
+     }
+   }
+ };
+ await expectPickers(true);
+ await p.locator('#lock-pickers').click();await expectPickers(false);
+ await p.locator('#disable-picker-forms').click();await expectPickers(true);
+ await p.locator('#enable-picker-forms').click();await expectPickers(false);
+ await p.locator('#lock-pickers').click();await expectPickers(true);
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');

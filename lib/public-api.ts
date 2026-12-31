@@ -1809,7 +1809,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (editor?.type === "date" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
-  draftError = computed(() => {
+  private pickerError = computed(() => {
     if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid date (YYYY-MM-DD).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -1818,9 +1818,16 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : !this.valid(iso) ? "step" : null;
     return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : "Choose a date within the allowed range and step.") : "";
   });
+  // Keep the raw validator independent of UI disable state: during a CVA
+  // FormControl enable, Angular validates before unlocking the accessor.
+  draftError = computed(() => this.off() ? "" : this.pickerError());
   description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
-  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override validate(control: AbstractControl) {
+    if (control.disabled || this.disabled()) return null;
+    const message = this.pickerError();
+    return message ? { vqPickerValue: { message } } : super.validate(control);
+  }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
@@ -2125,7 +2132,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     if (editor?.type === "time" && editor.validity.badInput) editor.value = value ?? "";
     this.nativeBadInput.set(false);
   }
-  draftError = computed(() => {
+  private pickerError = computed(() => {
     if (this.nativePicker() && this.nativeBadInput()) return this.errorText() || this.validationMessages().pattern || "Enter a valid time (HH:mm or HH:mm:ss).";
     const raw = this.nativePicker() ? this.current() ?? "" : this.draft();
     if (!raw) return "";
@@ -2135,9 +2142,16 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : !this.valid(iso) ? "step" : null;
     return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : "Choose a time within the allowed range and step.") : "";
   });
+  // Keep the raw validator independent of UI disable state: during a CVA
+  // FormControl enable, Angular validates before unlocking the accessor.
+  draftError = computed(() => this.off() ? "" : this.pickerError());
   description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
   private validatorChanged = () => {};
-  override validate(control: AbstractControl) { return this.draftError() ? { vqPickerValue: { message: this.draftError() } } : super.validate(control); }
+  override validate(control: AbstractControl) {
+    if (control.disabled || this.disabled()) return null;
+    const message = this.pickerError();
+    return message ? { vqPickerValue: { message } } : super.validate(control);
+  }
   override registerOnValidatorChange(fn: () => void) { super.registerOnValidatorChange(fn); this.validatorChanged = fn; }
   // Form resets/writes must discard an invalid draft even if the value equals
   // the previous model. Signal Forms invokes reset() for its UI state.
