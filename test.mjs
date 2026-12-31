@@ -57,7 +57,7 @@ try {
     );
   });
   await p.waitForFunction(() =>
-    document.querySelector("output")?.textContent.includes("தமிழ்"),
+    document.querySelector(".sample output")?.textContent.includes("தமிழ்"),
   );
   for (const hash of names) {
     console.log("Testing studio", hash);
@@ -177,7 +177,7 @@ try {
       await p.locator(".sample input").fill("01234");
       await p.locator(".sample select").selectOption("+65");
       await p.waitForFunction(() =>
-        document.querySelector("output").textContent.includes("+6501234"),
+        document.querySelector(".sample output").textContent.includes("+6501234"),
       );
     }
     if (hash === "#Textarea") {
@@ -378,7 +378,7 @@ try {
         )
         .first();
       await el.waitFor();
-      const out = p.locator("output");
+      const out = p.locator(".sample output");
       if (hash === "#Input" && j === 3) {
         const toggle = p.locator(".sample").getByRole("button",{name:"Toggle sample server error"});
         await toggle.click();
@@ -398,7 +398,7 @@ try {
         console.log(j, await out.innerText(), errors);
         await p.waitForFunction(
           (j) =>
-            document.querySelector("output").textContent.includes("Case" + j),
+            document.querySelector(".sample output").textContent.includes("Case" + j),
           j,
         );
       }
@@ -420,7 +420,7 @@ try {
         await p.locator(".sample dialog").waitFor({ state: "hidden" });
         await p.waitForFunction(
           (remove) =>
-            document.querySelector("output").textContent.includes("test") !==
+            document.querySelector(".sample output").textContent.includes("test") !==
             remove,
           removing,
         );
@@ -435,13 +435,13 @@ try {
       await p.locator(".sample .vq-trigger").click();
       await p.locator(".sample .vq-empty").click();
       await p.waitForFunction(
-        () => document.querySelector("output").textContent.trim() === '""',
+        () => document.querySelector(".sample output").textContent.trim() === '""',
       );
     }
     if (hash === "#Table") {
       await p.locator(".sample").getByRole("button", { name: /Build/ }).click();
-      await p.waitForSelector("th[aria-sort=ascending]");
-      assert.equal(await p.locator("td").first().innerText(), "Atlas");
+      await p.waitForSelector(".sample th[aria-sort=ascending]");
+      await p.waitForFunction(() => document.querySelector(".sample td")?.textContent.trim() === "Atlas");
     }
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();
