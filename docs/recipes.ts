@@ -2,6 +2,11 @@ export const recipes: Record<
   string,
   { title: string; example: string; desc: string }[]
 > = {
+  Menu: [{"title": "Keyboard interaction", "desc": "Action commands, not selectable values. Arrow keys move, Enter runs, Escape returns focus.", "example": "<vq-menu label=\"Project actions\" [items]=\"[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]\" />"}],
+  Drawer: [{"title": "Contextual details", "desc": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction.", "example": "<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>"}],
+  Segmented: [{"title": "Keyboard interaction", "desc": "Native radio semantics for a compact, mutually exclusive choice. Use stable IDs.", "example": "<vq-segmented label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]\" [fullWidth]=\"true\" value=\"dev\"/>"}],
+  Chips: [{"title": "Keyboard interaction", "desc": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected.", "example": "<vq-chips label=\"Topics\" [maxTags]=\"5\" [maxTagLength]=\"24\" [value]=\"['Angular']\" hint=\"Add a different topic\"/>"}],
+
   Input: [
     {
       title: "Placeholder and limit",

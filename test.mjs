@@ -30,7 +30,7 @@ try {
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 40);
+  assert.equal(names.length, 44);
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -425,6 +425,14 @@ try {
           removing,
         );
       }
+      if (hash === "#Segmented") {
+        await p.locator(".sample input").nth(1).check();
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("prod"));
+      }
+      if (hash === "#Chips") {
+        await el.fill("Topic "+j);await el.press("Enter");
+        await p.waitForFunction(n=>document.querySelector(".sample output")?.textContent.includes("Topic "+n),j);
+      }
       if (hash === "#Radio") {
         await p.locator(".sample input").last().check();
         await p.waitForTimeout(50);
@@ -455,10 +463,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 201, "All maintained enterprise recipes must render");
+  assert.equal(total, 205, "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
-    names.length + " previews, " + total + " recipes, 95 field binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, 105 field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();

@@ -198,5 +198,25 @@
     "example": "import { Component } from '@angular/core';\nimport { VqAutocomplete } from 'velqora-ui';\n\n@Component({\n selector: 'app-example',\n imports: [VqAutocomplete],\n template: `<vq-autocomplete class=\"brand-control\" label=\"Fruit\" [(value)]=\"entry\" [suggestions]=\"[{value:'apple',label:'Apple'},{value:'banana',label:'Banana'}]\" [clearable]=\"true\" prefixIcon=\"⌕\" [minQueryLength]=\"1\" panelClass=\"brand-suggestions\" optionGap=\"6px\" (queryChange)=\"query = $event\" (suggestionSelected)=\"last = $event.value\" />`\n})\nexport class Example { entry = ''; query = ''; last = ''; }",
     "css": "vq-autocomplete.brand-control { --vq-accent:#6241ba; --vq-radius:12px; --vq-option-gap:6px; }",
     "note": "Free-text input with accessible suggestions; select an available item or enter arbitrary text. Use Select for a strict choice ID."
+  },
+  "Menu": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqMenu } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqMenu], template: `<vq-menu class=\"brand-control\" label=\"Project actions\" [items]=\"[{id:'edit',label:'Edit'},{id:'archive',label:'Archive'},{id:'delete',label:'Delete',disabled:true}]\" (action)=\"lastAction=$event\"/>`})\nexport class Example { lastAction=\"\" }\n",
+    "css": "vq-menu.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
+    "note": "Action commands, not selectable values. Arrow keys move, Enter runs, Escape returns focus."
+  },
+  "Drawer": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqDrawer } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqDrawer], template: `<vq-drawer class=\"brand-control\" trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>`})\nexport class Example {  }\n",
+    "css": "vq-drawer.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
+    "note": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction."
+  },
+  "Segmented": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqSegmented } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqSegmented], template: `<vq-segmented class=\"brand-control\" label=\"Environment\" [options]=\"[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging',disabled:true}]\" [fullWidth]=\"true\" value=\"dev\"/>`})\nexport class Example {  }\n",
+    "css": "vq-segmented.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
+    "note": "Native radio semantics for a compact, mutually exclusive choice. Use stable IDs."
+  },
+  "Chips": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({selector:'app-example', imports:[VqChips], template: `<vq-chips class=\"brand-control\" label=\"Topics\" [maxTags]=\"5\" [maxTagLength]=\"24\" [value]=\"['Angular']\" hint=\"Use Enter to add a tag\"/>`})\nexport class Example {  }\n",
+    "css": "vq-chips.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
+    "note": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected."
   }
 }

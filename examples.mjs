@@ -30,7 +30,7 @@ function collect(node) {
 try {
   collect(source);
   const advanced = JSON.parse(readFileSync("docs/customization.json", "utf8"));
-  assert.equal(Object.keys(advanced).length, 40);
+  assert.equal(Object.keys(advanced).length, 44);
   for (const [component, { example, css, note }] of Object.entries(advanced)) {
     assert.ok(example && css && note, component + " missing customization");
     const name = "advanced-" + component + ".ts";
@@ -40,7 +40,7 @@ try {
   const workflow = readFileSync("docs/form-workflow.ts", "utf8");
   writeFileSync(dir + "/form-workflow.ts", workflow);
   files.push("form-workflow.ts");
-  assert.equal(files.length, 157, "All binding modes, 40 standalone customizations and real form workflow must compile");
+  assert.equal(files.length, 173, "All binding modes, 44 standalone customizations and real form workflow must compile");
   writeFileSync(
     dir + "/tsconfig.json",
     JSON.stringify({

@@ -54,7 +54,7 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete,
+  VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -75,6 +75,7 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
   Select: VqSelect,
   MultiSelect: VqMultiSelect,

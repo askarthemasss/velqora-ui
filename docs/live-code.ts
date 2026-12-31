@@ -22,6 +22,10 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Menu: {inputs:{label:"Project actions",items:[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}]}},
+  Drawer:{inputs:{trigger:"View details",title:"Project details"},content:"Build completed. Review deployment details."},
+  Segmented:{inputs:{label:"Environment",value:"dev",options}},
+  Chips:{inputs:{label:"Topics",value:["Angular"]}},
   Input: { inputs: { label: "Project name", value: "Orbit" } },
   Select: { inputs: { label: "Environment", value: "prod", options } },
   MultiSelect: {
@@ -454,7 +458,7 @@ export function validJson(
     v[k] === undefined || typeof v[k] === "string";
   const optionalBool = (v: Record<string, unknown>, k: string) =>
     v[k] === undefined || typeof v[k] === "boolean";
-  if (key === "value" && name === "MultiSelect")
+  if (key === "value" && (name === "MultiSelect" || name === "Chips"))
     return list && value.every((v) => typeof v === "string");
   if (key === "columns")
     return (
@@ -503,6 +507,7 @@ export function validJson(
           optionalBool(v, "disabled"),
       )
     );
+  if (key === "items" && name === "Menu") return objects && value.every(v=>keys(v,["id","label","disabled","icon"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalBool(v,"disabled") && optionalString(v,"icon")) && new Set(value.map(v=>v.id)).size===value.length;
   if (key === "items")
     return (
       objects &&
