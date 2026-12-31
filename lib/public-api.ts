@@ -3791,6 +3791,64 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     }
   }
 }
+/** Modal side sheet for contextual content; logical side respects RTL. */
+@Component({
+  selector: 'vq-drawer',
+  changeDetection: CD.OnPush,
+  styles: [controlDensity,`
+    :host{display:inline-block;max-width:100%;--a:var(--vq-accent,#5344ce);color:var(--vq-text,inherit)}
+    button{font:inherit;cursor:pointer;color:inherit;background:var(--vq-surface,Canvas);border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size)}
+    button:focus-visible{outline:2px solid var(--a);outline-offset:2px}button:disabled{opacity:.5}
+    dialog{box-sizing:border-box;position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:0;margin:0;width:min(var(--drawer-width,24rem),100%);max-width:100%;height:100%;height:100dvh;max-height:100%;padding:0;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:0;border-inline-start:1px solid var(--vq-border,#9598ad);box-shadow:0 8px 36px #0003}
+    dialog[data-side=start]{inset-inline-start:0;inset-inline-end:auto;border-inline-start:0;border-inline-end:1px solid var(--vq-border,#9598ad)}
+    dialog[open]{display:flex;flex-direction:column}
+    dialog::backdrop{background:#0006}
+    header,footer{padding:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+    header{border-bottom:1px solid var(--vq-border,#9598ad)}header h2{font-size:1rem;margin:0;flex:1;overflow-wrap:anywhere}
+    header button{margin-inline-start:auto;flex:none}
+    section{padding:1rem;min-height:0;flex:1;overflow:auto;overflow-wrap:anywhere}
+    footer{border-top:1px solid var(--vq-border,#9598ad);justify-content:flex-end}
+  `],
+  host:{'[attr.data-density]':'density()','[style.--drawer-width]':'width() || null'},
+  template:`<button type="button" [disabled]="disabled()" (click)="show(box)" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>
+    <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()"
+      (cancel)="cancel($event,box)" (close)="onClosed()" (click)="backdrop($event,box)">
+      <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" (click)="box.close()">×</button></header>
+      <section><ng-content/></section>
+      @if(showFooter()){<footer><ng-content select="[vqFooter]"/><button type="button" (click)="box.close()">{{closeLabel()}}</button></footer>}
+    </dialog>`,
+})
+export class VqDrawer {
+  trigger=input('Open drawer');
+  title=input('');
+  ariaLabel=input('');
+  width=input('',{transform:optionalWidth});
+  side=input<'start'|'end'>('end');
+  density=input<'compact'|'regular'|'large'>('regular');
+  disabled=input(false);
+  escapeCloses=input(true);
+  backdropCloses=input(true);
+  closeLabel=input('Close');
+  showFooter=input(false);
+  opened=output<void>();
+  closed=output<void>();
+  visible=signal(false);
+  private opener:HTMLElement|null=null;
+  private host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  ngOnChanges(){if(this.disabled())this.host.querySelector<HTMLDialogElement>('dialog[open]')?.close();}
+  show(box:HTMLDialogElement){
+    if(this.disabled()||box.open)return;
+    const active=box.ownerDocument.activeElement;this.opener=active instanceof HTMLElement?active:null;
+    box.showModal();this.visible.set(true);this.opened.emit();
+  }
+  cancel(event:Event,box:HTMLDialogElement){event.preventDefault();if(this.escapeCloses())box.close();}
+  onClosed(){this.visible.set(false);if(this.opener?.isConnected)this.opener.focus();this.opener=null;this.closed.emit();}
+  backdrop(event:MouseEvent,box:HTMLDialogElement){
+    if(!this.backdropCloses()||event.target!==box)return;
+    const r=box.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)box.close();
+  }
+}
 @Component({
   selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,

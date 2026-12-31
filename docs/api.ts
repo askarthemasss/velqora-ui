@@ -1144,6 +1144,21 @@ export const api: Record<string,string[]> = {
     "tooltip = input(\"\");",
     "committed = output<T>();"
   ],
+  "Drawer": [
+    "trigger=input('Open drawer');",
+    "title=input('');",
+    "ariaLabel=input('');",
+    "width=input('',{transform:optionalWidth});",
+    "side=input<'start'|'end'>('end');",
+    "density=input<'compact'|'regular'|'large'>('regular');",
+    "disabled=input(false);",
+    "escapeCloses=input(true);",
+    "backdropCloses=input(true);",
+    "closeLabel=input('Close');",
+    "showFooter=input(false);",
+    "opened=output<void>();",
+    "closed=output<void>();"
+  ],
   "Pagination": [
     "pageSize = model(0);",
     "pageSizes = input<readonly number[]>([5, 10, 25, 50]);",
