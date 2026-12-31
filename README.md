@@ -258,7 +258,7 @@ vq-select.office {
   --vq-radius: 12px;
   --vq-list-height: 14rem;
 }
-vq-select.office .vq-option[aria-pressed="true"] { font-weight: 700; }
+vq-select.office .vq-option[aria-selected="true"] { font-weight: 700; }
 ```
 
 ### Deferred loading

@@ -224,7 +224,7 @@ try {
     if (hash === "#MultiSelect") {
       await p.locator(".recipes > nav").getByText("Spaced selections and custom chips", {exact:true}).click();
       await p.locator(".demo .vq-trigger").click();
-      const selected = p.locator(".demo .vq-option[aria-pressed=true]");
+      const selected = p.locator(".demo .vq-option[aria-selected=true]");
       await selected.nth(1).waitFor();
       const first = await selected.nth(0).boundingBox(), second = await selected.nth(1).boundingBox();
       assert.ok(second.y - first.y - first.height >= 7, "selected options have visual separation");
@@ -414,7 +414,7 @@ try {
           .filter({ hasText: "Staging" });
         const removing =
           hash === "#MultiSelect" &&
-          (await option.getAttribute("aria-pressed")) === "true";
+          (await option.getAttribute("aria-selected")) === "true";
         await option.click();
         if (hash === "#MultiSelect") await p.keyboard.press("Escape");
         await p.locator(".sample dialog").waitFor({ state: "hidden" });

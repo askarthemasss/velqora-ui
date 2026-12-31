@@ -544,7 +544,7 @@ section:has(> .vq-panel){position:relative}
 .vq-panel input{margin:0 0 6px;min-height:var(--_vq-size)}
 .vq-list{overflow:auto;max-height:var(--vq-list-height,16rem);scrollbar-width:thin}
 .vq-option{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:var(--_vq-font);min-height:var(--_vq-size);padding:var(--_vq-block-pad) var(--_vq-inline-pad);text-align:start;border-radius:calc(var(--r)*.7);overflow-wrap:anywhere}
-.vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-chip{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
+.vq-option:hover:not(:disabled),.vq-option[aria-pressed=true],.vq-option[aria-selected=true],.vq-chip{background:var(--wash);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-option:focus-visible{outline-offset:-2px}.vq-chip{padding:.125rem .5rem;border-radius:999px;font-size:.85em;overflow-wrap:anywhere;min-height:var(--_vq-target)}
 .vq-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .vq-clear{min-height:var(--_vq-target);min-width:var(--_vq-target);font-size:.82em;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));margin-inline-start:auto}
@@ -560,7 +560,7 @@ section:has(> .vq-panel){position:relative}
 .vq-clock{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vq-clock div{display:grid;max-height:13rem;overflow-y:auto;scrollbar-width:thin;gap:3px;padding:4px}
 .vq-panel button:hover:enabled{background:var(--wash)}
-.vq-panel button[aria-pressed=true]:enabled{background-color:var(--a);color:var(--vq-on-accent,white)}
+.vq-panel button:is([aria-pressed=true],[aria-selected=true]):enabled{background-color:var(--a);color:var(--vq-on-accent,white)}
 .vq-panel button:disabled{opacity:.36}.vq-days small{margin:0;padding:6px 0}
 .vq-panel footer{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--edge);color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)))}
 .vq-panel footer button{min-height:var(--_vq-target);min-width:var(--_vq-target)}
@@ -730,9 +730,12 @@ export class VqInput
       [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
+      aria-haspopup="listbox"
       [attr.aria-expanded]="expanded() && !blocked()"
+      [attr.aria-controls]="expanded() && !blocked() ? feedbackId('options') : null"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
+      (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
       <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
       @if (showCaret()) {
@@ -753,8 +756,7 @@ export class VqInput
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
-        [attr.aria-label]="accessibleName()"
-        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.aria-label]="(accessibleName() || 'Choice') + ' options' "
       >
         @if (searchable()) {
           <input
@@ -768,7 +770,8 @@ export class VqInput
           />
         }
 
-        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()">
+        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" role="listbox"
+          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
           @if (
             !required() && !clearable() && !loading() && !query() && current()
           ) {
@@ -776,22 +779,27 @@ export class VqInput
               type="button"
               class="vq-option vq-empty"
               [class]="optionClass()"
-              [tabIndex]="effectiveTabIndex()"
+              role="option" aria-selected="false"
+              [attr.data-choice-index]="-1"
+              [tabIndex]="choiceTabIndex(-1)"
+              (focus)="activeChoice.set(undefined)"
               (click)="close(trigger); clear()"
             >
               {{ placeholder() }}
             </button>
           }
-          @if (loading()) {
-            <small role="status">{{ loadingText() }}</small>
-          } @else {
-            @for (x of matches(); track x.id) {
+          @if (!loading()) {
+            @for (x of matches(); track x.id; let i = $index) {
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                [tabIndex]="effectiveTabIndex()"
-                [attr.aria-pressed]="selected().has(x.id)"
+                role="option"
+                [attr.aria-selected]="selected().has(x.id)"
+                [attr.aria-disabled]="x.disabled || null"
+                [attr.data-choice-index]="i"
+                [tabIndex]="choiceTabIndex(i)"
+                (focus)="activeChoice.set(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
@@ -800,11 +808,11 @@ export class VqInput
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            } @empty {
-              <small role="status">{{ emptyText() }}</small>
             }
           }
         </div>
+        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
     ${fieldMessages}
@@ -815,6 +823,21 @@ export class VqSelect
   implements FormValueControl<string>
 {
   expanded = signal(false);
+  activeChoice = signal<string | null | undefined>(null);
+  private typeAhead = "";
+  private typedAt = 0;
+  choiceTabIndex(index: number): number {
+    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    const options = this.matches();
+    const active = this.activeChoice();
+    const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
+    // Selected enabled row is the initial tab stop; search remains its own
+    // editable field. Disabled results never receive roving focus.
+    const selected = options.findIndex(x => !x.disabled && this.selected().has(x.id));
+    const first = options.findIndex(x => !x.disabled);
+    const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
+    return index === target ? this.effectiveTabIndex() : -1;
+  }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
     if (this.blocked()) this.collapse();
@@ -829,6 +852,8 @@ export class VqSelect
       this.expandedChange.emit(false);
     }
     this.resetSearch();
+    this.activeChoice.set(null);
+    this.typeAhead = "";
   }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(
@@ -837,17 +862,17 @@ export class VqSelect
       this.current() ||
       this.placeholder(),
   );
-  show(root: HTMLElement) {
+  show(root: HTMLElement, backwards = false) {
     if (this.blocked() || this.expanded()) return;
+    this.activeChoice.set(null);
     this.expanded.set(true);
     this.expandedChange.emit(true);
     setTimeout(() => {
-      if (this.expanded() && root.contains(root.ownerDocument.activeElement))
-        root
-          .querySelector<HTMLElement>(
-            ".vq-panel input,.vq-option:not(:disabled)",
-          )
-          ?.focus();
+      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
+      const search = root.querySelector<HTMLElement>(".vq-panel input");
+      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
+      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
+      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
     });
   }
   close(trigger: HTMLButtonElement) {
@@ -863,33 +888,29 @@ export class VqSelect
     }
   }
   move(e: KeyboardEvent, root: HTMLElement) {
-    if (
-      !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) ||
-      e.isComposing
-    )
-      return;
-    if (
-      (e.target as HTMLElement).tagName === "INPUT" &&
-      ["Home", "End"].includes(e.key)
-    )
-      return;
-    const rows = Array.from(
-      root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"),
-    );
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    const target = e.target as HTMLElement;
+    const isInput = target.tagName === "INPUT";
+    if (isInput && ["Home", "End"].includes(e.key)) return;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
     if (!rows.length) return;
-    e.preventDefault();
-    const i = rows.indexOf(e.target as HTMLElement);
-    rows[
-      e.key === "Home"
-        ? 0
-        : e.key === "End"
-          ? rows.length - 1
-          : e.key === "ArrowDown"
-            ? (i + 1) % rows.length
-            : i <= 0
-              ? rows.length - 1
-              : i - 1
-    ].focus();
+    const i = rows.indexOf(target);
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      rows[e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 :
+        e.key === "ArrowDown" ? (i + 1) % rows.length : i <= 0 ? rows.length - 1 : i - 1].focus();
+      return;
+    }
+    // Native input owns text editing and composition. Option type-ahead is
+    // independent of query filtering and never changes the selected model.
+    if (isInput || i < 0 || e.key.length !== 1 || e.key === " ") return;
+    const now = Date.now();
+    this.typeAhead = (now - this.typedAt < 600 ? this.typeAhead : "") + e.key.toLocaleLowerCase();
+    this.typedAt = now;
+    const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
+    const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
+    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
     if ((e as KeyboardEvent).isComposing) return;
@@ -939,6 +960,7 @@ export class VqSelect
   });
   filter(event: Event) {
     const q = (event.target as HTMLInputElement).value;
+    this.activeChoice.set(null);
     this.query.set(q);
     this.searchChange.emit(q);
   }
@@ -1004,9 +1026,12 @@ export class VqSelect
       [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
+      aria-haspopup="listbox"
       [attr.aria-expanded]="expanded() && !blocked()"
+      [attr.aria-controls]="expanded() && !blocked() ? feedbackId('options') : null"
       (click)="expanded() ? close(trigger) : show(root)"
       (keydown.arrowdown)="show(root); $event.preventDefault()"
+      (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
       <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
       @if (showCaret()) {
@@ -1043,8 +1068,7 @@ export class VqSelect
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
-        [attr.aria-label]="accessibleName()"
-        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.aria-label]="(accessibleName() || 'Choice') + ' options' "
       >
         @if (searchable()) {
           <input
@@ -1068,17 +1092,20 @@ export class VqSelect
             {{ selectMatchesText() }}
           </button>
         }
-        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3">
-          @if (loading()) {
-            <small role="status">{{ loadingText() }}</small>
-          } @else {
-            @for (x of matches(); track x.id) {
+        <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3" role="listbox" aria-multiselectable="true"
+          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
+          @if (!loading()) {
+            @for (x of matches(); track x.id; let i = $index) {
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                [tabIndex]="effectiveTabIndex()"
-                [attr.aria-pressed]="selected().has(x.id)"
+                role="option"
+                [attr.aria-selected]="selected().has(x.id)"
+                [attr.aria-disabled]="x.disabled || null"
+                [attr.data-choice-index]="i"
+                [tabIndex]="choiceTabIndex(i)"
+                (focus)="activeChoice.set(x.id)"
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
@@ -1087,11 +1114,11 @@ export class VqSelect
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            } @empty {
-              <small role="status">{{ emptyText() }}</small>
             }
           }
         </div>
+        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
     ${fieldMessages}
@@ -1102,6 +1129,21 @@ export class VqMultiSelect
   implements FormValueControl<string[]>
 {
   expanded = signal(false);
+  activeChoice = signal<string | null | undefined>(null);
+  private typeAhead = "";
+  private typedAt = 0;
+  choiceTabIndex(index: number): number {
+    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    const options = this.matches();
+    const active = this.activeChoice();
+    const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
+    // Selected enabled row is the initial tab stop; search remains its own
+    // editable field. Disabled results never receive roving focus.
+    const selected = options.findIndex(x => !x.disabled && this.selected().has(x.id));
+    const first = options.findIndex(x => !x.disabled);
+    const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
+    return index === target ? this.effectiveTabIndex() : -1;
+  }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
     if (this.blocked()) this.collapse();
@@ -1116,6 +1158,8 @@ export class VqMultiSelect
       this.expandedChange.emit(false);
     }
     this.resetSearch();
+    this.activeChoice.set(null);
+    this.typeAhead = "";
   }
   lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
   summary = computed(() =>
@@ -1125,17 +1169,17 @@ export class VqMultiSelect
         : this.selected().size + " " + this.selectedText()
       : this.placeholder(),
   );
-  show(root: HTMLElement) {
+  show(root: HTMLElement, backwards = false) {
     if (this.blocked() || this.expanded()) return;
+    this.activeChoice.set(null);
     this.expanded.set(true);
     this.expandedChange.emit(true);
     setTimeout(() => {
-      if (this.expanded() && root.contains(root.ownerDocument.activeElement))
-        root
-          .querySelector<HTMLElement>(
-            ".vq-panel input,.vq-option:not(:disabled)",
-          )
-          ?.focus();
+      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
+      const search = root.querySelector<HTMLElement>(".vq-panel input");
+      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
+      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
+      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
     });
   }
   close(trigger: HTMLButtonElement) {
@@ -1151,33 +1195,29 @@ export class VqMultiSelect
     }
   }
   move(e: KeyboardEvent, root: HTMLElement) {
-    if (
-      !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) ||
-      e.isComposing
-    )
-      return;
-    if (
-      (e.target as HTMLElement).tagName === "INPUT" &&
-      ["Home", "End"].includes(e.key)
-    )
-      return;
-    const rows = Array.from(
-      root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"),
-    );
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    const target = e.target as HTMLElement;
+    const isInput = target.tagName === "INPUT";
+    if (isInput && ["Home", "End"].includes(e.key)) return;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
     if (!rows.length) return;
-    e.preventDefault();
-    const i = rows.indexOf(e.target as HTMLElement);
-    rows[
-      e.key === "Home"
-        ? 0
-        : e.key === "End"
-          ? rows.length - 1
-          : e.key === "ArrowDown"
-            ? (i + 1) % rows.length
-            : i <= 0
-              ? rows.length - 1
-              : i - 1
-    ].focus();
+    const i = rows.indexOf(target);
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      rows[e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 :
+        e.key === "ArrowDown" ? (i + 1) % rows.length : i <= 0 ? rows.length - 1 : i - 1].focus();
+      return;
+    }
+    // Native input owns text editing and composition. Option type-ahead is
+    // independent of query filtering and never changes the selected model.
+    if (isInput || i < 0 || e.key.length !== 1 || e.key === " ") return;
+    const now = Date.now();
+    this.typeAhead = (now - this.typedAt < 600 ? this.typeAhead : "") + e.key.toLocaleLowerCase();
+    this.typedAt = now;
+    const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
+    const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
+    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
     if ((e as KeyboardEvent).isComposing) return;
@@ -1232,6 +1272,7 @@ export class VqMultiSelect
   });
   filter(event: Event) {
     const q = (event.target as HTMLInputElement).value;
+    this.activeChoice.set(null);
     this.query.set(q);
     this.searchChange.emit(q);
   }
