@@ -84,7 +84,7 @@ The expanded studio and component guides show a required/optional API table, a s
 
 Field components allow an optional visible label; provide `ariaLabel` or `ariaLabelledBy` if the label is omitted. The shared field styling inputs accept validated color and sizing values, and `controlClass` targets the inner control. Warning text is separate from invalid/error state; helpText or tooltip controls the keyboard-accessible help icon. Keep custom validators in Angular forms. Use `(committed)` for accepted user changes and the original typed model Change events for direct binding. Programmatic/CVA writes do not trigger committed.
 
-Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to slider selection; `pickerVariant="wheel"` keeps the previous scrolling-column design and `pickerVariant="list"` provides compact dropdowns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
+Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to compact hour/minute dropdowns (`pickerVariant="list"`); `pickerVariant="slider"` preserves the 0.3.4 slider design and `pickerVariant="wheel"` retains scrolling columns. Number accepts `format="percent"` (25 means 25%, not 0.25). Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
 
 ### Release history
 
@@ -140,7 +140,7 @@ The following real studio screenshots were captured on a local candidate build (
 
 <details><summary>Time, numeric and email examples</summary>
 
-![Time picker default sliders](media/Time.png)
+![Time picker optional slider design](media/Time.png)
 
 ![Percentage value with a visible upper bound error](media/Number.png)
 

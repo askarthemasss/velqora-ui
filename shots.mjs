@@ -33,7 +33,7 @@ try {
   await page.locator('.recipes').screenshot({path:'media/Table.png',animations:'disabled'});
   await show('Time');
   await page.locator('.sample .vq-suffix').click();
-  await page.locator('.sample input[type=range]').first().waitFor();
+  await page.locator('.sample select[aria-label="Hour"]').waitFor();
   await save('Time');
   await page.keyboard.press('Escape');
   await show('Number');
