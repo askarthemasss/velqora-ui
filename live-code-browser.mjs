@@ -334,6 +334,13 @@ try {
   assert.doesNotMatch(await code.innerText(), /disabled/);
   await findInput("label");
   await builder.getByRole("button", { name: "Use default for label" }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#custom-label")?.value === "" &&
+      !document
+        .querySelector(".builder-code pre")
+        ?.textContent.includes("label="),
+  );
   assert.equal(await builder.locator("#custom-label").inputValue(), "");
   assert.doesNotMatch(await code.innerText(), /label=/);
   await builder.locator("#custom-label").fill("Project name");
