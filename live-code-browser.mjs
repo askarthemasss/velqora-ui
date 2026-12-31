@@ -14,11 +14,9 @@ const files = [];
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
-  await page
-    .context()
-    .grantPermissions(["clipboard-read", "clipboard-write"], {
-      origin: new URL(base).origin,
-    });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(base).origin,
+  });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const components = Object.keys(
@@ -78,6 +76,35 @@ try {
     if (["Input", "Number", "Time", "Select"].includes(name))
       assert.equal(await page.locator(".tabs button").count(), 5);
   }
+  // A preview-originated model update must not leave Angular's input cache
+  // stale when an editor restores the original value.
+  await goto("Checkbox");
+  const previewCheckbox = stage.locator("input[type=checkbox]");
+  const editorCheckbox = builder.locator("#custom-checked");
+  assert.equal(await previewCheckbox.isChecked(), true);
+  await previewCheckbox.uncheck();
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".builder-code pre")
+      .textContent.includes('[checked]="false"'),
+  );
+  assert.equal(await editorCheckbox.isChecked(), false);
+  await editorCheckbox.check();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".builder-stage input[type=checkbox]").checked ===
+      true,
+  );
+  await previewCheckbox.uncheck();
+  await builder.getByRole("button", { name: "Reset customization" }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".builder-stage input[type=checkbox]")?.checked &&
+      document
+        .querySelector(".builder-code pre")
+        .textContent.includes('[checked]="true"'),
+  );
+  assert.equal(await editorCheckbox.isChecked(), true);
   await goto("Input");
   const original = await code.innerText();
   assert.match(original, /label="Project name"/);
@@ -135,6 +162,10 @@ try {
       .textContent.includes('value="New project"'),
   );
   await capture("Input");
+  await builder.locator("#custom-value").fill("Orbit");
+  await page.waitForFunction(
+    () => document.querySelector(".builder-stage input").value === "Orbit",
+  );
   await goto("Select");
   const valid = JSON.stringify([
     { id: "x", label: 'Option "A" & {B}' },
@@ -232,6 +263,12 @@ try {
   await stage.locator("input[type=password]").fill("not-for-copy");
   assert.doesNotMatch(await code.innerText(), /not-for-copy/);
   await capture("Password");
+  await builder.getByRole("button", { name: "Reset customization" }).click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".builder-stage input[type=password]")?.value ===
+      "",
+  );
   await goto("TooltipDirective");
   await builder.locator("#custom-vqTooltip").fill("Custom tooltip");
   await stage.getByRole("button", { name: "Export" }).focus();

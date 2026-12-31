@@ -626,6 +626,11 @@ export class StudioCustomizer implements OnInit {
     this.reset();
   }
   reset() {
+    // Recreate the preview on explicit reset so private, unbound and
+    // transient internal state is reset as well as the configured inputs.
+    this.anchor()?.clear();
+    this.ref = undefined;
+    this.applied = {};
     const config = structuredClone(seeds[this.name()].inputs);
     this.config.set(config);
     const quick = [
@@ -670,7 +675,9 @@ export class StudioCustomizer implements OnInit {
             (f) => f.model && f.name + "Change" === out.templateName,
           );
           if (field && this.name() !== "Password" && isLiteral(value)) {
-            // Model changes from the preview update the same source as the editor.
+            // Synchronize Angular's ComponentRef input cache as well as the
+            // editor. Otherwise restoring an earlier input can be skipped.
+            this.ref?.setInput(field.name, value);
             this.applied = { ...this.applied, [field.name]: value };
             this.config.update((previous) => ({
               ...previous,
