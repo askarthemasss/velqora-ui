@@ -88,7 +88,7 @@ Field components allow an optional visible label; provide `ariaLabel` or `ariaLa
 
 Radio choices are plain by default; opt into boxed style. Checkbox labels can be omitted without losing accessible naming. MultiSelect exposes independent selection spacing, labels, glyphs and chip display. Date and Time custom pickers no longer combine a native chooser with their panel; explicit native mode is available. Time defaults to compact hour/minute dropdowns (`pickerVariant="list"`); `pickerVariant="slider"` preserves the 0.3.4 slider design and `pickerVariant="wheel"` retains scrolling columns. Number accepts `format="percent"` (25 means 25%, not 0.25). Default input validation reveals errors after editing, blur or owning-form submission. Use submit-only validation when the application should surface errors after a submit attempt; use the submitted input for direct/app-managed forms. Angular owns async validation: pending reflects its current state and does not lock editing. Local validation feedback is configurable with `validationMode`, `validationMessages` and a typed `validateValue` function that returns a corrective message or null; apply Angular validators for business rules.
 
-The unreleased component expansion adds action menus (`vq-menu`: command IDs, not selected form values), modal logical-side drawers (`vq-drawer`: focus containment), mutually exclusive segmented controls (`vq-segmented`: native radio semantics) and free-form tag input (`vq-chips`: typed string arrays, duplicate and limit feedback). Each has a live Studio preview, copyable Angular examples and a component guide. These additions are source-only until a separately reviewed version is built and published.
+The unreleased component expansion adds action menus (`vq-menu`: command IDs, not selected form values), modal logical-side drawers (`vq-drawer`: focus containment), mutually exclusive segmented controls (`vq-segmented`: native radio semantics) and free-form tag input (`vq-chips`: typed string arrays, duplicate and limit feedback). Each has a live Studio preview, copyable Angular examples and a component guide. These additions are included in the local 0.3.8 candidate archive, not the latest published npm version. The candidate is not published yet.
 
 ### Release history
 
@@ -100,7 +100,7 @@ The [release notes](https://velqora-docs.pages.dev/release-notes/) distinguish n
 
 </details>
 
-The latest verified npm version is **0.3.4**; the **0.3.7 accessibility candidate** is not yet published. Evaluate the current candidate by building locally and installing `dist/docs/browser/velqora-ui-0.3.7.tgz` in an Angular application.
+The latest verified npm version is **0.3.4**; the **0.3.8 enterprise candidate** is not yet published. The 0.3.5, 0.3.6 and 0.3.7 snapshots remain archived, not npm releases. Evaluate the current candidate locally using the reviewed `releases/velqora-ui-0.3.8.tgz` archive or the identical archive built at `dist/docs/browser/velqora-ui-0.3.8.tgz`. Check it against `releases/SHA256SUMS` before installing in an Angular application.
 
 ## Multiple selection
 
@@ -188,14 +188,14 @@ export class ProfileFields {
 
 ## Component directory
 
-The following component and directive links open the live preview, recipes, CSS selectors and API reference. For example, [Password](https://velqora-docs.pages.dev/#Password) exports `VqPassword` and renders as `<vq-password>`.
+The following component and directive links open the studio previews, recipes, CSS selectors and API reference when the corresponding documentation version is deployed. New 0.3.8-only entries also have local guides and require the candidate archive; they are not available in npm 0.3.4. For example, [Password](https://velqora-docs.pages.dev/#Password) exports `VqPassword` and renders as `<vq-password>`.
 
 | Group | Open in the studio |
 |---|---|
 | Text | [Input](https://velqora-docs.pages.dev/#Input) · [Autocomplete](https://velqora-docs.pages.dev/#Autocomplete) · [Textarea](https://velqora-docs.pages.dev/#Textarea) · [Search](https://velqora-docs.pages.dev/#Search) · [Email](https://velqora-docs.pages.dev/#Email) · [Password](https://velqora-docs.pages.dev/#Password) · [Tel](https://velqora-docs.pages.dev/#Tel) · [Url](https://velqora-docs.pages.dev/#Url) |
-| Selection | [Select](https://velqora-docs.pages.dev/#Select) · [MultiSelect](https://velqora-docs.pages.dev/#MultiSelect) · [Radio](https://velqora-docs.pages.dev/#Radio) · [Switch](https://velqora-docs.pages.dev/#Switch) · [Checkbox](https://velqora-docs.pages.dev/#Checkbox) |
+| Selection | [Select](https://velqora-docs.pages.dev/#Select) · [MultiSelect](https://velqora-docs.pages.dev/#MultiSelect) · [Radio](https://velqora-docs.pages.dev/#Radio) · [Switch](https://velqora-docs.pages.dev/#Switch) · [Checkbox](https://velqora-docs.pages.dev/#Checkbox) · [Segmented](https://velqora-docs.pages.dev/#Segmented) (candidate) · [Chips](https://velqora-docs.pages.dev/#Chips) (candidate) |
 | Values | [Number](https://velqora-docs.pages.dev/#Number) · [Slider](https://velqora-docs.pages.dev/#Slider) · [Date](https://velqora-docs.pages.dev/#Date) · [Time](https://velqora-docs.pages.dev/#Time) · [Month](https://velqora-docs.pages.dev/#Month) · [Color](https://velqora-docs.pages.dev/#Color) |
-| Actions and navigation | [Button](https://velqora-docs.pages.dev/#Button) · [Breadcrumb](https://velqora-docs.pages.dev/#Breadcrumb) · [Pagination (Paginator)](https://velqora-docs.pages.dev/#Pagination) · [Dialog](https://velqora-docs.pages.dev/#Dialog) · [Tabs](https://velqora-docs.pages.dev/#Tabs) · [Stepper](https://velqora-docs.pages.dev/#Stepper) |
+| Actions and navigation | [Button](https://velqora-docs.pages.dev/#Button) · [Breadcrumb](https://velqora-docs.pages.dev/#Breadcrumb) · [Pagination (Paginator)](https://velqora-docs.pages.dev/#Pagination) · [Dialog](https://velqora-docs.pages.dev/#Dialog) · [Tabs](https://velqora-docs.pages.dev/#Tabs) · [Stepper](https://velqora-docs.pages.dev/#Stepper) · [Menu](https://velqora-docs.pages.dev/#Menu) (candidate) · [Drawer](https://velqora-docs.pages.dev/#Drawer) (candidate) |
 | Data and layout | [Table](https://velqora-docs.pages.dev/#Table) · [Accordion](https://velqora-docs.pages.dev/#Accordion) · [Card](https://velqora-docs.pages.dev/#Card) · [Divider](https://velqora-docs.pages.dev/#Divider) |
 | Feedback | [Badge](https://velqora-docs.pages.dev/#Badge) · [Alert](https://velqora-docs.pages.dev/#Alert) · [Spinner](https://velqora-docs.pages.dev/#Spinner) · [Progress](https://velqora-docs.pages.dev/#Progress) · [Meter](https://velqora-docs.pages.dev/#Meter) · [Kbd](https://velqora-docs.pages.dev/#Kbd) · [Tooltip](https://velqora-docs.pages.dev/#Tooltip) · [SnackBar](https://velqora-docs.pages.dev/#SnackBar) · [Skeleton](https://velqora-docs.pages.dev/#Skeleton) · [Empty](https://velqora-docs.pages.dev/#Empty) · [Tooltip directive](https://velqora-docs.pages.dev/#TooltipDirective) |
 
