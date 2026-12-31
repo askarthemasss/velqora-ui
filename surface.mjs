@@ -20,7 +20,7 @@ await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
 let browser;
 try {
   browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
-  for (const width of [390,1280]) {
+  for (const width of [320,390,1280]) {
     const page=await browser.newPage({viewport:{width,height:844}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
     await page.goto('http://127.0.0.1:'+server.address().port);
@@ -96,6 +96,12 @@ try {
     assert.equal(await loc('#stepper footer').count(),0);
     await loc('#stepper li button').nth(1).click();await expectText('#step','1');
     await loc('#snack-open').click();await page.getByRole('button',{name:'Close notice'}).click();await expectText('#snack-events','1');
+    await loc('#rtl-snack-open').click();
+    const rtlSnack=loc('#rtl-snack .vq-snack');
+    await rtlSnack.waitFor();
+    const rtlBounds=await rtlSnack.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,center:r.left+r.width/2,viewport:innerWidth}});
+    assert.ok(rtlBounds.left>=0&&rtlBounds.right<=rtlBounds.viewport&&Math.abs(rtlBounds.center-rtlBounds.viewport/2)<1,JSON.stringify(rtlBounds));
+    await loc('#rtl-snack button[aria-label]').click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(errors,[]);await page.close();
     console.log('18 surface widgets passed @ '+width+'px');

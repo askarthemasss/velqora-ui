@@ -305,7 +305,8 @@ export class VqStepper {
         align-items: center;
         gap: 0.55em;
         position: fixed;
-        inset-inline-start: 50%;
+        /* The translate is physical; use physical centering in LTR and RTL. */
+        left: 50%;
         transform: translateX(-50%);
         bottom: max(24px, env(safe-area-inset-bottom));
         z-index: var(--vq-snack-z, 1000);

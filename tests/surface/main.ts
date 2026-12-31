@@ -58,6 +58,8 @@ import {
     <button id="snack-open" (click)="snack.set(true)">Open notification</button>
     <vq-snack-bar id="snack" [(open)]="snack" message="Saved" [duration]="0" dismissLabel="Close notice" dismissIcon="✕" (dismissed)="snackEvents.update(v=>v+1)"/>
     <output id="snack-events">{{snackEvents()}}</output>
+    <button id="rtl-snack-open" (click)="rtlSnack.set(true)">Open RTL notification</button>
+    <vq-snack-bar id="rtl-snack" dir="rtl" [(open)]="rtlSnack" message="Notification with an action" action="Undo" [duration]="0"/>
   `,
 })
 class SurfaceTest {
@@ -81,5 +83,6 @@ class SurfaceTest {
   step = signal(0);
   snack = signal(false);
   snackEvents = signal(0);
+  rtlSnack = signal(false);
 }
 bootstrapApplication(SurfaceTest).catch(console.error);
