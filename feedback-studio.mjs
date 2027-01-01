@@ -1,10 +1,9 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
-import {resolve,extname,sep} from 'node:path';
+import { createStaticTestServer as serve } from './scripts/test-static-server.mjs';
+import {writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
-function serve(directory){const root=resolve(directory);return createServer((req,res)=>{const url=new URL(req.url,'http://localhost');const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!path.startsWith(root+sep)){res.writeHead(404).end();return}try{res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream'}).end(readFileSync(path))}catch{res.writeHead(404).end()}})}
 const docs=serve('dist/docs/browser');await new Promise(r=>docs.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+docs.address().port;
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});

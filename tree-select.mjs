@@ -1,16 +1,9 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { resolve,extname,sep } from 'node:path';
+import { createStaticTestServer } from './scripts/test-static-server.mjs';
 import { execFileSync } from 'node:child_process';
 execFileSync('node_modules/.bin/ng',['build','tree-select-tests'],{stdio:'inherit'});
-const root=resolve('dist/tree-select-tests/browser');
-const server=createServer(async(req,res)=>{
- const u=new URL(req.url,'http://localhost'),path=resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
- if(!path.startsWith(root+sep)){res.writeHead(404).end();return;}
- try{res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]??'application/octet-stream'});res.end(await readFile(path));}catch{res.writeHead(404).end();}
-});
+const server=createStaticTestServer('dist/tree-select-tests/browser');
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser,passed=0;
 try{

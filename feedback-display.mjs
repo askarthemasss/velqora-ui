@@ -1,13 +1,10 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
+import { createStaticTestServer } from './scripts/test-static-server.mjs';
 import {execFileSync} from 'node:child_process';
 execFileSync('node_modules/.bin/ng',['build','ui'],{stdio:'inherit'});
 execFileSync('node_modules/.bin/ng',['build','feedback-display-tests'],{stdio:'inherit'});
-const root=resolve('dist/feedback-display-tests/browser');
-const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!path.startsWith(root+sep)){res.writeHead(404).end();return}try{res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream'}).end(await readFile(path))}catch{res.writeHead(404).end()}});
+const server=createStaticTestServer('dist/feedback-display-tests/browser');
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
 let count=0;
