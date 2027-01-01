@@ -32,7 +32,7 @@ try {
   await nullable.locator('#nullable-required').click();await text('#nullable-state','true|true|true|true|true|true|true|true');
   await nullable.locator('#nullable-date').getByRole('button',{name:'Choose date range'}).click();
   const nullCalendar=nullable.locator('#nullable-date vq-calendar');await nullCalendar.getByRole('grid').waitFor();
-  const days=nullCalendar.locator('[data-key][aria-disabled="false"]');await days.first().click();await days.nth(1).click();
+  const days=nullCalendar.locator('[data-key][data-adjacent="false"]:not([aria-disabled="true"])');await days.first().click();await days.nth(1).click();
   await nullable.locator('#nullable-date').getByRole('button',{name:'Apply range'}).click();await text('#nullable-state','true|false|true|true|true|true|true|true');
   assert.deepEqual(errors,[]);await page.close();
  }
