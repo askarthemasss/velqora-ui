@@ -96,7 +96,7 @@ let instanceSequence=0;
           (click)="expanded()?close(true):open()" (keydown.arrowdown)="$event.preventDefault();open()" (keydown.arrowup)="$event.preventDefault();open()">
           <span class="vq-summary" [attr.id]="ids()?ids()+'-summary':null" [class.vq-placeholder]="!selection().length">{{summary()}}</span><span aria-hidden="true">{{caretIcon()}}</span>
         </button>
-        @if(clearable()&&selection().length){<button type="button" class="vq-clear" [attr.aria-label]="clearText()" [disabled]="blocked()" (click)="clear()">{{clearIcon()}}</button>}
+        @if(clearable()&&current().length){<button type="button" class="vq-clear" [attr.aria-label]="clearText()" [disabled]="blocked()||loading()||!canClear()" (click)="clear()">{{clearIcon()}}</button>}
         @if(helpDescription()&&helpIcon()){
           <button type="button" class="vq-help vq-field-help" [attr.aria-label]="'Help for '+(ariaLabel()||label()||'tree selection')" [disabled]="off()" [tabIndex]="tabIndex()" [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
             @if(showError()&&errorIcon()){${fieldErrorIconMarkup}}
@@ -111,9 +111,10 @@ let instanceSequence=0;
           @if(searchable()){<input #search type="search" class="vq-tree-select-search" [attr.aria-label]="searchLabel()" [placeholder]="searchPlaceholder()" [value]="query()" (input)="filter($event)" (keydown.arrowdown)="focusTree($event)"/>}
           @if(loading()){<div role="status" class="vq-tree-select-status" tabindex="0">{{loadingText()}}</div>}
           @else {
+            @if(singleSelectionLocked()){<p role="status" class="vq-tree-select-status">{{ protectedSelectionText() }}</p>}
             <vq-tree #tree [nodes]="filtered().nodes" [expandedKeys]="visibleExpanded()" (expandedKeysChange)="updateExpansion($event)"
               [selectedKeys]="selection()" (selectedKeysChange)="choose($event)" (nodeActivated)="activated($event)" (nodeExpanded)="nodeExpanded.emit($event)"
-              (loadChildren)="loadChildren.emit($event)" [selectionMode]="multiple()?'multiple':'single'"
+              (loadChildren)="loadChildren.emit($event)" [selectionMode]="singleSelectionLocked()?'none':multiple()?'multiple':'single'"
               [ariaLabel]="(ariaLabel()||label()||'Tree selection')+' tree'" [emptyText]="emptyText()" [showIcons]="showIcons()" [loadingText]="loadingText()" [nodeTemplate]="nodeTemplate()" [density]="density()"/>
           }
         </div>
@@ -160,6 +161,12 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   readonly current=computed(()=>this.external()?.value??this.value()??[]);
   selection=computed(()=>[...new Set(this.current())].slice(0,this.multiple()?undefined:1));
   private lookup=computed(()=>lookupNodes(this.nodes()));
+  private removable(key:string):boolean{
+    const node=this.lookup().get(key);
+    return node ? !node.disabled && node.selectable!==false : this.allowRemoveUnavailable();
+  }
+  canClear=computed(()=>this.current().some(key=>this.removable(key)));
+  singleSelectionLocked=computed(()=>!this.multiple()&&this.current().some(key=>!this.removable(key)));
   summary=computed(()=>{const keys=this.selection();if(!keys.length)return this.placeholder();const max=Math.max(1,Math.trunc(this.maxVisibleLabels())||1);return keys.slice(0,max).map(key=>this.lookup().get(key)?.label??key).join(', ')+(keys.length>max?' +'+(keys.length-max):'');});
   filtered=computed(()=>this.query().trim()?searchNodes(this.nodes(),this.query().trim().toLocaleLowerCase()):{nodes:this.nodes(),expanded:[]});
   private searchExpanded=signal<readonly string[]|null>(null);
@@ -251,9 +258,22 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   validate(control:AbstractControl):ValidationErrors|null {if(control.disabled||this.disabled())return null;const value=Array.isArray(control.value)?control.value:[];const fault=this.error(value);return fault?{vqValidation:{message:fault}}:null;}
   private markTouched(){this.localTouched.set(true);this.onTouched();this.touch.emit();}
   private commit(keys:string[]){if(this.blocked())return;const before=this.current();this.localDirty.set(true);if(this.external())this.external.set({value:keys});else this.value.set(keys);this.onChange(keys);const after=this.current();if(before.length!==after.length||before.some((key,i)=>key!==after[i]))this.committed.emit(after);}
-  choose(keys:readonly string[]){if(this.blocked()||this.loading())return;const selected=[...new Set(keys)].slice(0,this.multiple()?undefined:1);if(selected.length!==this.selection().length||selected.some((key,i)=>key!==this.selection()[i]))this.commit(selected);if(!this.multiple())this.close(true);}
-  activated(event:VqTreeNodeEvent){if(!this.multiple()&&event.node.selectable!==false&&!event.node.disabled&&!this.blocked())this.close(true);}
-  clear(){if(this.blocked())return;this.commit([]);this.close(true);}
+  private reconcilingTree=false;
+  choose(keys:readonly string[]){
+    if(this.reconcilingTree||this.blocked()||this.loading()||this.singleSelectionLocked())return;
+    const requested=[...new Set(keys)], before=[...new Set(this.current())];
+    const selected=this.multiple()?
+      [...before.filter(key=>requested.includes(key)||!this.removable(key)),...requested.filter(key=>!before.includes(key)&&this.removable(key))]:
+      requested.filter(key=>this.removable(key)).slice(0,1);
+    if(selected.length!==before.length||selected.some((key,i)=>key!==before[i]))this.commit(selected);
+    // A synchronously rejecting CVA subscriber may restore the old model.
+    // The tree's model can otherwise remain changed while its input is equal.
+    const tree=this.tree();const accepted=this.selection();
+    if(tree&&(tree.selectedKeys().length!==accepted.length||tree.selectedKeys().some((key,i)=>key!==accepted[i]))){this.reconcilingTree=true;try{tree.selectedKeys.set(accepted);}finally{this.reconcilingTree=false;}}
+    if(!this.multiple())this.close(true);
+  }
+  activated(event:VqTreeNodeEvent){if(!this.multiple()&&!this.singleSelectionLocked()&&event.node.selectable!==false&&!event.node.disabled&&!this.blocked())this.close(true);}
+  clear(){if(this.blocked()||this.loading()||!this.canClear())return;this.commit([...new Set(this.current())].filter(key=>!this.removable(key)));this.close(true);}
   updateExpansion(keys:readonly string[]){if(this.query().trim())this.searchExpanded.set(keys);else this.expandedKeys.set(keys);}
   filter(event:Event){this.query.set((event.target as HTMLInputElement).value);this.searchExpanded.set(null);this.searchChange.emit(this.query());}
   open(){if(this.blocked()||this.expanded())return;this.expanded.set(true);this.expandedChange.emit(true);}

@@ -93,6 +93,24 @@ try{
   await choose('model','Other');await text('template-value','other');
   await choose('signal','Beta');await text('signal-value','beta');await text('signal-valid','true');await page.keyboard.press('Escape');assert.equal(await sf.getByRole('combobox',{name:'Signal folders Beta'}).count(),1);
   await target('reset-signal').click();await text('signal-value','');await text('signal-valid','false');await sf.getByRole('alert').waitFor({state:'detached'});
+  const retained=target('retained');
+  const retainedClear=retained.getByRole('button',{name:'Clear selection'});
+  await retainedClear.click();await text('retained-model','disabled|unknown');
+  assert.equal(await retainedClear.isEnabled(),false);
+  await choose('retained','Beta');await text('retained-model','disabled|unknown|b');await page.keyboard.press('Escape');
+  await target('retained-single').click();
+  await retainedClear.click();await text('retained-model','disabled|unknown');
+  await retained.locator('.vq-trigger').click();
+  await retained.getByRole('status').filter({hasText:'This selection is protected.'}).waitFor();
+  await retained.getByRole('searchbox').fill('Beta');
+  await retained.getByRole('treeitem',{name:'Beta',exact:true}).click();
+  await text('retained-model','disabled|unknown');await page.keyboard.press('Escape');
+  await target('retained-allow').click();await retainedClear.click();await text('retained-model','disabled');
+  await target('retained-page').click();await retainedClear.waitFor();
+  await target('retained-load').click();assert.equal(await retainedClear.isEnabled(),false);
+  await target('retained-load').click();await retainedClear.click();await text('retained-model','');
+  await choose('retained','Enabled now');await text('retained-model','disabled');
+  await target('retained-reset').click();await text('retained-model','');
   for(const [field,submit,reset] of [['submit-tree','submit-tree-button','submit-tree-reset'],['submit-template-tree','submit-template-button','submit-template-reset']]){
     const root=target(field);
     assert.equal(await root.getByRole('alert').count(),0);

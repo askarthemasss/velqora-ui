@@ -37,6 +37,13 @@ import {VqTreeNode} from '../../lib/tree';
   <button id="toggle-mode" (click)="signalMode.set(signalMode()==='none'?'input':'none')">Toggle validation mode</button>
   <output id="signal-value">{{data().tags.join('|')}}</output><output id="signal-valid">{{fields.tags().valid()}}</output>
   <button id="reset-signal" (click)="fields().reset({tags:[]})">Reset signal</button>
+  <vq-tree-select id="retained" label="Retain protected" [nodes]="protectedNodes()" [(value)]="protectedKeys" [multiple]="protectedMultiple()" [loading]="protectedLoading()" [allowRemoveUnavailable]="allowMissing()"/>
+  <button id="retained-single" (click)="protectedMultiple.set(false)">Single protected mode</button>
+  <button id="retained-allow" (click)="allowMissing.set(true)">Allow removing unknown</button>
+  <button id="retained-load" (click)="protectedLoading.set(!protectedLoading())">Toggle protected loading</button>
+  <button id="retained-page" (click)="protectedNodes.set([{id:'disabled',label:'Enabled now'}])">New page</button>
+  <button id="retained-reset" (click)="protectedKeys.set([])">Reset protected model</button>
+  <output id="retained-model">{{protectedKeys().join('|')}}</output>
   <form id="tree-submit-form" [formGroup]="submitForm">
     <vq-tree-select id="submit-tree" label="Request folder" formControlName="folder" [nodes]="nodes()" [required]="true" validationMode="submit"/>
     <button id="submit-tree-button" type="submit">Submit</button><button id="submit-tree-reset" type="reset">Reset</button>
@@ -55,6 +62,7 @@ class App {
  nodes=signal<readonly VqTreeNode[]>([{id:'project',label:'Project',selectable:false,children:[{id:'alpha',label:'Alpha'},{id:'beta',label:'Beta'},{id:'disabled',label:'Disabled',disabled:true}]},{id:'lazy',label:'Lazy',selectable:false,expandable:true},{id:'other',label:'Other'}]);
  direct=signal<string[]>([]);open=signal<readonly string[]>([]);multi=signal(false);locked=signal(false);readonly=signal(false);loading=signal(false);
  commits=signal(0);query=signal('');state=signal(false);loads=signal(0);
+ protectedNodes=signal<readonly VqTreeNode[]>([{id:'a',label:'Alpha'},{id:'disabled',label:'Disabled',disabled:true},{id:'b',label:'Beta'}]);protectedKeys=signal(['a','disabled','unknown']);protectedMultiple=signal(true);allowMissing=signal(false);protectedLoading=signal(false);
  legacy=new FormControl<string[]>([],{nonNullable:true});
  submitForm=new FormGroup({folder:new FormControl<string[]>([],{nonNullable:true})});templateSubmit:string[]=[];appSubmitted=signal(false);submitData=signal({tags:[] as string[]});submitFields=form(this.submitData,p=>required(p.tags));
  template:string[]=[];data=signal({tags:[] as string[]});forced=signal(false);policy=signal(false);signalMode=signal<'input'|'none'>('input');fields=form(this.data,p=>{required(p.tags);validate(p.tags,()=>this.policy()?{kind:'policy',message:'Schema policy error.'}:null);});
