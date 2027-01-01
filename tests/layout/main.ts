@@ -1,10 +1,11 @@
 import { Component,signal } from "@angular/core";
+import {VqFloatButton} from "../../lib/floating";
 import {VqAnchor,VqAffix} from "../../lib/navigation";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -45,6 +46,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
       <section id="section-one" style="height:240px">First section</section><section id="section-two" style="height:240px">Second section</section><section id="section-three" style="height:240px">Disabled section</section>
     </div><output id="anchor-active">{{anchorActive()}}</output><output id="anchor-event">{{anchorEvent()}}</output>
     <div id="affix-region" style="height:160px;overflow:auto;border:4px solid transparent"><div style="height:90px">Before</div><vq-affix [offset]="4" (affixedChange)="affixed.set($event)"><button type="button">Sticky</button></vq-affix><div style="height:300px">After</div></div><output id="affix-state">{{affixed()}}</output>
+    <div style="height:220px;position:relative;transform:translateZ(0)"><div id="float-region" #floatRegion style="height:220px;overflow:auto"><div style="height:420px">Content</div></div><vq-float-button position="absolute" [scrollContainer]="floatRegion" [actions]="[{id:'edit',label:'Edit',icon:'edit'},{id:'locked',label:'Locked',disabled:true}]" [backToTop]="true" (activated)="floatEvent.set($event)"/></div><output id="float-event">{{floatEvent()}}</output>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -55,6 +57,7 @@ class App {
  narrowLayout=signal(false);side=signal<"start"|"end">("start");open=signal(true);compactOpen=signal(false);mode=signal(false);
  floatingMode=signal<"over"|"push">("over");floatingOpen=signal(false);floatingCompactOpen=signal(false);
  anchorActive=signal<string|null>(null);anchorEvent=signal("");affixed=signal(false);
+ floatEvent=signal<string|null>(null);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

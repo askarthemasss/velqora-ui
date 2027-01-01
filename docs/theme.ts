@@ -1,6 +1,7 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
   FocusScope: "button input a[href] [tabindex]",
+  FloatButton:".vq-float-group button",
   Anchor:"nav a span[aria-disabled]",
   Affix:".vq-affix-panel",
   Splitter: ".vq-splitter .vq-splitter-pane .vq-splitter-handle [role=separator]",
@@ -91,6 +92,7 @@ export const parts: Record<string, string> = {
 };
 export const tokens: Record<string, string> = {
   FocusScope:"accent focus",
+  FloatButton:"float-offset float-z accent focus border",
   Anchor:"anchor-offset accent focus radius border",
   Affix:"affix-offset affix-z",
   Splitter:"splitter-handle splitter-line accent focus",

@@ -5474,3 +5474,5 @@ export * from "./virtual";
 export * from "./splitter";
 
 export * from "./navigation";
+
+export * from "./floating";

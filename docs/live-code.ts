@@ -25,6 +25,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
+  FloatButton:{inputs:{position:"absolute",actions:[{id:"edit",label:"Edit",icon:"edit"},{id:"save",label:"Save",icon:"check"}],expanded:true}},
   Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
   Affix:{inputs:{offset:4}},
   Splitter:{inputs:{size:50}},
@@ -291,7 +292,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
     const required = origin === "input.required",
       model = origin === "model";
     if (
-      (excluded.has(key) && !(key in seed)) || (name==="Anchor"&&key==="scrollContainer") ||
+      (excluded.has(key) && !(key in seed)) || (["Anchor","FloatButton"].includes(name)&&key==="scrollContainer") ||
       (["Password","Otp"].includes(name) && key === "value")
     )
       continue;
@@ -473,6 +474,7 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
   if(tag==="vq-focus-scope")return text+" #scope><button type=\"button\">First</button><button type=\"button\" (click)=\"scope.active.set(false)\">Release</button></vq-focus-scope>";
+  if(tag==="vq-float-button"&&inputs.position!=="fixed")return '<div style="position:relative;height:14rem;transform:translateZ(0)"><div #floatArea style="height:14rem;overflow:auto"><div style="height:20rem">Scroll content</div></div>'+text+' [scrollContainer]="floatArea" /></div>';
   if(tag==="vq-anchor")return '<div #anchorRegion style="height:16rem;overflow:auto">\n'+text+' [scrollContainer]="anchorRegion" />'+(Array.isArray(inputs.items)?inputs.items.map((item:any)=>'<section id="'+escapedAttribute(String(item.id??''))+'" style="min-height:12rem">'+escapedAttribute(String(item.label??''))+'</section>').join(''):'')+'</div>';
   if(tag==="vq-affix")return '<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div>'+text+'><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>';
   if(tag==="vq-splitter")return text+"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>";
@@ -631,6 +633,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(name==="FloatButton"&&key==="actions")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","icon","disabled"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"icon")&&optionalBool(v,"disabled"));
   if(["Anchor","VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;
   if(name==="Cascader"&&key==="value")return Array.isArray(value)&&value.every(v=>typeof v==="string");
   if(name==="Cascader"&&key==="options"){

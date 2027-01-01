@@ -126,6 +126,12 @@ try{
     await page.waitForFunction(()=>document.querySelector("#affix-state").textContent==="true");
     assert.ok(Math.abs((await panel.boundingBox()).y-(await region.boundingBox()).y-8)<2);
     await region.evaluate(e=>{e.scrollTop=0});await page.waitForFunction(()=>document.querySelector("#affix-state").textContent==="false");
+    const float=l("#float-region + vq-float-button"),floatMain=float.getByRole("button",{name:"Actions"});
+    await floatMain.focus();await page.keyboard.press("Enter");
+    await page.waitForFunction(()=>document.querySelector("vq-float-button button[data-main]").getAttribute("aria-expanded")==="true");await page.waitForFunction(()=>document.activeElement?.textContent.includes("Edit"));assert.equal(await float.getByRole("button",{name:"Locked"}).isDisabled(),true);
+    await float.getByRole("button",{name:"Edit"}).click();await page.waitForFunction(()=>document.querySelector("#float-event").textContent==="edit");await page.waitForFunction(()=>document.querySelector("vq-float-button button[data-main]").getAttribute("aria-expanded")==="false");
+    await floatMain.click();await float.getByRole("button",{name:"Edit"}).focus();await page.keyboard.press("Escape");assert.equal(await floatMain.evaluate(e=>e===document.activeElement),true);
+    await l("#float-region").evaluate(e=>e.scrollTop=130);await float.getByRole("button",{name:"Back to top"}).click();await page.waitForFunction(()=>document.querySelector("#float-region").scrollTop===0);
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");

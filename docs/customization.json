@@ -423,5 +423,10 @@
     "example": "import {Component} from '@angular/core';\nimport {VqAffix} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAffix],template:\"<div style=\\\"height:12rem;overflow:auto\\\"><div style=\\\"height:6rem\\\">Scroll down</div><vq-affix [offset]=\\\"4\\\"><strong style=\\\"display:block;background:Canvas;padding:.5rem\\\">Sticky toolbar</strong></vq-affix><div style=\\\"height:20rem\\\">Content</div></div>\"})\nexport class Example {}",
     "css": "vq-affix { --vq-affix-z:10; }",
     "note": "Native sticky position within the nearest scroll ancestor; does not alter document flow."
+  },
+  "FloatButton": {
+    "example": "import {Component} from '@angular/core';\nimport {VqFloatButton} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFloatButton],template:\"<div style=\\\"position:relative;height:12rem;transform:translateZ(0)\\\"><vq-float-button position=\\\"absolute\\\" [actions]=\\\"actions\\\" [expanded]=\\\"true\\\"/></div>\"})\nexport class Example {actions=[{id:'edit',label:'Edit',icon:'edit'},{id:'save',label:'Save',icon:'check'}];}",
+    "css": "vq-float-button { --vq-float-z:20; }",
+    "note": "Logical floating action stack with typed events, Escape focus restoration, optional contained position and explicit back-to-top target."
   }
 }

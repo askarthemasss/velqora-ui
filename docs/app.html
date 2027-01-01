@@ -563,6 +563,7 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('FocusScope'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('FloatButton'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}
 @case('Anchor'){<div #anchorDemo style="height:16rem;overflow:auto" (click)="scrollDemoAnchor($event,anchorDemo)" (auxclick)="scrollDemoAnchor($event,anchorDemo)"><vq-anchor [items]="anchorItems" [scrollContainer]="anchorDemo" [sticky]="true"/><section id="overview" style="min-height:12rem">Overview</section><section id="details" style="min-height:12rem">Details</section></div>}
 @case('Affix'){<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [offset]="4"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>}
 @case('Splitter'){<vq-splitter [(size)]="splitRatio"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>}
@@ -1222,6 +1223,7 @@
           >} @case('Card2'){<vq-card title="Resources"
             ><a href="#Table">Explore tables</a></vq-card
           >} @case('FocusScope0'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('FloatButton0'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}
 @case('Anchor0'){<div #anchorDemo style="height:16rem;overflow:auto" (click)="scrollDemoAnchor($event,anchorDemo)" (auxclick)="scrollDemoAnchor($event,anchorDemo)"><vq-anchor [items]="anchorItems" [scrollContainer]="anchorDemo" [sticky]="true"/><section id="overview" style="min-height:12rem">Overview</section><section id="details" style="min-height:12rem">Details</section></div>}
 @case('Affix0'){<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [offset]="4"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>}
 @case('Splitter0'){<vq-splitter [size]="40" [minSize]="20" [maxSize]="80"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>}
