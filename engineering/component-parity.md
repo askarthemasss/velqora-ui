@@ -92,3 +92,27 @@ This unpublished candidate contains 66 generated public component/directive iden
 - Dialog and Drawer gain controlled visibility and explicit confirmation/pending guards; BottomSheet provides a bottom-anchored modal with native focus lifecycle.
 
 The user-reported inline error, duplicate affordance, direct email validation and six-direction tooltip cases have dedicated regression tests. This ledger is not a claim of 100% Material/NG-ZORRO API parity. Browser matrix currently uses Chromium; other engines and real assistive technology must be verified separately.
+
+## Independently reviewed follow-up: choices and remaining gaps
+
+Review baseline: exact 0.3.9 candidate `6d751c2`. Compare the official
+[Angular ARIA select](https://angular.dev/guide/aria/select),
+[Angular Material checkbox](https://material.angular.dev/components/checkbox/overview),
+and [NG-ZORRO checkbox group](https://ng.ant.design/components/checkbox/en)
+behavior, not implementation internals. A follow-up is a release candidate
+only after all review and package checks; this ledger does not announce publication.
+
+| Capability | Follow-up evidence / remaining work |
+|---|---|
+| Select / MultiSelect | Closed combobox role, required state, external label plus actual selection summary, and existing keyboard/focus operation verified. Chromium does not expose its select-only button combobox's DOM readonly property in the CDP AX results; actual readonly behavior and focus were tested, manual AT certification is outstanding. |
+| Date / Time | Precise malformed draft validation is retained when Signal Forms forwards the validator kind without its message. Local and app/schema error precedence, interaction visibility modes, preserved committed values and correction were verified. |
+| TreeSelect | Signal Forms pristine/reset timing, explicit external errors, closed combobox semantics and dialog popup keyboard operation verified. Broader hierarchy performance and cascaded selection remain tracked. |
+| CheckboxGroup | Native fieldset, explicit selection instructions, individual and mixed select-all checkboxes, required/min/max counts, disabled/unavailable selection preservation, direct/legacy/Signal forms, reset and synchronous CVA rollback verified in six Chromium viewport/theme contexts. A fieldset describes group requirements rather than applying required to each checkbox. |
+| MultiSelect Clear | Open behavior-contract gap: individually disabled selected chips cannot be removed, yet global Clear may remove them. Define retained disabled and unavailable-key behavior, test controlled models and document any migration before changing existing semantics. |
+| Enterprise data and overlay foundations | Server-side table totals/filter/sort, controlled external data, virtualization, nested menus, services and typed comparators remain priorities after current acceptance. |
+
+CheckboxGroup now covers the grouped-checkbox use case that was missing from
+the baseline checkbox family. This is additive, not complete Material,
+NG-ZORRO, CDK or ARIA API parity. Browser evidence is Chromium; Safari,
+Firefox, manual assistive-technology and SSR/hydration acceptance remain
+separate tasks.
