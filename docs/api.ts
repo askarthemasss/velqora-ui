@@ -16,6 +16,13 @@ export const api: Record<string,string[]> = {
     "opened=output<void>();",
     "closed=output<void>();"
   ],
+  "FocusScope": [
+    "active=model(false);",
+    "autoFocus=input(true);",
+    "restoreFocus=input(true);",
+    "ariaLabel=input('');",
+    "escapeReleases=input(true);"
+  ],
   "VirtualList": [
     "items=input<readonly VqVirtualItem[]>([]);",
     "rowHeight=input(44);",

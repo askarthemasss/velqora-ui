@@ -72,3 +72,45 @@ export class VqOverlay {
  close(restore=true){if(!this.open())return;const panel=this.panel()?.nativeElement,anchor=this.anchorElement();if(restore&&this.restoreFocus()&&panel?.contains(panel.ownerDocument.activeElement)){this.previousInternal=false;(this.previous??anchor)?.focus({preventScroll:true});}else if(!restore)this.previousInternal=false;this.open.set(false);}
  escape(event:Event){if(!this.open()||!this.closeOnEscape()||event.defaultPrevented)return;event.preventDefault();event.stopPropagation();this.close();}
 }
+const focusStacks=new WeakMap<Document,VqFocusScope[]>();
+/** Keyboard focus containment for caller-owned content. This does not make
+ * the background inert; use native Dialog for actual modal isolation. */
+@Component({selector:'vq-focus-scope',changeDetection:ChangeDetectionStrategy.OnPush,
+ styles:[`:host{display:block;min-width:0}:host(:focus-visible){outline:2px solid var(--vq-focus,var(--vq-accent,#5344ce));outline-offset:2px}`],
+ host:{'[attr.role]':'ariaLabel()?"group":null','[attr.aria-label]':'ariaLabel()||null','[attr.tabindex]':'active()?-1:null','(keydown)':'keys($event)'},
+ template:'<ng-content/>'})
+export class VqFocusScope{
+ active=model(false);autoFocus=input(true);restoreFocus=input(true);ariaLabel=input('');escapeReleases=input(true);
+ private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+ constructor(){afterRenderEffect(cleanup=>{
+   const active=this.active(),auto=this.autoFocus();if(!active||!this.host.isConnected)return;
+   const doc=this.host.ownerDocument,win=doc.defaultView;if(!win)return;
+   const stack=focusStacks.get(doc)??[];if(!focusStacks.has(doc))focusStacks.set(doc,stack);stack.push(this);
+   const previous=doc.activeElement instanceof win.HTMLElement?doc.activeElement as HTMLElement:null;
+   if(auto&&!this.host.contains(previous))(this.tabbable()[0]??this.host).focus({preventScroll:true});
+   cleanup(()=>{
+     const index=stack.indexOf(this);if(index>=0)stack.splice(index,1);
+     if(this.restoreFocus()&&previous?.isConnected&&(doc.activeElement===doc.body||this.host.contains(doc.activeElement)))previous.focus({preventScroll:true});
+   });
+ });}
+ private tabbable(){
+   const nodes=Array.from(this.host.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex],[contenteditable=true]')).filter(node=>node.tabIndex>=0&&!node.matches(':disabled')&&node.getAttribute('aria-disabled')!=='true'&&!node.closest('[inert]')&&node.getClientRects().length>0&&this.host.ownerDocument.defaultView?.getComputedStyle(node).visibility!=='hidden');
+   // Preserve the native one-tab-stop radio group convention.
+   const radios=nodes.filter((node):node is HTMLInputElement=>node.tagName==='INPUT'&&(node as HTMLInputElement).type==='radio'&&!!(node as HTMLInputElement).name);
+   return nodes.filter(node=>{
+     if(!radios.includes(node as HTMLInputElement))return true;
+     const radio=node as HTMLInputElement,group=radios.filter(item=>item.name===radio.name&&item.form===radio.form);
+     return (group.find(item=>item.checked)??group[0])===radio;
+   }).sort((a,b)=>(a.tabIndex>0?a.tabIndex:Infinity)-(b.tabIndex>0?b.tabIndex:Infinity));
+ }
+ keys(rawEvent:Event){const event=rawEvent as KeyboardEvent;if(event.key==="Tab")this.contain(event);else if(event.key==="Escape")this.release(event);}
+ release(event:Event){const stack=focusStacks.get(this.host.ownerDocument);if(this.active()&&this.escapeReleases()&&stack?.at(-1)===this&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();this.active.set(false);}}
+ contain(rawEvent:Event){const event=rawEvent as KeyboardEvent;
+   const stack=focusStacks.get(this.host.ownerDocument);if(!this.active()||stack?.at(-1)!==this||event.defaultPrevented)return;
+   const nodes=this.tabbable();if(!nodes.length){event.preventDefault();event.stopPropagation();this.host.focus({preventScroll:true});return;}
+   const focused=this.host.ownerDocument.activeElement,index=nodes.indexOf(focused as HTMLElement);
+   if(index<0||(!event.shiftKey&&index===nodes.length-1)||(event.shiftKey&&index===0)){
+     event.preventDefault();event.stopPropagation();nodes[event.shiftKey?nodes.length-1:0].focus({preventScroll:true});
+   }
+ }
+}

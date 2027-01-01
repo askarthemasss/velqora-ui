@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -137,7 +137,7 @@ const components: Record<string, Type<unknown>> = {
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective,VqFormField,VqNoticeHost],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope],
   providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
@@ -178,6 +178,10 @@ const components: Record<string, Type<unknown>> = {
               >
                 Export
               </button>
+            } @else if(name() === "FocusScope"){
+              <vq-focus-scope [active]="config().active===true" (activeChange)="updatePreview('active',$event)" [autoFocus]="config().autoFocus!==false" [restoreFocus]="config().restoreFocus!==false" [escapeReleases]="config().escapeReleases!==false" [ariaLabel]="text('ariaLabel')">
+                <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
+              </vq-focus-scope>
             } @else if(name() === "NoticeHost"){
               <button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button>
               <vq-notice-host [enabled]="config().enabled!==false"/>
@@ -724,6 +728,8 @@ export class StudioCustomizer implements OnInit {
   event = signal("");
   latestEvent = signal("");
   previewNavigation=signal("");
+  updatePreview(key:string,value:Literal){this.config.update(current=>({...current,[key]:value}));this.previewEvent(key+"Change");}
+  previewEvent(name:string){if(this.event()===name)this.latestEvent.set(name);}
   guardPreviewLink(event:MouseEvent){if(this.name()!=="Button"||!(event.target instanceof HTMLElement||event.target instanceof SVGElement))return;const link=(event.target as Element).closest("a[href]");if(link){event.preventDefault();this.previewNavigation.set("Would navigate to "+link.getAttribute("href"));}}
   feedback = signal("");
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
