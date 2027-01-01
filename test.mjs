@@ -2,6 +2,8 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { readFileSync } from "node:fs";
+import {transformSync} from "esbuild";
+const {recipes}=await import("data:text/javascript;base64,"+Buffer.from(transformSync(readFileSync("docs/recipes.ts","utf8"),{loader:"ts",format:"esm"}).code).toString("base64"));
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -27,7 +29,7 @@ try {
   if (packageVersion !== publishedVersion) {
     assert.ok((await p.locator(".candidate-install code").innerText()).endsWith("/velqora-ui-" + packageVersion + ".tgz"));
   }
-  let total = 0;
+  let total = 0, bindingViews=0;
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
@@ -190,6 +192,7 @@ try {
       );
     }
     const choices = p.locator(".recipes > nav button");
+    assert.equal(await choices.count(),recipes[hash.slice(1)].length,hash+" actual recipe count");
     for (let i = 0; i < (await choices.count()); i++) {
       total++;
       await choices.nth(i).click();
@@ -368,6 +371,7 @@ try {
       await message.waitFor({state:"hidden"});
     }
     for (let j = 0; j < (await buttons.count()); j++) {
+      bindingViews++;
       await buttons.nth(j).click({ noWaitAfter: true });
       await p.waitForSelector(
         ".tabs button:nth-child(" + (j + 1) + ")[aria-pressed=true]",
@@ -482,10 +486,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 296, "All maintained enterprise recipes must render");
+  assert.equal(total, Object.values(recipes).reduce((sum,items)=>sum+items.length,0), "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
-    names.length + " previews, " + total + " recipes, 120 field binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, " + bindingViews + " field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();
