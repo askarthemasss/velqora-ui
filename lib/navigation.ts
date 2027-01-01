@@ -32,7 +32,7 @@ export class VqAnchor{
      const rects=sections.map(section=>({id:section.id,rect:section.el!.getBoundingClientRect()}));
      const above=rects.filter(x=>x.rect.top<=top+8&&x.rect.bottom>top).sort((a,b)=>b.rect.top-a.rect.top);
      const visible=rects.filter(x=>x.rect.bottom>top&&x.rect.top<max).sort((a,b)=>a.rect.top-b.rect.top);
-     this.activeId.set(above[0]?.id??visible[0]?.id??null);
+     const scroll=container??doc.scrollingElement;const atEnd=!!scroll&&scroll.scrollHeight>scroll.clientHeight+1&&scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<=1;this.activeId.set((atEnd?visible.at(-1)?.id:null)??above[0]?.id??visible[0]?.id??null);
    };
    const schedule=()=>{if(!frame)frame=win.requestAnimationFrame(update);};
    const root=container??doc;root.addEventListener('scroll',schedule,{capture:true,passive:true});win.addEventListener('resize',schedule);win.addEventListener('hashchange',schedule);
