@@ -116,3 +116,39 @@ the baseline checkbox family. This is additive, not complete Material,
 NG-ZORRO, CDK or ARIA API parity. Browser evidence is Chromium; Safari,
 Firefox, manual assistive-technology and SSR/hydration acceptance remain
 separate tasks.
+
+## January 1 second-pass review (PR #97 baseline a5409d1)
+
+This is a **local implementation branch**, not a merged/published release.
+The independent reviewer compared every documented family (35 Material, 24
+CDK modules, 77 NG-ZORRO families) and recorded exact family status in
+[#114](https://github.com/askarthemasss/velqora-ui/issues/114). Original source
+and public APIs are used as behavioral references; no proprietary
+implementation copied. The actual independent consumer/browser regressions
+were performed on the named exact commits, not inferred from CI.
+
+| Issue | Scope implemented and verified | Explicit remaining scope |
+|---|---|---|
+| #91 / #109 | MultiSelect protected disabled and off-page values, opt-in removal and semantic CVA rollback; reviewer independently verified. | Typed comparators, groups/templates, additional async/search and virtualization behaviors. |
+| #93 | External table sorting/page/filter query ownership, loading, stable page selection and invalid-page notification; independent 320/1280 verification. | Column/row virtual rendering and rich typed column configuration. |
+| #98 | RTL default pagination glyphs, custom user glyphs untouched, keyboard and models independently verified. | No additional scope in this defect. |
+| #110 | Real label-for/id for Password, Search, Tel, Select, MultiSelect, Date and Time; focus and accessible summary independently tested. | No additional scope in this defect. |
+| #94 | Public typed Icon registry, original inline SVG, safe currentColor, decorative/named, optional RTL and no external fetch. Independent strict AOT/forced colors/touch passed. | Full utility cluster (Splitter/Resizable, Anchor/Affix, FloatButton, Image, Carousel etc.) remains. |
+| #115 / #116 | TreeSelect actual form submission policy and protected selection/mode change; direct, Reactive and template-driven independently tested. | Tree cascade/virtualization in #88 remains. |
+| #105 | Public FormField native/reactive/signal state and caller-owned manual editor, proper ARIA descriptions and input state; independent strict AOT and real 320/1280 verified. | Material exact API compatibility not claimed; projected custom controls retain responsibility for their own disabled/readonly semantics. |
+| #104 | Public standalone Sort, shared Table algorithm and exclusive aria-sort/announcement; independent narrow and desktop keyboard/forced-colors verified. | More complex multi-column ordering is not included. |
+| #117 | Coarse pointer docs targets 44×44; independent 70 routes, 1,296 targets passed. | Continue route gate as catalog expands. |
+| #118 | Modal pending method=dialog/formmethod bypass blocked across Dialog/Drawer/BottomSheet; ordinary submit preserved. Independent six flows pass. | External caller-initiated close remains explicitly allowed. |
+| #103 | Linear/circular, buffer/query/indeterminate, bounded value/ARIA and reduced motion; independent four browser contexts pass. | No exact Material implementation compatibility claim. |
+| #101 | Dual-thumb numeric RangeSlider, direct + Angular typed bindings, semantic tuple rollback, actual pointer drag and RTL keyboard, half-step validated independently. | Vertical mode, marks and custom formatter are still open. |
+| #100 | Per-step validity, pending, optional, completion and editable metadata; vertical keyboard navigation; local 3 viewport tests passed; independent review pending. | Dynamic external form-control status remains explicit caller binding; no Material API drop-in. |
+| #99 | Anchored count/dot, cap/hide zero, logical position and layout/contrast verified. | Explicit projected anchor accessible-describedby follow-up under verification. |
+| #114 | All reference families have a recorded coverage status, with exact issue links and known gaps. | The inventory is **not** full feature parity. Remaining open #88–94, #102, #106–108, #111–113 and their scoped gaps continue to be implementation work. |
+
+A separate new permanent gate checks every generated catalog name for a
+real CSS part/token entry, actual mounted Studio component and nonempty
+copy markup at 390 and 1280 pixels, and fails on caught Angular console errors
+as well as uncaught browser exceptions. The first 71-route sweep passed all
+142 navigations. Independent clipboard HTML/standalone TS compilation and
+mounting verified the four new families Icon, FormField, Sort, RangeSlider
+at 320/1280. A full serial copy sweep is part of final acceptance.
