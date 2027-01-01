@@ -256,6 +256,19 @@ export class VqTabs {
   focused=signal<string|null>(null);
   private readonly list=viewChild<ElementRef<HTMLElement>>('list');
   private restoring=false;
+  private previousOrder:string[]=[];
+  private pendingFocusId:string|null=null;
+  private pendingCloseKey:string|null=null;
+  ngDoCheck(){
+    const order=this.items().map((_,i)=>this.itemKey(i));
+    const changed=order.length!==this.previousOrder.length||order.some((key,i)=>key!==this.previousOrder[i]);
+    if(changed){
+      const list=this.list()?.nativeElement,focused=list?.ownerDocument.activeElement;
+      if(list&&focused instanceof HTMLElement&&list.contains(focused)&&focused.matches('[role=tab]'))this.pendingFocusId=focused.id;
+      if(this.pendingCloseKey&&!order.includes(this.pendingCloseKey)){this.restoring=true;this.pendingCloseKey=null;}
+      this.previousOrder=order;
+    }
+  }
   itemKey(index:number){const item=this.items()[index];return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
   tabId(index:number){return this.id+'-'+encodeURIComponent(this.itemKey(index));}
   tabIndex(index:number){
@@ -263,7 +276,7 @@ export class VqTabs {
     const focusedIndex=key?this.items().findIndex((item,i)=>!item.disabled&&this.itemKey(i)===key):-1;
     return (focusedIndex>=0?focusedIndex:this.active())===index?0:-1;
   }
-  leaveTabs(event:FocusEvent,list:HTMLElement){if(!(event.relatedTarget instanceof Node)||!list.contains(event.relatedTarget))this.focused.set(null);}
+  leaveTabs(event:FocusEvent,list:HTMLElement){if(event.relatedTarget instanceof Node&&!list.contains(event.relatedTarget))this.focused.set(null);else if(!event.relatedTarget&&!this.pendingFocusId&&!this.pendingCloseKey)this.focused.set(null);}
   select(index:number){
     const item=this.items()[index];if(!item||item.disabled)return;
     this.selected.set(index);
@@ -272,7 +285,7 @@ export class VqTabs {
   close(index:number,list:HTMLElement){
     const item=this.items()[index];if(!item||item.disabled||!item.closable)return;
     const focused=list.contains(list.ownerDocument.activeElement);
-    this.restoring=focused;
+    if(focused){this.pendingCloseKey=this.itemKey(index);this.pendingFocusId=this.tabId(index);}
     this.closeRequested.emit(item);
   }
   label = input("Tabs");
@@ -292,7 +305,22 @@ export class VqTabs {
   private readonly restoreFocus=afterRenderEffect(()=>{
     this.active();this.items();
     const list=this.list()?.nativeElement;
-    if(this.restoring&&list){this.restoring=false;const active=list.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]:enabled');if(active&&!list.contains(list.ownerDocument.activeElement))active.focus({preventScroll:true});}
+    if(list&&(this.restoring||this.pendingFocusId)){
+      // An owner may remove a tab asynchronously. Keep the close intent until
+      // its stable key actually disappears, without moving external focus.
+      if(this.pendingCloseKey&&!this.restoring)return;
+      const targetId=this.pendingFocusId;this.pendingFocusId=null;const closed=this.restoring;this.restoring=false;
+      const restore=()=>{
+        if(!list.isConnected)return;
+        const current=list.ownerDocument.activeElement;
+        if(current!==list.ownerDocument.body&&!list.contains(current))return;
+        const target=targetId?Array.from(list.querySelectorAll<HTMLButtonElement>('[role=tab]:enabled')).find(tab=>tab.id===targetId):null;
+        const next=target??list.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]:enabled');
+        if(next&&next!==current&&(target||closed||current===list.ownerDocument.body))next.focus({preventScroll:true});
+      };
+      restore();
+      list.ownerDocument.defaultView?.requestAnimationFrame(restore);
+    }
   });
   move(e: KeyboardEvent, root: HTMLElement) {
     const tabs = Array.from(
