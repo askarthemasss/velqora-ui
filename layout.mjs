@@ -130,7 +130,7 @@ try{
     await floatMain.focus();await page.keyboard.press("Enter");
     await page.waitForFunction(()=>document.querySelector("vq-float-button button[data-main]").getAttribute("aria-expanded")==="true");await page.waitForFunction(()=>document.activeElement?.textContent.includes("Edit"));assert.equal(await float.getByRole("button",{name:"Locked"}).isDisabled(),true);
     await float.getByRole("button",{name:"Edit"}).click();await page.waitForFunction(()=>document.querySelector("#float-event").textContent==="edit");await page.waitForFunction(()=>document.querySelector("vq-float-button button[data-main]").getAttribute("aria-expanded")==="false");
-    await floatMain.click();await float.getByRole("button",{name:"Edit"}).focus();await page.keyboard.press("Escape");assert.equal(await floatMain.evaluate(e=>e===document.activeElement),true);
+    await floatMain.click();await float.getByRole("button",{name:"Edit"}).focus();await page.keyboard.press("Escape");await page.waitForFunction(e=>e===document.activeElement,await floatMain.elementHandle());assert.equal(await floatMain.evaluate(e=>e===document.activeElement),true);
     await l("#float-region").evaluate(e=>e.scrollTop=130);await float.getByRole("button",{name:"Back to top"}).click();await page.waitForFunction(()=>document.querySelector("#float-region").scrollTop===0);
     await click("#many-actions");const longFloat=l("#long-floating"),longActions=longFloat.locator(".vq-float-actions");await longActions.waitFor();
     const longBox=await longFloat.boundingBox();assert.ok(longBox.y>=0&&longBox.y+longBox.height<=844+1,"long fixed actions remain inside viewport");
@@ -152,7 +152,7 @@ try{
     await page.waitForFunction(()=>document.querySelector("#mention-text").textContent==="Hello @alex already");assert.equal(await l("#mention-picked").innerText(),"alex");assert.equal(await mention.evaluate(e=>e.selectionStart),11,"caret follows inserted token without jumping to end");
     await mention.fill("#");await page.waitForFunction(()=>document.querySelector("#mention-direct [role=listbox]"));
     await mention.press("ArrowDown");await mention.press("ArrowDown");await mention.press("Enter");await page.waitForFunction(()=>document.querySelector("#mention-text").textContent==="#maria ");
-    await mention.fill("email@example.com");assert.equal(await l("#mention-direct [role=listbox]").count(),0,"email token not a mention");
+    await mention.fill("email@example.com");await page.waitForFunction(()=>document.querySelector("#mention-text").textContent==="email@example.com");assert.equal(await l("#mention-direct [role=listbox]").count(),0,"email token not a mention");
     const reactiveMention=l("#mention-reactive textarea");await reactiveMention.fill("@");await reactiveMention.press("ArrowDown");await reactiveMention.press("Enter");await page.waitForFunction(()=>document.querySelector("#reactive-mention").textContent==="@alex ");
     await reactiveMention.fill("@m");await l("#mention-reactive [role=listbox]").waitFor();await click("#reset-mention");await page.waitForFunction(()=>document.querySelector("#mention-reactive textarea").value==="");assert.equal(await l("#mention-reactive [role=listbox]").count(),0);
     const imagePreview=l("#image-preview"),imageTrigger=imagePreview.getByRole("button",{name:"Preview: Violet checkerboard"});

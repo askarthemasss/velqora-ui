@@ -9,7 +9,7 @@ try{for(const width of [320,1280]){
  await snack.getByRole('button',{name:'Undo'}).click();await text('#notice-results','action');await text('#notice-count','1');await page.waitForFunction(()=>document.querySelector('#notice-fixture .vq-snack')?.textContent?.includes('Second'));
  await snack.getByRole('button',{name:'Dismiss notification'}).click();await text('#notice-results','action,dismissed');await snack.waitFor({state:'detached'});
  await page.locator('#notice-queue').click();await text('#notice-count','2');
- await page.locator('#notice-switch').click();await page.locator('#host-b .vq-snack').waitFor();assert.equal(await snack.count(),1);
+ await page.locator('#notice-switch').click();await page.locator('#host-b .vq-snack').waitFor();await page.locator('#host-a .vq-snack').waitFor({state:'detached'});assert.equal(await snack.count(),1);
  await page.locator('#notice-cancel').click();await text('#notice-results','action,dismissed,cancelled');
  await page.locator('#notice-clear').click();await text('#notice-results','action,dismissed,cancelled,cancelled');await text('#notice-count','0');
  await page.locator('#notice-overflow').click();await text('#notice-count','50');await page.waitForFunction(()=>document.querySelector('#notice-results')?.textContent?.endsWith('overflow'));

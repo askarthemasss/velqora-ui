@@ -173,6 +173,7 @@ try{
   await l('#skip-chips').getByRole('button',{name:'Remove tag New tag',exact:true}).waitFor({state:'detached'});
 
   const chips=l('#chips input');await chips.fill('Angular');await chips.press('Enter');
+  await l('#chips [role=alert]').filter({hasText:'This tag is already added.'}).waitFor();
   assert.equal(await l('#chips [role=alert]').innerText(),'This tag is already added.');
   const draftAlert=l('#chips [role=alert]');const draftId=await draftAlert.getAttribute('id');
   assert.ok(draftId);assert.equal(await chips.getAttribute('aria-invalid'),'true');
@@ -200,7 +201,7 @@ try{
 
   await chips.fill('TypeScript');await chips.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular|TypeScript');
-  await chips.fill('CSS');await chips.press('Enter');assert.equal(await l('#chips [role=alert]').innerText(),'The tag limit has been reached.');
+  await chips.fill('CSS');await chips.press('Enter');await l('#chips [role=alert]').filter({hasText:'The tag limit has been reached.'}).waitFor();assert.equal(await l('#chips [role=alert]').innerText(),'The tag limit has been reached.');
   await chips.fill('');await chips.press('Backspace');await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='Angular');
   await l('#chips').getByRole('button',{name:'Remove tag Angular'}).click();await page.waitForFunction(()=>document.querySelector('#tags')?.textContent==='');
   assert.equal(await chips.evaluate(e=>e===document.activeElement),true);

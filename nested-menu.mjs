@@ -8,6 +8,6 @@ try{for(const width of [320,1280])for(const dir of ['ltr','rtl']){
  await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#menu-path')?.textContent==='export/csv');assert.equal(await child.isVisible(),true);
  await page.keyboard.press('Escape');await parent.waitFor();await page.waitForFunction(()=>document.activeElement?.getAttribute('data-menu-id')==='export');
  const check=menu.getByRole('menuitemcheckbox',{name:'Notifications'});await check.click();await page.waitForFunction(()=>document.querySelector('#nested-menu [role=menuitemcheckbox]')?.getAttribute('aria-checked')==='true');
- await page.keyboard.press('Escape');await menu.getByRole('menu').waitFor({state:'detached'});assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+ await page.keyboard.press('Escape');await menu.getByRole('menu').waitFor({state:'detached'});await page.waitForFunction(e=>e===document.activeElement,await trigger.elementHandle());assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
  assert.deepEqual(errors,[]);await page.close();
 }console.log('Nested menu: 4 browser viewport/direction contexts, logical forward, child path, disabled leaf, checkbox and per-level Escape.');}finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -32,6 +32,7 @@ try{
     await file.setInputFiles(payload('c.txt','text/plain','1'));await out('#rejected','count');await out('#files','a.txt:true,b.png:true');
     await click('#progress');await page.waitForFunction(()=>document.querySelectorAll('#upload progress[value="45"]').length===2);
     await upload.getByRole('button',{name:'Remove a.txt'}).click();await out('#removed','a.txt');await out('#files','b.png:true');
+    await page.waitForFunction(e=>e===document.activeElement,await upload.getByRole('button',{name:'Choose files'}).elementHandle());
     assert.equal(await upload.getByRole('button',{name:'Choose files'}).evaluate(e=>e===document.activeElement),true);
     // Actual drag/drop File payload; no navigation and disabled or opt-out stays inert.
     const drop=async(selector,name)=>{
@@ -58,6 +59,7 @@ try{
     await source.getByRole('searchbox').fill('Beta');await source.getByRole('checkbox',{name:'Select all visible'}).check();await out('#selected','a,b');
     const toTarget=tr.getByRole('button',{name:'Move selected to target'});
     await toTarget.focus();await page.keyboard.press('Enter');await out('#target','d,a,b');await out('#moved','toTarget:a,b');await out('#selected','');
+    await page.waitForFunction(e=>e===document.activeElement,await target.elementHandle());
     assert.equal(await target.evaluate(e=>e===document.activeElement),true);
     assert.equal(await source.getByText('No matching items').isVisible(),true);
     await target.getByRole('checkbox',{name:'Delta'}).check();await click('#targetlock');await page.waitForFunction(()=>document.querySelector('#transfer .vq-transfer-actions button:last-child').disabled);
