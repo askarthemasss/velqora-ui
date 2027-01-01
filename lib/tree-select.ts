@@ -3,7 +3,7 @@ import {
   afterRenderEffect, ChangeDetectionStrategy as CD, Component, computed, DestroyRef, ElementRef, forwardRef,
   inject, Injector, input, model, output, signal, SimpleChanges, TemplateRef, untracked, viewChild,
 } from '@angular/core';
-import { AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, NgControl, ValidationErrors, Validator } from '@angular/forms';
+import { AbstractControl, AbstractFormDirective, ControlContainer, FormResetEvent, FormSubmittedEvent, NgForm, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, NgControl, ValidationErrors, Validator } from '@angular/forms';
 import { FormField, FormValueControl, ValidationError } from '@angular/forms/signals';
 import type { Subscription } from 'rxjs';
 import { VqTree, VqTreeNode, VqTreeNodeContext, VqTreeNodeEvent, VqTreeExpansionEvent } from './tree';
@@ -140,7 +140,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   invalid=input(false);forceInvalid=input(false);errorText=input('');requiredText=input('This field is required.');errorIcon=input('!');
   hint=input('');warningText=input('');warningIcon=input('⚠');helpText=input('');tooltip=input('');helpDescription=computed(()=>this.helpText()||this.tooltip());helpIcon=input('ⓘ');helpPosition=input<VqTooltipPosition>('top');
   pending=input(false);pendingText=input('Checking…');errors=input<readonly ValidationError.WithOptionalFieldTree[]>([]);
-  dirty=input(false);touched=input(false);touch=output<void>();validationMode=input<'input'|'touched'|'always'|'none'>('input');
+  dirty=input(false);touched=input(false);touch=output<void>();validationMode=input<'input'|'touched'|'submit'|'always'|'none'>('input');submitted=input(false);
   validateValue=input<((value:string[])=>string|null)>();
   width=input<string>();height=input<string>();accentColor=input<string>();backgroundColor=input<string>();borderColor=input<string>();textColor=input<string>();focusColor=input<string>();radius=input<string>();
   safeStyle(value:string|undefined,property:string){return safeCss(value,property);}
@@ -167,7 +167,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   private error(value:string[]){if(this.required()&&!value.length)return this.requiredText();return this.validateValue()?.(value)||'';}
   fieldPending=computed(()=>!this.off()&&(this.pending()||!!this.legacyState()?.pending||!!this.signalField()?.state().pending()));
   private externalInvalid=computed(()=>this.forceInvalid()||this.invalid()||!!this.signalField()?.state().invalid());
-  effectiveInvalid=computed(()=>this.externalInvalid()||!!this.showError());
+  effectiveInvalid=computed(()=>!this.off()&&(this.externalInvalid()||!!this.legacyState()?.errors||!!this.showError()));
   private externalMessage():string {
     const angular=this.legacyState()?.errors;
     const externalKeys=Object.keys(angular??{}).filter(key=>key!=='vqValidation');
@@ -192,7 +192,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
     if(this.off()||mode==='none')return '';
     const touched=sf?sf.touched():legacy?legacy.touched:this.localTouched()||this.touched();
     const dirty=sf?sf.dirty():legacy?legacy.dirty:this.localDirty()||this.dirty();
-    const show=this.forceInvalid()||(!sf&&invalid)||mode==='always'||touched||(mode==='input'&&dirty);
+    const show=this.forceInvalid()||(!sf&&invalid)||mode==='always'||this.submitted()||this.legacySubmitted()||(mode!=='submit'&&(touched||(mode==='input'&&dirty)));
     if(!show)return '';
     const fault=this.externalMessage()||this.error(this.selection());
     return fault?this.errorText()||fault:invalid?this.errorText()||'Check the selected value.':'';
@@ -203,7 +203,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
     const outside=(e:Event)=>{if(this.expanded()&&!e.composedPath().includes(this.host))this.close(false,true);};
     const position=()=>{if(this.expanded())this.positionPanel();};
     const cleanup=()=>{observer?.disconnect();observer=undefined;this.doc.removeEventListener('pointerdown',outside,true);this.doc.removeEventListener('scroll',position,true);window?.removeEventListener('resize',position);window?.visualViewport?.removeEventListener('resize',position);window?.visualViewport?.removeEventListener('scroll',position);};
-    this.destroy.onDestroy(()=>{cleanup();this.legacySubscription?.unsubscribe();});
+    this.destroy.onDestroy(()=>{cleanup();this.legacySubscription?.unsubscribe();this.legacySubmission?.unsubscribe();});
     afterRenderEffect(()=>{
       const blocked=this.blocked(), el=this.panel()?.nativeElement;
       this.expanded();this.loading();this.searchable();
@@ -224,14 +224,25 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   ngDoCheck(){
     const sf=this.injector.get(FormField,null,{self:true});
     if(this.signalField()!==sf)this.signalField.set(sf);
-    if(sf)return;
-    const control=this.injector.get(NgControl,null,{self:true})?.control??null;
+    const control=sf?null:this.injector.get(NgControl,null,{self:true})?.control??null;
     if(control!==this.legacyControl){this.legacySubscription?.unsubscribe();this.legacyControl=control;this.legacySubscription=control?.events.subscribe(()=>this.syncLegacy());}
-    if(control)this.syncLegacy();
+    this.syncLegacy();
+    const directive=control?this.injector.get(ControlContainer,null,{skipSelf:true})?.formDirective:null;
+    const owner=(directive instanceof AbstractFormDirective||directive instanceof NgForm)&&directive.control===control?.root?directive:null;
+    const root=owner?.control??null;
+    if(owner!==this.legacyOwner||root!==this.legacyOwnerRoot){
+      this.legacySubmission?.unsubscribe();this.legacyOwner=owner;this.legacyOwnerRoot=root;
+      this.legacySubmission=root?.events.subscribe(event=>{
+        if(event instanceof FormSubmittedEvent)this.syncSubmission();
+        if(event instanceof FormResetEvent)queueMicrotask(()=>{if(!this.destroy.destroyed)this.syncSubmission();});
+      });
+    }
+    this.syncSubmission();
   }
-  private syncLegacy(){const c=this.legacyControl;if(!c)return;const prev=this.legacyState();if(!prev||prev.dirty!==c.dirty||prev.touched!==c.touched||prev.errors!==c.errors||prev.pending!==c.pending)this.legacyState.set({dirty:c.dirty,touched:c.touched,errors:c.errors,pending:c.pending});}
+  private syncSubmission(){this.legacySubmitted.set(this.legacyOwner?.submitted??false);}
+  private syncLegacy(){const c=this.legacyControl;if(!c){this.legacyState.set(null);return;}const prev=this.legacyState();if(!prev||prev.dirty!==c.dirty||prev.touched!==c.touched||prev.errors!==c.errors||prev.pending!==c.pending)this.legacyState.set({dirty:c.dirty,touched:c.touched,errors:c.errors,pending:c.pending});}
   ngOnChanges(changes:SimpleChanges){if(changes["required"]||changes["validateValue"]||changes["requiredText"]||changes["disabled"])this.onValidatorChange();}
-  writeValue(value:string[]|null){this.external.set({value:Array.isArray(value)?value:[]});this.localDirty.set(false);this.localTouched.set(false);queueMicrotask(()=>{if(!this.destroy.destroyed)this.syncLegacy();});}
+  writeValue(value:string[]|null){this.external.set({value:Array.isArray(value)?value:[]});this.localDirty.set(false);this.localTouched.set(false);queueMicrotask(()=>{if(!this.destroy.destroyed){this.syncLegacy();this.syncSubmission();}});}
   reset(){if(this.expanded())this.close(true);this.localDirty.set(false);this.localTouched.set(false);}
   registerOnChange(fn:(value:string[])=>void){this.onChange=fn;}
   registerOnTouched(fn:()=>void){this.onTouched=fn;}

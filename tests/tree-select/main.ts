@@ -1,6 +1,6 @@
 import {Component,signal} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
-import {FormControl, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {FormControl, FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {form, FormField, required, validate} from '@angular/forms/signals';
 import {VqTreeSelect} from '../../lib/tree-select';
 import {VqTreeNode} from '../../lib/tree';
@@ -37,6 +37,16 @@ import {VqTreeNode} from '../../lib/tree';
   <button id="toggle-mode" (click)="signalMode.set(signalMode()==='none'?'input':'none')">Toggle validation mode</button>
   <output id="signal-value">{{data().tags.join('|')}}</output><output id="signal-valid">{{fields.tags().valid()}}</output>
   <button id="reset-signal" (click)="fields().reset({tags:[]})">Reset signal</button>
+  <form id="tree-submit-form" [formGroup]="submitForm">
+    <vq-tree-select id="submit-tree" label="Request folder" formControlName="folder" [nodes]="nodes()" [required]="true" validationMode="submit"/>
+    <button id="submit-tree-button" type="submit">Submit</button><button id="submit-tree-reset" type="reset">Reset</button>
+  </form>
+  <form id="tree-template-form">
+    <vq-tree-select id="submit-template-tree" label="Template request folder" name="folder" [(ngModel)]="templateSubmit" [nodes]="nodes()" [required]="true" validationMode="touched"/>
+    <button id="submit-template-button" type="submit">Submit template</button><button id="submit-template-reset" type="reset">Reset template</button>
+  </form>
+  <vq-tree-select id="app-submitted-tree" label="Signal submit folder" [formField]="submitFields.tags" [nodes]="nodes()" [submitted]="appSubmitted()" validationMode="submit"/>
+  <button id="app-submit" (click)="appSubmitted.set(!appSubmitted())">Toggle submitted</button>
   <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false" [required]="true" validationMode="always" helpText="RTL folder help" helpPosition="right"/></div>
   <div class="container"><div class="spacer"></div><vq-tree-select id="scroll" label="Scrollable" [nodes]="nodes()"/></div>
  `
@@ -46,6 +56,7 @@ class App {
  direct=signal<string[]>([]);open=signal<readonly string[]>([]);multi=signal(false);locked=signal(false);readonly=signal(false);loading=signal(false);
  commits=signal(0);query=signal('');state=signal(false);loads=signal(0);
  legacy=new FormControl<string[]>([],{nonNullable:true});
+ submitForm=new FormGroup({folder:new FormControl<string[]>([],{nonNullable:true})});templateSubmit:string[]=[];appSubmitted=signal(false);submitData=signal({tags:[] as string[]});submitFields=form(this.submitData,p=>required(p.tags));
  template:string[]=[];data=signal({tags:[] as string[]});forced=signal(false);policy=signal(false);signalMode=signal<'input'|'none'>('input');fields=form(this.data,p=>{required(p.tags);validate(p.tags,()=>this.policy()?{kind:'policy',message:'Schema policy error.'}:null);});
  load(key:string){this.loads.update(x=>x+1);this.nodes.update(ns=>ns.map(n=>n.id===key?{...n,loading:true}:n));}
  finish(){this.nodes.update(ns=>ns.map(n=>n.id==='lazy'?{...n,loading:false,children:[{id:'loaded',label:'Loaded'}]}:n));}

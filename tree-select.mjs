@@ -93,6 +93,16 @@ try{
   await choose('model','Other');await text('template-value','other');
   await choose('signal','Beta');await text('signal-value','beta');await text('signal-valid','true');await page.keyboard.press('Escape');assert.equal(await sf.getByRole('combobox',{name:'Signal folders Beta'}).count(),1);
   await target('reset-signal').click();await text('signal-value','');await text('signal-valid','false');await sf.getByRole('alert').waitFor({state:'detached'});
+  for(const [field,submit,reset] of [['submit-tree','submit-tree-button','submit-tree-reset'],['submit-template-tree','submit-template-button','submit-template-reset']]){
+    const root=target(field);
+    assert.equal(await root.getByRole('alert').count(),0);
+    await target(submit).click();await root.getByRole('alert').filter({hasText:'This field is required.'}).waitFor();
+    await target(reset).click();await root.getByRole('alert').waitFor({state:'detached'});
+  }
+  const app=target('app-submitted-tree');
+  assert.equal(await app.getByRole('alert').count(),0);
+  await target('app-submit').click();await app.getByRole('alert').filter({hasText:'This field is required.'}).waitFor();
+  await target('app-submit').click();await app.getByRole('alert').waitFor({state:'detached'});
   const rtl=target('rtl');const rtlHelp=rtl.getByRole("button",{name:"Help for RTL"});
   assert.equal(await rtl.locator(".vq-tree-select-frame .vq-help, .vq-tree-select-frame > .vq-feedback-icon").count(),1);
   assert.equal(await rtlHelp.locator(".vq-error-icon").count(),1);
