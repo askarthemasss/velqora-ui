@@ -473,7 +473,7 @@ try {
   assert.equal(
     await stage
       .locator("input")
-      .evaluate((e) => getComputedStyle(e).borderRadius),
+      .evaluate((e) => getComputedStyle(e.closest(".vq-frame") || e).borderRadius),
     "6px",
   );
   const reflected = await stage
