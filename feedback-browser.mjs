@@ -32,9 +32,9 @@ try{
           const r=frame?.getBoundingClientRect(), i=status.getBoundingClientRect(), h=help?.getBoundingClientRect();
           const contains=b=>b&&r&&b.x>=r.x-1&&b.y>=r.y-1&&b.right<=r.right+1&&b.bottom<=r.bottom+1;
           return {icon:contains(i),help:contains(h),decorative:status.getAttribute('aria-hidden')==='true'&&status.tabIndex<0,overflow:document.documentElement.scrollWidth<=innerWidth,
-            noNestedButton:!help?.parentElement.closest('button'), frameWidth:r?.width};
+            noNestedButton:!help?.parentElement.closest('button'), singleAffordance:status.parentElement===help && el.querySelectorAll('.vq-error-icon,.vq-warning-icon,.vq-help-icon').length===1, frameWidth:r?.width};
         });
-        assert.deepEqual(geometry,{icon:true,help:true,decorative:true,overflow:true,noNestedButton:true,frameWidth:geometry.frameWidth},width+'/'+dark+'/'+family);
+        assert.deepEqual(geometry,{icon:true,help:true,decorative:true,overflow:true,noNestedButton:true,singleAffordance:true,frameWidth:geometry.frameWidth},width+'/'+dark+'/'+family);
         if(screenshots&&['Email','Select','Date','Textarea','Radio','Chips'].includes(family)&&width!==320)
           await stage.screenshot({path:screenshots+'/'+family.toLowerCase()+'-'+width+'-'+(dark?'dark':'light')+'.png'});
         checked++;
@@ -49,11 +49,15 @@ try{
       if(touch)await help.tap();else await help.focus();
       const tip=page.locator('.vq-tooltip-overlay:visible').filter({hasText:'Use an address like team@example.com.'});
       await tip.waitFor();
-      if(screenshots)await stage.screenshot({path:screenshots+'/email-configured-'+width+'-'+(dark?'dark':'light')+'.png'});
+      assert.equal(await page.locator('.vq-tooltip-overlay:visible').count(),1);
+      assert.equal(await stage.locator('.vq-feedback-affixes').locator('button, :scope > span').count(),1);
+      if(screenshots)await page.screenshot({path:screenshots+'/email-configured-'+width+'-'+(dark?'dark':'light')+'.png'});
       await help.press('Escape');await tip.waitFor({state:'hidden'});
       await builder.locator('#custom-value').fill('valid@example.com');
       await stage.locator('.vq-error').waitFor({state:'detached'});
       assert.equal(await email.getAttribute('aria-invalid'),null);
+      assert.equal(await stage.locator('.vq-error-icon').count(),0);
+      assert.equal(await stage.locator('.vq-help-icon').count(),1);
       for(const value of ['missing-at','x@','a..b@example.com','x@-example.com']){
         await email.fill(value);await stage.locator('.vq-error').waitFor();
         await email.fill('a+b@example.com');await stage.locator('.vq-error').waitFor({state:'detached'});

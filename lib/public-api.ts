@@ -644,7 +644,8 @@ textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
 .vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
 .vq-frame input,.vq-frame select{min-height:var(--_vq-target)}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
-/* Status and contextual help are part of the field, not a second row.
+/* One trailing contextual affordance: error > warning > help.
+   Status and contextual help are part of the field, not a second row.
    Text messages remain outside the field and independently accessible. */
 .vq-field-status{display:block;max-width:100%;margin-top:4px}
 .vq-field-copy{min-width:0;overflow-wrap:anywhere}
@@ -677,15 +678,20 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 // escapes clipped containers and supports hover, focus, touch and Escape.
 const fieldAffixes = `@if (hasFieldAffixes()) {
   <span class="vq-feedback-affixes">
-    @if (fieldFeedbackError()) {
-      @if (errorIcon()) { <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span> }
-    } @else if (warningText() && warningIcon()) {
-      <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
-    }
     @if (helpDescription() && helpIcon()) {
       <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
         [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
-        [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
+        [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
+        @if (fieldFeedbackError() && errorIcon()) {
+          <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span>
+        } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
+          <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
+        } @else { <span class="vq-help-icon" aria-hidden="true">{{ helpIcon() }}</span> }
+      </button>
+    } @else if (fieldFeedbackError() && errorIcon()) {
+      <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span>
+    } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
+      <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
     }
   </span>
 }`;

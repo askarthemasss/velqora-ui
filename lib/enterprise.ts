@@ -259,14 +259,16 @@ export class VqTooltipDirective implements OnDestroy {
   }
   private position(){
     const panel=this.panel,win=this.win;if(!panel||!win)return;
-    if(!placeTooltip(this.host,panel,this.vqTooltipPosition()))this.close();
+    // Keep tracking an open focused/hovered trigger while it is temporarily
+    // outside the viewport, instead of destroying its current interaction.
+    panel.style.visibility=placeTooltip(this.host,panel,this.vqTooltipPosition())?'visible':'hidden';
   }
   private close(){
     this.cancelHide();
     if(this.frame!==undefined)this.win?.cancelAnimationFrame(this.frame);this.frame=undefined;
     const panel=this.panel;if(!panel)return;
     if(panel.hasAttribute('popover')){try{panel.hidePopover();}catch{}panel.removeAttribute('popover');}
-    panel.hidden=true;this.panelPointer=false;
+    panel.hidden=true;panel.style.visibility="";this.panelPointer=false;
   }
   ngOnDestroy(){
     this.close();this.observer?.disconnect();this.cleanup.forEach(fn=>fn());
