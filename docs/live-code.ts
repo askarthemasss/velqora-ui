@@ -25,6 +25,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
+  Mention:{inputs:{label:"Message",placeholder:"Type @ to mention someone",suggestions:[{"value": "alex", "label": "Alex"}, {"value": "maria", "label": "Maria"}, {"value": "locked", "label": "Locked", "disabled": true}],triggers:["@"]}},
   Carousel:{inputs:{items:[{"id": "first", "label": "Start", "description": "First slide"}, {"id": "second", "label": "Details", "description": "Second slide"}, {"id": "third", "label": "Finish", "description": "Third slide"}],index:0,loop:true}},
   FloatButton:{inputs:{position:"absolute",actions:[{id:"edit",label:"Edit",icon:"edit"},{id:"save",label:"Save",icon:"check"}],expanded:true}},
   Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
@@ -217,6 +218,7 @@ const fieldHelp: Record<string, string> = {
   Tel: "Choose the country code, then enter the local number.",
   Url: "Include https:// and a complete hostname.",
   Month: "Choose a billing month and year.",
+  Mention:"Type @ to mention someone.",
   Autocomplete: "Enter free text or select a matching suggestion.",
 };
 for (const [name, tooltip] of Object.entries(fieldHelp)) {
@@ -635,6 +637,8 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(name==="Mention"&&key==="triggers")return Array.isArray(value)&&value.every(x=>typeof x==="string"&&x.length===1&&!/\s/.test(x));
+  if(name==="Mention"&&key==="suggestions")return objects&&value.every(v=>keys(v,["value","label","disabled"])&&typeof v.value==="string"&&optionalString(v,"label")&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.value)).size===value.length;
   if(name==="Carousel"&&key==="items")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","description"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"description"));
   if(name==="FloatButton"&&key==="actions")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","icon","disabled"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"icon")&&optionalBool(v,"disabled"));
   if(["Anchor","VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;

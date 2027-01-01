@@ -1,4 +1,6 @@
 import { Component,signal } from "@angular/core";
+import {VqMention} from "../../lib/public-api";
+import {FormControl,ReactiveFormsModule} from "@angular/forms";
 import {VqCarousel} from "../../lib/carousel";
 import {VqFloatButton} from "../../lib/floating";
 import {VqAnchor,VqAffix} from "../../lib/navigation";
@@ -6,7 +8,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,ReactiveFormsModule],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -50,6 +52,8 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <div style="height:220px;position:relative;transform:translateZ(0)"><div id="float-region" #floatRegion style="height:220px;overflow:auto"><div style="height:420px">Content</div></div><vq-float-button position="absolute" [scrollContainer]="floatRegion" [actions]="[{id:'edit',label:'Edit',icon:'edit'},{id:'locked',label:'Locked',disabled:true}]" [backToTop]="true" (activated)="floatEvent.set($event)"/></div><output id="float-event">{{floatEvent()}}</output>
     <button id="enable-auto" (click)="autoCarousel.set(!autoCarousel())">Toggle autoplay</button><vq-carousel id="carousel" [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]" [(index)]="carouselIndex" [autoplay]="autoCarousel()" [interval]="1000" [loop]="true"/><output id="carousel-index">{{carouselIndex()}}</output><ng-template #slide let-item><strong>Projected {{item.label}}</strong><input aria-label="Slide input"/></ng-template><vq-carousel id="projected-carousel" [slideTemplate]="slide" [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]"/>
     <vq-float-button id="long-floating" [position]="'fixed'" [actions]="manyActions" [(expanded)]="longOpen" side="start"/><button id="many-actions" (click)="longOpen.set(!longOpen())">Toggle long list</button>
+    <vq-mention id="mention-direct" label="Message" [(value)]="mentionText" [suggestions]="mentionSuggestions" [triggers]="['@','#']" (suggestionSelected)="selectedMention.set($event.value)" (queryChange)="queryMention.set($event.trigger+$event.query)"/><output id="mention-text">{{mentionText()}}</output><output id="mention-picked">{{selectedMention()}}</output><output id="mention-query">{{queryMention()}}</output>
+    <vq-mention id="mention-reactive" label="Reactive message" [formControl]="mentionControl" [suggestions]="mentionSuggestions"/><button id="reset-mention" (click)="mentionControl.reset('')">Reset mention</button><output id="reactive-mention">{{mentionControl.value}}</output>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -63,6 +67,7 @@ class App {
  floatEvent=signal<string|null>(null);
  autoCarousel=signal(false);carouselIndex=signal(0);
  longOpen=signal(false);manyActions=Array.from({length:18},(_,i)=>({id:String(i),label:"Action "+i}));
+ mentionText=signal("");selectedMention=signal("");queryMention=signal("");mentionControl=new FormControl("",{nonNullable:true});mentionSuggestions=[{value:"alex",label:"Alex"},{value:"locked",label:"Locked",disabled:true},{value:"maria",label:"Maria"}];
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

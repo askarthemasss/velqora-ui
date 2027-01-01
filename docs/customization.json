@@ -433,5 +433,10 @@
     "example": "import {Component,signal} from '@angular/core';\nimport {VqCarousel} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqCarousel],template:\"<vq-carousel [items]=\\\"items\\\" [(index)]=\\\"index\\\" [loop]=\\\"true\\\"/>\"})\nexport class Example {items=[{\"id\": \"first\", \"label\": \"Start\", \"description\": \"First slide\"}, {\"id\": \"second\", \"label\": \"Details\", \"description\": \"Second slide\"}, {\"id\": \"third\", \"label\": \"Finish\", \"description\": \"Third slide\"}];index=signal(0);}",
     "css": "vq-carousel { --vq-carousel-height:12rem; }",
     "note": "Controlled carousel with logical keyboard navigation, active indicators and optional explicit autoplay. Pauses for focus, pointer and reduced-motion preference. Focus entering pauses until explicit Play, and indexInvalidated proposes a clamped index without mutating the owner. Provide a typed slideTemplate for custom projected content."
+  },
+  "Mention": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqMention} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqMention],template:\"<vq-mention label=\\\"Message\\\" [suggestions]=\\\"suggestions\\\" [(value)]=\\\"entry\\\" placeholder=\\\"Type @ to mention someone\\\"/>\"})\nexport class Example {suggestions=[{\"value\": \"alex\", \"label\": \"Alex\"}, {\"value\": \"maria\", \"label\": \"Maria\"}, {\"value\": \"locked\", \"label\": \"Locked\", \"disabled\": true}];entry=signal('');}",
+    "css": "vq-mention { --vq-accent:#6241ba; }",
+    "note": "Caret-local typed mentions for free text, with explicit trigger characters, caller-owned suggestions and loading, accessible keyboard choices and all Angular form modes."
   }
 }

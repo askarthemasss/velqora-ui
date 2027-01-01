@@ -589,6 +589,7 @@
 @case('Skeleton'){<vq-skeleton shape="text" [lines]="3" width="100%" label="Loading invoices" />}
 @case('Empty'){<vq-empty heading="No invoices" description="Create your first invoice." actionLabel="Create invoice" />}
 @case('TooltipDirective'){<button type="button" vqTooltip="Export all rows">Export</button>}
+@case('Mention'){@switch(mode()){@case(0){<vq-mention label="Message" [suggestions]="mentionSuggestions" placeholder="Type @ to mention someone" [(value)]="vMention"/>}@case(1){<vq-mention label="Message" [suggestions]="mentionSuggestions" placeholder="Type @ to mention someone" [(value)]="vMentionPlain"/>}@case(2){<vq-mention label="Message" [suggestions]="mentionSuggestions" placeholder="Type @ to mention someone" [formControl]="vMentionControl"/>}@case(3){<vq-mention label="Message" [suggestions]="mentionSuggestions" placeholder="Type @ to mention someone" [formField]="vMentionForm.entry"/>}@case(4){<vq-mention label="Message" [suggestions]="mentionSuggestions" placeholder="Type @ to mention someone" [(ngModel)]="vMentionPlain"/>}}}
 @case('Autocomplete'){@switch(mode()){
   @case(0){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocomplete" /><output>{{vAutocomplete() | json}}</output>}
   @case(1){<vq-autocomplete label="Fruit" [suggestions]="fruitSuggestions" [(value)]="vAutocompletePlain" /><output>{{vAutocompletePlain | json}}</output>}
@@ -1331,6 +1332,7 @@
 @case('TooltipDirective3'){<button type="button" vqTooltip="Previous page" vqTooltipPosition="left">Back</button>}
 @case('TooltipDirective4'){<button type="button" vqTooltip="Next page" vqTooltipPosition="right">Next</button>}
 @case('TooltipDirective5'){<button type="button" vqTooltip="Default top" vqTooltipPosition="top">Help</button>}
+@case('Mention0'){<vq-mention label="Message" [suggestions]="mentionSuggestions" [triggers]="['@','#']" placeholder="Type @ or #"/>}
 @case('Autocomplete0'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]" placeholder="Search or enter a fruit" />}
 @case('Autocomplete1'){<vq-autocomplete label="Search customer" filterMode="external" [loading]="true" loadingText="Searching…" [suggestions]="[]" />}
 @case('Autocomplete2'){<vq-autocomplete label="Search customer" filterMode="external" loadError="Customer service unavailable" [suggestions]="[]" />}

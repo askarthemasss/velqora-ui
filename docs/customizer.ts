@@ -56,7 +56,7 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
+  VqAutocomplete,VqMention, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
   VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqVirtualList,VqReorderList,
 } from "velqora-ui";
@@ -132,7 +132,7 @@ const components: Record<string, Type<unknown>> = {
   SnackBar: VqSnackBar,
   Skeleton: VqSkeleton,
   Empty: VqEmpty,
-  Autocomplete: VqAutocomplete,
+  Autocomplete: VqAutocomplete, Mention:VqMention,
 };
 
 @Component({

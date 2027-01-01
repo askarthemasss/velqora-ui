@@ -5124,6 +5124,75 @@ export interface VqBreadcrumbItem { label: string; href?: string; icon?: string;
  * Labels are display-only; use VqSelect when the model must hold a strict ID.
  * Duplicate values are ignored (first occurrence wins).
  */
+export interface VqMentionSuggestion {readonly value:string;readonly label?:string;readonly disabled?:boolean;}
+export interface VqMentionQuery {readonly trigger:string;readonly query:string;readonly start:number;readonly end:number;}
+/** A free-text field with caller-owned mention suggestions and caret-local insertion. */
+@Component({selector:'vq-mention',changeDetection:CD.OnPush,imports:[VqTooltipDirective,PickerPanelOverlay],
+providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMention)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMention)}],
+styles:[field,`
+.vq-mention-options{display:grid;gap:4px}
+.vq-mention-options [role=option]{min-height:var(--_vq-size);overflow-wrap:anywhere;cursor:pointer}
+.vq-mention-options [aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.vq-mention-options [aria-selected=true]{background:var(--wash);outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
+.vq-mention-text{resize:vertical;min-height:5rem;max-width:100%;width:100%;box-sizing:border-box}
+`],
+template:`
+<section #root (focusout)="leave($event,root)">
+ @if(label()){<label [attr.for]="editorId()">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div #anchor class="vq-frame vq-inline-feedback">
+ <textarea #editor class="vq-mention-text" [class]="controlClass()+' vq-mention-text'" [id]="editorId()" [attr.rows]="safeRows()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy()||null"
+ [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-busy]="fieldPending()||loading()||null" aria-autocomplete="list" [attr.aria-controls]="expanded()?listboxId():null" [attr.aria-activedescendant]="activeIndex()<0?null:optionId(activeIndex())"
+ [placeholder]="placeholder()" [disabled]="off()" [readOnly]="isReadonly()" [required]="required()" [tabIndex]="effectiveTabIndex()" [value]="current()||''"
+ (input)="edit(editor,$event)" (compositionstart)="composing=true" (compositionend)="finish(editor,$event)" (keyup)="caret(editor,$event)" (click)="caret(editor,$event)" (focus)="caret(editor,$event)" (keydown)="keys($event,editor)"></textarea>
+ ${fieldAffixes}
+ </div>
+ @if(expanded()){
+ <div class="vq-panel" [vqPanelAnchor]="anchor">
+ @if(loading()){<small role="status">{{loadingText()}}</small>}@else if(loadError()){<small role="alert">{{loadError()}}</small>}@else if(!matches().length){<small role="status">{{emptyText()}}</small>}
+ <div class="vq-list vq-mention-options" role="listbox" [id]="listboxId()" [attr.aria-label]="suggestionLabel()">
+ @if(!loading()&&!loadError()){@for(item of matches();track item.value;let i=$index){<div class="vq-option" role="option" [id]="optionId(i)" [attr.aria-disabled]="item.disabled||null" [attr.aria-selected]="activeIndex()===i" (pointerdown)="$event.preventDefault()" (mousedown)="$event.preventDefault()" (click)="pick(item,editor)">{{item.label||item.value}}</div>}}
+ </div></div>}
+ ${fieldMessages}
+</section>`})
+export class VqMention extends VqControl<string> implements FormValueControl<string>{
+ value=model('');placeholder=input('');inputId=input('');rows=input(3);triggers=input<readonly string[]>(['@']);suggestions=input<readonly VqMentionSuggestion[]>([]);filterMode=input<'local'|'external'>('local');appendSpace=input(true);loading=input(false);loadingText=input('Loading suggestions…');loadError=input('');emptyText=input('No suggestions');suggestionLabel=input('Mention suggestions');
+ queryChange=output<VqMentionQuery>();suggestionSelected=output<VqMentionSuggestion>();
+ readonly query=signal<VqMentionQuery|null>(null);private readonly querySnapshot=signal('');readonly active=signal<string|null>(null);composing=false;
+ readonly editorId=computed(()=>this.inputId()||this.feedbackId('mention'));readonly listboxId=computed(()=>this.editorId()+'-list');
+ readonly safeRows=computed(()=>Math.max(2,Math.min(20,Math.trunc(Number.isFinite(this.rows())?this.rows():3))));
+ readonly expanded=computed(()=>!!this.query()&&this.querySnapshot()===(this.current()??'')&&!this.blocked());
+ readonly matches=computed(()=>{const q=this.query()?.query.toLowerCase()??'';const seen=new Set<string>();return this.suggestions().filter(x=>!!x.value&&!/\s/.test(x.value)&&!seen.has(x.value)&&!!seen.add(x.value)&&(this.filterMode()==='external'||x.value.toLowerCase().includes(q)||(x.label??'').toLowerCase().includes(q)));});
+ readonly activeIndex=computed(()=>this.expanded()&&!this.loading()&&!this.loadError()?this.matches().findIndex(x=>x.value===this.active()&&!x.disabled):-1);
+ protected binding(){return this.value;}
+ optionId(i:number){return this.listboxId()+'-'+i;}
+ private token(editor:HTMLTextAreaElement):VqMentionQuery|null{
+   const end=editor.selectionStart??0;if(end!==editor.selectionEnd)return null;
+   const before=editor.value.slice(0,end),triggers=this.triggers().filter(t=>t.length===1&&!/\s/.test(t));
+   for(let i=before.length-1;i>=0;i--){const char=before[i];if(/\s/.test(char))break;if(triggers.includes(char)&&(i===0||/\s|[(\[{]/.test(before[i-1]))){let stop=end;while(stop<editor.value.length&&!/\s|[,.!?;:()\[\]{}]/.test(editor.value[stop])&&!triggers.includes(editor.value[stop]))stop++;return {trigger:char,query:before.slice(i+1),start:i,end:stop};}}
+   return null;
+ }
+ private update(editor:HTMLTextAreaElement){if(this.blocked()||this.composing)return;const next=this.token(editor),prior=this.query();this.querySnapshot.set(this.current()??'');if(!next){this.close();return;}if(!prior||prior.query!==next.query||prior.start!==next.start||prior.trigger!==next.trigger){this.active.set(null);this.query.set(next);this.queryChange.emit(next);}else if(prior.end!==next.end)this.query.set(next);}
+ edit(editor:HTMLTextAreaElement,event:Event){if(this.blocked()||this.composing||(event as InputEvent).isComposing)return;this.commitNative(editor,editor.value);this.update(editor);}
+ finish(editor:HTMLTextAreaElement,event:Event){this.composing=false;this.edit(editor,event);}
+ caret(editor:HTMLTextAreaElement,event:Event){if(event.type==='keyup'&&!['ArrowLeft','ArrowRight','Home','End'].includes((event as KeyboardEvent).key))return;this.update(editor);}
+ close(){this.query.set(null);this.active.set(null);}
+ leave(event:FocusEvent,root:HTMLElement){if(!root.contains(event.relatedTarget as Node|null)){this.close();this.blur();}}
+ pick(item:VqMentionSuggestion,editor:HTMLTextAreaElement){
+   const q=this.query();if(!q||!this.expanded()||this.blocked()||this.loading()||this.loadError()||item.disabled||!this.matches().includes(item))return;
+   const before=this.current()??'',insert=q.trigger+item.value+(this.appendSpace()&&!/^\s/.test(before.slice(q.end))?' ':''),proposed=before.slice(0,q.start)+insert+before.slice(q.end);
+   this.close();this.commitNative(editor,proposed);
+   if(this.current()===proposed){editor.value=proposed;const caret=q.start+insert.length;editor.setSelectionRange(caret,caret);this.suggestionSelected.emit(item);}
+   editor.focus();
+ }
+ keys(event:KeyboardEvent,editor:HTMLTextAreaElement){
+   if(this.blocked()||this.composing||event.isComposing)return;
+   if(event.key==='Escape'&&this.consumeEscape(event,this.expanded())){this.close();return;}
+   if(!this.expanded())return;
+   if(event.key==='Enter'&&this.activeIndex()>=0){event.preventDefault();this.pick(this.matches()[this.activeIndex()],editor);return;}
+   if(event.key==='ArrowDown'||event.key==='ArrowUp'){const enabled=this.matches().filter(x=>!x.disabled);if(!enabled.length||this.loading()||this.loadError())return;event.preventDefault();const i=enabled.findIndex(x=>x.value===this.active());const step=event.key==='ArrowDown'?1:-1;this.active.set(enabled[(i<0?(step>0?0:enabled.length-1):(i+step+enabled.length)%enabled.length)].value);}
+ }
+}
+
 export interface VqAutocompleteSuggestion {
   readonly value: string;
   readonly label?: string;
