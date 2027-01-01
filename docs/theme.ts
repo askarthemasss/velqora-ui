@@ -14,7 +14,7 @@ export const parts: Record<string, string> = {
   Splitter: ".vq-splitter .vq-splitter-pane .vq-splitter-handle [role=separator]",
   Overlay: ".vq-overlay-trigger .vq-overlay-panel",
   VirtualList: ".vq-virtual-viewport .vq-virtual-spacer .vq-virtual-row",
-  ReorderList: "ol li .vq-reorder-label button .vq-reorder-live",
+  ReorderList: "ol li .vq-reorder-label .vq-drag-handle button .vq-reorder-live",
   Cascader: ".vq-cascade-frame .vq-cascade-trigger .vq-cascade-summary .vq-cascade-panel .vq-cascade-option .vq-cascade-back .vq-cascade-clear",
   Otp: ".vq-otp-frame .vq-otp-cell .vq-otp-native .vq-feedback-icon .vq-field-help",
   NoticeHost: "vq-snack-bar .vq-snack .vq-live button",

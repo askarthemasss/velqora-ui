@@ -33,6 +33,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <vq-virtual-list id="virtual-list" [items]="virtualItems()" [viewportHeight]="220" [rowHeight]="44" [overscan]="3" [(selectedId)]="virtualKey"/>
    <output id="virtual-key">{{virtualKey()}}</output>
    <button id="virtual-reorder" (click)="rotateVirtual()">Rotate</button>
+   <vq-reorder-list id="pointer-reorder" (keydown.f2)="pointerOwnerChange()" [dragEnabled]="true" [(items)]="pointerItems" (reordered)="pointerReceipt.set($event.id+':'+$event.from+':'+$event.to);pointerCount.update(x=>x+1)"/>
+   <output id="pointer-model">{{pointerKeys()}}|{{pointerReceipt()}}|{{pointerCount()}}</output>
    <vq-reorder-list id="reorder-list" [(items)]="reorderItems" (reordered)="reorderReceipt.set($event.id+':'+$event.from+':'+$event.to)"/>
    <output id="reorder-model">{{reorderItems()[0].id}}|{{reorderReceipt()}}</output>
  </section>
@@ -346,6 +348,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ pointerItems=signal<readonly VqReorderItem[]>([{id:"a",label:"Alpha"},{id:"b",label:"Beta"},{id:"c",label:"Charlie"},{id:"locked",label:"Locked",disabled:true},{id:"tail",label:"Tail"}]);pointerReceipt=signal("");pointerCount=signal(0);pointerKeys(){return this.pointerItems().map(item=>item.id).join(",");}pointerOwnerChange(){this.pointerItems.update(items=>[items[1],items[0],...items.slice(2)]);}
+
  verticalRange=signal<[number,number]>([20,80]);rangeFormat=(v:number)=>v+" dollars";
  sharedDates=signal<[string,string]>(['2026-12-28','2026-12-31']);policyDate=signal('2026-12-29');policyTime=signal('08:00');
  dateUnavailable=(date:string)=>date==='2026-12-30';rangeUnavailable=(range:{start:string;end:string})=>range.start==='2026-12-29'&&range.end==='2026-12-31';timeUnavailable=(time:string)=>time==='10:30';

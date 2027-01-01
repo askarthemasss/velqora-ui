@@ -176,7 +176,9 @@ export const api: Record<string,string[]> = {
     "items=model<readonly VqReorderItem[]>([]);",
     "ariaLabel=input('Reorder items');",
     "disabled=input(false);",
-    "reordered=output<VqReorderChange>();"
+    "dragEnabled=input(false);",
+    "reordered=output<VqReorderChange>();",
+    "moveRejectedText=input('Move requested; order unchanged.');"
   ],
   "NoticeHost": [
     "enabled=input(true);"

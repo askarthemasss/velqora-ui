@@ -402,7 +402,7 @@
   "ReorderList": {
     "example": "import {Component,signal} from '@angular/core';\nimport {VqReorderList,type VqReorderItem} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqReorderList],template:`<vq-reorder-list [(items)]=\"items\"/>`})\nexport class Example {items=signal<readonly VqReorderItem[]>([{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]);}",
     "css": "vq-reorder-list { --vq-accent:#6241ba; --vq-radius:8px; }",
-    "note": "Keyboard-friendly reorder buttons, immutable proposed order events and live position announcements. Disabled items are fixed boundaries. Pointer dragging remains separate."
+    "note": "Keyboard-friendly reorder buttons and optional same-list pointer drag via a handle, immutable proposed order and live announcement, disabled boundaries. Pointer cancel/Escape do not commit; cross-container drag and auto-scroll remain separate. reordered is a proposal event; caller owner may reject updated order, and live status reflects actual post-render acceptance."
   },
   "FocusScope": {
     "example": "import {Component,signal} from '@angular/core';\nimport {VqFocusScope} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFocusScope],template:`<button type=\"button\" (click)=\"active.set(true)\">Activate</button><vq-focus-scope [(active)]=\"active\"><button type=\"button\">First</button><button type=\"button\" (click)=\"active.set(false)\">Release</button></vq-focus-scope>`})\nexport class Example {active=signal(false);}",
