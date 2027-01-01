@@ -1082,6 +1082,7 @@ export const recipes: Record<
       desc: "Pass a local template reference for rich content. Disabled tabs are skipped.",
     },
     {title:"Manual keyed activation",example:`<vq-tabs selectionMode="id" selectedId="b" activation="manual" [items]="[{id:'a',label:'Profile',content:'Profile'},{id:'b',label:'Team',content:'Team'},{id:'c',label:'Billing',content:'Billing',closable:true}]"/>`,desc:"Use stable IDs to retain selection across reorder, arrows to move focus, Enter or Space to activate. Delete requests closure; caller owns the item list."},
+    {"title": "Persistent content and scrollable tabs", "example": "<vq-tabs [items]=\"[{id:'a',label:'Overview and details',content:'First panel'},{id:'b',label:'Settings and configuration',content:'Second panel'},{id:'c',label:'History and audit',content:'History panel'}]\" selectionMode=\"id\" overflowMode=\"scroll\" [preserveContent]=\"true\"/>", "desc": "Keep keyed tab panels mounted when switching tabs. Inactive panels are hidden and inert; the tablist scrolls horizontally on narrow layouts."},
   ],
   Stepper: [
     {

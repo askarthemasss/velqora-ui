@@ -210,6 +210,7 @@ function asTemplate(value: VqPanel["content"]) {
         border-bottom: 1px solid var(--edge);
         gap: var(--vq-tab-gap,4px);
       }
+      .vq-tabs.scroll:not(.vertical){flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain} .vq-tabs.scroll:not(.vertical) .vq-tab-item{flex:none;max-width:none} .vq-tabs.scroll.vertical{max-height:var(--vq-tabs-list-height,18rem);overflow-y:auto;overscroll-behavior-block:contain} .vq-content[hidden]{display:none!important}
       .vq-tab-item{display:flex;align-items:center;min-width:0;max-width:100%;gap:2px}
       .vq-tab-item .vq-tab{min-width:0;max-width:100%;overflow-wrap:anywhere}
       .vq-tab-close{min-width:var(--_vq-target);min-height:var(--_vq-target);padding:0 .25rem;font-size:1rem;flex:none}
@@ -236,12 +237,13 @@ function asTemplate(value: VqPanel["content"]) {
     `,
   ],
   template:
-    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)" (focusout)="leaveTabs($event,list)">
-@for(item of items();track itemKey($index)){<span class="vq-tab-item" role="presentation"><button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="tabIndex($index)" [id]="tabId($index)" [attr.aria-controls]="active()===$index?id:null" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (focus)="focused.set(itemKey($index))" (click)="select($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>
+    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.scroll]="overflowMode()==='scroll'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)" (focusout)="leaveTabs($event,list)">
+@for(item of items();track itemKey($index)){<span class="vq-tab-item" role="presentation"><button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="tabIndex($index)" [id]="tabId($index)" [attr.aria-controls]="preserveContent()?panelId($index):(active()===$index?id:null)" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (focus)="focused.set(itemKey($index))" (click)="select($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>
 @if(item.closable&&!item.disabled){<button type="button" class="vq-tab-close" tabindex="-1" [attr.aria-label]="'Close '+item.label" (click)="close($index,list)">×</button>}</span>}
 
 </div>
-@if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="tabId(active())">` +
+@if(preserveContent()){@for(item of items();track itemKey($index)){<section role="tabpanel" class="vq-content" [hidden]="active()!==$index" [attr.inert]="active()!==$index?'':null" [attr.tabindex]="active()===$index?0:-1" [id]="panelId($index)" [attr.aria-labelledby]="tabId($index)" (focusin)="panelFocusIn($event)" (focusout)="panelFocusOut($event)">@if(asTemplate(item.content);as tpl){<ng-container [ngTemplateOutlet]="tpl"/>}@else{ {{item.content}} }</section>}}
+@else if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="tabId(active())" (focusin)="panelFocusIn($event)" (focusout)="panelFocusOut($event)">` +
     panel +
     `</section>}`,
 })
@@ -272,6 +274,30 @@ export class VqTabs {
   }
   itemKey(index:number){const item=this.items()[index];return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
   tabId(index:number){return this.id+'-'+domKey(this.itemKey(index));}
+  panelId(index:number){return this.tabId(index)+'-panel';}
+  preserveContent=input(false);overflowMode=input<'wrap'|'scroll'>('wrap');
+  private panelFocus:HTMLElement|null=null;private panelOwnsFocus=false;
+  panelFocusIn(event:FocusEvent){this.panelOwnsFocus=true;this.panelFocus=event.target as HTMLElement;}
+  panelFocusOut(event:FocusEvent){const target=event.relatedTarget as HTMLElement|null;if(target&&!target.closest('.vq-content'))this.panelOwnsFocus=false;}
+  private readonly maintainPanelFocus=afterRenderEffect(()=>{const index=this.active(),overflow=this.overflowMode();this.focused();this.items();const list=this.list()?.nativeElement;if(!list||index<0)return;const tab=Array.from(list.querySelectorAll<HTMLElement>('[role=tab]')).find(el=>el.id===this.tabId(index));if(!tab)return;const doc=list.ownerDocument,prior=this.panelFocus;
+    if(this.panelOwnsFocus&&prior&&(!prior.isConnected||prior.closest('[hidden]'))&&(doc.activeElement===doc.body||doc.activeElement===prior)){this.panelOwnsFocus=false;tab.focus({preventScroll:true});}
+    if(overflow==='scroll')this.revealTab(list);
+  });
+  private revealTab(list:HTMLElement){
+    const tab=list.querySelector<HTMLElement>('[role=tab]:focus')??list.querySelector<HTMLElement>('[role=tab][aria-selected=true]');if(!tab)return;
+    const box=tab.getBoundingClientRect(),viewport=list.getBoundingClientRect();
+    if(this.orientation()==='vertical'){if(box.top<viewport.top)list.scrollBy({top:box.top-viewport.top});else if(box.bottom>viewport.bottom)list.scrollBy({top:box.bottom-viewport.bottom});}
+    else if(box.left<viewport.left)list.scrollBy({left:box.left-viewport.left});else if(box.right>viewport.right)list.scrollBy({left:box.right-viewport.right});
+  }
+  private readonly watchOverflowGeometry=afterRenderEffect(cleanup=>{
+    const list=this.list()?.nativeElement,overflow=this.overflowMode();if(!list||overflow!=='scroll')return;const win=list.ownerDocument.defaultView;if(!win)return;let frame=0;
+    const update=()=>{if(!frame)frame=win.requestAnimationFrame(()=>{frame=0;this.revealTab(list);});};
+    const mo=typeof win.MutationObserver==='function'?new win.MutationObserver(update):null;
+    for(let node:HTMLElement|null=list;node;node=node.parentElement)mo?.observe(node,{attributes:true,attributeFilter:['dir','class','style']});
+    const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(update):null;ro?.observe(list);
+    update();cleanup(()=>{if(frame)win.cancelAnimationFrame(frame);mo?.disconnect();ro?.disconnect();});
+
+  });
   tabIndex(index:number){
     const key=this.activation()==='manual'?this.focused():null;
     const focusedIndex=key?this.items().findIndex((item,i)=>!item.disabled&&this.itemKey(i)===key):-1;

@@ -1323,7 +1323,7 @@
 @case('Tooltip2'){<vq-tooltip position="left" text="Previous page">Back</vq-tooltip>}
 @case('Tooltip3'){<vq-tooltip position="right" text="Next page">Next</vq-tooltip>}
 @case('Tooltip4'){<div dir="rtl"><vq-tooltip position="start" text="Logical start">Start</vq-tooltip> <vq-tooltip position="end" text="Logical end">End</vq-tooltip></div>}
-@case('Tabs0'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Tabs4'){<vq-tabs [items]="[{id:'a',label:'Overview and details',content:'First panel'},{id:'b',label:'Settings and configuration',content:'Second panel'},{id:'c',label:'History and audit',content:'History panel'}]" selectionMode="id" overflowMode="scroll" [preserveContent]="true"/>} @case('Tabs0'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Tabs1'){<vq-tabs variant="pill" [selected]="1" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Tabs2'){<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]="[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]"/>}
 @case('Tabs3'){<vq-tabs selectionMode="id" selectedId="b" activation="manual" [items]="[{id:'a',label:'Profile',content:'Profile'},{id:'b',label:'Team',content:'Team'},{id:'c',label:'Billing',content:'Billing',closable:true}]"/>}
