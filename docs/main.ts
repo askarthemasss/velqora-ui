@@ -53,7 +53,7 @@ import {
   VqEmpty,
   VqTooltipDirective,
   VqAutocomplete,
-  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 const items = [
@@ -642,7 +642,8 @@ const items = [
   {"name": "AvatarGroup", "tag": "vq-avatar-group", "note": "Reveal additional people by expanding the +N button. Stable unique IDs are required.", "examples": ["import { Component } from '@angular/core';\nimport { VqAvatarGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatarGroup],template:`<vq-avatar-group [items]=\"[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]\" [max]=\"2\" />`})\nexport class Example {}"]},
   {"name": "Descriptions", "tag": "vq-descriptions", "note": "Display key-value details with semantic description lists. Columns adapt to container width; spans are clamped.", "examples": ["import { Component } from '@angular/core';\nimport { VqDescriptions } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqDescriptions],template:`<vq-descriptions title=\"Deployment\" [bordered]=\"true\" [items]=\"[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]\" />`})\nexport class Example {}"]},
   {"name": "List", "tag": "vq-list", "note": "Plain, native navigation and native action list modes are separate. Actions emit the item; unsafe/disabled navigation entries cannot be followed.", "examples": ["import { Component } from '@angular/core';\nimport { VqList } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqList],template:`<vq-list mode=\"plain\" [bordered]=\"true\" [items]=\"[{id:'a',title:'Deployment',description:'Completed',meta:'Today'},{id:'b',title:'Review',description:'Awaiting approval'}]\" />`})\nexport class Example {}"]},
-  {"name": "Tree", "tag": "vq-tree", "note": "Controlled hierarchical selection and expansion with keyboard navigation and application-owned lazy children.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqTree, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}"]},
+  {"name": "Tree", "tag": "vq-tree", "note": "Controlled hierarchical selection and expansion with keyboard navigation and application-owned lazy children.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqTree, VqCalendar, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}"]},
+  {"name": "Calendar", "tag": "vq-calendar", "note": "Standalone localized month and year grids, controlled local ISO date or range selection, disabled dates, and keyboard navigation.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqCalendar } from 'velqora-ui';\n@Component({\n  selector:'app-example', imports:[VqCalendar],\n  template: `<vq-calendar ariaLabel=\"Appointments\" locale=\"en-GB\" [(value)]=\"date\" [(activeMonth)]=\"month\" min=\"2024-01-01\" max=\"2025-12-31\"/>`,\n})\nexport class Example {\n  date=signal('2024-02-29');\n  month=signal('2024-02');\n}"]},
 ] as {
   label?: string;
   attr?: string;
@@ -705,12 +706,13 @@ const items = [
     VqEmpty,
     VqTooltipDirective,
     VqAutocomplete,
-  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
   ],
   templateUrl: "./app.html",
 })
 class Docs {
+  calendarDate=signal("2024-02-29"); calendarMonth=signal("2024-02");
   menuActions=[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}];
   lastAction=signal("");
   vSegmented=signal<string>("dev");vSegmentedPlain="dev";vSegmentedControl=new FormControl("dev",{nonNullable:true});vSegmentedForm=form(signal({entry:"dev"}));

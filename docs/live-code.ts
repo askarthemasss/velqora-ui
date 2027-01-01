@@ -32,6 +32,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Descriptions: {"inputs": {"title": "Deployment", "bordered": true, "items": [{"id": "env", "label": "Environment", "value": "Production"}, {"id": "ver", "label": "Version", "value": "0.3.8"}, {"id": "err", "label": "Errors", "value": 0}]}},
   List: {"inputs": {"mode": "plain", "bordered": true, "items": [{"id": "a", "title": "Deployment", "description": "Completed", "meta": "Today"}, {"id": "b", "title": "Review", "description": "Awaiting approval"}]}},
   Tree: {"inputs": {"ariaLabel": "Project folders", "nodes": [{"id": "src", "label": "Source", "children": [{"id": "app", "label": "App"}, {"id": "assets", "label": "Assets"}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "selectedKeys": ["app"]}},
+  Calendar: {inputs:{ariaLabel:"Appointments",locale:"en-GB",activeMonth:"2024-02",value:"2024-02-29"}},
   Menu: {inputs:{label:"Project actions",items:[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}]}},
   Drawer:{inputs:{trigger:"View details",title:"Project details"},content:"Build completed. Review deployment details."},
   Segmented:{inputs:{label:"Environment",value:"dev",options}},
@@ -195,6 +196,8 @@ Object.assign(seeds.Url.inputs, { placeholder: "https://example.com" });
 
 // A few public aliases are not spelled as literal unions in the generated API.
 const enums: Record<string, string[]> = {
+  VqCalendarView: ["month","year","multi-year"],
+  VqCalendarSelectionMode: ["single","range"],
   VqTreeSelectionMode: ["none","single","multiple"],
   VqLayoutAlign: ["start","center","end","stretch"],
   VqToolbarDensity: ["compact","regular","large"],
@@ -263,6 +266,10 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       (literals.length >= 2 && !/number\s*\|/.test(generic)
         ? literals
         : undefined);
+    if (name === "Calendar" && key === "range") {
+      fields.push({name:key,kind:"json",initial:{start:"",end:""},required,model});
+      continue;
+    }
     if (key === "validationMessages") {
       fields.push({
         name: key,
@@ -512,6 +519,20 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     keys(v,["id","title","description","meta","avatar","href","external","disabled"]) && id(v) &&
     typeof v.title === "string" && ["description","meta","href"].every(k=>optionalString(v,k)) &&
     ["external","disabled"].every(k=>optionalBool(v,k)) && (v.avatar===undefined || avatar(v.avatar)));
+  if(name === "Calendar" && key === "range") {
+    const iso=(v:unknown)=>{
+      if(typeof v!=="string")return false;
+      if(v==="")return true;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+      const [y,m,d]=v.split("-").map(Number);
+      if(y<1||m<1||m>12||d<1)return false;
+      const count=[31,y%4===0&&(y%100!==0||y%400===0)?29:28,31,30,31,30,31,31,30,31,30,31][m-1];
+      return d<=count;
+    };
+    if(!value||typeof value!=="object"||Array.isArray(value))return false;
+    const r=value as Record<string,unknown>;
+    return keys(r,["start","end"])&&iso(r.start)&&iso(r.end)&&(!r.end||!!r.start);
+  }
   if (name === "Tree" && ["selectedKeys","expandedKeys"].includes(key)) return list && value.every(v=>typeof v==="string") && new Set(value).size===value.length;
   if (name === "Tree" && key === "nodes") {
     const seen = new Set<string>();

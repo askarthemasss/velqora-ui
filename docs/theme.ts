@@ -1,5 +1,6 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Calendar: ".vq-calendar .vq-calendar-header .vq-calendar-nav .vq-calendar-period .vq-calendar-grid .vq-calendar-day .vq-calendar-actions .vq-calendar-status",
   Grid: "vq-grid-item .vq-grid-tile",
   GridItem: "vq-grid-item",
   Toolbar: ".vq-toolbar-row .vq-toolbar-leading .vq-toolbar-commands button",
@@ -59,6 +60,7 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Calendar: "calendar-padding calendar-cell-height calendar-cell-padding calendar-hover calendar-preview calendar-range-bg calendar-range-color surface radius border accent on-accent focus",
   Grid: "grid-tile-padding grid-tile-bg border radius",
   GridItem: "",
   Toolbar: "toolbar-gap toolbar-padding toolbar-bg toolbar-sticky-offset toolbar-z",

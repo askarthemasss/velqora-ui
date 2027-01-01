@@ -54,7 +54,7 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 import { api } from "./api";
@@ -77,7 +77,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   Grid:VqGrid,GridItem:VqGridItem,Toolbar:VqToolbar,PageHeader:VqPageHeader,Layout:VqLayout,
-  Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree,
+  Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree, Calendar:VqCalendar,
   Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
   Select: VqSelect,
@@ -1007,12 +1007,17 @@ export class StudioCustomizer implements OnInit {
     }
   }
 }
-function isLiteral(value: unknown): value is Literal {
+function isLiteral(value: unknown, depth = 0): value is Literal {
+  if (depth > 40) return false;
   if (
     value === null ||
     ["string", "boolean"].includes(typeof value) ||
     (typeof value === "number" && Number.isFinite(value))
   )
     return true;
-  return Array.isArray(value) && value.every(isLiteral);
+  if (Array.isArray(value)) return value.every(item => isLiteral(item, depth + 1));
+  return !!value && typeof value === "object" &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null) &&
+    Object.entries(value).every(([key, item]) =>
+      !["__proto__", "constructor", "prototype"].includes(key) && isLiteral(item, depth + 1));
 }

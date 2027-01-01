@@ -9,7 +9,7 @@ try {
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,54);
+  assert.equal(names.length,55);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
@@ -117,6 +117,12 @@ try {
         await contrast(p.locator(".sample [role=menuitem]:enabled").first(),"menu command "+dark);
         await p.keyboard.press("Escape");
         contrastChecks++;
+      }
+      if (hash === "#Calendar") {
+        await p.locator(".recipes > nav button").getByText("Range selection",{exact:true}).click();
+        await contrast(p.locator(".demo [data-key='2024-02-12']"),"calendar range endpoint "+dark);
+        await contrast(p.locator(".demo [data-key='2024-02-13']"),"calendar range interior "+dark);
+        contrastChecks+=2;
       }
       if (hash === "#Tabs") {
         await contrast(p.locator(".sample [role=tab][aria-selected=true]"),"active tab "+dark);

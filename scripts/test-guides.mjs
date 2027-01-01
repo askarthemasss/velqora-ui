@@ -5,7 +5,7 @@ const root = 'dist/docs/browser';
 const base = process.env.BASE || 'http://localhost:4173';
 const canonical = 'https://velqora-docs.pages.dev';
 const guides = readdirSync(root+'/components',{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
-assert.equal(guides.length,54);
+assert.equal(guides.length,55);
 const expected=['/','/components/','/release-notes/',...guides.map(name=>'/components/'+name+'/')].sort();
 const titles=new Set(),descriptions=new Set();
 for(const path of expected){

@@ -206,6 +206,23 @@
           }
         }
       }
+    },
+    "calendar-tests": {
+      "root": "tests/calendar",
+      "sourceRoot": "tests/calendar",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/calendar/main.ts",
+            "tsConfig": "tests/calendar/tsconfig.json",
+            "index": "tests/calendar/index.html",
+            "outputPath": "dist/calendar-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 54);
+  assert.equal(components.length, 55);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -216,6 +216,26 @@ try {
   await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes('[compactSidebarOpen]="false"'));
   await stage.getByRole("button",{name:"Show sidebar"}).waitFor();
   assert.match(await capture("Layout"),/\[compactSidebarOpen\]="false"/);
+  await goto("Calendar");
+  const calendar=stage.locator("vq-calendar");
+  const day=(key)=>calendar.locator('[data-key="'+key+'"]');
+  await findInput("selectionMode");
+  await builder.locator("#custom-selectionMode").selectOption("range");
+  await findInput("range");
+  const rangeEditor=builder.locator("#custom-range");
+  await rangeEditor.fill('{"start":"2024-02-12","end":"2024-02-14"}');
+  await day("2024-02-13").locator("..").waitFor();
+  await page.waitForFunction(()=>document.querySelector('.builder-stage [data-key="2024-02-13"]')?.getAttribute('data-selected')==='true');
+  await rangeEditor.fill('{"start":"2024-02-30","end":""}');
+  await builder.getByText("Enter valid JSON matching the sample structure. Preview keeps the last valid value.",{exact:true}).waitFor();
+  assert.equal(await day("2024-02-13").getAttribute("data-selected"),"true");
+  await rangeEditor.fill('{"start":"2024-02-12","end":"2024-02-14"}');
+  await day("2024-02-20").click();
+  await day("2024-02-17").click();
+  await page.waitForFunction(()=>document.querySelector('.builder-stage [data-key="2024-02-18"]')?.getAttribute('data-selected')==='true');
+  const rangeMarkup=await capture("Calendar");
+  assert.match(rangeMarkup,/selectionMode="range"/);
+  assert.match(rangeMarkup,/2024-02-17/);assert.match(rangeMarkup,/2024-02-20/);
   await goto("Menu");
   await builder.getByLabel("Add an event binding (optional)").selectOption("action");
   await stage.getByRole("button",{name:"Project actions"}).click();
@@ -827,6 +847,15 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
       }
       if (name === "FormWorkflow")
         await verifyWorkflow(consumer.locator("app-example"));
+      if(name==="Calendar" && i===copiedNames.lastIndexOf("Calendar")){
+        const root=consumer.locator("app-example vq-calendar");
+        await root.locator('[data-key="2024-02-18"][data-selected=true]').waitFor();
+        assert.equal(await root.locator('[data-key="2024-02-17"]').getAttribute("data-selected"),"true");
+        assert.equal(await root.locator('[data-key="2024-02-20"]').getAttribute("data-selected"),"true");
+        await root.locator('[data-key="2024-02-22"]').click();
+        await root.locator('[data-key="2024-02-24"]').click();
+        await root.locator('[data-key="2024-02-23"][data-selected=true]').waitFor();
+      }
       if(name==="Menu" && i===copiedNames.indexOf("Menu")){
         const trigger=consumer.locator("app-example").getByRole("button",{name:"Project actions"});
         await trigger.click();await consumer.getByRole("menuitem",{name:"Archive"}).click();
