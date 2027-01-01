@@ -22,6 +22,7 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Icon: {inputs:{name:"check",label:"Completed",size:"1.5rem",color:"#6241ba"}},
   Upload: {"inputs": {"multiple": true, "maxCount": 3, "accept": ".txt,image/*", "maxSizeBytes": 1048576, "files": [{"id": "report", "name": "report.txt", "size": 1024, "status": "success"}, {"id": "photo", "name": "photo.png", "size": 4096, "status": "uploading", "progress": 45}]}},
   Transfer: {"inputs": {"items": [{"id": "a", "label": "Alpha", "description": "Project owner"}, {"id": "b", "label": "Beta"}, {"id": "c", "label": "Blocked", "disabled": true}, {"id": "d", "label": "Delta"}], "targetKeys": ["d"]}},
   Grid: {"inputs": {"columns": 12, "tiles": [{"id": "a", "label": "Overview", "span": 6}, {"id": "b", "label": "Activity", "span": 6}], "gapX": 12, "gapY": 12}},

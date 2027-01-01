@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { readFileSync } from "node:fs";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -30,7 +31,7 @@ try {
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 67);
+  assertComponentNames(names.map(name=>name.slice(1)));
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();

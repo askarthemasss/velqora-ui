@@ -1,16 +1,17 @@
-import { Component, signal } from '@angular/core';
+import { inject, Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
-  VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
+  VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon,
   VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
   VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
   type VqTableRow,
+  VqIconRegistry,
 } from 'velqora-ui';
 
 @Component({
   selector: 'test-surface',
   imports: [
-    VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
+    VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon,
     VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
     VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
   ],
@@ -39,6 +40,12 @@ import {
     <output id="page">{{page()}}</output>
     <vq-pagination id="rtl-pagination" dir="rtl" [pages]="10" [(page)]="rtlPage" [showPageSize]="false"/>
     <output id="rtl-page">{{rtlPage()}}</output>
+    <vq-icon id="named-icon" name="check" label="Completion" size="24px" color="#6241ba" [strokeWidth]="2.5"/>
+    <vq-icon id="mirrored-icon" name="back" label="Go back" dir="rtl"/>
+    <vq-icon id="custom-icon" name="app-diamond" label="Premium"/>
+    <vq-icon id="decorative-icon" name="download" label="Ignored label" [decorative]="true"/>
+    <button id="register-icon" (click)="register()">Register local icon</button>
+    <output id="icon-rejected">{{rejectedIcon()}}</output>
     <vq-card id="card"><b vqHeader>Projected title</b>Card contents<b vqFooter>Footer</b></vq-card>
     <vq-badge id="badge" label="Active" icon="●" tooltip="Current status" style="--vq-badge-radius:6px"/>
     <vq-alert id="alert" severity="warning" icon="!" [dismissible]="true" dismissLabel="Close warning" dismissIcon="×" action="Retry"
@@ -86,6 +93,13 @@ import {
   `,
 })
 class SurfaceTest {
+  private registry=inject(VqIconRegistry);
+  rejectedIcon=signal(false);
+  register(){
+    this.registry.register('app-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});
+    this.rejectedIcon.set(!this.registry.register('app-diamond',{paths:['<script>bad</script>']}));
+  }
+
   rtlPage=signal(4);
   buttonEvents = signal(0);
   expanded = signal(false);

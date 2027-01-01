@@ -2,6 +2,7 @@
 // compilation of the exact generated standalone examples for every guide.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -28,7 +29,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 67);
+  assertComponentNames(components);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");

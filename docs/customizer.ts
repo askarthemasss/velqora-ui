@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer,
+  VqUpload, VqTransfer, VqIcon,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -79,6 +79,7 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
   Upload:VqUpload,Transfer:VqTransfer,

@@ -80,6 +80,15 @@ try {
     await loc('#pagination').evaluate(e=>e.setAttribute('dir','rtl'));
     assert.equal(await loc('#pagination').getByRole('button',{name:'Next'}).innerText(),'→');
     assert.equal(await loc('#pagination').getByRole('button',{name:'Back'}).innerText(),'←');
+    const icon=loc('#named-icon');
+    assert.equal(await icon.getAttribute('role'),'img');
+    assert.equal(await icon.getAttribute('aria-label'),'Completion');
+    assert.deepEqual(await icon.locator('svg').evaluate(e=>[e.getBoundingClientRect().width,e.getBoundingClientRect().height,getComputedStyle(e).stroke,getComputedStyle(e).strokeWidth]),[24,24,'rgb(98, 65, 186)','2.5px']);
+    assert.equal(await loc('#mirrored-icon svg').evaluate(e=>getComputedStyle(e).transform),'matrix(-1, 0, 0, 1, 0, 0)');
+    assert.equal(await loc('#decorative-icon').getAttribute('aria-hidden'),'true');
+    await loc('#register-icon').click();await expectText('#icon-rejected','true');
+    assert.equal(await loc('#custom-icon path').getAttribute('d'),'M12 3L21 12 12 21 3 12z');
+    assert.equal(await loc('#custom-icon svg').evaluate(e=>getComputedStyle(e).fill),'rgb(0, 0, 0)');
     assert.equal(await loc('#card h3').count(),0);assert.equal(await loc('#card footer').innerText(),'Footer');
     assert.match(await loc('#badge span').innerText(),/Active/);
     assert.equal(await loc('#badge span').evaluate(el=>getComputedStyle(el).borderRadius),'6px');

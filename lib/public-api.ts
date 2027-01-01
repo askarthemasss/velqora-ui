@@ -4925,3 +4925,5 @@ export * from "./bottom-sheet";
 export * from './tree-select';
 
 export * from './operations';
+
+export * from "./icon";

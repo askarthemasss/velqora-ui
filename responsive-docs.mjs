@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { chromium } from "playwright-core";
 
 const base = process.env.BASE || "http://localhost:4173";
@@ -16,7 +17,7 @@ try {
   await page.goto(base + "/#Select");
   await page.locator(".sample").waitFor();
   const components = await page.locator(".rail > a").evaluateAll((links) => links.map((link) => link.hash));
-  assert.equal(new Set(components).size, 67);
+  assertComponentNames(components.map(name=>name.slice(1)));
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     for (const dark of [false, true]) {

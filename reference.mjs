@@ -2,7 +2,7 @@ import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const api = {};
-for (const path of ["lib/operations.ts","lib/public-api.ts", "lib/extras.ts", "lib/enterprise.ts", "lib/tree.ts", "lib/tree-select.ts", "lib/display.ts", "lib/layout.ts", "lib/calendar.ts", "lib/contextual.ts", "lib/feedback-display.ts", "lib/bottom-sheet.ts"]) {
+for (const path of ["lib/icon.ts","lib/operations.ts","lib/public-api.ts", "lib/extras.ts", "lib/enterprise.ts", "lib/tree.ts", "lib/tree-select.ts", "lib/display.ts", "lib/layout.ts", "lib/calendar.ts", "lib/contextual.ts", "lib/feedback-display.ts", "lib/bottom-sheet.ts"]) {
   const source = ts.createSourceFile(
     path,
     readFileSync(path, "utf8"),
@@ -12,6 +12,8 @@ for (const path of ["lib/operations.ts","lib/public-api.ts", "lib/extras.ts", "l
   for (const node of source.statements) {
     if (!ts.isClassDeclaration(node) || !node.name?.text.startsWith("Vq"))
       continue;
+    const decorators = ts.canHaveDecorators(node) ? ts.getDecorators(node) ?? [] : [];
+    if (!decorators.some(d => ts.isCallExpression(d.expression) && /^(Component|Directive)$/.test(d.expression.expression.getText(source)))) continue;
     const key = node.name.text.slice(2);
     const rows = node.members
       .filter(

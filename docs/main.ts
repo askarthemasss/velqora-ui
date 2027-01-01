@@ -55,7 +55,7 @@ import {
   VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer,
+  VqUpload, VqTransfer, VqIcon,
 } from "velqora-ui";
 const items = [
   {
@@ -657,6 +657,7 @@ const items = [
   {"name": "BottomSheet", "tag": "vq-bottom-sheet", "note": "Bottom-attached native modal companion to Dialog/Drawer. Focus is contained and restored to the actual opener. Bind [(visible)] for programmatic control; set showTrigger=false to use a caller-owned button. Long content scrolls; pending guards explicit actions.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqBottomSheet } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqBottomSheet],template:`<vq-bottom-sheet trigger=\"Share report\" title=\"Share report\">Choose which report to share.</vq-bottom-sheet>`})\nexport class Example {}"]},
   {"name": "Popover", "tag": "vq-popover", "note": "Interactive nonmodal contextual dialog. Click, Escape, outside pointer or focus leave close it. Use [(visible)] for controlled state; position start/end follow RTL. Projected interactive content is allowed; use a noninteractive trigger label. Native popovers escape clipped ancestors; older-browser fallback can be clipped.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopover } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopover],template:`<vq-popover trigger=\"Project details\" title=\"Deployment\" message=\"The latest build passed\" position=\"bottom\"><a href=\"#Button\">See buttons</a></vq-popover>`})\nexport class Example {  }"]},
   {"name": "Popconfirm", "tag": "vq-popconfirm", "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm trigger=\"Delete draft\" title=\"Delete draft?\" message=\"This action cannot be undone.\" [danger]=\"true\" (confirmed)=\"removed = true\" (cancelled)=\"removed = false\"/><p>{{ removed ? \"Confirmed\" : \"Not confirmed\" }}</p>`})\nexport class Example { removed = false; }"]},
+  {"name": "Icon", "tag": "vq-icon", "note": "Declarative local SVG icons with a typed registry, semantic label, customizable size and caller-controlled RTL mirroring. No network requests, raw SVG or HTML insertion.", "examples": ["import { Component, inject } from '@angular/core';\nimport { VqIcon, VqIconRegistry } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqIcon],template:`<vq-icon name=\"check\" label=\"Completed\" size=\"1.5rem\"/><vq-icon name=\"my-diamond\" label=\"Premium\" color=\"#6241ba\"/>`})\nexport class Example {\n  registry=inject(VqIconRegistry);\n  constructor(){this.registry.register('my-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});}\n}"]},
 ] as {
   label?: string;
   attr?: string;
@@ -721,7 +722,7 @@ const items = [
     VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer,
+  VqUpload, VqTransfer, VqIcon,
   ],
   templateUrl: "./app.html",
 })

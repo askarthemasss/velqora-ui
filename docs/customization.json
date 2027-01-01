@@ -330,4 +330,6 @@
     "css": "vq-transfer.brand-control { --vq-transfer-gap:.5rem; --vq-transfer-padding:.5rem; --vq-transfer-list-height:12rem; --vq-radius:10px; }",
     "note": "Native checkbox semantics; the component emits keys and item move events. Application state owns persistence."
   }
+,
+  "Icon": {"example": "import { Component, inject } from '@angular/core';\nimport { VqIcon, VqIconRegistry } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqIcon],template:`<vq-icon name=\"check\" label=\"Completed\" size=\"1.5rem\"/><vq-icon name=\"my-diamond\" label=\"Premium\" color=\"#6241ba\"/>`})\nexport class Example {\n  registry=inject(VqIconRegistry);\n  constructor(){this.registry.register('my-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});}\n}", "css": "vq-icon.brand-control { --vq-icon-size: 1.5rem; --vq-icon-color: #6241ba; }", "note": "Use the registry to register validated local SVG path geometry. No remote URLs or raw SVG strings. Set a label for an icon conveying information and decorative=true for redundant icons inside labelled buttons. mirrorRtl overrides built-in directionality."}
 }
