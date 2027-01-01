@@ -43,7 +43,7 @@ template:`
        <button type="button" [disabled]="effectiveZoom()>=3" [attr.aria-label]="zoomInLabel()" (click)="setZoom(.25)"><vq-icon name="plus"/></button>
        <button type="button" (click)="zoom.set(1)">{{resetLabel()}}</button>
      </div>
-   }
+   }@else{<p role="status">{{emptyText()}}</p>}
  </dialog>
  `})
 export class VqImagePreview{
