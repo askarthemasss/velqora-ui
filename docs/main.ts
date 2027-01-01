@@ -21,7 +21,7 @@ import {
   VqCheckbox, VqCheckboxGroup,
   VqTextarea,
   VqNumber,
-  VqSlider, VqRangeSlider,
+  VqSlider, VqRangeSlider, VqDateRange, VqTimeRange,
   VqDate,
   VqTime,
   VqColor,
@@ -237,6 +237,42 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, ReactiveFormsModule],\n  template: `<vq-range-slider label=\"Budget\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<[number, number]>([20,80], {nonNullable:true});\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, FormField],\n  template: `<vq-range-slider label=\"Budget\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: [20,80] as [number, number]}));\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, FormsModule],\n  template: `<vq-range-slider label=\"Budget\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: [number, number] = [20,80];\n}",
+    ],
+  },
+  {
+    name: "TimeRange",
+    tag: "vq-time-range",
+    label: "Working hours",
+    init: ['09:00', '17:00'],
+    note: "Local paired endpoints with existing accessible picker overlays, configurable labels and Angular form ownership.",
+    key: "value",
+    type: "[string, string]",
+    options: false,
+    attr: 'label="Working hours"',
+    examples: [
+      "import { Component, signal } from '@angular/core';\nimport { VqTimeRange } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTimeRange],\n  template: `<vq-time-range label=\"Working hours\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<[string, string]>(['09:00', '17:00']);\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTimeRange } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTimeRange],\n  template: `<vq-time-range label=\"Working hours\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: [string, string] = ['09:00', '17:00'];\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTimeRange } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTimeRange, ReactiveFormsModule],\n  template: `<vq-time-range label=\"Working hours\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<[string, string]>(['09:00', '17:00'], {nonNullable:true});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTimeRange } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTimeRange, FormField],\n  template: `<vq-time-range label=\"Working hours\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: ['09:00', '17:00'] as [string, string]}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqTimeRange } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqTimeRange, FormsModule],\n  template: `<vq-time-range label=\"Working hours\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: [string, string] = ['09:00', '17:00'];\n}",
+    ],
+  },
+  {
+    name: "DateRange",
+    tag: "vq-date-range",
+    label: "Booking dates",
+    init: ['2026-12-28', '2026-12-31'],
+    note: "Local paired endpoints with existing accessible picker overlays, configurable labels and Angular form ownership.",
+    key: "value",
+    type: "[string, string]",
+    options: false,
+    attr: 'label="Booking dates"',
+    examples: [
+      "import { Component, signal } from '@angular/core';\nimport { VqDateRange } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDateRange],\n  template: `<vq-date-range label=\"Booking dates\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<[string, string]>(['2026-12-28', '2026-12-31']);\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqDateRange } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDateRange],\n  template: `<vq-date-range label=\"Booking dates\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: [string, string] = ['2026-12-28', '2026-12-31'];\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqDateRange } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDateRange, ReactiveFormsModule],\n  template: `<vq-date-range label=\"Booking dates\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<[string, string]>(['2026-12-28', '2026-12-31'], {nonNullable:true});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqDateRange } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDateRange, FormField],\n  template: `<vq-date-range label=\"Booking dates\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: ['2026-12-28', '2026-12-31'] as [string, string]}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqDateRange } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDateRange, FormsModule],\n  template: `<vq-date-range label=\"Booking dates\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: [string, string] = ['2026-12-28', '2026-12-31'];\n}",
     ],
   },
   {
@@ -708,7 +744,7 @@ const items = [
     VqCheckbox, VqCheckboxGroup,
     VqTextarea,
     VqNumber,
-    VqSlider, VqRangeSlider,
+    VqSlider, VqRangeSlider, VqDateRange, VqTimeRange,
     VqDate,
     VqTime,
     VqColor,
@@ -806,6 +842,14 @@ class Docs {
   vRatePlain = 2.5;
   vRateControl = new FormControl(2.5,{nonNullable:true});
   vRateForm = form(signal({entry:2.5}));
+  vDateRange=signal<[string,string]>(['2026-12-28', '2026-12-31']);
+  vDateRangePlain:[string,string]=['2026-12-28', '2026-12-31'];
+  vDateRangeControl=new FormControl<[string,string]>(['2026-12-28', '2026-12-31'],{nonNullable:true});
+  vDateRangeForm=form(signal({entry:['2026-12-28', '2026-12-31'] as [string,string]}));
+  vTimeRange=signal<[string,string]>(['09:00', '17:00']);
+  vTimeRangePlain:[string,string]=['09:00', '17:00'];
+  vTimeRangeControl=new FormControl<[string,string]>(['09:00', '17:00'],{nonNullable:true});
+  vTimeRangeForm=form(signal({entry:['09:00', '17:00'] as [string,string]}));
   vRangeSlider=signal<[number,number]>([20,80]);
   vRangeSliderPlain:[number,number]=[20,80];
   vRangeSliderControl=new FormControl<[number,number]>([20,80],{nonNullable:true});

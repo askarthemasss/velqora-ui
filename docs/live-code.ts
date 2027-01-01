@@ -69,6 +69,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Checkbox: { inputs: { label: "Send receipt", checked: true } },
   Textarea: { inputs: { label: "Notes", value: "New release" } },
   Number: { inputs: { label: "Seats", value: 4 } },
+  DateRange: { inputs: { label: "Booking dates", value: ["2026-12-28","2026-12-31"] } },
+  TimeRange: { inputs: { label: "Working hours", value: ["09:00","17:00"] } },
   RangeSlider: { inputs: { label: "Budget", value: [20,80] } },
   Slider: { inputs: { label: "Volume", value: 65 } },
   Date: { inputs: { label: "Start date", value: "2026-12-28" } },
@@ -512,6 +514,7 @@ export function validJson(
       )
     );
   }
+  if(["DateRange","TimeRange"].includes(name)&&key==="value")return Array.isArray(value)&&value.length===2&&value.every(v=>typeof v==="string");
   if(name==="RangeSlider"&&key==="value")return Array.isArray(value)&&value.length===2&&value.every(v=>typeof v==="number"&&Number.isFinite(v));
   if(name==="Sort" && key==="state")return value===null ||
     (!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).every(k=>["column","direction"].includes(k))&&

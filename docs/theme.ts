@@ -1,5 +1,7 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  DateRange: ".vq-local-range legend vq-date .vq-feedback-icon .vq-field-help",
+  TimeRange: ".vq-local-range legend vq-time .vq-feedback-icon .vq-field-help",
   Icon: "svg path",
   FormField: ".vq-public-field .vq-public-label .vq-public-frame .vq-field-affix .vq-public-help .vq-public-status .vq-public-message",
   Sort: "button .vq-sort-title .vq-sort-icon .vq-sort-unsorted .vq-sort-live",
@@ -76,6 +78,8 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  DateRange:"range-gap control-width control-height accent radius border surface focus error-text warning-text",
+  TimeRange:"range-gap control-width control-height accent radius border surface focus error-text warning-text",
   Icon: "icon-size icon-color",
   FormField: "control-height accent error warning radius border focus surface",
   Sort: "sort-icon accent focus",

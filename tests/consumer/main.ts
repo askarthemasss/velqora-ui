@@ -2,11 +2,23 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="local-range-fixture">
+   <vq-date-range id="date-range" label="Stay" startLabel="Check in" endLabel="Check out" [(value)]="dates" (committed)="dateCommits.update(v=>v+1)" />
+   <output id="date-range-model">{{dates().join(',')}}|{{dateCommits()}}</output>
+   <vq-time-range id="time-range" label="Shift" [(value)]="times" [allowOvernight]="overnight()" />
+   <output id="time-range-model">{{times().join(',')}}</output>
+   <button id="allow-overnight" (click)="overnight.set(true)">Overnight</button>
+   <vq-date-range id="reactive-range" [formControl]="localDateControl" [required]="true" />
+   <button id="reset-date-range" (click)="localDateControl.reset(['2026-12-28','2026-12-31'])">Reset date range</button>
+   <output id="reactive-range-model">{{localDateControl.value.join(',')}}|{{localDateControl.valid}}</output>
+   <vq-time-range id="sf-time-range" [formField]="timeFields.entry" />
+   <output id="sf-time-model">{{timeFields.entry().value().join(',')}}</output>
+ </section>
  <section id="range-fixture">
    <vq-range-slider id="range-direct" label="Budget" [minimum]="0" [maximum]="100" [step]="5" [(value)]="range" (committed)="rangeCommits.update(v=>v+1)"/>
    <output id="range-model">{{range().join(',')}}|{{rangeCommits()}}</output>
@@ -249,6 +261,10 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ dates=signal<[string,string]>(['2026-12-28','2026-12-31']);dateCommits=signal(0);
+ times=signal<[string,string]>(['22:00','06:00']);overnight=signal(false);
+ localDateControl=new FormControl<[string,string]>(['2026-12-28','2026-12-31'],{nonNullable:true});
+ timeFields=form(signal({entry:['09:00','17:00'] as [string,string]}));
  range=signal<[number,number]>([20,80]);rangeCommits=signal(0);
  rangeControl=new FormControl<[number,number]>([25,75],{nonNullable:true});rangeReactiveCommits=signal(0);rejectRange=false;
  rangeFields=form(signal({entry:[25,75] as [number,number]}));

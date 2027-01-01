@@ -344,6 +344,14 @@ export const recipes: Record<
     { title: "Percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"42.5\" [precision]=\"2\" [step]=\"0.01\" [minimum]=\"0\" [maximum]=\"100\" percentSymbol=\"%\" percentUnitLabel=\"percent\" validationMode=\"input\" />", desc: "The numeric model stores percentage points: 42.5 represents 42.5%, not 0.425. Defaults are 0\u2013100 in percent mode; precision validates decimal places without silently rounding. Change min/max for other percentage ranges." },
     { title: "Out-of-range percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"120\" [precision]=\"2\" [step]=\"0.01\" validationMode=\"always\" [validationMessages]=\"{maximum:'Completion must not exceed 100%.'}\" />", desc: "This real constraint error is visible immediately. Enter a value between 0 and 100 to remove the message. Angular forms still own submission policy." },
   ],
+  DateRange:[
+    {title:"Date bounds",example:`<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>`,desc:"Use local dates; both accessible calendar controls respect shared bounds."},
+    {title:"Reversed dates",example:`<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>`,desc:"An invalid reversed range is disclosed rather than silently reordered."},
+  ],
+  TimeRange:[
+    {title:"Working hours",example:`<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>`,desc:"Default simple dropdown for both endpoints."},
+    {title:"Overnight",example:`<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>`,desc:"Explicitly permit end time before start for overnight ranges."},
+  ],
   RangeSlider: [
     {title:"Bounds and increments",example:'<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>',desc:"Choose two ordered numeric endpoints on one track."},
     {title:"Disabled",example:'<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>',desc:"The form owner can disable the control."},

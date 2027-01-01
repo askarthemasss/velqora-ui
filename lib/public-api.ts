@@ -2907,6 +2907,103 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   value = model<string>("");
   protected binding() { return this.value; }
 }
+/** Local calendar/time endpoints, never converted to a UTC instant. */
+export type VqLocalRange=[string,string];
+const localRangeStyles=field+`
+.vq-local-range{display:block;border:0;padding:0;margin:0;min-width:0}
+.vq-local-range-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vq-range-gap,.75rem);min-width:0;flex:1}
+.vq-local-range legend{font-weight:600;margin-block-end:.25rem}
+@container(max-width:340px){.vq-local-range-editors{grid-template-columns:1fr}}
+@media(max-width:520px){.vq-local-range-editors{grid-template-columns:1fr}}
+:host{container-type:inline-size}
+.vq-local-range vq-date,.vq-local-range vq-time{min-width:0}
+`;
+@Directive()
+abstract class VqLocalRangeControl extends VqControl<VqLocalRange> {
+  value=model<VqLocalRange>(['','']);
+  minimum=input<string>();maximum=input<string>();step=input<number>();
+  startLabel=input('Start');endLabel=input('End');
+  pickerMode=input<'custom'|'native'>('custom');
+  allowOpenEnded=input(false);
+  protected abstract parse(value:string):number|null;
+  protected abstract stepOrigin():number;
+  protected abstract stepUnit():number;
+  protected allowReversed(){return false;}
+  protected allowWrappedBounds(){return false;}
+  protected startEditor=viewChild<VqDate|VqTime>('start');
+  protected endEditor=viewChild<VqDate|VqTime>('end');
+  readonly currentStart=computed(()=>this.current()?.[0]??'');
+  readonly currentEnd=computed(()=>this.current()?.[1]??'');
+  private editing=false;
+  constructor(){super();effect(()=>{this.startEditor()?.draftError();this.endEditor()?.draftError();untracked(()=>this.refreshValidation());});}
+  protected binding(){return this.value;}
+  protected override committedValuesEqual(a:VqLocalRange,b:VqLocalRange){return a===b||!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];}
+  protected override pickerDraftMessage(){return this.startEditor()?.draftError()||this.endEditor()?.draftError()||'';}
+  protected override showPristineIssue(){return !!this.pickerDraftMessage()||!!this.currentStart()&&!!this.currentEnd()&&!!this.validationIssue(this.current());}
+  protected override validationIssue(v:VqLocalRange):VqValidationIssue|null{
+    if(!Array.isArray(v)||v.length!==2||v.some(x=>typeof x!=='string'))return issue('pattern','Enter a valid range.');
+    const draft=this.pickerDraftMessage();if(draft)return issue('pattern',draft);
+    const [a,b]=v;
+    if(!a&&!b)return this.required()?issue('required','Enter a start and end value.'):null;
+    if((!a||!b)&&(this.required()||!this.allowOpenEnded()))return issue('required','Enter both range endpoints.');
+    const start=a?this.parse(a):null,end=b?this.parse(b):null;
+    if(a&&start===null||b&&end===null)return issue('pattern','Enter valid range endpoints.');
+    const min=this.minimum()?this.parse(this.minimum()!):null,max=this.maximum()?this.parse(this.maximum()!):null;
+    if(min!==null&&max!==null&&min>max&&!this.allowWrappedBounds())return issue("custom","Minimum must not be after maximum.");
+    const origin=min??this.stepOrigin();const increment=this.step();
+    for(const point of [start,end])if(point!==null){
+      if(min!==null&&max!==null&&min>max){if(point<min&&point>max)return issue('custom','Choose endpoints within the allowed range.');}
+      else {if(min!==null&&point<min)return issue('minimum','Choose endpoints at or after the minimum.');if(max!==null&&point>max)return issue('maximum','Choose endpoints at or before the maximum.');}
+      if(increment&&increment>0&&Number.isFinite(increment)&&!decimalStepMatches(point,origin,increment*this.stepUnit()))return issue('step','Choose endpoints matching the allowed increment.');
+    }
+    if(start!==null&&end!==null&&start>end&&!this.allowReversed())return issue('custom','Start must not be after end.');
+    return null;
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['allowOpenEnded']||changes['allowOvernight'])this.refreshValidation();}
+  rawEdit(){if(!this.blocked()){this.markEdited();this.refreshValidation();}}
+  edit(index:0|1,next:string){
+    if(this.editing||this.blocked())return;
+    const proposed:VqLocalRange=[this.currentStart(),this.currentEnd()];proposed[index]=next;
+    if(!this.committedValuesEqual(proposed,this.current()))this.commit(proposed);
+    const final=index===0?this.currentStart():this.currentEnd();
+    const editor=index===0?this.startEditor():this.endEditor();
+    if(editor&&editor.value()!==final){this.editing=true;try{editor.value.set(final);editor.reset();}finally{this.editing=false;}}
+  }
+  leaveRange(event:FocusEvent,root:HTMLElement){
+    const next=event.relatedTarget;
+    if(!(next instanceof Node)||!root.contains(next))this.blur();
+  }
+  override writeValue(value:VqLocalRange){super.writeValue(value);this.startEditor()?.reset();this.endEditor()?.reset();}
+  override reset(){super.reset();this.startEditor()?.reset();this.endEditor()?.reset();this.refreshValidation();}
+}
+const dateRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
+@if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+</div>${fieldAffixes}</div></fieldset>${fieldMessages}`;
+const timeRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
+@if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-time #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()"/>
+<vq-time #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()"/>
+</div>${fieldAffixes}</div></fieldset>${fieldMessages}`;
+@Component({selector:'vq-date-range',changeDetection:CD.OnPush,imports:[VqDate,VqTooltipDirective],styles:[localRangeStyles],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqDateRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqDateRange)}],template:dateRangeTemplate})
+export class VqDateRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
+  protected parse(value:string){return dateDay(value);}
+  protected stepOrigin(){return 0;}
+  protected stepUnit(){return 1;}
+}
+@Component({selector:'vq-time-range',changeDetection:CD.OnPush,imports:[VqTime,VqTooltipDirective],styles:[localRangeStyles],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqTimeRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqTimeRange)}],template:timeRangeTemplate})
+export class VqTimeRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
+  pickerVariant=input<'slider'|'list'|'wheel'>('list');
+  allowOvernight=input(false);
+  protected parse(value:string){return timeMillis(value);}
+  protected stepOrigin(){return 0;}
+  protected stepUnit(){return 1000;}
+  protected override allowReversed(){return this.allowOvernight();}
+  protected override allowWrappedBounds(){return true;}
+}
 @Component({
   imports: [VqTooltipDirective],
   selector: "vq-color",

@@ -30,12 +30,15 @@ for (const path of ["lib/sort.ts","lib/form-field.ts","lib/icon.ts","lib/operati
       c.getText(source).includes("extends VqControl"),
     )
       ? [...rows, ...api.Control]
+      : node.heritageClauses?.some(c=>c.getText(source).includes("extends VqLocalRangeControl"))
+      ? [...rows,...api.LocalRangeControl]
       : node.heritageClauses?.some(c=>c.getText(source).includes("extends VqContextualLayer"))
       ? [...rows,...api.ContextualLayer.filter(base=>!rows.some(own=>own.split(/\s+/)[0]===base.split(/\s+/)[0]))]
       : rows;
   }
 }
 delete api.Control;
+delete api.LocalRangeControl;
 delete api.ContextualLayer;
 const file = "docs/api.ts";
 const data =

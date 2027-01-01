@@ -344,7 +344,39 @@
         >}@case(4){<vq-range-slider
           label="Budget"
           [(ngModel)]="vRangeSliderPlain"
-        /><output>{{vRangeSliderPlain | json}}</output>}}} @case('Date'){
+        /><output>{{vRangeSliderPlain | json}}</output>}}} @case('TimeRange'){ @switch(mode()){@case(0){<vq-time-range
+          label="Working hours"
+          [(value)]="vTimeRange"
+        /><output>{{vTimeRange() | json}}</output>}@case(1){<vq-time-range
+          label="Working hours"
+          [(value)]="vTimeRangePlain"
+        /><output>{{vTimeRangePlain | json}}</output>}@case(2){<vq-time-range
+          label="Working hours"
+          [formControl]="vTimeRangeControl"
+        /><output>{{vTimeRangeControl.value | json}}</output>}@case(3){<vq-time-range
+          label="Working hours"
+          [formField]="vTimeRangeForm.entry"
+        /><output>{{vTimeRangeForm.entry().value() | json}}</output
+        >}@case(4){<vq-time-range
+          label="Working hours"
+          [(ngModel)]="vTimeRangePlain"
+        /><output>{{vTimeRangePlain | json}}</output>}}} @case('DateRange'){ @switch(mode()){@case(0){<vq-date-range
+          label="Booking dates"
+          [(value)]="vDateRange"
+        /><output>{{vDateRange() | json}}</output>}@case(1){<vq-date-range
+          label="Booking dates"
+          [(value)]="vDateRangePlain"
+        /><output>{{vDateRangePlain | json}}</output>}@case(2){<vq-date-range
+          label="Booking dates"
+          [formControl]="vDateRangeControl"
+        /><output>{{vDateRangeControl.value | json}}</output>}@case(3){<vq-date-range
+          label="Booking dates"
+          [formField]="vDateRangeForm.entry"
+        /><output>{{vDateRangeForm.entry().value() | json}}</output
+        >}@case(4){<vq-date-range
+          label="Booking dates"
+          [(ngModel)]="vDateRangePlain"
+        /><output>{{vDateRangePlain | json}}</output>}}} @case('Date'){
         @switch(mode()){@case(0){<vq-date
           label="Start date"
           [(value)]="vDate"
@@ -799,7 +831,11 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
+          />} @case('DateRange0'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
+@case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
+@case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
+@case('TimeRange1'){<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>}
+@case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
           @case('RangeSlider1'){<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>}
           @case('RangeSlider2'){<vq-range-slider label="Budget" [value]="[80,20]" validationMode="always"/>}
           @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider
