@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   APP_ID,afterRenderEffect, booleanAttribute, ChangeDetectionStrategy as CD, Component,
   computed, ElementRef, inject, input, model, numberAttribute, OnDestroy,
-  output, signal, TemplateRef, untracked,
+  output, signal, TemplateRef, untracked, viewChild,
 } from '@angular/core';
 import { controlDensity } from './density';
 
@@ -93,6 +93,10 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
       min-height:var(--vq-tree-row-height,var(--_vq-size));padding-block:var(--_vq-block-pad);
       padding-inline-start:min(calc(var(--vq-tree-indent,1.125rem) * var(--vq-tree-level,0)),35%);
       padding-inline-end:.375rem;border-radius:var(--vq-radius,7px);outline-offset:-2px;cursor:pointer}
+    .vq-tree[data-virtual=true]{overflow:auto;overscroll-behavior:contain;overflow-anchor:none;padding:0}
+    .vq-tree[data-virtual=true] .vq-tree-row{height:var(--vq-tree-virtual-row);min-height:var(--vq-tree-virtual-row);padding-block:0;overflow:hidden}
+    .vq-tree[data-virtual=true] .vq-tree-label{max-block-size:calc(var(--vq-tree-virtual-row) - 2px);overflow:hidden}
+    .vq-tree[data-virtual=true] .vq-tree-toggle,.vq-tree[data-virtual=true] .vq-tree-checkbox{min-height:0;height:calc(var(--vq-tree-virtual-row) - 2px)}
     .vq-tree-row:hover:not([aria-disabled=true]){background:var(--vq-tree-hover,color-mix(in srgb,currentColor 6%,transparent))}
     .vq-tree-row[aria-selected=true]{background:var(--vq-tree-selected-bg,light-dark(#e9e5ff,#413a76));
       color:var(--vq-tree-selected-color,light-dark(#322584,#e6dfff));font-weight:600}
@@ -122,7 +126,7 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
   `],
   template:`
     @if(checkable()){<span class="vq-tree-sr" [id]="instructionsId">{{checkInstructions()}}</span><span class="vq-tree-sr" [id]="instructionsId+'-locked'">{{checkDisabledText()}}</span>}
-    <div #tree class="vq-tree" [class]="controlClass()" role="tree"
+    <div #tree class="vq-tree" [class]="controlClass()" role="tree" [attr.data-virtual]="virtualEnabled()" [style.max-height.px]="virtualEnabled()?safeVirtualHeight():null" [style.--vq-tree-virtual-row]="virtualEnabled()?safeVirtualRow()+'px':null" (scroll)="virtualScroll()"
       [attr.aria-label]="ariaLabelledBy() ? null : (ariaLabel() || 'Tree')"
       [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-describedby]="checkable()?instructionsId:null"
@@ -130,7 +134,8 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
       [attr.aria-disabled]="disabled() ? 'true' : null"
       [attr.tabindex]="!rows().length && !disabled() ? effectiveTabIndex() : null"
       (focus)="rememberTree($event)" (focusout)="leave($event)">
-      @for(row of rows(); track row.node.id){
+      @if(virtualEnabled()&&virtualStart()>0){<div aria-hidden="true" role="presentation" [style.height.px]="virtualStart()*safeVirtualRow()"></div>}
+      @for(row of renderedRows(); track row.node.id){
         <div class="vq-tree-row" role="treeitem" [attr.data-key]="row.node.id"
           [attr.aria-label]="row.node.label"
           [attr.aria-level]="row.depth" [attr.aria-posinset]="row.pos" [attr.aria-setsize]="row.size"
@@ -161,6 +166,7 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
           @if(isSelected(row) && selectionMode()!=='none'){<span class="vq-tree-check" aria-hidden="true">✓</span>}
         </div>
       }@empty{<div class="vq-tree-empty">{{emptyText()}}</div>}
+      @if(virtualEnabled()&&virtualEnd()<rows().length){<div aria-hidden="true" role="presentation" [style.height.px]="(rows().length-virtualEnd())*safeVirtualRow()"></div>}
     </div>
   `,
 })
@@ -183,6 +189,26 @@ export class VqTree implements OnDestroy {
   tabindex = input<number|undefined,unknown>(undefined,{transform:(value)=>value==null?undefined:numberAttribute(value)});
   effectiveTabIndex=computed(()=>this.tabindex()??this.tabIndex());
   density = input<'compact'|'regular'|'large'>('regular');
+  /** Fixed-height visible preorder virtualization; node templates must fit the row. */
+  virtualRowHeight=input(0);virtualViewportHeight=input(320);virtualOverscan=input(3);
+  readonly virtualEnabled=computed(()=>Number.isFinite(this.virtualRowHeight())&&this.virtualRowHeight()>0);
+  readonly safeVirtualRow=computed(()=>Math.max(48,Math.min(200,Math.round(Number.isFinite(this.virtualRowHeight())?this.virtualRowHeight():48))));
+  readonly safeVirtualHeight=computed(()=>Math.max(120,Math.min(1200,Math.round(Number.isFinite(this.virtualViewportHeight())?this.virtualViewportHeight():320))));
+  readonly safeOverscan=computed(()=>Math.max(1,Math.min(12,Math.round(Number.isFinite(this.virtualOverscan())?this.virtualOverscan():3))));
+  private treeRef=viewChild<ElementRef<HTMLDivElement>>('tree');private virtualTop=signal(0);private requestedFocus:string|null=null;
+  readonly virtualStart=computed(()=>this.virtualEnabled()?Math.max(0,Math.min(this.rows().length-1,Math.floor(this.virtualTop()/this.safeVirtualRow())-this.safeOverscan())):0);
+  readonly virtualEnd=computed(()=>this.virtualEnabled()?Math.min(this.rows().length,Math.ceil((this.virtualTop()+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan()):this.rows().length);
+  readonly renderedRows=computed(()=>this.virtualEnabled()?this.rows().slice(this.virtualStart(),this.virtualEnd()):this.rows());
+  virtualScroll(){
+    if(!this.virtualEnabled())return;const tree=this.treeRef()?.nativeElement;if(!tree)return;
+    const top=tree.scrollTop,viewStart=Math.floor(top/this.safeVirtualRow()),start=Math.max(0,viewStart-this.safeOverscan()),end=Math.min(this.rows().length,Math.ceil((top+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan());
+    const active=this.activeKey(),index=active===undefined?-1:this.rowIndex().get(active)??-1;
+    this.virtualTop.set(top);
+    if(!this.requestedFocus&&index>=0&&(index<start||index>=end)){
+      const next=this.rows()[Math.min(this.rows().length-1,Math.max(0,viewStart))];if(next){this.lastPath.set(this.pathFor(next));if(this.ownedFocus&&(tree.contains(tree.ownerDocument.activeElement)||tree.ownerDocument.activeElement===tree.ownerDocument.body)){this.requestedFocus=next.node.id;this.focusRendered(next.node.id);}}
+    }
+  }
+
   controlClass = input('');
   showIcons = input(true,{transform:booleanAttribute});
   branchIcon = input('');
@@ -240,9 +266,10 @@ export class VqTree implements OnDestroy {
   private readonly rowIndex = computed(() => new Map(this.rows().map((r,i)=>[r.node.id,i])));
   private readonly lastPath = signal<readonly string[]>([]);
   activeKey = computed(() => {
-    const rows = this.rows(), index = this.rowIndex();
-    return this.lastPath().find(key=>index.has(key)) ??
-      rows.find(row=>this.isSelected(row))?.node.id ?? rows[0]?.node.id;
+    const rows = this.rows(), index = this.rowIndex(),rendered=this.renderedRows();
+    const eligible=(key:string)=>index.has(key)&&(!this.virtualEnabled()||rendered.some(row=>row.node.id===key));
+    return this.lastPath().find(eligible) ??
+      rendered.find(row=>this.isSelected(row))?.node.id ?? rendered[0]?.node.id;
   });
   private lastFocused?: HTMLElement;
   private ownedFocus = false;
@@ -253,11 +280,12 @@ export class VqTree implements OnDestroy {
     // A parent-controlled removal/collapse must not strand focus on <body>.
     // Never refocus if another control or a different document owns focus.
     afterRenderEffect(()=>{
-      const key = this.activeKey();
+      const key = this.activeKey();this.renderedRows();
       const disabled = this.disabled();
       untracked(()=>{
         const doc = this.host.ownerDocument;
         const tree = this.host.querySelector<HTMLElement>('[role=tree]');
+        if(this.requestedFocus&&this.virtualEnabled()){const pending=this.requestedFocus;this.requestedFocus=null;const focused=doc.activeElement;if(!disabled&&this.ownedFocus&&(focused===doc.body||tree?.contains(focused)))this.focusRendered(pending);return;}
         if (disabled || !this.ownedFocus || this.lastFocused?.isConnected || !doc.hasFocus()) return;
         if (doc.activeElement!==doc.body && doc.activeElement!==tree) return;
         if (key !== undefined) this.focusKey(key);
@@ -274,11 +302,14 @@ export class VqTree implements OnDestroy {
   isDisabled(row: Row) { return this.disabled() || row.node.disabled===true; }
   canSelect(row: Row) {return this.selectionMode()!=='none' && row.node.selectable!==false;}
   private detail(row: Row): VqTreeNodeEvent {return {node:row.node,depth:row.depth};}
-  remember(row: Row, event: FocusEvent) {
+  private pathFor(row:Row){
     const path: string[] = [], rows=this.rows(), index=this.rowIndex();
     let current: Row|undefined=row;
     while(current){path.push(current.node.id);current=current.parent===undefined?undefined:rows[index.get(current.parent)??-1];}
-    this.lastPath.set(path);
+    return path;
+  }
+  remember(row: Row, event: FocusEvent) {
+    this.lastPath.set(this.pathFor(row));
     this.lastFocused = event.currentTarget as HTMLElement;
     this.ownedFocus = true;
   }
@@ -290,7 +321,18 @@ export class VqTree implements OnDestroy {
     const target=event.relatedTarget;
     if (target instanceof Node && !this.host.contains(target)) this.ownedFocus=false;
   }
+  private focusRendered(key:string){
+    const element = Array.from(this.host.querySelectorAll<HTMLElement>('[role=treeitem]')).find(e=>e.dataset['key']===key);
+    if(element){this.requestedFocus=null;element.focus({preventScroll:true});}
+  }
   private focusKey(key: string) {
+    if(this.virtualEnabled()){
+      const index=this.rowIndex().get(key),tree=this.treeRef()?.nativeElement;if(index===undefined||!tree)return;
+      const row=this.rows()[index];this.lastPath.set(this.pathFor(row));
+      const top=index*this.safeVirtualRow(),bottom=top+this.safeVirtualRow(),viewTop=tree.scrollTop,viewBottom=viewTop+tree.clientHeight;
+      if(top<viewTop||bottom>viewBottom){this.requestedFocus=key;tree.scrollTop=top<viewTop?top:Math.max(0,bottom-tree.clientHeight);this.virtualTop.set(tree.scrollTop);}
+      this.focusRendered(key);return;
+    }
     // Do not interpolate caller-supplied identifiers into CSS selectors.
     const element = Array.from(this.host.querySelectorAll<HTMLElement>('[role=treeitem]')).find(e=>e.dataset['key']===key);
     element?.focus();

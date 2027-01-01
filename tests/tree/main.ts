@@ -27,10 +27,13 @@ import { VqTree, type VqTreeNode } from '../../lib/tree';
   <vq-tree id="labelled" ariaLabelledBy="label" [nodes]="original" [nodeTemplate]="custom" tabindex="-1"/>
   <vq-tree id="checked-tree" ariaLabel="Checked folders" [nodes]="checkedNodes()" [expandedKeys]="['parent','disabled-parent','container','lazy']" [(checkedKeys)]="checkedKeys" [(selectedKeys)]="checkSelection" [checkable]="true" [checkMode]="checkMode()" (nodeChecked)="checkEvents.update(n=>n+1)"/>
   <output id="checked-keys">{{checkedKeys().join('|')}}</output><output id="check-selection">{{checkSelection().join('|')}}</output><output id="check-events">{{checkEvents()}}</output><button id="independent" (click)="checkMode.set('independent')">Independent checks</button><button id="load-checked" (click)="loadChecked()">Load checked branch</button>
+  <vq-tree id="virtual-tree" ariaLabel="Virtual folders" [nodes]="virtualNodes()" [virtualRowHeight]="48" [virtualViewportHeight]="240" [virtualOverscan]="2" [(checkedKeys)]="virtualChecked" [checkable]="true" selectionMode="none" (keydown.f2)="shrinkVirtual()"/>
+  <output id="virtual-checked">{{virtualChecked().join('|')}}</output>
   <ng-template #custom let-node let-depth="depth"><strong>{{node.label}} ({{depth}})</strong></ng-template>
  `
 })
 class TreeTest {
+ virtualNodes=signal<readonly VqTreeNode[]>(Array.from({length:10000},(_,i)=>({id:String(i),label:"Folder "+i,disabled:i===9998})));virtualChecked=signal<readonly string[]>(["0"]);shrinkVirtual(){this.virtualNodes.set([{id:"new",label:"Replacement"}]);}
  checkedNodes=signal<readonly VqTreeNode[]>([{id:'parent',label:'Parent',children:[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'disabled-parent',label:'Protected',disabled:true,children:[{id:'protected-child',label:'Protected child'}]},{id:'container',label:'Container',checkable:false,children:[{id:'nested',label:'Nested leaf'}]}]},{id:'lazy',label:'Lazy checkbox',expandable:true}]);
  checkedKeys=signal<readonly string[]>(['a','protected-child','unknown']);checkSelection=signal<readonly string[]>([]);checkMode=signal<'cascade'|'independent'>('cascade');checkEvents=signal(0);
  loadChecked(){this.checkedNodes.update(nodes=>nodes.map(n=>n.id==='lazy'?{...n,children:[{id:'loaded-check',label:'Loaded check leaf'}]}:n));}
