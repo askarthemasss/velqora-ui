@@ -38,6 +38,30 @@ try{
     await click("#empty");await l("#avatar img").waitFor({state:"detached"});
     await click("#bad");await page.waitForFunction(()=>document.querySelector("#errors").textContent==="2");
     await click("#good");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="2");
+    // Null src with valid srcset alone really loads and preserves accessible fallback.
+    await click("#srcset");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="3");
+    assert.equal(await l("#avatar img").getAttribute("src"),null);
+    assert.equal(await l("#avatar img").getAttribute("data-loaded"),"true");
+    assert.match(await l("#last-load").innerText(),/^data:image\/svg\+xml/);
+    await l("#avatar img").evaluate(e=>e.dataset.identity="existing");
+    await click("#shape");
+    assert.equal(await l("#avatar img").getAttribute("data-identity"),"existing");
+    assert.equal(await l("#loads").innerText(),"3");
+    await click("#badset");await page.waitForFunction(()=>document.querySelector("#errors").textContent==="3");
+    await l("#avatar img").waitFor({state:"detached"});
+    assert.equal(await l("#avatar .vq-avatar-fallback").innerText(),"AL");
+    assert.match(await l("#last-error").innerText(),/missing-set\.png/);
+    await click("#goodset");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="4");
+    assert.equal(await l("#avatar img").getAttribute("src"),null);
+    await click("#both");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="5");
+    assert.match(await l("#avatar img").getAttribute("src"),/^data:image/);
+    assert.match(await l("#avatar img").getAttribute("srcset"),/ 1x$/);
+    // Change only srcset with unchanged src; failure and recovery must not use stale identity.
+    await click("#badset");await page.waitForFunction(()=>document.querySelector("#errors").textContent==="4");
+    await l("#avatar img").waitFor({state:"detached"});
+    await click("#goodset");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="6");
+    await click("#no-set");await page.waitForFunction(()=>document.querySelector("#loads").textContent==="7");
+    assert.equal(await l("#avatar img").getAttribute("srcset"),null);
     const show=l("#avatars button");assert.equal(await l("#avatars li vq-avatar").count(),2);
     assert.equal(await show.innerText(),"+2");
     if(width<500){assert.ok((await show.boundingBox()).width>=44);assert.ok((await show.boundingBox()).height>=44);}

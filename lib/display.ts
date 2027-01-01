@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy as CD, Component, TemplateRef, computed, input, model, output, signal, effect,
+  ChangeDetectionStrategy as CD, Component, TemplateRef, computed, input, model, output, signal,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { controlDensity } from "./density";
@@ -24,6 +24,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--vq-focus,var(--_acc
 function avatarPixels(value: VqAvatarSize): number {
   return typeof value === "number" ? (Number.isFinite(value) ? Math.min(160,Math.max(16,value)) : 40) : ({small:28,regular:40,large:56})[value] ?? 40;
 }
+interface AvatarImageSource { src:string|null; srcSet:string|null; sizes:string|null; }
 function nameInitials(name: string): string {
   return name.trim().split(/\s+/u).filter(Boolean).slice(0,2).map(word=>Array.from(word)[0] ?? "").join("").toLocaleUpperCase();
 }
@@ -42,8 +43,8 @@ img[data-loaded=true]{opacity:1}
   template:`
     <span class="vq-avatar-fallback" aria-hidden="true">{{initials() || nameInitials() || icon() || '?'}}</span>
     @for(source of imageSources();track source){
-      <img [src]="source" [attr.srcset]="srcSet() || null" [attr.sizes]="sizes() || null" alt="" [attr.data-loaded]="loaded()===source"
-       (load)="onImageLoad(source)" (error)="onImageError(source)" />
+      <img [attr.src]="source.src" [attr.srcset]="source.srcSet" [attr.sizes]="source.sizes" alt="" [attr.data-loaded]="loaded()===source"
+       (load)="onImageLoad(source,$event)" (error)="onImageError(source,$event)" />
     }
   `,
 })
@@ -51,7 +52,7 @@ export class VqAvatar {
   name=input("");
   ariaLabel=input("");
   decorative=input(false);
-  src=input("");
+  src=input<string|null>("");
   srcSet=input("");
   sizes=input("");
   initials=input("");
@@ -63,14 +64,31 @@ export class VqAvatar {
   readonly nameInitials=computed(()=>nameInitials(this.name()));
   readonly accessibleLabel=computed(()=>this.decorative()?"":this.ariaLabel()||this.name()||this.initials());
   readonly pixels=computed(()=>avatarPixels(this.size()));
-  readonly failed=signal<string|null>(null);
-  readonly loaded=signal<string|null>(null);
-  readonly imageSources=computed(()=>this.src() && this.failed()!==this.src() ? [this.src()] : []);
-  constructor(){
-    effect(()=>{const source=this.src(); this.srcSet(); this.sizes(); this.failed.set(null); this.loaded.set(null);});
+  // Each configuration has its own image identity. Updating srcset/sizes
+  // replaces a failed or loaded image even if src did not change, while
+  // unrelated appearance changes never reload it. Null src is meaningful:
+  // srcset-only responsive images must not request the document URL.
+  readonly imageSource=computed<AvatarImageSource|null>(()=>{
+    const src=this.src()?.trim()||null,srcSet=this.srcSet().trim()||null,sizes=this.sizes().trim()||null;
+    return src||srcSet?{src,srcSet,sizes}:null;
+  });
+  readonly failed=signal<AvatarImageSource|null>(null);
+  readonly loaded=signal<AvatarImageSource|null>(null);
+  readonly imageSources=computed(()=>{
+    const source=this.imageSource();
+    return source && this.failed()!==source ? [source] : [];
+  });
+  private imageEventSource(source:AvatarImageSource,event:Event):string {
+    // Preserve the prior string payload for src-based consumers; srcset-only
+    // images report the browser-selected candidate or declared set on failure.
+    return source.src || (event.target as HTMLImageElement|null)?.currentSrc || source.srcSet || "";
   }
-  onImageLoad(source:string){ if(source===this.src()){this.loaded.set(source);this.imageLoad.emit(source);} }
-  onImageError(source:string){ if(source===this.src()){this.failed.set(source);this.loaded.set(null);this.imageError.emit(source);} }
+  onImageLoad(source:AvatarImageSource,event:Event){
+    if(source===this.imageSource()){this.loaded.set(source);this.imageLoad.emit(this.imageEventSource(source,event));}
+  }
+  onImageError(source:AvatarImageSource,event:Event){
+    if(source===this.imageSource()){this.failed.set(source);this.loaded.set(null);this.imageError.emit(this.imageEventSource(source,event));}
+  }
 }
 
 @Component({
