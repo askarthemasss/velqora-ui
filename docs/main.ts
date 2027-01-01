@@ -7,7 +7,7 @@ import { StudioCustomizer } from "./customizer";
 import { Example as FormWorkflowDemo } from "./form-workflow";
 import { formWorkflowCode } from "./form-workflow-code";
 import release from "./release.json";
-import { Component, signal, computed, HostListener } from "@angular/core";
+import { Component, signal, computed, HostListener, inject } from "@angular/core";
 import { JsonPipe } from "@angular/common";
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
 import { form, FormField, email, required } from "@angular/forms/signals";
@@ -55,7 +55,7 @@ import {
   VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,
 } from "velqora-ui";
 const items = [
   {
@@ -715,6 +715,7 @@ const items = [
   {"name": "Popconfirm", "tag": "vq-popconfirm", "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm trigger=\"Delete draft\" title=\"Delete draft?\" message=\"This action cannot be undone.\" [danger]=\"true\" (confirmed)=\"removed = true\" (cancelled)=\"removed = false\"/><p>{{ removed ? \"Confirmed\" : \"Not confirmed\" }}</p>`})\nexport class Example { removed = false; }"]},
   {"name": "Icon", "tag": "vq-icon", "note": "Declarative local SVG icons with a typed registry, semantic label, customizable size and caller-controlled RTL mirroring. No network requests, raw SVG or HTML insertion.", "examples": ["import { Component, inject } from '@angular/core';\nimport { VqIcon, VqIconRegistry } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqIcon],template:`<vq-icon name=\"check\" label=\"Completed\" size=\"1.5rem\"/><vq-icon name=\"my-diamond\" label=\"Premium\" color=\"#6241ba\"/>`})\nexport class Example {\n  registry=inject(VqIconRegistry);\n  constructor(){this.registry.register('my-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});}\n}"]},
   {"name": "FormField", "tag": "vq-form-field", "note": "Reusable field layout around a projected native input, textarea or select marked #vqField. Native, Reactive and Signal Forms state drives accessible feedback. A custom component can bind its inputId and ariaDescribedBy explicitly.", "examples": ["import { Component } from '@angular/core';\nimport { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';\nimport { VqFormField } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFormField,ReactiveFormsModule],template:`<vq-form-field label=\"Work email\" hint=\"Use your company address\" helpText=\"We use this only for account notices.\"><input #vqField type=\"email\" [formControl]=\"email\" required /></vq-form-field>`})\nexport class Example {email=new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.email]});}"]},
+  {"name": "NoticeHost", "tag": "vq-notice-host", "note": "Programmatic FIFO notifications, bounded queue, one active host per injector, typed action/dismiss/cancel results. Action notices stay until dismissed by default. Provide a local service for modal scope.", "examples": ["import {Component,inject} from '@angular/core';\nimport {VqNoticeHost,VqNoticeService} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqNoticeHost],providers:[VqNoticeService],template:`<button type=\"button\" (click)=\"queue()\">Queue notifications</button><vq-notice-host/>`})\nexport class Example { notices=inject(VqNoticeService); queue(){this.notices.enqueue('Saved',{action:'Undo'});this.notices.enqueue('Ready');} }"]},
   {"name": "Sort", "tag": "vq-sort", "note": "Reusable sortable header with shared typed state and accessible direction. Place in a table header; the active header receives aria-sort. The application owns row ordering and may disable the clear state.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqSort, type VqSortState } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqSort],template:`<table><thead><tr><th scope=\"col\"><vq-sort column=\"name\" label=\"Name\" [(state)]=\"sort\"/></th><th scope=\"col\"><vq-sort column=\"amount\" label=\"Amount\" [(state)]=\"sort\"/></th></tr></thead></table><output>{{sort()?.column}} {{sort()?.direction}}</output>`})\nexport class Example {sort=signal<VqSortState|null>(null);}"]},
 ] as {
   label?: string;
@@ -780,11 +781,14 @@ const items = [
     VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,
   ],
   templateUrl: "./app.html",
 })
 class Docs {
+  readonly notices=inject(VqNoticeService);
+  queueNotices(){this.notices.enqueue('Saved',{action:'Undo'});this.notices.enqueue('Ready');}
+
   treeSelectNodes=[{"id": "src", "label": "Source", "selectable": false, "children": [{"id": "app", "label": "Application"}, {"id": "assets", "label": "Assets"}, {"id": "locked", "label": "Restricted", "disabled": true}]}, {"id": "docs", "label": "Documentation"}];
   treeSelectValue=signal<string[]>(["app"]); treeSelectPlain:string[]=["app"]; treeSelectControl=new FormControl<string[]>(["app"],{nonNullable:true}); treeSelectForm=form(signal({entry:["app"] as string[]}));
   treeSelectLazyNodes=signal<readonly import("velqora-ui").VqTreeNode[]>([{id:"remote",label:"Remote folder",selectable:false,expandable:true}]);
@@ -794,8 +798,8 @@ class Docs {
   lastAction=signal("");
   vSegmented=signal<string>("dev");vSegmentedPlain="dev";vSegmentedControl=new FormControl("dev",{nonNullable:true});vSegmentedForm=form(signal({entry:"dev"}));
   checkboxGroupOptions=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; checkboxGroupValue=signal<string[]>(["dev"]); checkboxGroupPlain:string[]=["dev"]; checkboxGroupControl=new FormControl<string[]>(["dev"],{nonNullable:true}); checkboxGroupForm=form(signal({entry:["dev"] as string[]}));
-  multiToggleOptions=[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; multiToggleValue=signal<string[]>(["dev"]); multiTogglePlain:string[]=["dev"]; multiToggleControl=new FormControl<string[]>(["dev"],{nonNullable:true}); multiToggleForm=form(signal({entry:["dev"] as string[]}));
-  selectionListOptions=[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; selectionListValue=signal<string[]>(["dev"]); selectionListPlain:string[]=["dev"]; selectionListControl=new FormControl<string[]>(["dev"],{nonNullable:true}); selectionListForm=form(signal({entry:["dev"] as string[]}));
+  multiToggleOptions=[{id:'dev',label:'Development',description:'Development environment',icon:'check'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; multiToggleValue=signal<string[]>(["dev"]); multiTogglePlain:string[]=["dev"]; multiToggleControl=new FormControl<string[]>(["dev"],{nonNullable:true}); multiToggleForm=form(signal({entry:["dev"] as string[]}));
+  selectionListOptions=[{id:'dev',label:'Development',description:'Development environment',icon:'check'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; selectionListValue=signal<string[]>(["dev"]); selectionListPlain:string[]=["dev"]; selectionListControl=new FormControl<string[]>(["dev"],{nonNullable:true}); selectionListForm=form(signal({entry:["dev"] as string[]}));
   vChips=signal<string[]>(["Angular"]);vChipsPlain=["Angular"];vChipsControl=new FormControl<string[]>(["Angular"],{nonNullable:true});vChipsForm=form(signal({entry:["Angular"]}));
 
   formWorkflowCode = formWorkflowCode;
@@ -978,6 +982,7 @@ class Docs {
     setTimeout(() => this.feedback.set(""), 2000);
   }
   @HostListener("window:hashchange") navigate() {
+    this.notices.clear();
     this.choice.set(0);
     this.home.set(!location.hash || location.hash === "#Home");
     this.active.set(

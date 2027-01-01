@@ -5244,3 +5244,5 @@ export * from "./icon";
 export * from "./form-field";
 
 export * from "./sort";
+
+export * from "./notice";

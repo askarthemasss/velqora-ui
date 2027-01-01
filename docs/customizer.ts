@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -79,6 +79,7 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  NoticeHost:VqNoticeHost,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -133,7 +134,8 @@ const components: Record<string, Type<unknown>> = {
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective,VqFormField],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost],
+  providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
       <div class="builder-head">
@@ -173,6 +175,9 @@ const components: Record<string, Type<unknown>> = {
               >
                 Export
               </button>
+            } @else if(name() === "NoticeHost"){
+              <button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button>
+              <vq-notice-host [enabled]="config().enabled!==false"/>
             } @else if(name() === "FormField"){
               <vq-form-field [label]="text('label')" [controlId]="text('controlId')" [ariaDescribedBy]="text('ariaDescribedBy')" [hint]="text('hint')" [errorText]="text('errorText')" [warningText]="text('warningText')" [helpText]="text('helpText')" [helpPosition]="$any(config().helpPosition ?? 'top')"
                 [required]="config().required===true" [invalid]="config().invalid===true" [manualDisabled]="config().manualDisabled===true" [pending]="config().pending===true" [pendingText]="text('pendingText') || 'Checking…'"
@@ -706,6 +711,7 @@ const components: Record<string, Type<unknown>> = {
   ],
 })
 export class StudioCustomizer implements OnInit {
+  readonly notices=inject(VqNoticeService);
   name = input.required<string>();
   tag = input.required<string>();
   config = signal<Inputs>({});
@@ -841,6 +847,7 @@ export class StudioCustomizer implements OnInit {
     this.reset();
   }
   reset() {
+    this.notices.clear();
     // Recreate the preview on explicit reset so private, unbound and
     // transient internal state is reset as well as the configured inputs.
     this.anchor()?.clear();

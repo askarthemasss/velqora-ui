@@ -823,6 +823,7 @@ export const recipes: Record<
       desc: "Use a link for navigation.",
     },
   ],
+  NoticeHost:[{title:"FIFO queue",example:`<button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button><vq-notice-host/>`,desc:"Import and inject VqNoticeService in your component. Its result promise distinguishes action, dismissed, cancelled and overflow; use a local provider for a modal scope."}],
   Badge: [
     {
       title: "Custom settings",

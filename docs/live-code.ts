@@ -23,6 +23,7 @@ const panels = [
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
+  NoticeHost:{inputs:{}},
   FormField: {inputs:{label:"Project name",hint:"Use a short name",controlId:"sample-field"}},
   Icon: {inputs:{name:"check",label:"Completed",size:"1.5rem",color:"#6241ba"}},
   Upload: {"inputs": {"multiple": true, "maxCount": 3, "accept": ".txt,image/*", "maxSizeBytes": 1048576, "files": [{"id": "report", "name": "report.txt", "size": 1024, "status": "success"}, {"id": "photo", "name": "photo.png", "size": 4096, "status": "uploading", "progress": 45}]}},
@@ -66,8 +67,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   },
   Switch: { inputs: { label: "Auto deploy", checked: true } },
   CheckboxGroup: {inputs:{label:"Access permissions",options:[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
-  MultiToggle: {inputs:{label:"Display options",options:[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
-  SelectionList: {inputs:{label:"Project access",options:[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
+  MultiToggle: {inputs:{label:"Display options",options:[{id:'dev',label:'Development',description:'Development environment',icon:'check'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
+  SelectionList: {inputs:{label:"Project access",options:[{id:'dev',label:'Development',description:'Development environment',icon:'check'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
   Checkbox: { inputs: { label: "Send receipt", checked: true } },
   Textarea: { inputs: { label: "Notes", value: "New release" } },
   Number: { inputs: { label: "Seats", value: 4 } },
@@ -461,6 +462,7 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   ];
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
+  if(tag==="vq-notice-host")return '<button type="button" (click)="notices.enqueue(\'Saved\', {action: \'Undo\'}); notices.enqueue(\'Ready\')">Queue notifications</button>\n'+text+" />";
   if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\"" + (inputs.required===true ? " required" : "") + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";
   return content !== undefined
     ? text + ">" + escapedAttribute(content) + "</" + tag + ">"
@@ -471,6 +473,7 @@ export function standaloneExample(
   markup: string,
   event?: string,
 ): string {
+  if(name==="NoticeHost")return "import { Component, inject } from '@angular/core';\nimport { VqNoticeHost, VqNoticeService } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqNoticeHost],providers:[VqNoticeService],template:"+JSON.stringify(markup)+"})\nexport class Example { notices=inject(VqNoticeService); }";
   // A TS string literal preserves HTML, backticks, interpolation escapes and
   // arbitrary user text without double-interpreting them as TS template syntax.
   const imports = name === "GridItem" ? "VqGrid, VqGridItem" : "Vq" + name;

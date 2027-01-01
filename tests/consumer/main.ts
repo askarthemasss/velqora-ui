@@ -1,12 +1,23 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="notice-fixture">
+  <button id="notice-queue" (click)="queueNotices()">Queue</button>
+  <button id="notice-cancel" (click)="firstNotice?.dismiss()">Cancel first</button>
+  <button id="notice-switch" (click)="firstHost.set(!firstHost())">Switch host</button>
+  <button id="notice-clear" (click)="noticeService.clear()">Clear</button>
+  <button id="notice-overflow" (click)="overflowNotices()">Overflow</button>
+  <output id="notice-results">{{noticeResults().join(',')}}</output>
+  <output id="notice-count">{{noticeService.count()}}</output>
+  <vq-notice-host id="host-a" [enabled]="firstHost()"/>
+  <vq-notice-host id="host-b"/>
+ </section>
  <section id="selection-fixture">
    <vq-selection-list id="selection-list" label="Permissions" [options]="selectionOptions" [selectAll]="true" [minSelected]="1" [(value)]="selectionList" />
    <output id="selection-model">{{selectionList().join(',')}}</output>
@@ -268,6 +279,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ noticeService=inject(VqNoticeService);firstHost=signal(true);firstNotice?:VqNoticeRef;noticeResults=signal<string[]>([]);
+ queueNotices(){this.firstNotice=this.noticeService.enqueue('First',{action:'Undo'});this.firstNotice.result.then(r=>this.noticeResults.update(v=>[...v,r]));this.noticeService.enqueue('Second',{duration:0}).result.then(r=>this.noticeResults.update(v=>[...v,r]));}
+ overflowNotices(){for(let i=0;i<51;i++)this.noticeService.enqueue('Notice '+i,{duration:0}).result.then(r=>this.noticeResults.update(v=>[...v,r]));}
  selectionOptions=[{id:'a',label:'Alpha',description:'First choice',icon:'check'},{id:'b',label:'Beta',description:'Second choice'},{id:'d',label:'Disabled',disabled:true}];
  selectionList=signal<string[]>(['a','d','missing']);
  multiToggleControl=new FormControl<string[]>(['a'],{nonNullable:true});
