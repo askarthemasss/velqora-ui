@@ -760,6 +760,7 @@ export const recipes: Record<
       example: "<vq-table caption=\"Server result\" dataMode=\"external\" [totalRows]=\"55\" [pageSize]=\"10\" [page]=\"3\" [columns]=\"['City','Seats']\" [rows]=\"[{id:'b',City:'Dubai',Seats:3},{id:'a',City:'Chennai',Seats:12}]\" [searchable]=\"true\" [selectable]=\"true\" [selectedIds]=\"['a','off-page']\" />",
       desc: "The application owns requests and supplies the already-filtered, sorted and paged response. The selection header changes eligible keys on the current page only.",
     },
+    {"title": "Typed column configuration", "example": "<vq-table caption=\"Typed columns\" [columnDefinitions]=\"[{key:'City',label:'City',rowHeader:true},{key:'Seats',label:'Seats',align:'end',width:'6rem',searchable:false},{key:'Note',hidden:true}]\" [rows]=\"[{id:'a',City:'Chennai',Seats:12,Note:'Private'},{id:'b',City:'Dubai',Seats:3,Note:'Hidden'}]\" [searchable]=\"true\" [stickyHeader]=\"true\" maxHeight=\"12rem\"/>", "desc": "Configure column labels, visibility, alignment, width, row headers and per-column search/sort. Custom functions and cell templates remain caller code."},
   ],
   Dialog: [
     {

@@ -1,7 +1,7 @@
 import { Component,signal } from "@angular/core";
 import {VqComment,VqCheckList,VqHashCode,VqWatermark} from "../../lib/utility-display";
 import {VqImagePreview} from "../../lib/image-preview";
-import {VqMention} from "../../lib/public-api";
+import {VqTable,type VqTableColumn,VqMention} from "../../lib/public-api";
 import {FormControl,ReactiveFormsModule} from "@angular/forms";
 import {VqCarousel} from "../../lib/carousel";
 import {VqFloatButton} from "../../lib/floating";
@@ -10,7 +10,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,ReactiveFormsModule],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,VqTable,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,ReactiveFormsModule],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -61,6 +61,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <vq-check-list id="checklist" [(items)]="checklist" [showTrigger]="true" (changed)="checkEvent.set($event.id)" (dismissed)="checkDismissed.set(true)"/><output id="check-event">{{checkEvent()}}</output><output id="check-dismissed">{{checkDismissed()}}</output>
     <vq-hash-code id="hash-code" [value]="hashValue()" mode="grouped" [groupSize]="3"/><button id="replace-hash" (click)="hashValue.set('new hash')">Replace hash</button>
     <vq-watermark id="watermark" [text]="['Internal','Draft']" [opacity]=".25" [rotation]="-30"><div style="height:140px"><button id="watermark-action" (click)="watermarkClicked.set(true)">Action through watermark</button></div></vq-watermark><output id="watermark-clicked">{{watermarkClicked()}}</output>
+    <vq-table id="typed-table" [columnDefinitions]="tableDefs()" [rows]="typedRows" [searchable]="true" [stickyHeader]="true" maxHeight="100px"/><button id="hide-columns" (click)="tableDefs.set([{key:'hidden',hidden:true}])">Hide all</button>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -77,6 +78,8 @@ class App {
  mentionText=signal("");selectedMention=signal("");queryMention=signal("");mentionControl=new FormControl("",{nonNullable:true});mentionSuggestions=[{value:"alex",label:"Alex"},{value:"locked",label:"Locked",disabled:true},{value:"maria",label:"Maria"}];
  images=signal([{"id": "one", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC", "alt": "Violet checkerboard", "caption": "Original sample pattern one"}, {"id": "two", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC", "alt": "Green checkerboard", "caption": "Original sample pattern two"},{"id":"broken","src":"broken-image.png","alt":"Broken image"},{"id":"unsafe","src":"javascript:alert(1)","alt":"Unsafe image"}]);repairImage(){this.images.update(xs=>xs.map(x=>x.id==="broken"?{...x,src:xs[1].src}:x));}imageIndex=signal(0);
  commentAction=signal(false);checklist=signal<readonly import("../../lib/utility-display").VqChecklistItem[]>([{id:"one",label:"First",checked:true},{id:"two",label:"Second",checked:false},{id:"three",label:"Disabled",checked:false,disabled:true}]);checkEvent=signal("");checkDismissed=signal(false);hashValue=signal("abcdef123456");watermarkClicked=signal(false);
+ typedRows=[{id:"a",name:"Charlie",amount:12,secret:"secret needle"},{id:"b",name:"Beta",amount:-2,secret:"secret needle"},{id:"c",name:"Alpha",amount:3,secret:"secret needle"},{id:"d",name:"Delta",amount:9,secret:"secret needle"},{id:"e",name:"Echo",amount:2,secret:"secret needle"}];
+ tableDefs=signal<readonly VqTableColumn[]>([{key:"name",label:"Name",rowHeader:true,compare:(a,b)=>String(a["name"]).length-String(b["name"]).length},{key:"amount",label:"Total",align:"end",width:"6rem",value:row=>Number(row["amount"])*2,searchable:false},{key:"secret",hidden:true}]);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

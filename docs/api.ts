@@ -1746,7 +1746,11 @@ export const api: Record<string,string[]> = {
     "pageSizes = input<readonly number[]>([5, 10, 25, 50]);",
     "page = model(1);",
     "caption = input(\"\");",
-    "columns = input.required<readonly string[]>();",
+    "columns = input<readonly string[]>([]);",
+    "columnDefinitions=input<readonly VqTableColumn[]>([]);",
+    "noColumnsText=input(\"No visible columns\");",
+    "stickyHeader=input(false);",
+    "maxHeight=input(\"\",{transform:optionalWidth});",
     "rows = input.required<readonly VqTableRow[]>();"
   ],
   "Dialog": [

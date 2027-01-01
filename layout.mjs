@@ -175,6 +175,12 @@ try{
     await page.evaluate(()=>{navigator.clipboard.writeText=()=>Promise.reject(new Error("test denial"));});await hash.getByRole("button",{name:"Copy"}).click();await hash.getByRole("alert").waitFor();
     const watermark=l("#watermark");assert.equal(await watermark.locator("svg").getAttribute("aria-hidden"),"true");assert.equal(await watermark.locator("pattern").getAttribute("patternTransform"),"rotate(-30)");assert.equal(await watermark.locator("pattern text").count(),2);
     await l("#watermark-action").click();await page.waitForFunction(()=>document.querySelector("#watermark-clicked").textContent==="true");assert.equal(await watermark.locator("svg").evaluate(e=>getComputedStyle(e).pointerEvents),"none");
+    const typed=l("#typed-table");assert.equal(await typed.getByRole("columnheader",{name:/Total/}).count(),1);assert.equal(await typed.getByRole("columnheader",{name:/secret/i}).count(),0);assert.equal(await typed.getByRole("rowheader").count(),5);
+    await typed.getByRole("button",{name:/Total/}).click();await page.waitForFunction(()=>[...document.querySelectorAll("#typed-table tbody tr td:last-child")].map(x=>x.textContent.trim()).join(",")==="-4,4,6,18,24");
+    await typed.getByRole("button",{name:/Name/}).click();await page.waitForFunction(()=>[...document.querySelectorAll("#typed-table tbody [role=rowheader]")].map(x=>x.textContent.trim()).join(",")==="Beta,Echo,Alpha,Delta,Charlie");
+    const scroller=typed.locator(".vq-table-scroll");const scrollerY=(await scroller.boundingBox()).y;await scroller.evaluate(e=>e.scrollTop=70);assert.ok(Math.abs((await typed.getByRole("columnheader",{name:/Name/}).boundingBox()).y-scrollerY)<3);
+    await typed.getByRole("searchbox").fill("secret needle");await page.waitForFunction(()=>document.querySelector("#typed-table tbody").textContent.includes("No records"));await typed.getByRole("searchbox").fill("");
+    await click("#hide-columns");await page.waitForFunction(()=>document.querySelector("#typed-table tbody").textContent.includes("No visible columns"));assert.equal(await typed.locator("tbody td").getAttribute("colspan"),"1");
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");
