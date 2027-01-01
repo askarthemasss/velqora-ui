@@ -863,8 +863,14 @@ export class StudioCustomizer implements OnInit {
         finish.type = "button";
         finish.textContent = "Close preview (Studio only)";
         finish.title = "Preview control, not included in copied Angular code.";
-        finish.style.display = "block";
-        finish.style.marginBlockStart = ".75rem";
+        // Projected DOM nodes do not receive the component's emulated style
+        // scope. Give this Studio-only action its own usable touch target.
+        Object.assign(finish.style, {
+          display: "block", marginBlockStart: ".75rem", minHeight: "44px", minWidth: "44px",
+          maxWidth: "100%", padding: ".45rem .75rem", font: "inherit",
+          color: "inherit", background: "transparent", border: "1px solid currentColor",
+          borderRadius: ".5rem", cursor: "pointer",
+        });
         finish.addEventListener("click", () => {
           const dialog = finish.closest("dialog");
           if (this.config().pending === true) {

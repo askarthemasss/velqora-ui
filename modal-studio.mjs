@@ -28,6 +28,7 @@ try{
     const finish=dialog.getByRole('button',{name:'Finish simulated operation',exact:true});
     await finish.waitFor();
     assert.equal(await finish.isEnabled(),true);
+    const target=await finish.boundingBox();assert.ok(target.width>=44&&target.height>=44,'simulated completion has a usable touch target');
     assert.equal(await dialog.locator('button:enabled').count(),1,'only preview completion is enabled while pending');
     await p.keyboard.press('Escape');assert.equal(await dialog.evaluate(e=>e.open),true,'pending state must still guard Escape');
     if(screenshots)await p.screenshot({path:screenshots+'/'+name+'-'+width+(dark?'-dark':'-light')+'.png'});
@@ -60,6 +61,7 @@ try{
     if(touch)await simulate.tap();else{await simulate.focus();await simulate.press('Enter');}
     const closePreview=dialog.getByRole('button',{name:'Close preview (Studio only)',exact:true});
     await closePreview.waitFor();
+    const closeTarget=await closePreview.boundingBox();assert.ok(closeTarget.width>=44&&closeTarget.height>=44,'preview close has a usable touch target');
     await p.keyboard.press('Escape');assert.equal(await dialog.evaluate(e=>e.open),true,'configured disabled Escape remains respected');
     await p.mouse.click(2,2);assert.equal(await dialog.evaluate(e=>e.open),true,'configured disabled backdrop remains respected');
     if(touch)await closePreview.tap();else{await closePreview.focus();await closePreview.press('Enter');}
