@@ -3636,7 +3636,7 @@ export class VqTable {
   template: `@if(showTrigger()){<button
       type="button"
       class="vq-launch"
-      [disabled]="disabled()"
+      [disabled]="disabled() || pending()"
       [attr.aria-label]="triggerAriaLabel() || null"
       aria-haspopup="dialog" [attr.aria-expanded]="visible()"
       (click)="layer.show()"
@@ -3891,7 +3891,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     footer{border-top:1px solid var(--vq-border,#9598ad);justify-content:flex-end}
   `],
   host:{'[attr.data-density]':'density()','[style.--drawer-width]':'width() || null'},
-  template:`@if(showTrigger()){<button type="button" [disabled]="disabled()" (click)="layer.show()" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>}
+  template:`@if(showTrigger()){<button type="button" [disabled]="disabled() || pending()" (click)="layer.show()" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>}
     <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()"
       [attr.aria-busy]="pending() || null" (cancel)="layer.cancel($event)" (close)="layer.nativeClosed(box)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
       <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" [disabled]="pending()" (click)="layer.requestClose()">×</button></header>

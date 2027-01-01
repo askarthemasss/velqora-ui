@@ -67,6 +67,13 @@ for(const [width,touch] of [[320,false],[390,true],[1280,false]]){
   await page.locator('#drawer-side').click();await page.locator('#drawer-open').click();
   await rtlDrawer.waitFor({state:'visible'});d=await rtlDrawer.boundingBox();assert.ok(d.x+d.width>=width-1,'RTL start aligned right');
   await page.keyboard.press('Escape');await rtlDrawer.waitFor({state:'hidden'});
+  // Pending closed layers must expose an actually disabled trigger; the
+  // programmatic open contract is still available when the caller owns state.
+  for(const selector of ['#legacy > button','#legacy-drawer > button','#legacy-sheet > button']){
+    assert.equal(await page.locator(selector).isDisabled(),true);
+  }
+  await page.locator('#resume-legacy').click();
+  await page.waitForFunction(()=>['#legacy > button','#legacy-drawer > button','#legacy-sheet > button'].every(s=>!document.querySelector(s).disabled));
   // Legacy trigger-only patterns retain events and default confirmation closure.
   const legacy=page.locator('#legacy');await legacy.getByRole('button',{name:'Legacy trigger'}).click();
   const legacyDialog=legacy.getByRole('dialog',{name:'Legacy dialog'});await legacyDialog.waitFor();
