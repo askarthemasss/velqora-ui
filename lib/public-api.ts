@@ -18,6 +18,7 @@ import { FormField } from "@angular/forms/signals";
 import { controlDensity } from "./density";
 import { ModalLayer } from "./modal-layer";
 import { VqTooltipDirective } from "./enterprise";
+import { fieldErrorIconMarkup, fieldWarningIconMarkup, fieldHelpIconMarkup, fieldIconStyles } from "./field-icons";
 import type { VqTooltipPosition } from "./tooltip-position";
 import type {
   FormValueControl,
@@ -551,7 +552,7 @@ class PickerPanelOverlay {
     this.destroy.onDestroy(() => win.cancelAnimationFrame(frame));
   }
 }
-const field = controlDensity + `
+const field = controlDensity + fieldIconStyles + `
 :host{display:block;color:var(--vq-text,inherit);font:inherit;width:var(--vq-control-width,auto);--a:var(--vq-accent,#5344ce)}
 :host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
 input,select,textarea{display:block;background-color:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;margin-top:4px;accent-color:var(--a)}
@@ -654,9 +655,6 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 .vq-field-copy small+small{margin-top:4px}
 .vq-pending{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));opacity:1}
 .vq-feedback-affixes{display:inline-flex;flex:none;align-items:center;gap:.25rem;min-width:0}
-.vq-error-icon,.vq-warning-icon{display:inline-grid;place-items:center;flex:none;font-size:.95rem;line-height:1;min-width:1.125rem;min-height:1.125rem}
-.vq-error-icon{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9));border:1px solid currentColor;border-radius:50%;font-weight:700}
-.vq-warning-icon{color:var(--vq-warning-text,light-dark(#875000,#facc71));font-weight:600}
 .vq-field-help{flex:none;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
 .vq-trigger-shell.vq-frame{gap:.25rem;padding-inline-end:calc(var(--_vq-inline-pad) / 2)}
@@ -672,7 +670,6 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 .vq-inline-feedback>.vq-radio-options,.vq-inline-feedback>input[type=range]{flex:1;min-width:0}
 .vq-inline-feedback>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
 .vq-inline-feedback>.vq-check-label{min-width:var(--_vq-target);overflow-wrap:anywhere}
-@media(forced-colors:active){.vq-error-icon,.vq-warning-icon{color:CanvasText}}
 .vq-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 `;
 // Shared feedback for all field widgets. The collision-aware tooltip directive
@@ -684,15 +681,15 @@ const fieldAffixes = `@if (hasFieldAffixes()) {
         [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
         [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
         @if (fieldFeedbackError() && errorIcon()) {
-          <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span>
+          ${fieldErrorIconMarkup}
         } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
-          <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
-        } @else { <span class="vq-help-icon" aria-hidden="true">{{ helpIcon() }}</span> }
+          ${fieldWarningIconMarkup}
+        } @else { ${fieldHelpIconMarkup} }
       </button>
     } @else if (fieldFeedbackError() && errorIcon()) {
-      <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span>
+      ${fieldErrorIconMarkup}
     } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
-      <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
+      ${fieldWarningIconMarkup}
     }
   </span>
 }`;

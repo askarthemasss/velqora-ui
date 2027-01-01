@@ -10,6 +10,7 @@ import { VqTree, VqTreeNode, VqTreeNodeContext, VqTreeNodeEvent, VqTreeExpansion
 import { VqTooltipDirective } from './enterprise';
 import { VqTooltipPosition } from './tooltip-position';
 import { controlDensity } from './density';
+import { fieldErrorIconMarkup, fieldWarningIconMarkup, fieldHelpIconMarkup, fieldIconStyles } from './field-icons';
 
 type SearchResult = {nodes: readonly VqTreeNode[], expanded: readonly string[]};
 function lookupNodes(nodes: readonly VqTreeNode[]): Map<string,VqTreeNode> {
@@ -55,7 +56,7 @@ let instanceSequence=0;
     '[style.--vq-accent]':'safeStyle(accentColor(),"color")','[style.--vq-surface]':'safeStyle(backgroundColor(),"color")',
     '[style.--vq-border]':'safeStyle(borderColor(),"color")','[style.--vq-text]':'safeStyle(textColor(),"color")',
     '[style.--vq-focus]':'safeStyle(focusColor(),"color")','[style.--vq-radius]':'safeStyle(radius(),"border-radius")'},
-  styles:[controlDensity+`
+  styles:[controlDensity+fieldIconStyles+`
     :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit;--_surface:var(--vq-surface,light-dark(#fff,#202126));--_border:var(--vq-border,light-dark(#777986,#737783));--_text:var(--vq-text,CanvasText);--_accent:var(--vq-accent,#5344ce)}
     .vq-tree-select{display:grid;gap:.25rem;min-width:0;width:var(--vq-control-width,100%);max-width:100%;font-size:var(--_vq-font)}
     label{font-weight:600;color:var(--_text)}
@@ -70,8 +71,8 @@ let instanceSequence=0;
     .vq-trigger:disabled,.vq-trigger[aria-disabled=true]{cursor:not-allowed}
     .vq-summary{overflow-wrap:anywhere;min-width:0}
     .vq-clear,.vq-help{padding:0 .3rem;min-width:var(--_vq-target);cursor:pointer;flex:none}
-    .vq-help-icon,.vq-feedback-icon{display:inline-flex;align-items:center;justify-content:center;flex:none}
-    .vq-feedback-icon{flex:none;color:var(--vq-error,light-dark(#a32125,#ff9b9b));font-weight:bold;padding-inline:.25rem}
+    .vq-tree-select-frame>.vq-feedback-icon{margin-inline:.25rem}
+    .vq-help{color:var(--vq-accent-text,light-dark(var(--_accent),color-mix(in srgb,var(--_accent) 35%,white)))}
     .vq-warning-icon{color:var(--vq-warning,light-dark(#8c5300,#ffcc89))}
     .vq-placeholder{opacity:.8}
     .vq-trigger:focus-visible{outline:none}
@@ -98,12 +99,12 @@ let instanceSequence=0;
         @if(clearable()&&selection().length){<button type="button" class="vq-clear" [attr.aria-label]="clearText()" [disabled]="blocked()" (click)="clear()">{{clearIcon()}}</button>}
         @if(helpDescription()&&helpIcon()){
           <button type="button" class="vq-help vq-field-help" [attr.aria-label]="'Help for '+(ariaLabel()||label()||'tree selection')" [disabled]="off()" [tabIndex]="tabIndex()" [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
-            @if(showError()&&errorIcon()){<span class="vq-feedback-icon vq-error-icon" aria-hidden="true">{{errorIcon()}}</span>}
-            @else if(!showError()&&warningText()&&warningIcon()){<span class="vq-feedback-icon vq-warning-icon" aria-hidden="true">{{warningIcon()}}</span>}
-            @else {<span class="vq-help-icon" aria-hidden="true">{{helpIcon()}}</span>}
+            @if(showError()&&errorIcon()){${fieldErrorIconMarkup}}
+            @else if(!showError()&&warningText()&&warningIcon()){${fieldWarningIconMarkup}}
+            @else {${fieldHelpIconMarkup}}
           </button>
-        } @else if(showError()&&errorIcon()){<span class="vq-feedback-icon vq-error-icon" aria-hidden="true">{{errorIcon()}}</span>}
-        @else if(!showError()&&warningText()&&warningIcon()){<span class="vq-feedback-icon vq-warning-icon" aria-hidden="true">{{warningIcon()}}</span>}
+        } @else if(showError()&&errorIcon()){${fieldErrorIconMarkup}}
+        @else if(!showError()&&warningText()&&warningIcon()){${fieldWarningIconMarkup}}
       </div>
       @if(expanded()&&!blocked()){
         <div #panel class="vq-tree-select-panel" [class]="panelClass()" [attr.id]="ids()+'-panel'" role="dialog" [attr.aria-label]="(ariaLabel()||label()||'Tree selection')+' options'" popover="manual" [attr.aria-busy]="loading()||null">
