@@ -1,0 +1,57 @@
+import { Component,signal } from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
+@Component({
+ selector:"app-root",
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout],
+ template:`
+  <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
+  <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
+    <vq-grid id="responsive" [gapX]="12" [gapY]="8">
+      <vq-grid-item id="grid-first" [responsive]="{xs:24,sm:12,md:8,lg:6}"><div class="tile">First</div></vq-grid-item>
+      <vq-grid-item id="grid-second" [responsive]="{xs:24,sm:12,md:8,lg:6}"><div class="tile">Second</div></vq-grid-item>
+      <vq-grid-item id="grid-third" [responsive]="{xs:24,sm:12,md:8,lg:6}"><div class="tile">Third</div></vq-grid-item>
+      <vq-grid-item id="grid-clamp" [span]="999"><div class="tile">{{long}}</div></vq-grid-item>
+    </vq-grid>
+    <div style="width:min(100%,350px)"><vq-grid id="narrow" [columns]="12"><vq-grid-item id="narrow-first" [responsive]="{xs:12,md:6}">Narrow first</vq-grid-item><vq-grid-item id="narrow-second" [responsive]="{xs:12,md:6}">Narrow second</vq-grid-item></vq-grid></div>
+    <vq-grid id="data-grid" [columns]="2" [tiles]="[{id:'a',label:'Tile A',span:1},{id:'b',label:'Tile B',description:'Details',span:1}]"/>
+    <vq-grid id="rows" [columns]="2" [rowHeight]="24" [gapY]="4"><vq-grid-item id="tall" [span]="1" [rowSpan]="2"><div class="tile">Tall</div></vq-grid-item><vq-grid-item [span]="1">1</vq-grid-item><vq-grid-item [span]="1">2</vq-grid-item></vq-grid>
+    <vq-toolbar id="commands" title="Editor" ariaLabel="Edit commands" [commands]="commands()" (activated)="activated($event)" appearance="bordered"/>
+    <output id="event">{{event()}}</output>
+    <button id="disable-all" (click)="allDisabled.set(!allDisabled())">Toggle disabled commands</button>
+    <vq-toolbar id="projected" title="Projected"><button vqToolbarActions>Native action</button></vq-toolbar>
+    <vq-page-header id="pageheader" title="Deployment" subtitle="Settings and policy" [headingLevel]="2" [bordered]="true" [showBack]="true" (back)="backCount.update(n=>n+1)" [backDisabled]="backDisabled()">
+      <nav vqPageBreadcrumbs aria-label="Location">Projects / Deployment</nav>
+      <span vqPageTags>Active</span><button vqPageActions>Run</button>
+      <p>Details of deployment</p>
+    </vq-page-header>
+    <button id="disable-back" (click)="backDisabled.set(!backDisabled())">Toggle back</button><output id="backs">{{backCount()}}</output>
+    <div [style.width]="narrowLayout()?'min(100%,400px)':'100%'">
+      <vq-layout id="layout" [side]="side()" [(sidebarOpen)]="open" [(compactSidebarOpen)]="compactOpen" (compactChange)="mode.set($event)" contentLabel="Content">
+        <strong vqLayoutHeader>Workspace</strong>
+        <nav vqLayoutSidebar aria-label="Project navigation"><a href="#home">Home</a> <button id="inside">Sidebar action</button></nav>
+        <article><h3>Dashboard</h3><p>{{long}}</p><button id="content-action">Content action</button></article>
+        <small vqLayoutFooter>Footer information</small>
+      </vq-layout>
+    </div>
+    <button id="side" (click)="side.set(side()==='start'?'end':'start')">Switch side</button>
+    <button id="narrow-layout" (click)="narrowLayout.set(!narrowLayout())">Resize layout</button>
+    <vq-layout id="text-layout" headerText="Text header" sidebarText="Text sidebar" footerText="Text footer" [breakpoint]="240">Content text</vq-layout>
+    <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
+  </main>
+ `,
+ styles:[`main{padding:8px;background:Canvas;color:CanvasText;display:grid;gap:12px;min-width:0} :host{display:block;min-width:0} .tile{box-sizing:border-box;height:100%;min-width:0;background:color-mix(in srgb,#6241ba 10%,Canvas);padding:4px;overflow-wrap:anywhere} nav{display:flex;gap:6px;flex-wrap:wrap} article p{overflow-wrap:anywhere}`]
+})
+class App {
+ dark=signal(false);rtl=signal(false);event=signal("");pressed=signal(false);allDisabled=signal(false);backCount=signal(0);backDisabled=signal(false);
+ narrowLayout=signal(false);side=signal<"start"|"end">("start");open=signal(true);compactOpen=signal(false);mode=signal(false);
+ long="A".repeat(180);
+ commands=()=>[
+ {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},
+ {id:"invalid",label:"Locked",disabled:true},
+ {id:"bold",label:"Bold",pressed:this.pressed(),disabled:this.allDisabled()},
+ {id:"save",label:"Save",disabled:this.allDisabled()}
+ ];
+ activated(command:VqToolbarCommand){this.event.set(command.id);if(command.id==="bold")this.pressed.update(v=>!v);}
+}
+bootstrapApplication(App);

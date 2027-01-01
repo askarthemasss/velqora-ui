@@ -189,6 +189,23 @@
           }
         }
       }
+    },
+    "layout-tests": {
+      "root": "tests/layout",
+      "sourceRoot": "tests/layout",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/layout/main.ts",
+            "tsConfig": "tests/layout/tsconfig.json",
+            "index": "tests/layout/index.html",
+            "outputPath": "dist/layout-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

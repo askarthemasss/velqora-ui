@@ -1520,5 +1520,55 @@ export const api: Record<string,string[]> = {
     "loadingText=input(\"Loading items…\");",
     "emptyText=input(\"No items\");",
     "activated=output<VqListItem>();"
+  ],
+  "Grid": [
+    "tiles=input<readonly VqGridTile[]>([]);",
+    "columns=input(24);",
+    "gapX=input(12);",
+    "gapY=input(12);",
+    "align=input<VqLayoutAlign>(\"stretch\");",
+    "rowHeight=input<number|\"auto\">(\"auto\");"
+  ],
+  "GridItem": [
+    "span=input(24);",
+    "responsive=input<VqResponsiveSpan>({});",
+    "rowSpan=input(1);"
+  ],
+  "Toolbar": [
+    "title=input(\"\");",
+    "ariaLabel=input(\"\");",
+    "commands=input<readonly VqToolbarCommand[]>([]);",
+    "density=input<VqToolbarDensity>(\"regular\");",
+    "appearance=input<\"plain\"|\"bordered\"|\"filled\">(\"plain\");",
+    "sticky=input(false);",
+    "activated=output<VqToolbarCommand>();"
+  ],
+  "PageHeader": [
+    "title=input(\"\");",
+    "subtitle=input(\"\");",
+    "headingLevel=input<1|2|3|4|5|6>(1);",
+    "density=input<VqToolbarDensity>(\"regular\");",
+    "bordered=input(false);",
+    "showBack=input(false);",
+    "backLabel=input(\"Go back\");",
+    "backDisabled=input(false);",
+    "back=output<void>();"
+  ],
+  "Layout": [
+    "headerText=input(\"\");",
+    "sidebarText=input(\"\");",
+    "footerText=input(\"\");",
+    "hasSidebar=input(true);",
+    "showSidebarToggle=input(true);",
+    "side=input<\"start\"|\"end\">(\"start\");",
+    "sidebarWidth=input(240);",
+    "breakpoint=input(700);",
+    "sidebarOpen=model(true);",
+    "compactSidebarOpen=model(false);",
+    "sidebarLabel=input(\"Sidebar\");",
+    "contentLabel=input(\"\");",
+    "showSidebarLabel=input(\"Show sidebar\");",
+    "hideSidebarLabel=input(\"Hide sidebar\");",
+    "compactChange=output<boolean>();"
   ]
 };
