@@ -21,7 +21,7 @@ for (const Component of Object.values(ui)) {
   c.registerOnTouched(() => touched++);
   const sample = c.checked
     ? true
-    : [ui.VqMultiSelect,ui.VqChips].includes(Component)
+    : [ui.VqMultiSelect,ui.VqChips,ui.VqCheckboxGroup].includes(Component)
       ? ["dev"]
       : [ui.VqSlider, ui.VqNumber,ui.VqRate].includes(Component)
         ? 5
@@ -115,5 +115,5 @@ for (const cva of [false, true]) {
 }
 autocompleteInjector.destroy();
 injector.destroy();
-assert.equal(count, 22);
+assert.equal(count, 23);
 console.log(count, "CVA contracts passed");
