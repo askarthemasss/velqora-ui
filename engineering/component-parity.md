@@ -255,7 +255,7 @@ Verified on the final source: 93 Studio pages, 375 maintained recipes and
 160 real binding views (32 field families × five modes), 315 static Angular
 examples compiled with strict AOT, 155 clipboard-generated samples compiled
 and mounted in a genuine consumer, 33 genuine invalid recipes, 81 measured
-light/dark text contrasts, 138 field/tooltip geometry cases, 1,699 scoped
+light/dark text contrasts, 138 field/tooltip geometry cases, 1,709 scoped
 coarse touch target measurements and 1,306 responsive Studio/theme/static
 guide checks. Independent reviewer additionally repeated all new exact
 behavioral fixtures and both newly exposed five-mode form workflows. Only
