@@ -1,5 +1,6 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  Otp: ".vq-otp-frame .vq-otp-cell .vq-otp-native .vq-feedback-icon .vq-field-help",
   NoticeHost: "vq-snack-bar .vq-snack .vq-live button",
   DateRange: ".vq-local-range legend vq-date .vq-feedback-icon .vq-field-help",
   TimeRange: ".vq-local-range legend vq-time .vq-feedback-icon .vq-field-help",
@@ -81,6 +82,7 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Otp:"otp-gap otp-native-spacing control-height accent border radius focus surface error-icon-color",
   NoticeHost: "snack-bg snack-text snack-action snack-width snack-padding snack-z radius",
   DateRange:"range-gap control-width control-height accent radius border surface focus error-text warning-text",
   TimeRange:"range-gap control-width control-height accent radius border surface focus error-text warning-text",

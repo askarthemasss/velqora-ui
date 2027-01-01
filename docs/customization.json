@@ -378,5 +378,10 @@
     "example": "import {Component,inject} from '@angular/core';\nimport {VqNoticeHost,VqNoticeService} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqNoticeHost],providers:[VqNoticeService],template:`<button type=\"button\" (click)=\"queue()\">Queue notifications</button><vq-notice-host/>`})\nexport class Example { notices=inject(VqNoticeService); queue(){this.notices.enqueue('Saved',{action:'Undo'});this.notices.enqueue('Ready');} }",
     "css": "vq-notice-host { --vq-snack-bg:#212239; --vq-snack-text:#fff; --vq-snack-width:30rem; }",
     "note": "Register one host per injector. The returned reference can cancel and resolve once. Fifty pending/active items maximum; overflow settles immediately."
+  },
+  "Otp": {
+    "example": "import {Component} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\nimport {ReactiveFormsModule,FormControl} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqOtp,ReactiveFormsModule],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [formControl]=\"code\"/>`})\nexport class Example { code=new FormControl('',{nonNullable:true}); }",
+    "css": "vq-otp { --vq-otp-gap:.5rem; --vq-radius:8px; --vq-accent:#6241ba; }",
+    "note": "Never log or copy real verification codes. Bind the actual model in your secure caller; completed emits no secret payload and does not submit the form."
   }
 }

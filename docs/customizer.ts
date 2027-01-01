@@ -29,7 +29,7 @@ import {
   VqDate,
   VqTime,
   VqColor,
-  VqPassword,
+  VqPassword, VqOtp,
   VqEmail,
   VqSearch,
   VqTel,
@@ -104,6 +104,7 @@ const components: Record<string, Type<unknown>> = {
   Time: VqTime,
   Color: VqColor,
   Password: VqPassword,
+  Otp:VqOtp,
   Email: VqEmail,
   Search: VqSearch,
   Tel: VqTel,
@@ -738,6 +739,7 @@ export class StudioCustomizer implements OnInit {
       Email: ["email", "pattern", "minLength", "maxLength"],
       Url: ["url", "pattern"],
       Password: ["pattern", "minLength", "maxLength"],
+      Otp: ["length","digitsOnly","uppercase"],
       Search: ["pattern", "minLength", "maxLength"],
       Number: ["number", "minimum", "maximum", "step", "precision"],
       Slider: ["minimum", "maximum", "step"],
@@ -939,7 +941,7 @@ export class StudioCustomizer implements OnInit {
               this.config.update(previous=>({...previous,files:metadata}));
               this.drafts.update(previous=>{const next={...previous};delete next.files;return next;});
             }
-          } else if (field && this.name() !== "Password" && isLiteral(value)) {
+          } else if (field && !["Password","Otp"].includes(this.name()) && isLiteral(value)) {
             // Synchronize Angular's ComponentRef input cache as well as the
             // editor. Otherwise restoring an earlier input can be skipped.
             this.ref?.setInput(field.name, value);

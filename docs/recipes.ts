@@ -824,6 +824,7 @@ export const recipes: Record<
     },
   ],
   NoticeHost:[{title:"FIFO queue",example:`<button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button><vq-notice-host/>`,desc:"Import and inject VqNoticeService in your component. Its result promise distinguishes action, dismissed, cancelled and overflow; use a local provider for a modal scope."}],
+  Otp:[{title:"Numeric code",example:'<vq-otp label="Six digits" [length]="6" [required]="true"/>',desc:"Use native numeric keyboard, one-time-code autofill and paste."},{title:"Masked code",example:'<vq-otp label="Masked code" [length]="4" [mask]="true"/>',desc:"Mask only the visual slots, not form ownership."},{title:"Recovery code",example:'<vq-otp label="Recovery code" [length]="8" [digitsOnly]="false" [uppercase]="true"/>',desc:"Allow alphanumeric input and normalize uppercase. Completion never submits automatically."}],
   Badge: [
     {
       title: "Custom settings",

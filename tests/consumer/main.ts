@@ -2,11 +2,21 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="otp-fixture">
+   <vq-otp id="otp-direct" label="Sample code" [length]="6" [(value)]="otpValue" (completed)="otpComplete.update(v=>v+1)" />
+   <output id="otp-model">{{otpValue()}}|{{otpComplete()}}</output>
+   <vq-otp id="otp-reactive" label="Reactive code" [length]="4" [mask]="true" [digitsOnly]="false" [uppercase]="true" [formControl]="otpControl" />
+   <output id="otp-reactive-model">{{otpControl.value}}|{{otpControl.valid}}</output>
+   <button id="otp-reset" (click)="otpControl.reset('')">Reset code</button>
+   <vq-otp id="otp-sf" label="Signal code" [length]="4" [formField]="otpFields.entry" />
+   <output id="otp-sf-model">{{otpFields.entry().value()}}</output>
+   <vq-otp id="otp-locked" label="Read only code" [value]="'123456'" [readOnly]="true"/>
+ </section>
  <section id="notice-fixture">
   <button id="notice-queue" (click)="queueNotices()">Queue</button>
   <button id="notice-cancel" (click)="firstNotice?.dismiss()">Cancel first</button>
@@ -279,6 +289,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ otpValue=signal('');otpComplete=signal(0);otpControl=new FormControl('',{nonNullable:true});otpFields=form(signal({entry:''}));
  noticeService=inject(VqNoticeService);firstHost=signal(true);firstNotice?:VqNoticeRef;noticeResults=signal<string[]>([]);
  queueNotices(){this.firstNotice=this.noticeService.enqueue('First',{action:'Undo'});this.firstNotice.result.then(r=>this.noticeResults.update(v=>[...v,r]));this.noticeService.enqueue('Second',{duration:0}).result.then(r=>this.noticeResults.update(v=>[...v,r]));}
  overflowNotices(){for(let i=0;i<51;i++)this.noticeService.enqueue('Notice '+i,{duration:0}).result.then(r=>this.noticeResults.update(v=>[...v,r]));}

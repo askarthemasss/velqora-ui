@@ -25,7 +25,7 @@ import {
   VqDate,
   VqTime,
   VqColor,
-  VqPassword,
+  VqPassword, VqOtp,
   VqEmail,
   VqSearch,
   VqTel,
@@ -715,6 +715,7 @@ const items = [
   {"name": "Popconfirm", "tag": "vq-popconfirm", "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm trigger=\"Delete draft\" title=\"Delete draft?\" message=\"This action cannot be undone.\" [danger]=\"true\" (confirmed)=\"removed = true\" (cancelled)=\"removed = false\"/><p>{{ removed ? \"Confirmed\" : \"Not confirmed\" }}</p>`})\nexport class Example { removed = false; }"]},
   {"name": "Icon", "tag": "vq-icon", "note": "Declarative local SVG icons with a typed registry, semantic label, customizable size and caller-controlled RTL mirroring. No network requests, raw SVG or HTML insertion.", "examples": ["import { Component, inject } from '@angular/core';\nimport { VqIcon, VqIconRegistry } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqIcon],template:`<vq-icon name=\"check\" label=\"Completed\" size=\"1.5rem\"/><vq-icon name=\"my-diamond\" label=\"Premium\" color=\"#6241ba\"/>`})\nexport class Example {\n  registry=inject(VqIconRegistry);\n  constructor(){this.registry.register('my-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});}\n}"]},
   {"name": "FormField", "tag": "vq-form-field", "note": "Reusable field layout around a projected native input, textarea or select marked #vqField. Native, Reactive and Signal Forms state drives accessible feedback. A custom component can bind its inputId and ariaDescribedBy explicitly.", "examples": ["import { Component } from '@angular/core';\nimport { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';\nimport { VqFormField } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFormField,ReactiveFormsModule],template:`<vq-form-field label=\"Work email\" hint=\"Use your company address\" helpText=\"We use this only for account notices.\"><input #vqField type=\"email\" [formControl]=\"email\" required /></vq-form-field>`})\nexport class Example {email=new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.email]});}"]},
+  {"name": "Otp", "tag": "vq-otp", "note": "Single accessible native one-time-code input with configurable 1\u201312 digit/alphanumeric slots, paste, mask and typed Angular bindings. Completion emits no code payload; the model is caller owned. Never put production codes in Studio.", "key": "value", "type": "string", "init": "", "label": "Verification code", "options": false, "examples": ["import {Component,signal} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqOtp],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [(value)]=\"code\"/>`})\nexport class Example { code=signal(''); }", "import {Component} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqOtp],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [(value)]=\"code\"/>`})\nexport class Example { code=''; }", "import {Component} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\nimport {ReactiveFormsModule,FormControl} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqOtp,ReactiveFormsModule],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [formControl]=\"code\"/>`})\nexport class Example { code=new FormControl('',{nonNullable:true}); }", "import {Component,signal} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\nimport {form,FormField} from '@angular/forms/signals';\n@Component({selector:'app-example',imports:[VqOtp,FormField],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [formField]=\"fields.code\"/>`})\nexport class Example { fields=form(signal({code:''})); }", "import {Component} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\nimport {FormsModule} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqOtp,FormsModule],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [(ngModel)]=\"code\"/>`})\nexport class Example { code=''; }"]},
   {"name": "NoticeHost", "tag": "vq-notice-host", "note": "Programmatic FIFO notifications, bounded queue, one active host per injector, typed action/dismiss/cancel results. Action notices stay until dismissed by default. Provide a local service for modal scope.", "examples": ["import {Component,inject} from '@angular/core';\nimport {VqNoticeHost,VqNoticeService} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqNoticeHost],providers:[VqNoticeService],template:`<button type=\"button\" (click)=\"queue()\">Queue notifications</button><vq-notice-host/>`})\nexport class Example { notices=inject(VqNoticeService); queue(){this.notices.enqueue('Saved',{action:'Undo'});this.notices.enqueue('Ready');} }"]},
   {"name": "Sort", "tag": "vq-sort", "note": "Reusable sortable header with shared typed state and accessible direction. Place in a table header; the active header receives aria-sort. The application owns row ordering and may disable the clear state.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqSort, type VqSortState } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqSort],template:`<table><thead><tr><th scope=\"col\"><vq-sort column=\"name\" label=\"Name\" [(state)]=\"sort\"/></th><th scope=\"col\"><vq-sort column=\"amount\" label=\"Amount\" [(state)]=\"sort\"/></th></tr></thead></table><output>{{sort()?.column}} {{sort()?.direction}}</output>`})\nexport class Example {sort=signal<VqSortState|null>(null);}"]},
 ] as {
@@ -751,7 +752,7 @@ const items = [
     VqDate,
     VqTime,
     VqColor,
-    VqPassword,
+    VqPassword, VqOtp,
     VqEmail,
     VqSearch,
     VqTel,
@@ -786,6 +787,8 @@ const items = [
   templateUrl: "./app.html",
 })
 class Docs {
+  otpCode=signal('');otpPlain='';otpControl=new FormControl('',{nonNullable:true});otpForm=form(signal({entry:''}));
+
   readonly notices=inject(VqNoticeService);
   queueNotices(){this.notices.enqueue('Saved',{action:'Undo'});this.notices.enqueue('Ready');}
 

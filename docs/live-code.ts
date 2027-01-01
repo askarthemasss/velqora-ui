@@ -79,6 +79,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Date: { inputs: { label: "Start date", value: "2026-12-28" } },
   Time: { inputs: { label: "Start time", value: "09:30" } },
   Color: { inputs: { label: "Accent", value: "#6554ec" } },
+  Otp:{inputs:{label:"Verification code"}},
   Password: { inputs: { label: "Password" } },
   Email: { inputs: { label: "Work email", value: "team@example.com" } },
   Search: { inputs: { label: "Search projects", value: "" } },
@@ -282,7 +283,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       model = origin === "model";
     if (
       (excluded.has(key) && !(key in seed)) ||
-      (name === "Password" && key === "value")
+      (["Password","Otp"].includes(name) && key === "value")
     )
       continue;
     const initial = seed[key];
@@ -820,6 +821,7 @@ export const invalidExamples: Record<string, Inputs> = {
   Time: { required: true, value: "" },
   Color: { value: "not a color" },
   Password: { required: true },
+  Otp:{required:true},
   Email: { value: "test" },
   Search: { required: true, value: "" },
   Tel: { required: true, value: "" },

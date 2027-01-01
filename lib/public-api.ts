@@ -3033,6 +3033,72 @@ export class VqTimeRange extends VqLocalRangeControl implements FormValueControl
   protected override allowReversed(){return this.allowOvernight();}
   protected override allowWrappedBounds(){return true;}
 }
+/** A one-time code is one semantic Angular form control, not six unrelated inputs. */
+@Component({
+ selector:'vq-otp',changeDetection:CD.OnPush,imports:[VqTooltipDirective],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqOtp)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqOtp)}],
+ styles:[field,`
+ .vq-otp-frame{position:relative;display:grid;min-width:0;max-width:100%;flex:1}
+ .vq-otp-cells{grid-area:1/1;display:grid;grid-template-columns:repeat(var(--vq-otp-count),minmax(0,1fr));gap:var(--vq-otp-gap,.375rem);direction:ltr}
+ .vq-otp-cell{display:grid;place-items:center;min-width:0;min-height:var(--vq-control-height,var(--_vq-size));border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas);font:600 1.125rem ui-monospace,monospace;line-height:1;color:inherit}
+ .vq-otp-frame:focus-within .vq-otp-cell[data-active=true]{outline:2px solid var(--vq-focus,var(--a));outline-offset:1px}
+ .vq-otp-frame[data-invalid=true] .vq-otp-cell{border-color:var(--vq-error-icon-color,#c83648)}
+ .vq-otp-frame[data-invalid=true]:focus-within .vq-otp-cell[data-active=true]{outline-color:var(--vq-error-icon-color,#c83648)}
+ .vq-otp-frame .vq-otp-native{grid-area:1/1;position:relative;opacity:.001;width:100%;height:100%;min-width:0;margin:0;padding:0;border:0;direction:ltr;cursor:text;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:var(--vq-otp-native-spacing,.5em)}
+ .vq-otp-frame .vq-otp-cell[data-selected=true]{background:var(--wash);border-color:var(--a)}
+ @media(pointer:coarse){.vq-otp-cell{min-height:44px}}
+ @media(forced-colors:active){.vq-otp-frame:focus-within .vq-otp-cell[data-active=true]{outline-color:Highlight}.vq-otp-cell[data-selected=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}
+ `],
+ template:`<div>@if(label()){<label [attr.for]="inputId()||feedbackId('input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div class="vq-inline-feedback"><div class="vq-otp-frame" [attr.data-invalid]="effectiveInvalid()" [style.--vq-otp-count]="count()">
+ <span class="vq-otp-cells" aria-hidden="true">@for(index of positions();track index){<span class="vq-otp-cell" [attr.data-active]="index===activeCell()" [attr.data-selected]="index>=selectionStart()&&index<selectionEnd()">{{character(index)}}</span>}</span>
+ <input #editor class="vq-otp-native" [attr.id]="inputId()||feedbackId('input')" [attr.aria-label]="accessibleName()||'One-time code'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-busy]="fieldPending()||null"
+ type="text" [attr.inputmode]="digitsOnly()?'numeric':'text'" [attr.autocomplete]="autoComplete()" autocapitalize="off" spellcheck="false" [disabled]="off()" [readOnly]="isReadonly()" [required]="required()" [tabIndex]="effectiveTabIndex()" [value]="current()||''"
+ (input)="edit(editor,$any($event).isComposing)" (compositionend)="edit(editor,false)" (paste)="paste($event,editor)" (select)="track(editor)" (keyup)="track(editor)" (click)="chooseCell($event,editor)" (focus)="track(editor)" (blur)="blur()"/>
+ </div>${fieldAffixes}</div></div>${fieldMessages}`
+})
+export class VqOtp extends VqControl<string> implements FormValueControl<string>{
+ value=model(''); length=input(6);digitsOnly=input(true);mask=input(false);uppercase=input(false);inputId=input('');autoComplete=input<'one-time-code'|'off'>('one-time-code');
+ completed=output<void>();
+ readonly count=computed(()=>Number.isFinite(this.length())?Math.max(1,Math.min(12,Math.floor(this.length()))):6);
+ readonly positions=computed(()=>Array.from({length:this.count()},(_,i)=>i));
+ readonly selectionStart=signal(0);readonly selectionEnd=signal(0);
+ readonly activeCell=computed(()=>Math.min(this.count()-1,this.selectionStart()));
+ protected binding(){return this.value;}
+ character(index:number){const value=this.current()?.[index]??'';return this.mask()&&value?'•':value;}
+ private normalize(value:string){return (this.uppercase()?value.toUpperCase():value).replace(this.digitsOnly()?/[^0-9]/g:/[^a-z0-9]/gi,'').slice(0,this.count());}
+ protected override validationIssue(value:string):VqValidationIssue|null{
+   const parent=super.validationIssue(value);if(parent)return parent;
+   if(!value)return null;
+   if(!((this.digitsOnly()?/^[0-9]+$/:/^[a-z0-9]+$/i).test(value)))return issue('pattern',this.digitsOnly()?'Enter digits only.':'Enter letters and digits only.');
+   if(this.uppercase()&&value!==value.toUpperCase())return issue('pattern','Enter uppercase letters and digits.');
+   if(value.length>this.count())return issue('maxLength',`Enter exactly ${this.count()} characters.`);
+   return value.length!==this.count()?issue('minLength',`Enter exactly ${this.count()} characters.`):null;
+ }
+ protected override showPristineIssue(){return !!this.current()&&!!this.validationIssue(this.current());}
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['length']||changes['digitsOnly']||changes['uppercase'])this.refreshValidation();}
+ track(editor:HTMLInputElement){this.selectionStart.set(editor.selectionStart??0);this.selectionEnd.set(editor.selectionEnd??0);}
+ chooseCell(event:MouseEvent,editor:HTMLInputElement){
+   if(event.detail===0||event.shiftKey||(editor.selectionStart??0)!==(editor.selectionEnd??0)){this.track(editor);return;}
+   if(event.detail>1){editor.select();this.track(editor);return;}
+   const cells=Array.from(editor.parentElement?.querySelectorAll<HTMLElement>('.vq-otp-cell')??[]);
+   if(!cells.length){this.track(editor);return;}
+   const nearest=cells.map((cell,index)=>({index,distance:Math.abs(event.clientX-(cell.getBoundingClientRect().left+cell.getBoundingClientRect().right)/2)})).sort((a,b)=>a.distance-b.distance)[0].index;
+   const start=Math.min(nearest,editor.value.length),end=Math.min(start+1,editor.value.length);
+   editor.setSelectionRange(start,end);this.track(editor);
+ }
+ private apply(editor:HTMLInputElement,text:string,caret:number){
+   if(this.blocked()){editor.value=this.current()??'';return;}
+   const before=this.current(),next=this.normalize(text);
+   if(before!==next)this.commit(next);else this.markEdited();
+   const accepted=this.current()??'';editor.value=accepted;
+   const end=Math.min(accepted.length,caret);editor.setSelectionRange(end,end);this.track(editor);
+   if(before!==accepted&&accepted.length===this.count()&&!this.validationIssue(accepted))this.completed.emit();
+ }
+ edit(editor:HTMLInputElement,composing:boolean){if(composing)return;const raw=editor.value;const caret=this.normalize(raw.slice(0,editor.selectionStart??raw.length)).length;this.apply(editor,raw,caret);}
+ paste(event:ClipboardEvent,editor:HTMLInputElement){if(this.blocked()||!event.clipboardData)return;event.preventDefault();const text=event.clipboardData.getData('text/plain');const a=editor.selectionStart??editor.value.length,b=editor.selectionEnd??a;const inserted=this.normalize(text);this.apply(editor,editor.value.slice(0,a)+inserted+editor.value.slice(b),a+inserted.length);}
+}
+
 @Component({
   imports: [VqTooltipDirective],
   selector: "vq-color",
