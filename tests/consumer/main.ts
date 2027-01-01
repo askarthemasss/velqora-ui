@@ -7,6 +7,15 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
 @Component({
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="nullable-controls">
+  <vq-cascader label="Nullable cascade" id="nullable-cascade" [options]="[{id:'one',label:'One'}]" [formControl]="nullableCascade" [required]="nullableRequired()"/>
+  <vq-date-range label="Nullable dates" id="nullable-date" [formControl]="nullableDate" [required]="nullableRequired()" [showRangeCalendar]="true"/>
+  <vq-time-range label="Nullable times" id="nullable-time" [formControl]="nullableTime" [required]="nullableRequired()"/>
+  <vq-range-slider label="Nullable numbers" id="nullable-slider" [formControl]="nullableSlider" [required]="nullableRequired()"/>
+  <button id="nullable-reset" (click)="resetNullable()">Reset optional controls</button>
+  <button id="nullable-required" (click)="nullableRequired.set(!nullableRequired())">Toggle required</button>
+  <output id="nullable-state">{{nullableCascade.value===null}}|{{nullableDate.value===null}}|{{nullableTime.value===null}}|{{nullableSlider.value===null}}|{{nullableCascade.valid}}|{{nullableDate.valid}}|{{nullableTime.valid}}|{{nullableSlider.valid}}</output>
+ </section>
  <section id="scope-fixture">
   <button id="scope-launch" (click)="scopeActive.set(true)">Activate scope</button>
   <vq-focus-scope id="focus-scope" [(active)]="scopeActive" ariaLabel="Outer scope">
@@ -368,6 +377,8 @@ class Consumer {
  rotateVirtual(){this.virtualItems.update(items=>[...items.slice(-10),...items.slice(0,-10)]);}
  reorderItems=signal<readonly VqReorderItem[]>([{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'},{id:'locked',label:'Locked',disabled:true},{id:'d',label:'Last'}]);reorderReceipt=signal('');
  cascadeOptions=signal<VqCascaderOption[]>([{id:'asia',label:'Asia',children:[{id:'india',label:'India',children:[{id:'chennai',label:'Chennai'},{id:'blocked',label:'Restricted',disabled:true}]}]},{id:'lazy',label:'Lazy',hasChildren:true}]);
+ nullableCascade=new FormControl<string[]>(['one']);nullableDate=new FormControl<[string,string]>(['2026-12-28','2026-12-31']);nullableTime=new FormControl<[string,string]>(['08:00','17:00']);nullableSlider=new FormControl<[number,number]>([25,75]);nullableRequired=signal(false);
+ resetNullable(){this.nullableCascade.reset();this.nullableDate.reset();this.nullableTime.reset();this.nullableSlider.reset();}
  cascadeValue=signal<string[]>([]);cascadeRequests=signal<string[]>([]);cascadeControl=new FormControl<string[]>(['asia'],{nonNullable:true});
  requestCascade(path:string[]){this.cascadeRequests.set(path);this.cascadeOptions.update(items=>items.map(item=>item.id===path[0]?{...item,loading:true}:item));}
  resolveCascade(){this.cascadeOptions.update(items=>items.map(item=>item.id==='lazy'?{...item,loading:false,children:[{id:'new',label:'Loaded item'}]}:item));}

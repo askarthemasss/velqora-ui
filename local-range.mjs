@@ -25,6 +25,15 @@ try {
   await dateInput.fill('2026-12-31');await dateInput.press('Tab');await text('#policy-date-model','2026-12-31');
   const policyTime=page.locator('#policy-time'),timeInput=policyTime.getByRole('textbox');await policyTime.locator('.vq-suffix').click();const hour=policyTime.getByLabel('Hour'),minute=policyTime.getByLabel('Minute');await hour.waitFor();assert.equal(await hour.locator('option[value="09"]').isDisabled(),true);assert.equal(await hour.locator('option[value="10"]').textContent(),'10 AM');await hour.selectOption('10');assert.equal(await minute.locator('option[value="30"]').isDisabled(),true);assert.equal(await minute.locator('option[value="45"]').isDisabled(),false);await minute.selectOption('45');await policyTime.getByRole('button',{name:'Apply'}).click();await text('#policy-time-model','10:45');
   await timeInput.fill('10:30');await timeInput.press('Tab');await policyTime.getByRole('alert').waitFor();assert.match(await policyTime.getByRole('alert').innerText(),/available time/);await text('#policy-time-model','10:45');
+  const nullable=page.locator('#nullable-controls');
+  await nullable.locator('#nullable-reset').click();await text('#nullable-state','true|true|true|true|true|true|true|true');
+  for(const editor of await nullable.locator('#nullable-date input,#nullable-time input').all())assert.equal(await editor.inputValue(),'');
+  await nullable.locator('#nullable-required').click();await text('#nullable-state','true|true|true|true|false|false|false|false');
+  await nullable.locator('#nullable-required').click();await text('#nullable-state','true|true|true|true|true|true|true|true');
+  await nullable.locator('#nullable-date').getByRole('button',{name:'Choose date range'}).click();
+  const nullCalendar=nullable.locator('#nullable-date vq-calendar');await nullCalendar.getByRole('grid').waitFor();
+  const days=nullCalendar.locator('[data-key][aria-disabled="false"]');await days.first().click();await days.nth(1).click();
+  await nullable.locator('#nullable-date').getByRole('button',{name:'Apply range'}).click();await text('#nullable-state','true|false|true|true|true|true|true|true');
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log('Date/time ranges: 4 browser viewport/direction cases, paired validation, local values, overnight policy, Reactive reset and Signal Forms.');
