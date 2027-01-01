@@ -108,6 +108,17 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="reorder-cols" (click)="sortColumns.set(['name','city'])">Reorder columns</button>
  <button id="hide-city" (click)="sortColumns.set(['name'])">Hide city</button>
  <button id="restore-city" (click)="sortColumns.set(['city','name'])">Restore city</button>
+ <section id="labels-fixture">
+ <vq-password id="label-password" label="Account password"/>
+ <vq-search id="label-search" label="Find a record"/>
+ <vq-tel id="label-tel" label="Phone"/>
+ <vq-date id="label-date" label="Start date" inputId="start-date-editor"/>
+ <vq-time id="label-time" label="Start time" [pickerMode]="labelPickerMode()"/>
+ <vq-select id="label-select" label="Location" [options]="options" value="a" inputId="location-editor"/>
+ <vq-multi-select id="label-multi" label="Departments" [options]="options" [value]="['a','b']"/>
+ <vq-input id="label-optional" ariaLabel="Optional accessible name"/>
+ <button id="label-native" (click)="labelPickerMode.set('native')">Switch to native time picker</button>
+ </section>
  <section id="external-table-fixture">
  <vq-table id="external-table" caption="External page" [columns]="['name']" [rows]="externalRows()" dataMode="external" [totalRows]="externalTotal()" [loading]="externalBusy()" [(page)]="externalPage" [(pageSize)]="externalSize" [(filterText)]="externalFilter" [sortColumn]="externalSort()" [sortDirection]="externalDirection()" [searchable]="true" [selectable]="true" [(selectedIds)]="externalSelection" [rowSelectable]="eligible" (queryChanged)="recordQuery($event)" />
  <button id="external-next-response" (click)="externalRows.set([{id:'d',name:'Delta'},{id:'e',name:'Epsilon',locked:true}])">Apply next page</button>
@@ -238,6 +249,7 @@ class Consumer {
  intl=signal('');
  sortColumns=signal<readonly string[]>(['city','name']);
  sortRows=[{id:'a',city:'B',name:'First'},{id:'b',city:'A',name:'Second'}];
+ labelPickerMode=signal<'native'|'custom'>('custom');
  externalRows=signal<VqTableRow[]>([{id:'c',name:'Charlie',locked:true},{id:'b',name:'Beta'},{id:'a',name:'Alpha'}]);
  externalTotal=signal(15);externalPage=signal(3);externalSize=signal(3);externalFilter=signal('');
  externalSort=signal('name');externalDirection=signal<'ascending'|'descending'>('ascending');

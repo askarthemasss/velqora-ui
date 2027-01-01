@@ -812,7 +812,7 @@ export class VqInput
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -831,6 +831,7 @@ export class VqInput
       class="vq-trigger"
       [class]="controlClass()"
       role="combobox"
+      [attr.id]="inputId() || feedbackId('input')"
       [attr.aria-readonly]="isReadonly() || null"
       [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
@@ -937,6 +938,7 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
   expanded = signal(false);
   activeChoice = signal<string | null | undefined>(null);
   private typeAhead = "";
@@ -1114,7 +1116,7 @@ export class VqSelect
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -1133,6 +1135,7 @@ export class VqSelect
       class="vq-trigger"
       [class]="controlClass()"
       role="combobox"
+      [attr.id]="inputId() || feedbackId('input')"
       [attr.aria-readonly]="isReadonly() || null"
       [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
@@ -1249,6 +1252,7 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
+  inputId = input("");
   expanded = signal(false);
   activeChoice = signal<string | null | undefined>(null);
   private typeAhead = "";
@@ -2076,7 +2080,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
       (focusout)="leavePanel($event, root)"
       (keydown.escape)="escapePicker($event, trigger, e)"
     >
-      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'date' : 'text'"
@@ -2086,6 +2090,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [attr.autocomplete]="nativePicker() ? null : 'off'"
           [readOnly]="isReadonly()"
           #e
+          [attr.id]="inputId() || feedbackId('input')"
           [attr.min]="nativePicker() ? minimum() : null"
           [attr.max]="nativePicker() ? maximum() : null"
           [attr.step]="nativePicker() ? step() : null"
@@ -2165,6 +2170,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
   protected override pickerDraftMessage(): string { return this.draftError(); }
   protected override showPristineIssue(): boolean { return !!this.draftError(); }
+  inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
   placeholder = input("YYYY-MM-DD");
   panelClass = input("");
@@ -2444,7 +2450,7 @@ const millisToLocalTime = (millis: number) => {
   ],
   styles: [field, pickerField],
   template: `<section #root (focusout)="leavePanel($event, root)" (keydown.escape)="escapePicker($event, trigger, e)">
-      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'time' : 'text'"
@@ -2454,6 +2460,7 @@ const millisToLocalTime = (millis: number) => {
           [attr.autocomplete]="nativePicker() ? null : 'off'"
           [readOnly]="isReadonly()"
           #e
+          [attr.id]="inputId() || feedbackId('input')"
           [attr.min]="nativePicker() ? minimum() : null"
           [attr.max]="nativePicker() ? maximum() : null"
           [attr.step]="nativePicker() ? step() : null"
@@ -2572,6 +2579,7 @@ const millisToLocalTime = (millis: number) => {
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
   protected override pickerDraftMessage(): string { return this.draftError(); }
   protected override showPristineIssue(): boolean { return !!this.draftError(); }
+  inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
   pickerVariant = input<"slider" | "list" | "wheel">("list");
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
@@ -2890,12 +2898,12 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           [type]="revealed() ? 'text' : 'password'"
           #e
           [placeholder]="placeholder()"
@@ -3071,14 +3079,14 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         @if (showSearchIcon()) { @if (searchIcon()) { <span class="vq-suffix-icon" aria-hidden="true">{{ searchIcon() }}</span> } @else { <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
           <path d="m15 15 6 6" /></svg> } }<input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           type="search"
           #e
           [placeholder]="placeholder()"
@@ -3167,7 +3175,7 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <select
           #country
@@ -3188,7 +3196,7 @@ export class VqSearch
         ><input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           type="tel"
           #e
           [placeholder]="placeholder()"

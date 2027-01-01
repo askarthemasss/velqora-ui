@@ -116,6 +116,7 @@ export const api: Record<string,string[]> = {
     "committed = output<T>();"
   ],
   "Select": [
+    "inputId = input(\"\");",
     "value = model<string>(\"\");",
     "searchable = input(false);",
     "clearable = input(false);",
@@ -182,6 +183,7 @@ export const api: Record<string,string[]> = {
     "committed = output<T>();"
   ],
   "MultiSelect": [
+    "inputId = input(\"\");",
     "placeholder = input(\"Choose options…\");",
     "allowRemoveUnavailable = input(false);",
     "value = model<string[]>([]);",
@@ -626,6 +628,7 @@ export const api: Record<string,string[]> = {
     "committed = output<T>();"
   ],
   "Date": [
+    "inputId = input(\"\");",
     "pickerMode = input<\"custom\" | \"native\">(\"custom\");",
     "placeholder = input(\"YYYY-MM-DD\");",
     "panelClass = input(\"\");",
@@ -681,6 +684,7 @@ export const api: Record<string,string[]> = {
     "committed = output<T>();"
   ],
   "Time": [
+    "inputId = input(\"\");",
     "pickerMode = input<\"custom\" | \"native\">(\"custom\");",
     "pickerVariant = input<\"slider\" | \"list\" | \"wheel\">(\"list\");",
     "pickerLabels = input<Partial<VqTimePickerLabels>>({});",
