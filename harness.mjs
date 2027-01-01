@@ -18,7 +18,7 @@ try{for(const width of [320,1280]){
  const locked=await loader.field('#explicit-ro');await assert.rejects(()=>locked.setValue('no'),/read-only/);
  const choice=await loader.choice('#select');await choice.open();const options=await choice.options();assert.ok(options.some(o=>o.text.includes('Beta')&&!o.disabled));await choice.choose('Beta');assert.equal(await choice.isExpanded(),false);
  const picker=await loader.picker('#custom-date');await picker.open();const day=await page.locator('#custom-date [role=gridcell] button:not(:disabled)').nth(1).getAttribute('aria-label');await picker.chooseDate(day);assert.equal(await picker.value(),'2026-02-03');
- const modal=await loader.dialog('#picker-dialog');await modal.open();assert.equal(await modal.label(),'Edit');await modal.escape();await page.locator('#picker-dialog dialog').waitFor({state:'hidden'});
+ const modal=await loader.dialog('#picker-dialog');await modal.open();assert.equal(await modal.label(),'Edit');await modal.dismiss();await page.locator('#picker-dialog dialog').waitFor({state:'hidden'});await modal.open();await modal.escape();await page.locator('#picker-dialog dialog').waitFor({state:'hidden'});
  const button=await loader.button('#normal');assert.equal(await button.isDisabled(),false);await button.click();
  await assert.rejects(()=>loader.one('#does-not-exist'),/found 0/);
  assert.deepEqual(errors,[]);await page.close();

@@ -92,11 +92,17 @@ export class VqDialogHarness<N> extends VqHarness<N>{
   async isOpen(){return (await this.elements('dialog[open]')).length>0;}
   async open(){if(!await this.isOpen()){const trigger=await this.trigger();if(await this.disabled(trigger))throw Error('Dialog trigger disabled');await this.adapter.click(trigger);}}
   async label(){return this.adapter.attribute(await this.element('dialog[open]'),'aria-label');}
-  async close(accessibleLabel:string){
+  async dismiss(){
+    const dialog=await this.element('dialog[open]'),header=await this.adapter.query(dialog,'header button[aria-label]');
+    if(header.length!==1)throw Error('Dialog has no unique semantic header dismissal; use close(label, occurrence) or escape()');
+    if(await this.disabled(header[0]))throw Error('Dialog action disabled');await this.adapter.click(header[0]);
+  }
+  async close(accessibleLabel:string,occurrence?:number){
     const dialog=await this.element('dialog[open]'),matches:N[]=[];
     for(const button of await this.adapter.query(dialog,'button'))if((await this.adapter.attribute(button,'aria-label')||await this.adapter.text(button))===accessibleLabel)matches.push(button);
-    if(matches.length!==1)throw Error('Expected exactly one dialog button named '+accessibleLabel);
-    if(await this.disabled(matches[0]))throw Error('Dialog action disabled');await this.adapter.click(matches[0]);
+    if(occurrence===undefined&&matches.length!==1)throw Error('Expected exactly one dialog button named '+accessibleLabel+'; choose occurrence explicitly for duplicates');
+    const button=matches[occurrence??0];if(!button)throw Error('Requested dialog button occurrence does not exist');
+    if(await this.disabled(button))throw Error('Dialog action disabled');await this.adapter.click(button);
   }
   async escape(){if(!this.adapter.press)throw Error('Adapter does not implement real keyboard interactions');const dialog=await this.element('dialog[open]');await this.adapter.press(dialog,'Escape');}
 }
