@@ -261,3 +261,16 @@ guide checks. Independent reviewer additionally repeated all new exact
 behavioral fixtures and both newly exposed five-mode form workflows. Only
 Chromium and the tested application policies are certified, not wholesale
 official API parity. No issue has been closed, and no publish/deploy occurred.
+
+The exact frozen-candidate serial gate passed all stages in two contiguous
+segments: 4m24.089s through the original harness-adapter timing failure,
+followed by three successful two-viewport reruns of the corrected semantic
+harness waits (`e209fb4`) and the complete remaining serial suffix in
+13m26.447s, exit 0. The application/library source and archive did not change
+between those segments. All gate scripts were also run independently.
+Combined measured serial runtime is approximately 18 minutes before
+CI checkout/dependency setup/build/audit. The prior green #97 run
+53122963004 had a 7m58s test stage and 8m40s full runner on the smaller
+67-component catalog. The final workflow allows 25 minutes instead of 15
+without removing, skipping or shortening any test. Actual hosted CI has
+not run on this candidate yet.
