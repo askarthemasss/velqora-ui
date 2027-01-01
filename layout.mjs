@@ -155,6 +155,16 @@ try{
     await mention.fill("email@example.com");assert.equal(await l("#mention-direct [role=listbox]").count(),0,"email token not a mention");
     const reactiveMention=l("#mention-reactive textarea");await reactiveMention.fill("@");await reactiveMention.press("ArrowDown");await reactiveMention.press("Enter");await page.waitForFunction(()=>document.querySelector("#reactive-mention").textContent==="@alex ");
     await reactiveMention.fill("@m");await l("#mention-reactive [role=listbox]").waitFor();await click("#reset-mention");await page.waitForFunction(()=>document.querySelector("#mention-reactive textarea").value==="");assert.equal(await l("#mention-reactive [role=listbox]").count(),0);
+    const imagePreview=l("#image-preview"),imageTrigger=imagePreview.getByRole("button",{name:"Preview: Violet checkerboard"});
+    assert.equal(await imagePreview.getByRole("button",{name:"Preview: Unsafe image"}).isDisabled(),true);
+    await imageTrigger.click();const imageDialog=imagePreview.getByRole("dialog");await imageDialog.waitFor();await imageDialog.getByAltText("Violet checkerboard").waitFor({state:"visible"});
+    const beforeZoom=await imageDialog.getByAltText("Violet checkerboard").boundingBox();await imageDialog.getByRole("button",{name:"Zoom in"}).click();await page.waitForFunction(()=>document.querySelector("#image-preview dialog .vq-image-frame img").style.width==="125%");assert.ok((await imageDialog.getByAltText("Violet checkerboard").boundingBox()).width>beforeZoom.width);
+    await imageDialog.getByRole("button",{name:"Next image"}).click();await imageDialog.getByAltText("Green checkerboard").waitFor({state:"visible"});assert.equal(await l("#image-index").innerText(),"1");
+    await page.keyboard.press("ArrowLeft");await imageDialog.getByRole("alert").waitFor();assert.match(await imageDialog.getByRole("alert").innerText(),/Image unavailable/);
+    await page.keyboard.press("Escape");await imageDialog.waitFor({state:"hidden"});assert.equal(await imageTrigger.evaluate(e=>e===document.activeElement),true);
+    await click("#repair-image");await page.waitForFunction(()=>!document.querySelector("#image-preview button[aria-label='Preview: Broken image']")?.textContent.includes("Image unavailable"));
+    await imagePreview.getByRole("button",{name:"Preview: Green checkerboard"}).click();await imageDialog.waitFor();await imageDialog.getByAltText("Green checkerboard").waitFor({state:"visible"});await imageDialog.getByRole("button",{name:"Next image"}).click();await imageDialog.getByAltText("Broken image").waitFor({state:"visible"});assert.equal(await imageDialog.getByRole("status").count(),0);
+    await page.keyboard.press("Escape");await imageDialog.waitFor({state:"hidden"});
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");

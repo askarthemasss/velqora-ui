@@ -5547,3 +5547,5 @@ export * from "./navigation";
 export * from "./floating";
 
 export * from "./carousel";
+
+export * from "./image-preview";

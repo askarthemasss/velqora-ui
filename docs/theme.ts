@@ -2,6 +2,7 @@ const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
   FocusScope: "button input a[href] [tabindex]",
   Mention:"textarea .vq-frame .vq-panel .vq-option .vq-feedback-icon",
+  ImagePreview:".vq-image-thumb .vq-image-frame .vq-image-controls dialog",
   Carousel:".vq-carousel-panel .vq-carousel-controls button",
   FloatButton:".vq-float-group button",
   Anchor:"nav a span[aria-disabled]",
@@ -95,6 +96,7 @@ export const parts: Record<string, string> = {
 export const tokens: Record<string, string> = {
   FocusScope:"accent focus",
   Mention:"accent focus border radius density-height field-icon-size",
+  ImagePreview:"image-thumbnail image-bg accent focus border radius",
   Carousel:"carousel-height accent focus border radius",
   FloatButton:"float-offset float-z accent focus border",
   Anchor:"anchor-offset accent focus radius border",

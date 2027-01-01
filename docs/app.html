@@ -563,6 +563,7 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('FocusScope'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('ImagePreview'){<vq-image-preview [items]="sampleImages"/>}
 @case('Carousel'){<vq-carousel [items]="carouselItems" [(index)]="carouselIndex" [loop]="true"/>}
 @case('FloatButton'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}
 @case('Anchor'){<div #anchorDemo style="height:16rem;overflow:auto" (click)="scrollDemoAnchor($event,anchorDemo)" (auxclick)="scrollDemoAnchor($event,anchorDemo)"><vq-anchor [items]="anchorItems" [scrollContainer]="anchorDemo" [sticky]="true"/><section id="overview" style="min-height:12rem">Overview</section><section id="details" style="min-height:12rem">Details</section></div>}
@@ -1225,6 +1226,7 @@
           >} @case('Card2'){<vq-card title="Resources"
             ><a href="#Table">Explore tables</a></vq-card
           >} @case('FocusScope0'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('ImagePreview0'){<vq-image-preview [items]="sampleImages" [backdropCloses]="true"/>}
 @case('Carousel0'){<vq-carousel [items]="carouselItems" [(index)]="carouselIndex" [loop]="true"/>}
 @case('FloatButton0'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}
 @case('Anchor0'){<div #anchorDemo style="height:16rem;overflow:auto" (click)="scrollDemoAnchor($event,anchorDemo)" (auxclick)="scrollDemoAnchor($event,anchorDemo)"><vq-anchor [items]="anchorItems" [scrollContainer]="anchorDemo" [sticky]="true"/><section id="overview" style="min-height:12rem">Overview</section><section id="details" style="min-height:12rem">Details</section></div>}

@@ -1,4 +1,5 @@
 import { Component,signal } from "@angular/core";
+import {VqImagePreview} from "../../lib/image-preview";
 import {VqMention} from "../../lib/public-api";
 import {FormControl,ReactiveFormsModule} from "@angular/forms";
 import {VqCarousel} from "../../lib/carousel";
@@ -8,7 +9,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,ReactiveFormsModule],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,VqImagePreview,ReactiveFormsModule],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -54,6 +55,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <vq-float-button id="long-floating" [position]="'fixed'" [actions]="manyActions" [(expanded)]="longOpen" side="start"/><button id="many-actions" (click)="longOpen.set(!longOpen())">Toggle long list</button>
     <vq-mention id="mention-direct" label="Message" [(value)]="mentionText" [suggestions]="mentionSuggestions" [triggers]="['@','#']" (suggestionSelected)="selectedMention.set($event.value)" (queryChange)="queryMention.set($event.trigger+$event.query)"/><output id="mention-text">{{mentionText()}}</output><output id="mention-picked">{{selectedMention()}}</output><output id="mention-query">{{queryMention()}}</output>
     <vq-mention id="mention-reactive" label="Reactive message" [formControl]="mentionControl" [suggestions]="mentionSuggestions"/><button id="reset-mention" (click)="mentionControl.reset('')">Reset mention</button><output id="reactive-mention">{{mentionControl.value}}</output>
+    <vq-image-preview id="image-preview" [items]="images()" [(index)]="imageIndex"/><output id="image-index">{{imageIndex()}}</output><button id="repair-image" (click)="repairImage()">Repair broken image</button>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -68,6 +70,7 @@ class App {
  autoCarousel=signal(false);carouselIndex=signal(0);
  longOpen=signal(false);manyActions=Array.from({length:18},(_,i)=>({id:String(i),label:"Action "+i}));
  mentionText=signal("");selectedMention=signal("");queryMention=signal("");mentionControl=new FormControl("",{nonNullable:true});mentionSuggestions=[{value:"alex",label:"Alex"},{value:"locked",label:"Locked",disabled:true},{value:"maria",label:"Maria"}];
+ images=signal([{"id": "one", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC", "alt": "Violet checkerboard", "caption": "Original sample pattern one"}, {"id": "two", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC", "alt": "Green checkerboard", "caption": "Original sample pattern two"},{"id":"broken","src":"broken-image.png","alt":"Broken image"},{"id":"unsafe","src":"javascript:alert(1)","alt":"Unsafe image"}]);repairImage(){this.images.update(xs=>xs.map(x=>x.id==="broken"?{...x,src:xs[1].src}:x));}imageIndex=signal(0);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

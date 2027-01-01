@@ -438,5 +438,10 @@
     "example": "import {Component,signal} from '@angular/core';\nimport {VqMention} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqMention],template:\"<vq-mention label=\\\"Message\\\" [suggestions]=\\\"suggestions\\\" [(value)]=\\\"entry\\\" placeholder=\\\"Type @ to mention someone\\\"/>\"})\nexport class Example {suggestions=[{\"value\": \"alex\", \"label\": \"Alex\"}, {\"value\": \"maria\", \"label\": \"Maria\"}, {\"value\": \"locked\", \"label\": \"Locked\", \"disabled\": true}];entry=signal('');}",
     "css": "vq-mention { --vq-accent:#6241ba; }",
     "note": "Caret-local typed mentions for free text, with explicit trigger characters, caller-owned suggestions and loading, accessible keyboard choices and all Angular form modes."
+  },
+  "ImagePreview": {
+    "example": "import {Component} from '@angular/core';\nimport {VqImagePreview} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqImagePreview],template:\"<vq-image-preview [items]=\\\"images\\\"/>\"})\nexport class Example {images=[{\"id\": \"one\", \"src\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC\", \"alt\": \"Violet checkerboard\", \"caption\": \"Original sample pattern one\"}, {\"id\": \"two\", \"src\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC\", \"alt\": \"Green checkerboard\", \"caption\": \"Original sample pattern two\"}];}",
+    "css": "vq-image-preview { --vq-image-thumbnail:112px; }",
+    "note": "Caller-owned image URLs and meaningful alt text, native modal gallery with navigation, bounded zoom, actual loading and error states. No upload or automatic remote discovery."
   }
 }

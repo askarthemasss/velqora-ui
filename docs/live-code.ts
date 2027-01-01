@@ -26,6 +26,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
   Mention:{inputs:{label:"Message",placeholder:"Type @ to mention someone",suggestions:[{"value": "alex", "label": "Alex"}, {"value": "maria", "label": "Maria"}, {"value": "locked", "label": "Locked", "disabled": true}],triggers:["@"]}},
+  ImagePreview:{inputs:{items:[{"id": "one", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC", "alt": "Violet checkerboard", "caption": "Original sample pattern one"}, {"id": "two", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC", "alt": "Green checkerboard", "caption": "Original sample pattern two"}]}},
   Carousel:{inputs:{items:[{"id": "first", "label": "Start", "description": "First slide"}, {"id": "second", "label": "Details", "description": "Second slide"}, {"id": "third", "label": "Finish", "description": "Third slide"}],index:0,loop:true}},
   FloatButton:{inputs:{position:"absolute",actions:[{id:"edit",label:"Edit",icon:"edit"},{id:"save",label:"Save",icon:"check"}],expanded:true}},
   Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
@@ -639,6 +640,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     );
   if(name==="Mention"&&key==="triggers")return Array.isArray(value)&&value.every(x=>typeof x==="string"&&x.length===1&&!/\s/.test(x));
   if(name==="Mention"&&key==="suggestions")return objects&&value.every(v=>keys(v,["value","label","disabled"])&&typeof v.value==="string"&&optionalString(v,"label")&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.value)).size===value.length;
+  if(name==="ImagePreview"&&key==="items")return objects&&unique(value)&&value.every(v=>keys(v,["id","src","alt","caption"])&&id(v)&&typeof v.src==="string"&&typeof v.alt==="string"&&optionalString(v,"caption"));
   if(name==="Carousel"&&key==="items")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","description"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"description"));
   if(name==="FloatButton"&&key==="actions")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","icon","disabled"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"icon")&&optionalBool(v,"disabled"));
   if(["Anchor","VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;

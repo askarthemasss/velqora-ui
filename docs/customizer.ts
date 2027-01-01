@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete,VqMention, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
