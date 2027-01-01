@@ -375,7 +375,7 @@ try {
       await p.waitForTimeout(25);
       const el = p
         .locator(
-          ".sample input,.sample textarea,.sample select,.sample .vq-trigger,.sample [role=slider]",
+          ".sample input,.sample textarea,.sample select,.sample .vq-trigger,.sample [role=combobox],.sample [role=slider]",
         )
         .first();
       await el.waitFor();
