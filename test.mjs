@@ -102,9 +102,8 @@ try {
     }
     if (hash === "#Tabs") {
       await p.locator(".sample [role=tab]").first().press("ArrowRight");
-      await p.waitForSelector(
-        ".sample [role=tab]:nth-child(2)[aria-selected=true]",
-      );
+      await p.waitForFunction(()=>document.querySelectorAll(".sample [role=tab]")[1]?.getAttribute("aria-selected")==="true");
+      assert.equal(await p.locator(".sample [role=tab]").nth(1).evaluate(e=>e===document.activeElement),true);
     }
     if (hash === "#Stepper") {
       await p.locator(".sample .vq-primary").click();
