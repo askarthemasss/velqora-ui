@@ -152,6 +152,8 @@ The following real studio screenshots were captured on a local candidate build (
 
 ![Actual configured invalid email: one contextual status icon, one tooltip, and matching generated code](media/EmailCustomizer.png)
 
+![CheckboxGroup with native mixed select-all and live Angular output](media/CheckboxGroup.png)
+
 ![Autocomplete with local suggestions](media/Autocomplete.png)
 
 </details>
