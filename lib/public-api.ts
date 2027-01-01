@@ -2158,7 +2158,7 @@ export class VqRangeSlider extends VqControl<VqRangeValue> implements FormValueC
   protected binding(){return this.value;}
   protected override committedValuesEqual(a:VqRangeValue,b:VqRangeValue){return a===b||!!a&&!!b&&Object.is(a[0],b[0])&&Object.is(a[1],b[1]);}
   protected override validationIssue(value:VqRangeValue):VqValidationIssue|null{
-    const parent=super.validationIssue(value);if(parent)return parent;
+    const parent=super.validationIssue(value);if(parent||value==null)return parent;
     if(!Array.isArray(value)||value.length!==2||!value.every(Number.isFinite))return issue("number","Enter two valid numbers.");
     if(value[0]>value[1])return issue("custom","Minimum must not exceed maximum.");
     return numericConstraint(value[0],this.low(),this.high(),this.increment())??numericConstraint(value[1],this.low(),this.high(),this.increment());
@@ -3061,6 +3061,7 @@ abstract class VqLocalRangeControl extends VqControl<VqLocalRange> {
   protected override pickerDraftMessage(){return this.startEditor()?.draftError()||this.endEditor()?.draftError()||'';}
   protected override showPristineIssue(){return !!this.pickerDraftMessage()||!!this.currentStart()&&!!this.currentEnd()&&!!this.validationIssue(this.current());}
   protected override validationIssue(v:VqLocalRange):VqValidationIssue|null{
+    if(v==null)return this.required()?issue('required','Enter a start and end value.'):null;
     if(!Array.isArray(v)||v.length!==2||v.some(x=>typeof x!=='string'))return issue('pattern','Enter a valid range.');
     const draft=this.pickerDraftMessage();if(draft)return issue('pattern',draft);
     const [a,b]=v;
@@ -3136,10 +3137,10 @@ export class VqDateRange extends VqLocalRangeControl implements FormValueControl
     if(this.calendarDisabledDate(start)||end&&(this.calendarDisabledDate(end)||start>end))return false;
     return !this.calendarDisabledRange({start,end});
   });
-  calendarRequest(open:boolean){if(open&&!this.blocked()){const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
+  calendarRequest(open:boolean){if(open&&!this.blocked()){const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(this.current()==null?this.current():range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
   applyRange(){if(!this.calendarCanApply())return;const draft=this.calendarDraft();this.commit([draft.start,draft.end]);this.startEditor()?.reset();this.endEditor()?.reset();this.calendarOpen.set(false);}
   protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{
-    const base=super.validationIssue(value);if(base)return base;
+    const base=super.validationIssue(value);if(base||value==null)return base;
     const [start,end]=value;if(start&&this.disabledDate()?.(start)||end&&this.disabledDate()?.(end))return issue('custom','Choose an available date.');
     if(start&&this.disabledRange()?.({start,end}))return issue('custom','This date range is unavailable.');return null;
   }
@@ -3154,7 +3155,7 @@ export class VqTimeRange extends VqLocalRangeControl implements FormValueControl
   pickerVariant=input<'slider'|'list'|'wheel'>('list');
   allowOvernight=input(false);
   hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');disabledTime=input<(time:string)=>boolean>();
-  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;const h=Number.isFinite(this.hourStep())?Math.max(1,Math.min(23,Math.trunc(this.hourStep()))):1,m=Number.isFinite(this.minuteStep())?Math.max(1,Math.min(59,Math.trunc(this.minuteStep()))):1;return value.some(v=>!!v&&(this.disabledTime()?.(v)||Number(v.slice(0,2))%h!==0||Number(v.slice(3,5))%m!==0))?issue('custom','Choose available range endpoints matching the time increments.'):null;}
+  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{const base=super.validationIssue(value);if(base||value==null)return base;const h=Number.isFinite(this.hourStep())?Math.max(1,Math.min(23,Math.trunc(this.hourStep()))):1,m=Number.isFinite(this.minuteStep())?Math.max(1,Math.min(59,Math.trunc(this.minuteStep()))):1;return value.some(v=>!!v&&(this.disabledTime()?.(v)||Number(v.slice(0,2))%h!==0||Number(v.slice(3,5))%m!==0))?issue('custom','Choose available range endpoints matching the time increments.'):null;}
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['hourStep']||changes['minuteStep']||changes['disabledTime'])this.refreshValidation();}
   protected parse(value:string){return timeMillis(value);}
   protected stepOrigin(){return 0;}
@@ -4906,7 +4907,7 @@ export class VqCascader extends VqControl<string[]> implements FormValueControl<
  branch(item:VqCascaderOption){return !!item.hasChildren||!!item.children?.length;}
  selectedAtLevel(item:VqCascaderOption){const path=this.current()??[],browse=this.validBrowse();return browse.every((id,i)=>id===path[i])&&path[browse.length]===item.id;}
  protected override validationIssue(path:string[]):VqValidationIssue|null{
-   const parent=super.validationIssue(path);if(parent)return parent;if(!Array.isArray(path)||path.some(id=>typeof id!=='string'))return issue('pattern','Choose a valid path.');
+   const parent=super.validationIssue(path);if(parent||path==null)return parent;if(!Array.isArray(path)||path.some(id=>typeof id!=='string'))return issue('pattern','Choose a valid path.');
    if(!path.length)return null;
    const resolved=this.resolve(path).resolved;if(resolved.length!==path.length&&!this.allowUnavailable())return issue('custom','The selected path is not available.');
    const leaf=resolved.at(-1);if(resolved.length===path.length&&leaf&&this.branch(leaf)&&!this.selectIntermediate())return issue('custom','Choose a complete path.');
