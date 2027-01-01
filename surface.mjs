@@ -90,6 +90,25 @@ try {
     await page.getByRole('button',{name:'Help',exact:true}).focus();await loc('#tooltip [role=tooltip]').waitFor();
     await page.keyboard.press('Escape');await loc('#tooltip [role=tooltip]').waitFor({state:'hidden'});
     assert.equal(await loc('#tooltip-disabled button').isDisabled(),true);
+    // At the wide viewport, all physical placements must use their exact
+    // side. Also prove logical directions reverse under RTL for both APIs.
+    if(width===1280){
+      for(const [trigger,panel] of [['#direction-component button','#direction-component .vq-tip'],['#direction-directive','.vq-tooltip-overlay:visible']]){
+        for(const direction of ['ltr','rtl']){
+          await loc(trigger).evaluate(el=>el.parentElement.setAttribute('dir',direction));
+          for(const requested of ['top','bottom','left','right','start','end']){
+            const physical=requested==='start'?(direction==='rtl'?'right':'left'):requested==='end'?(direction==='rtl'?'left':'right'):requested;
+            await loc('#tooltip-'+requested).click();
+            const target=loc(trigger),tip=loc(panel);
+            await target.focus();await tip.waitFor();
+            await page.waitForFunction(({panel,physical})=>document.querySelector(panel)?.dataset.position===physical,{panel,physical});
+            const a=await target.boundingBox(),b=await tip.boundingBox();
+            assert.ok(physical==='top'?b.y+b.height<a.y:physical==='bottom'?b.y>a.y+a.height:physical==='left'?b.x+b.width<a.x:b.x>a.x+a.width,trigger+' '+physical);
+            await target.press('Escape');await tip.waitFor({state:'hidden'});
+          }
+        }
+      }
+    }
     const edge=loc('#edge-tooltip button'), edgeTip=loc('#edge-tooltip [role=tooltip]');
     await edge.focus();await edgeTip.waitFor();
     const edgeBounds=await edgeTip.evaluate(el=>{

@@ -1,0 +1,66 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+const base=process.env.BASE || 'http://localhost:4173';
+const screenshots=process.env.SCREENSHOT_DIR;
+if(screenshots)mkdirSync(screenshots,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/chromium',args:['--no-sandbox']});
+const families=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips'];
+let checked=0;
+try{
+  for(const [width,touch] of [[320,false],[390,true],[1280,false]]){
+    const context=await browser.newContext({viewport:{width,height:900},isMobile:touch,hasTouch:touch});
+    const page=await context.newPage();
+    page.setDefaultTimeout(12000);
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    for(const dark of [false,true]){
+      for(const family of families){
+        await page.goto(base+'/#'+family);
+        const shell=page.locator('.shell');
+        await shell.waitFor();
+        if((await shell.evaluate(el=>el.classList.contains('dark')))!==dark)
+          await page.getByRole('button',{name:dark?'Dark mode':'Light mode',exact:true}).click();
+        const builder=page.locator('studio-customizer'),stage=builder.locator('.builder-stage');
+        await builder.getByRole('button',{name:'Try invalid example',exact:true}).click();
+        await stage.locator('.vq-error').waitFor();
+        const icon=stage.locator('.vq-error-icon');
+        await icon.waitFor();
+        const geometry=await stage.evaluate(el=>{
+          const status=el.querySelector('.vq-error-icon');
+          const help=el.querySelector('.vq-field-help');
+          const frame=status.closest('.vq-frame,.vq-inline-feedback,.vq-tag-field');
+          const r=frame?.getBoundingClientRect(), i=status.getBoundingClientRect(), h=help?.getBoundingClientRect();
+          const contains=b=>b&&r&&b.x>=r.x-1&&b.y>=r.y-1&&b.right<=r.right+1&&b.bottom<=r.bottom+1;
+          return {icon:contains(i),help:contains(h),decorative:status.getAttribute('aria-hidden')==='true'&&status.tabIndex<0,overflow:document.documentElement.scrollWidth<=innerWidth,
+            noNestedButton:!help?.parentElement.closest('button'), frameWidth:r?.width};
+        });
+        assert.deepEqual(geometry,{icon:true,help:true,decorative:true,overflow:true,noNestedButton:true,frameWidth:geometry.frameWidth},width+'/'+dark+'/'+family);
+        if(screenshots&&['Email','Select','Date','Textarea','Radio','Chips'].includes(family)&&width!==320)
+          await stage.screenshot({path:screenshots+'/'+family.toLowerCase()+'-'+width+'-'+(dark?'dark':'light')+'.png'});
+        checked++;
+      }
+      await page.goto(base+'/#Email');
+      const builder=page.locator('studio-customizer'),stage=builder.locator('.builder-stage');
+      await builder.locator('#custom-value').fill('test');
+      await stage.locator('.vq-error').waitFor();
+      const email=stage.locator('input[type=email]');
+      assert.equal(await email.getAttribute('aria-invalid'),'true');
+      const help=stage.locator('.vq-field-help');
+      if(touch)await help.tap();else await help.focus();
+      const tip=page.locator('.vq-tooltip-overlay:visible').filter({hasText:'Use an address like team@example.com.'});
+      await tip.waitFor();
+      if(screenshots)await stage.screenshot({path:screenshots+'/email-configured-'+width+'-'+(dark?'dark':'light')+'.png'});
+      await help.press('Escape');await tip.waitFor({state:'hidden'});
+      await builder.locator('#custom-value').fill('valid@example.com');
+      await stage.locator('.vq-error').waitFor({state:'detached'});
+      assert.equal(await email.getAttribute('aria-invalid'),null);
+      for(const value of ['missing-at','x@','a..b@example.com','x@-example.com']){
+        await email.fill(value);await stage.locator('.vq-error').waitFor();
+        await email.fill('a+b@example.com');await stage.locator('.vq-error').waitFor({state:'detached'});
+      }
+    }
+    assert.deepEqual(errors,[]);
+    await context.close();
+  }
+  console.log('Verified '+checked+' field/theme/viewport geometry and validation cases, plus direct/configured email edits.');
+}finally{await browser.close();}

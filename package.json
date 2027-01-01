@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test scripts/verify-release.test.mjs scripts/verify-dependencies.test.mjs && node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs && node accessibility.mjs && node consumer.mjs && node choice-controls.mjs && node surface.mjs && node scripts/test-guides.mjs && node homepage.mjs && node enterprise.mjs && node autocomplete.mjs && node validation.mjs && node docs-validation.mjs && node density.mjs && node live-code-browser.mjs && node responsive-docs.mjs",
+    "test": "node --test scripts/verify-release.test.mjs scripts/verify-dependencies.test.mjs && node reference.mjs --check && node controls.mjs && node examples.mjs && node test.mjs && node accessibility.mjs && node consumer.mjs && node choice-controls.mjs && node surface.mjs && node scripts/test-guides.mjs && node homepage.mjs && node enterprise.mjs && node autocomplete.mjs && node validation.mjs && node docs-validation.mjs && node feedback-browser.mjs && node density.mjs && node live-code-browser.mjs && node responsive-docs.mjs",
     "build": "ng build ui && cp lib/README.md LICENSE dist/ui/ && ng build docs && npm pack ./dist/ui --pack-destination dist/docs/browser && cp releases/*.tgz _headers vercel.json dist/docs/browser/ && node scripts/build-guides.mjs",
     "start": "ng serve docs"
   },

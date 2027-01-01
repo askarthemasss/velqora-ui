@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import {
   VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
   VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
-  VqTooltip, VqTabs, VqStepper, VqSnackBar,
+  VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
   type VqTableRow,
 } from 'velqora-ui';
 
@@ -12,7 +12,7 @@ import {
   imports: [
     VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge,
     VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
-    VqTooltip, VqTabs, VqStepper, VqSnackBar,
+    VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
   ],
   styles: [':host{display:grid;gap:20px;max-width:100%;font:16px system-ui}'],
   template: `
@@ -59,6 +59,16 @@ import {
     <vq-dialog id="tooltip-dialog" trigger="Open tooltip dialog" title="Tooltips in a dialog">
       <vq-tooltip id="inner-tooltip" icon="?" text="Focus-sensitive help" ariaLabel="Dialog help"/>
     </vq-dialog>
+    <div style="position:fixed;top:42%;left:45%;width:90px;z-index:20">
+      <vq-tooltip id="direction-component" [position]="tooltipSide()" text="Side details">Side help</vq-tooltip>
+      <button id="direction-directive" type="button" vqTooltip="Direction details" [vqTooltipPosition]="tooltipSide()">More</button>
+    </div>
+    <button id="tooltip-top" (click)="tooltipSide.set('top')">Top</button>
+    <button id="tooltip-bottom" (click)="tooltipSide.set('bottom')">Bottom</button>
+    <button id="tooltip-left" (click)="tooltipSide.set('left')">Left</button>
+    <button id="tooltip-right" (click)="tooltipSide.set('right')">Right</button>
+    <button id="tooltip-start" (click)="tooltipSide.set('start')">Start</button>
+    <button id="tooltip-end" (click)="tooltipSide.set('end')">End</button>
     <vq-tooltip id="tooltip-disabled" text="Unavailable" [disabled]="true">Disabled help</vq-tooltip>
     <vq-tabs id="tabs" orientation="vertical" [items]="panels" [(selected)]="tab"/>
     <output id="tab">{{tab()}}</output>
@@ -91,6 +101,7 @@ class SurfaceTest {
   crumb = signal('');
   panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
   showEdgeTip = signal(true);
+  tooltipSide = signal<"top"|"bottom"|"left"|"right"|"start"|"end">("top");
   tab = signal(0);
   rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
   rtlTab = signal(0);
