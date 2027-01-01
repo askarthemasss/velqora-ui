@@ -37,6 +37,8 @@ import {
     <vq-pagination id="pagination" [pages]="10" [(page)]="page" [windowSize]="5" label="Results pages" pageLabel="Result page"
       [showFirstLast]="false" [showPageSize]="false" [showSummary]="false" nextIcon="→" backIcon="←"/>
     <output id="page">{{page()}}</output>
+    <vq-pagination id="rtl-pagination" dir="rtl" [pages]="10" [(page)]="rtlPage" [showPageSize]="false"/>
+    <output id="rtl-page">{{rtlPage()}}</output>
     <vq-card id="card"><b vqHeader>Projected title</b>Card contents<b vqFooter>Footer</b></vq-card>
     <vq-badge id="badge" label="Active" icon="●" tooltip="Current status" style="--vq-badge-radius:6px"/>
     <vq-alert id="alert" severity="warning" icon="!" [dismissible]="true" dismissLabel="Close warning" dismissIcon="×" action="Retry"
@@ -84,6 +86,7 @@ import {
   `,
 })
 class SurfaceTest {
+  rtlPage=signal(4);
   buttonEvents = signal(0);
   expanded = signal(false);
   rows: readonly VqTableRow[] = [{id:'2',name:'Bob',amount:20},{id:'1',name:'Alice',amount:10}];

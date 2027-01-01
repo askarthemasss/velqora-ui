@@ -3494,6 +3494,7 @@ dialog.vq-dialog{padding:0;border:0;border-radius:var(--vq-dialog-radius,18px);w
 
 nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric:tabular-nums;padding:.6em 0}
 .vq-pager button{background:transparent;color:inherit;min-width:var(--_vq-size);min-height:var(--_vq-size);padding:0;box-shadow:none;font-size:var(--_vq-font)}
+.vq-pager:dir(rtl) svg{transform:scaleX(-1)}
 .vq-pager svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vq-pager button:hover:enabled,.vq-pager button[aria-current=page]{background:var(--wash);color:var(--a)}
 .vq-pager button:disabled{opacity:.3}
