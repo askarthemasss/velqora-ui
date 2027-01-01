@@ -916,7 +916,7 @@ export class VqInput
             </button>
           }
           @if (!waiting()) {
-            @for(group of optionGroups();track group.key){<div class="vq-option-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [style.gap]="optionGap()" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
@@ -1255,7 +1255,7 @@ export class VqSelect
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3" role="listbox" aria-multiselectable="true"
           [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="waiting() || null">
           @if (!waiting()) {
-            @for(group of optionGroups();track group.key){<div class="vq-option-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [style.gap]="optionGap()" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
