@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 62);
+  assert.equal(components.length, 63);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -266,6 +266,21 @@ try {
   await confirmation.waitFor({state:"detached"});
   await builder.getByRole("status").filter({hasText:"Last event: confirmed"}).waitFor();
   assert.match(await capture("Popconfirm"),/\(confirmed\)=/);
+  await goto("BottomSheet");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("opened");
+  await stage.getByRole("button",{name:"Share report",exact:true}).click();
+  await stage.getByRole("dialog",{name:"Share report"}).waitFor();
+  await page.keyboard.press("Escape");await stage.locator("dialog").waitFor({state:"hidden"});
+  await builder.getByRole("status").filter({hasText:"Last event: opened"}).waitFor();
+  assert.match(await capture("BottomSheet"),/\(opened\)=/);
+  await goto("Dialog");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("closed");
+  await findInput("visible");
+  await builder.locator("#custom-visible").check();
+  await stage.getByRole("dialog",{name:"Release notes"}).waitFor();
+  await page.keyboard.press("Escape");await stage.locator("dialog").waitFor({state:"hidden"});
+  await builder.getByRole("status").filter({hasText:"Last event: closed"}).waitFor();
+  assert.match(await capture("Dialog"),/\[visible\]="false"/);
   await goto("Chips");
   await findInput("maxTags");
   await builder.locator("#custom-maxTags").fill("1");

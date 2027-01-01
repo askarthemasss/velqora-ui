@@ -16,7 +16,7 @@ try {
   await page.goto(base + "/#Select");
   await page.locator(".sample").waitFor();
   const components = await page.locator(".rail > a").evaluateAll((links) => links.map((link) => link.hash));
-  assert.equal(new Set(components).size, 62);
+  assert.equal(new Set(components).size, 63);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     for (const dark of [false, true]) {

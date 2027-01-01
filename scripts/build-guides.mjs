@@ -61,7 +61,7 @@ function theme(key, obj) {
 
 const slug = item => item.name==='TooltipDirective' ? 'tooltip-directive' : item.tag.replace(/^vq-/, '');
 const route = item => '/components/' + slug(item) + '/';
-assert.equal(items.length, 62);
+assert.equal(items.length, 63);
 assert.equal(new Set(items.map(route)).size, items.length);
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const code = x => '<pre><code>' + esc(x) + '</code></pre>';

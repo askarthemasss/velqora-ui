@@ -30,7 +30,7 @@ try {
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 62);
+  assert.equal(names.length, 63);
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -463,7 +463,7 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 274, "All maintained enterprise recipes must render");
+  assert.equal(total, 279, "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
     names.length + " previews, " + total + " recipes, 110 field binding views, interaction and mobile checks passed",
