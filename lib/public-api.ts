@@ -4633,11 +4633,18 @@ export class VqRate extends VqControl<number> implements FormValueControl<number
  override writeValue(value:number){super.writeValue(value);this.hover.set(null)}
  override reset(){super.reset();this.hover.set(null)}
  override focus(options?:FocusOptions){if(!this.off())this.element.nativeElement.querySelector<HTMLElement>('.rating')?.focus(options)}
- private accept(value:number){if(this.blocked())return;const next=this.normalize(value);super.commit(next)}
+ // Zero is a valid externally written unrated sentinel, including form reset.
+ // All user commits go through this gate; a non-clearable rating cannot
+ // transition to zero through pointer, Home or repeated decrement keys.
+ private accept(value:number){
+   if(this.blocked())return;
+   const next=Math.max(this.allowClear()?0:this.step(),this.normalize(value));
+   if(!Object.is(next,this.current()))super.commit(next);
+ }
  preview(event:PointerEvent,star:number){if(this.blocked()||event.pointerType==='touch')return;const next=this.fromPointer(event,star);if(this.hover()!==next){this.hover.set(next);this.hoverChange.emit(next)}}
  clearHover(){if(this.hover()!==null){this.hover.set(null);this.hoverChange.emit(null)}}
  choose(event:MouseEvent,star:number){if(this.blocked())return;const next=this.fromPointer(event,star);(this.element.nativeElement.querySelector('.rating') as HTMLElement)?.focus();this.accept(this.allowClear()&&next===this.rendered()?0:next)}
- key(event:KeyboardEvent){if(this.blocked()){this.preventReadonlyKey(event);return;}let next:number;switch(event.key){case 'ArrowRight':next=this.rendered()+(this.rtl()?-1:1)*this.step();break;case 'ArrowLeft':next=this.rendered()+(this.rtl()?1:-1)*this.step();break;case 'ArrowUp':next=this.rendered()+this.step();break;case 'ArrowDown':next=this.rendered()-this.step();break;case 'Home':next=0;break;case 'End':next=this.maxRating();break;case 'Delete':case 'Backspace':if(!this.allowClear())return;next=0;break;default:return}event.preventDefault();this.clearHover();this.accept(next)}
+ key(event:KeyboardEvent){if(this.blocked()){this.preventReadonlyKey(event);return;}let next:number;switch(event.key){case 'ArrowRight':next=this.rendered()+(this.rtl()?-1:1)*this.step();break;case 'ArrowLeft':next=this.rendered()+(this.rtl()?1:-1)*this.step();break;case 'ArrowUp':next=this.rendered()+this.step();break;case 'ArrowDown':next=this.rendered()-this.step();break;case 'Home':next=this.allowClear()?0:this.step();break;case 'End':next=this.maxRating();break;case 'Delete':case 'Backspace':event.preventDefault();if(!this.allowClear())return;next=0;break;default:return}event.preventDefault();this.clearHover();this.accept(next)}
 }
 
 
