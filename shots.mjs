@@ -56,7 +56,7 @@ try {
   await emailBuilder.locator('.builder-stage .vq-error').waitFor();
   const help=emailBuilder.locator('.builder-stage .vq-field-help');
   await emailBuilder.evaluate(el=>{el.scrollIntoView({block:'start'});window.scrollBy(0,-68)});
-  await help.focus();
+  await help.hover();
   await page.locator('.vq-tooltip-overlay:visible').waitFor();
   assert.equal(await page.locator('.vq-tooltip-overlay:visible').count(),1);
   assert.equal(await emailBuilder.locator('.builder-stage .vq-error-icon,.builder-stage .vq-warning-icon,.builder-stage .vq-help-icon').count(),1);
