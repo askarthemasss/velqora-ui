@@ -25,6 +25,13 @@ try{
         await stage.locator('.vq-error').waitFor();
         const icon=stage.locator('.vq-error-icon');
         await icon.waitFor();
+        const vector=icon.locator('svg');
+        assert.equal(await vector.count(),1,width+'/'+dark+'/'+family+' standard error icon');
+        assert.equal(await vector.getAttribute('focusable'),'false');
+        assert.equal(await vector.getAttribute('aria-hidden'),'true');
+        const dimensions=await vector.boundingBox();
+        assert.ok(dimensions&&Math.abs(dimensions.width-18)<1&&Math.abs(dimensions.height-18)<1,width+'/'+dark+'/'+family+' icon dimensions');
+        assert.equal(await icon.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
         const geometry=await stage.evaluate(el=>{
           const status=el.querySelector('.vq-error-icon');
           const help=el.querySelector('.vq-field-help');

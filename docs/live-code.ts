@@ -737,10 +737,10 @@ const fieldDescriptions: Record<string, string> = {
     "Starting model value. It also updates when you interact with the preview.",
   tooltip: "Text shown on hover, focus or tap using the trailing help button.",
   helpText: "Alternate help message; takes precedence over tooltip text.",
-  helpIcon: "Trailing help glyph inside the field. Set help text or a tooltip; an empty glyph hides the button but keeps the accessible description.",
+  helpIcon: "Trailing help icon inside the field. Default ⓘ renders a standard circle-info SVG; other strings are literal. An empty string hides the button but keeps its accessible description.",
   helpPosition: "Preferred tooltip side. Left/right are physical; start/end follow reading direction. Placement falls back if space is limited.",
-  errorIcon: "Decorative error glyph inside the field; empty hides it while preserving the error message and invalid state.",
-  warningIcon: "Decorative inline warning glyph; a visible error takes priority. Warning text stays beneath the field.",
+  errorIcon: "Decorative circle-alert SVG for the legacy default !. Other strings render literally; empty hides the icon but retains the error message and invalid state.",
+  warningIcon: "Decorative warning triangle SVG for the legacy default ⚠. Other strings render literally; empty hides the icon. Errors take priority; warning text remains below.",
   hint: "Persistent context beneath the control; replaced by an error when invalid.",
   validationMode:
     "Input: after editing, blur or submit; malformed nonempty direct email literals also show immediately. Touched: after blur or submit. Submit: only after submit. Always: even for initial invalid values. None: hide built-in messages.",
