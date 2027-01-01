@@ -116,6 +116,7 @@
             "browser": "tests/consumer/main.ts",
             "tsConfig": "tests/consumer/tsconfig.json",
             "index": "tests/consumer/index.html",
+            "assets": [{ "glob": "favicon.ico", "input": "docs/public", "output": "/" }],
             "outputPath": "dist/consumer-tests",
             "outputHashing": "all"
           }

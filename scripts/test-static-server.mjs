@@ -6,6 +6,7 @@ const contentTypes = {
   '.html': 'text/html',
   '.js': 'text/javascript',
   '.css': 'text/css',
+  '.ico': 'image/x-icon',
 };
 
 // Serve compiled browser fixtures. Read before writing headers: browsers may
