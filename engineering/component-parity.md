@@ -1,0 +1,80 @@
+# Enterprise component parity: evidence and roadmap
+
+Baseline: 0.3.8, merged main `12eaf4fc2f09361988eeaf819a220fbcd104522b`.
+Reference: [Angular Material 22.3.6](https://github.com/angular/components/tree/v22.3.6/src/material), [CDK](https://github.com/angular/components/tree/v22.3.6/src/cdk), [NG-ZORRO 22.3.0](https://github.com/NG-ZORRO/ng-zorro-antd/tree/22.3.0/components). [REA](https://github.com/morluto/rea) informed the evidence-first process: public source, actual behavior, failing regression, correction, independent consumer check, explicit limitations. No upstream source copied verbatim; no REA installation required.
+
+The goal is professional behavior and broad useful coverage, not a claim of API-by-API replacement. Each feature needs a typed public API, standalone usage, relevant Angular forms where it is a value control, keyboard/focus behavior, localization/RTL, responsive/touch density, light/dark, copyable code that compiles and mounts, and explicit limitations. Never treat a build alone as proof of the user flow.
+
+## Verified 0.3.8 defects
+
+- [#83](https://github.com/askarthemasss/velqora-ui/issues/83): tooltip component only top/bottom; directive lacks physical left/right. Test actual positioning/fallback, six physical/logical options.
+- [#84](https://github.com/askarthemasss/velqora-ui/issues/84): feedback affordances below control, no error icon inside. Test containment and no overlap with native/custom suffix, clear, date, password, etc. Native small selection glyphs use adjacent visual row.
+- [#85](https://github.com/askarthemasss/velqora-ui/issues/85): live Studio direct typing and Value editor disagree; generated literal malformed value remains quiet. Test both real paths plus mounted code; preserve empty pristine/explicit timing.
+- [#86](https://github.com/askarthemasss/velqora-ui/issues/86): composite required semantics.
+- [#87](https://github.com/askarthemasss/velqora-ui/issues/87): stale static component count.
+- [#95](https://github.com/askarthemasss/velqora-ui/issues/95): version marker; npm 0.3.8 verified published 2026-12-31 23:20:14 UTC, matching immutable archive.
+
+## Existing identities (baseline) and gaps
+
+| Baseline identity | Remaining feature work |
+|---|---|
+| Input | Projected affixes, configurable clear, native attributes and cursor controls |
+| Select | Typed values/comparator, grouping, templates, controlled visibility, external data, virtualization |
+| MultiSelect | Maximum count, tags vs restricted options, grouping, remote and overflow summary |
+| Radio | Unique default groups, richer options |
+| Switch | Busy guard, checked/unchecked labels/icons |
+| Checkbox | Group/select-all/mixed state |
+| Textarea | Autosize and character counter/native wrap |
+| Number | Formatter/parser, step controls, locale-safe formatting |
+| Slider | Dual range, marks, vertical, tooltip |
+| Date | Range, date-disabled predicate beyond bounds, calendar modes/templates, locale week |
+| Time | 12/24-hour, independent steps, disabled times, confirm/open model |
+| Color | Editable text/palette/swatches, RGB/HSV/alpha |
+| Password | Opt-in strength guidance, explicit rules, protect sample values |
+| Email | Optional stricter policy separate from Angular-compatible syntax; do not equate syntax with deliverability |
+| Search | Submit/async loading/debounce hooks |
+| Tel | Searchable country metadata and caller-owned numbering policy |
+| Url | Explicit allowed schemes and hostname policy |
+| Month | Accessible month/year grid for nonnative browsers |
+| Autocomplete | Typed suggestions, external stale-result handling, grouping/templates, require-selection mode |
+| Segmented | Rich custom options and vertical orientation |
+| Chips | Paste tokenization, configurable separators, optional autocomplete/editing |
+| Button | Semantic link/button forms, group, duplicate-activation guard |
+| Accordion | Projected header/actions, group policy, lazy content |
+| Dialog | Controlled/programmatic open, async confirm, context data and focus |
+| Drawer | Controlled open, persistent/nonmodal and top/bottom variants |
+| Menu | Nested submenu/group/separator/check/radio and separate navigation mode |
+| Pagination | External total and controlled page, simple/jump modes |
+| Breadcrumb | Responsive overflow and separator |
+| Tabs | Dynamic tabs, lazy/closable, overflow and focused/selected distinction |
+| Stepper | Completion/error/optional, explicit validation and orientation |
+| Tooltip / directive | Delays, trigger/visibility and directional geometry |
+| Table | Typed column config, external filtering/sort/page, controlled selection, expansion, virtualization |
+| Card | Header/footer/media/action slots |
+| Badge | Count cap, dot/offset and hide zero |
+| Alert | Description/actions, banner and live region policy |
+| Progress | Indeterminate/circle/segments, custom value text |
+| Meter | Threshold labels, configurable colors and normalization |
+| Spinner | Delayed busy wrapper and feedback |
+| Divider | Label and semantic orientation |
+| Kbd | Chords and accessible/platform names |
+| SnackBar | Service-backed queue, pause/replacement/action lifecycle |
+| Skeleton | Structured and decorative loading composition |
+| Empty | Error vs empty state, template, retry |
+
+Material's 35 component families are accounted for: all listed existing families or equivalent (button toggle→Segmented, slide toggle→Switch, expansion→Accordion, sort→Table, form field→embedded field system, paginator→Pagination, progress spinner→Spinner) except bottom-sheet, grid-list, icon, list, toolbar, tree and persistent sidenav. The reference inventory included 24 CDK modules and eight ARIA patterns. Use native semantics when a separate wrapper has no user benefit; don't promise CDK implementation compatibility.
+
+NG-ZORRO missing and partial clusters tracked:
+- [#88 Tree](https://github.com/askarthemasss/velqora-ui/issues/88): Tree foundation, TreeSelect, Cascader, cascaded selection, virtual tree, drag/drop.
+- [#89 Display](https://github.com/askarthemasss/velqora-ui/issues/89): Avatar/AvatarGroup, List, Descriptions; further rich templates and virtual/infinite list.
+- [#90 Overlay](https://github.com/askarthemasss/velqora-ui/issues/90): Popover, Popconfirm, nested Menu, controlled Dialog/Drawer, BottomSheet, service-backed Message/Notification. Actual focus and stacking tests are mandatory.
+- [#91 Form/choice](https://github.com/askarthemasss/velqora-ui/issues/91): CheckboxGroup, typed and grouped Select/Autocomplete/Tags, form layout, Mention, Rate, optional fields, validation and composition.
+- [#92 Calendar/date](https://github.com/askarthemasss/velqora-ui/issues/92): standalone Calendar, range picker, custom date/time policy and locale.
+- [#93 Data operations](https://github.com/askarthemasss/velqora-ui/issues/93): Table server-side state and virtualization, pagination, Upload (caller-owned transport), Transfer.
+- [#94 Layout/navigation/utilities](https://github.com/askarthemasss/velqora-ui/issues/94): Grid, Layout, Toolbar/PageHeader, Flex/Space, Icon, Splitter/Resizable, Anchor/Affix, FloatButton, Statistic, Tag, Timeline, Result, Image, Carousel; elective Typography, Comment, Watermark, CheckList, HashCode, QRCode, CronExpression, CodeEditor and Graph require user benefit and reviewed dependencies.
+
+This is a grouped backlog, not an exact one-to-one API ledger or proof of parity with every undocumented/experimental upstream export. Current implementation status is recorded separately in release notes and actual public exports. Mark individual capabilities implemented only after source and browser checks; retain open issues until acceptance.
+
+## Acceptance rubric
+
+Record exact commit and browser version. Reproduce in the same actual interaction the user reported, add keyboard/pointer tests across 320/390/768/1024/1440/1920 where relevant, validate viewport edges, focus/RTL and native-vs-custom controls. For data controls test immutable state replacement, disabled/loading/empty/error, invalid/valid/reset, stale async and all supported binding modes. For overlay behavior test escape and focus restoration, top layer/scroll and geometry. Generated examples must be copied, compiled and mounted independently. Registry and archival integrity require existing release workflow; preserve older archives. Test Firefox/Safari/actual AT separately when available; Chromium and automated ARIA checks do not establish that coverage.
