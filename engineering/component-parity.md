@@ -236,3 +236,28 @@ implementation. All broad issues intentionally remain open until their exact
 acceptance criteria are met and reviewed/merged. Firefox/Safari/iOS native date
 pickers, VoiceOver/NVDA, real OS IME and SSR/hydration require environment and
 manual testing; only available Chromium contexts are certified here.
+
+### Final integration gate and corrected regressions
+
+The broad integration pass discovered further genuine regressions rather than
+silently accepting focused tests: `ea9c731` restores configured spacing inside
+grouped Select and MultiSelect; `6263e1f` accepts Angular optional nullable
+range/Cascader resets while required fields remain invalid and shared calendar
+transactions can recover from null. Independently exercised actual native
+validation, disabled/re-enabled ownership, touch, rollback and focus at
+320/1280px LTR and RTL. `f609084` records a permanent actual Reactive Forms
+reset/range regression. `f2cded3` aligns advanced examples and scoped CSS
+classes; `e6711b2` exposes previously hidden TreeSelect/Mention form tabs and
+real output. The gate now derives recipe and binding counts from the actual
+catalog rather than assuming an old fixed component/recipe count.
+
+Verified on the final source: 93 Studio pages, 375 maintained recipes and
+160 real binding views (32 field families × five modes), 315 static Angular
+examples compiled with strict AOT, 155 clipboard-generated samples compiled
+and mounted in a genuine consumer, 33 genuine invalid recipes, 81 measured
+light/dark text contrasts, 138 field/tooltip geometry cases, 1,699 scoped
+coarse touch target measurements and 1,306 responsive Studio/theme/static
+guide checks. Independent reviewer additionally repeated all new exact
+behavioral fixtures and both newly exposed five-mode form workflows. Only
+Chromium and the tested application policies are certified, not wholesale
+official API parity. No issue has been closed, and no publish/deploy occurred.
