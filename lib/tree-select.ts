@@ -133,6 +133,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   expandedKeys=model<readonly string[]>([]);
   multiple=input(false);
   label=input('');ariaLabel=input('');ariaLabelledBy=input('');ariaDescribedBy=input('');
+  allowRemoveUnavailable=input(false);protectedSelectionText=input('This selection is protected. Change it through the application.');
   placeholder=input('Choose an option');
   searchable=input(true);searchPlaceholder=input('Search options');searchLabel=input('Search tree options');
   loading=input(false);loadingText=input('Loading…');emptyText=input('No matching options');
@@ -155,6 +156,10 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   private localTouched=signal(false);private localDirty=signal(false);private locked=signal(false);private external=signal<{value:string[]}|null>(null);
   private onChange=(value:string[])=>{};private onTouched=()=>{};private onValidatorChange=()=>{};
   private injector=inject(Injector);private signalField=signal<FormField<unknown>|null>(null);private legacyControl?:AbstractControl|null;private legacySubscription?:Subscription;private legacyState=signal<{dirty:boolean,touched:boolean,errors:ValidationErrors|null,pending:boolean}|null>(null);
+  private legacyOwner:AbstractFormDirective|NgForm|null=null;
+  private legacyOwnerRoot:AbstractControl|null=null;
+  private legacySubmission?:Subscription;
+  private legacySubmitted=signal(false);
   private host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;private doc=inject(DOCUMENT);private destroy=inject(DestroyRef);
   private panel=viewChild<ElementRef<HTMLElement>>('panel');private frame=viewChild<ElementRef<HTMLElement>>('frame');private trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');private search=viewChild<ElementRef<HTMLInputElement>>('search');private tree=viewChild<VqTree>('tree');
   off=computed(()=>this.disabled()||this.locked());blocked=computed(()=>this.off()||this.readonly()||this.readOnly());
