@@ -1,3 +1,4 @@
+import {domKey} from './dom-id';
 import {
   ChangeDetectionStrategy as CD,
   Component,
@@ -270,7 +271,7 @@ export class VqTabs {
     }
   }
   itemKey(index:number){const item=this.items()[index];return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
-  tabId(index:number){return this.id+'-'+encodeURIComponent(this.itemKey(index));}
+  tabId(index:number){return this.id+'-'+domKey(this.itemKey(index));}
   tabIndex(index:number){
     const key=this.activation()==='manual'?this.focused():null;
     const focusedIndex=key?this.items().findIndex((item,i)=>!item.disabled&&this.itemKey(i)===key):-1;

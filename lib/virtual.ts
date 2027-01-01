@@ -1,3 +1,4 @@
+import {domKey} from './dom-id';
 import {ChangeDetectionStrategy,Component,ElementRef,TemplateRef,afterRenderEffect,computed,contentChild,effect,inject,input,model,output,signal,untracked,viewChild} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
 export interface VqVirtualItem {id:string;label:string;disabled?:boolean;data?:unknown;}
@@ -34,7 +35,7 @@ export class VqVirtualList {
  private readonly over=computed(()=>Number.isFinite(this.overscan())?Math.max(0,Math.min(20,Math.floor(this.overscan()))):4);
  readonly visible=computed(()=>{const size=this.size(),start=Math.max(0,Math.floor(this.top()/size)-this.over()),end=Math.min(this.rows().length,Math.ceil((this.top()+(this.measured()||this.height()))/size)+this.over());return this.rows().slice(start,end).map((item,index)=>({item,index:start+index}));});
  readonly activeDomId=computed(()=>this.visible().some(entry=>entry.item.id===this.activeId())?this.domId(this.activeId()!):null);
- domId(id:string){return this.prefix+'-'+encodeURIComponent(id);}
+ domId(id:string){return this.prefix+'-'+domKey(id);}
  constructor(){
   effect(()=>{const rows=this.rows(),size=this.size();untracked(()=>{
     const old=this.previous,oldSize=this.previousSize,top=this.top(),anchor=old[Math.floor(top/oldSize)],index=anchor?rows.findIndex(item=>item.id===anchor.id):-1;

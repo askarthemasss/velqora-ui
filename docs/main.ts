@@ -796,7 +796,7 @@ const items = [
 })
 class Docs {
   anchorItems=[{id:"overview",label:"Overview"},{id:"details",label:"Details"}];
-  scrollDemoAnchor(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const id=decodeURIComponent(link.getAttribute("href")?.slice(1)??"");const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===id);if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top;}}
+  scrollDemoAnchor(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const id=decodeURIComponent(link.getAttribute("href")?.slice(1)??"");const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===id);if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top-container.clientTop;}}
   focusDemo=signal(false);splitRatio=signal(50);
 
   demoOverlay=signal(false);virtualRows=Array.from({length:10000},(_,i)=>({id:String(i),label:'Item '+(i+1)}));virtualSelection=signal<string|null>(null);

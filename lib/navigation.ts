@@ -1,3 +1,4 @@
+import {fragmentKey} from './dom-id';
 import {ChangeDetectionStrategy,Component,ElementRef,afterRenderEffect,computed,inject,input,model,output,signal,viewChild} from '@angular/core';
 export interface VqAnchorItem{id:string;label:string;disabled?:boolean;}
 function bounded(value:number,min:number,max:number,fallback:number){return Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;}
@@ -18,9 +19,9 @@ function bounded(value:number,min:number,max:number,fallback:number){return Numb
 export class VqAnchor{
  items=input<readonly VqAnchorItem[]>([]);activeId=model<string|null>(null);ariaLabel=input('On this page');offset=input(0);sticky=input(false);scrollContainer=input<HTMLElement|null>(null);activated=output<string>();
  safeOffset=computed(()=>bounded(this.offset(),0,10000,0));
- uniqueItems=computed(()=>{const seen=new Set<string>();return this.items().filter(item=>!!item.id&&!seen.has(item.id)&&!!seen.add(item.id));});
+ uniqueItems=computed(()=>{const seen=new Set<string>();return this.items().filter(item=>!!item.id&&fragmentKey(item.id)!==null&&!seen.has(item.id)&&!!seen.add(item.id));});
  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
- fragment(id:string){return '#'+encodeURIComponent(id);}
+ fragment(id:string){return '#'+(fragmentKey(id)??'');}
  constructor(){afterRenderEffect(cleanup=>{
    const entries=this.uniqueItems(),offset=this.safeOffset(),container=this.scrollContainer();const doc=this.host.ownerDocument,win=doc.defaultView;if(!win)return;
    let frame=0;

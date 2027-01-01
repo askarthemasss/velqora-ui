@@ -183,7 +183,7 @@ const components: Record<string, Type<unknown>> = {
                 <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
               </vq-focus-scope>
             } @else if(name() === "Anchor"){
-              <div #anchorBox style="height:16rem;overflow:auto" (click)="guardAnchorPreview($event,anchorBox)"><vq-anchor [items]="$any(config().items??[])" [scrollContainer]="anchorBox" [sticky]="config().sticky===true" [offset]="$any(config().offset??0)" [ariaLabel]="text('ariaLabel')||'On this page'" [activeId]="$any(config().activeId??null)" (activeIdChange)="updatePreview('activeId',$event)" (activated)="previewEvent('activated')"/>@for(item of $any(config().items??[]);track item.id){<section [id]="item.id" style="min-height:12rem">{{item.label}}</section>}</div>
+              <div #anchorBox style="height:16rem;overflow:auto" (click)="guardAnchorPreview($event,anchorBox)" (auxclick)="guardAnchorPreview($event,anchorBox)"><vq-anchor [items]="$any(config().items??[])" [scrollContainer]="anchorBox" [sticky]="config().sticky===true" [offset]="$any(config().offset??0)" [ariaLabel]="text('ariaLabel')||'On this page'" [activeId]="$any(config().activeId??null)" (activeIdChange)="updatePreview('activeId',$event)" (activated)="previewEvent('activated')"/>@for(item of $any(config().items??[]);track item.id){<section [id]="item.id" style="min-height:12rem">{{item.label}}</section>}</div>
             } @else if(name() === "Affix"){
               <div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [side]="$any(config().side??'top')" [offset]="$any(config().offset??0)" [zIndex]="$any(config().zIndex??10)" (affixedChange)="previewEvent('affixedChange')"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>
             } @else if(name() === "Splitter"){
@@ -738,7 +738,7 @@ export class StudioCustomizer implements OnInit {
   previewNavigation=signal("");
   updatePreview(key:string,value:Literal){this.config.update(current=>({...current,[key]:value}));this.previewEvent(key+"Change");}
   previewEvent(name:string){if(this.event()===name)this.latestEvent.set(name);}
-  guardAnchorPreview(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===decodeURIComponent(link.getAttribute("href")?.slice(1)??""));if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top;}}
+  guardAnchorPreview(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===decodeURIComponent(link.getAttribute("href")?.slice(1)??""));if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top-container.clientTop;}}
   guardPreviewLink(event:MouseEvent){if(this.name()!=="Button"||!(event.target instanceof HTMLElement||event.target instanceof SVGElement))return;const link=(event.target as Element).closest("a[href]");if(link){event.preventDefault();this.previewNavigation.set("Would navigate to "+link.getAttribute("href"));}}
   feedback = signal("");
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
