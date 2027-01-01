@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 66);
+  assert.equal(components.length, 67);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -402,6 +402,7 @@ try {
     "Radio",
     "Switch",
     "Checkbox",
+    "CheckboxGroup",
     "Textarea",
     "Number",
     "Slider",
@@ -455,6 +456,8 @@ try {
       await stage.getByRole("slider").press("ArrowUp");
     } else if (name === "Chips") {
       const input=stage.locator("input");await input.fill("Angular");await input.press("Enter");
+    } else if (name === "CheckboxGroup") {
+      await stage.getByRole("checkbox",{name:"Development",exact:true}).check();
     } else if (name === "Switch" || name === "Checkbox") {
       await stage.locator("input[type=checkbox]").check();
     } else {
@@ -982,6 +985,12 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
         await trigger.click();await consumer.getByRole("dialog",{name:"Project details"}).waitFor();
         await consumer.keyboard.press("Escape");await consumer.locator("dialog").waitFor({state:"hidden"});
         assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+      }
+      if(name==="CheckboxGroup" && i===copiedNames.indexOf("CheckboxGroup")){
+        const group=consumer.locator("app-example vq-checkbox-group"),master=group.getByRole("checkbox",{name:"Select all",exact:true});
+        assert.equal(await master.evaluate(e=>e.indeterminate),true);
+        await master.check();assert.equal(await group.getByRole("checkbox",{name:"Production",exact:true}).isChecked(),true);
+        assert.equal(await group.getByRole("checkbox",{name:"Restricted",exact:true}).isDisabled(),true);
       }
       if(name==="Segmented" && i===copiedNames.indexOf("Segmented")){
         await consumer.locator("app-example").getByRole("radio",{name:"Production"}).check();

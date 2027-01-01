@@ -5,8 +5,8 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(12000);
   const base=process.env.BASE||'http://localhost:4173';
-  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate','TreeSelect'];
-  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',TreeSelect:'Required selection and correction',Rate:'Required rating'};
+  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','CheckboxGroup','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate','TreeSelect'];
+  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',TreeSelect:'Required selection and correction',Rate:'Required rating',CheckboxGroup:'Required and correction'};
   let checks=0;
   for(const name of cases){
     await page.goto(base+'/#'+name);
@@ -18,6 +18,7 @@ try {
     assert.ok(message,name+' requires genuine visible error text');
     const invalid=page.locator('.demo [aria-invalid=true]');
     assert.ok(await invalid.count(),name+' requires accessible invalid state');
+    if(name==='CheckboxGroup'){await page.locator('.demo input[data-vq-choice]').first().check();await alert.waitFor({state:'detached'});}
     if(name==='Segmented'){await page.locator('.demo input[type=radio]').first().check();await alert.waitFor({state:'detached'});}
     if(name==='Rate'){await page.locator('.demo [role=slider]').press('ArrowUp');await alert.waitFor({state:'detached'});}
     if(name==='Chips'){await page.locator('.demo input').fill('Angular');await page.locator('.demo input').press('Enter');await alert.waitFor({state:'detached'});}
@@ -25,6 +26,6 @@ try {
     console.log(name+': '+message);
     checks++;
   }
-  assert.equal(checks,23);
+  assert.equal(checks,24);
   console.log(checks+' genuine validation recipes verified.');
 }finally{await browser.close();}
