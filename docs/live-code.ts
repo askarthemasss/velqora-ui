@@ -723,6 +723,7 @@ export const friendlyName = (key: string) =>
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/^./, (c) => c.toUpperCase());
 const fieldDescriptions: Record<string, string> = {
+  allowClear: "Allow the user to clear the rating. If off, Home and decrement keys stop at one star (0.5 with half stars), and repeated clicks, Delete and Backspace cannot clear. External resets to zero remain allowed.",
   files:"File metadata only. Actual files selected in the preview remain local and are never embedded in generated code. Editing matching metadata preserves the native File.",
   maxSizeBytes:"Maximum bytes per file. Reset for no limit.",
   maxCount:"Maximum file count. Reset for no limit.",
