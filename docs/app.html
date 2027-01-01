@@ -1345,6 +1345,7 @@
 @case('TooltipDirective4'){<button type="button" vqTooltip="Next page" vqTooltipPosition="right">Next</button>}
 @case('TooltipDirective5'){<button type="button" vqTooltip="Default top" vqTooltipPosition="top">Help</button>}
 @case('Mention0'){<vq-mention label="Message" [suggestions]="mentionSuggestions" [triggers]="['@','#']" placeholder="Type @ or #"/>}
+@case('Autocomplete5'){<vq-autocomplete label="Fruit" [requireSelection]="true" [suggestions]="[{value:'Apple',group:'Fruit',description:'Red'},{value:'Carrot',group:'Vegetable'}]" selectionErrorText="Choose an available item"/>}
 @case('Autocomplete0'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]" placeholder="Search or enter a fruit" />}
 @case('Autocomplete1'){<vq-autocomplete label="Search customer" filterMode="external" [loading]="true" loadingText="Searching…" [suggestions]="[]" />}
 @case('Autocomplete2'){<vq-autocomplete label="Search customer" filterMode="external" loadError="Customer service unavailable" [suggestions]="[]" />}

@@ -31,6 +31,8 @@ import {VqAutocomplete, type VqAutocompleteSuggestion} from 'velqora-ui';
  <button class="control" id="loading" (click)="loading.update(v=>!v)">Toggle loading</button>
  <button class="control" id="error" (click)="loadError.set(loadError()?'':'Network unavailable')">Toggle error</button>
  <button class="control" id="replace" (click)="remote.set([{value:'server-result',label:'Server response'}])">Replace results</button>
+ <vq-autocomplete id="strict" label="Strict" [requireSelection]="true" [formControl]="strictControl" [suggestions]="strictOptions()" filterMode="external" [resultQuery]="strictResult()" (queryChange)="strictQuery.set($event)" (suggestionSelected)="strictPicked.set($event.value)" (keydown.f2)="strictAccept()" (keydown.f3)="strictOptions.set([{value:'other',label:'Other'}])"/>
+ <output id="strict-state">{{strictControl.value}}|{{strictControl.invalid}}|{{strictPicked()}}</output>
  <vq-autocomplete id="cva" label="Reactive" [formControl]="classic" [suggestions]="classicOptions"
    (queryChange)="classicQueries.update(v=>[...v,$event])" (suggestionSelected)="classicSelection.set($event.value)"/>
  <output id="cva-state">{{classic.value}}|{{classic.invalid}}|{{classic.touched}}|{{classic.disabled}}|{{classicQueries().join(',')}}|{{classicSelection()}}</output>
@@ -49,6 +51,9 @@ import {VqAutocomplete, type VqAutocompleteSuggestion} from 'velqora-ui';
  `,
 })
 class TestAutocomplete {
+ strictControl=new FormControl('',{nonNullable:true});strictOptions=signal<readonly VqAutocompleteSuggestion[]>([{value:'known',label:'Known',group:'Group',description:'Primary',icon:'check'},{value:'known',label:'Disabled duplicate',disabled:true}]);strictResult=signal('');strictQuery=signal('');strictPicked=signal('');
+ strictAccept(){this.strictResult.set(this.strictQuery());}
+
  plain=signal(''); plainQueries=signal<string[]>([]); plainSelected=signal('');outerEscape=signal(0);expansions=signal<boolean[]>([]);
  items:VqAutocompleteSuggestion[]=[
    {value:'Chennai',label:'Chennai (India)'},

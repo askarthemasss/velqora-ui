@@ -675,6 +675,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(name==="Autocomplete"&&key==="suggestions")return objects&&value.every(v=>keys(v,["value","label","disabled","group","description","icon"])&&typeof v.value==="string"&&optionalBool(v,"disabled")&&["label","group","description","icon"].every(k=>optionalString(v,k)))&&new Set(value.map(v=>v.value)).size===value.length;
   if (key === "suggestions")
     return (
       objects &&

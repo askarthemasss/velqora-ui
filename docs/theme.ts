@@ -54,7 +54,7 @@ export const parts: Record<string, string> = {
   Skeleton: ".vq-skeleton .vq-skeleton-line .vq-visually-hidden",
   Empty: ".vq-empty .vq-empty-icon .vq-empty-heading .vq-empty-description .vq-empty-action",
   TooltipDirective: "button [role=tooltip]",
-  Autocomplete: "input .vq-panel .vq-option .vq-feedback-icon .vq-field-help",
+  Autocomplete: "input .vq-panel .vq-autocomplete-group .vq-autocomplete-group-label .vq-autocomplete-option-copy .vq-option .vq-feedback-icon .vq-field-help",
   Input: field,
   Number: field,
   Email: field,

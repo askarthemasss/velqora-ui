@@ -5327,8 +5327,10 @@ export interface VqAutocompleteSuggestion {
   readonly value: string;
   readonly label?: string;
   readonly disabled?: boolean;
+  readonly group?:string;readonly description?:string;readonly icon?:string;
 }
 
+export interface VqAutocompleteOptionContext {$implicit:VqAutocompleteSuggestion;active:boolean;query:string;}
 const autocompleteIds = new WeakMap<Document, number>();
 function nextAutocompleteId(): string {
   const document = inject(DOCUMENT);
@@ -5340,10 +5342,10 @@ function nextAutocompleteId(): string {
 @Component({
   selector: 'vq-autocomplete',
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,VqIcon,NgTemplateOutlet],
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }, { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
   styles: [field, `
-    .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}
+    .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)} .vq-autocomplete-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-autocomplete-group-label{padding-inline:.5rem;font-size:.8rem;font-weight:650} .vq-autocomplete-option-copy{display:grid;flex:1;text-align:start;min-width:0;overflow-wrap:anywhere} .vq-autocomplete-option-copy small{opacity:.8}
     .vq-autocomplete-options .vq-option{min-height:var(--_vq-size);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
     .vq-autocomplete-options .vq-option[aria-disabled=true]{cursor:not-allowed;opacity:.6}
     .vq-autocomplete-options .vq-option[aria-selected=true],
@@ -5386,21 +5388,21 @@ ${fieldAffixes}
     </div>
     @if(isExpanded()){
       <div class="vq-panel" [class]="panelClass()" [vqPanelAnchor]="anchor" [vqPanelWidth]="panelWidth()">
-        @if(loading()){<small class="vq-autocomplete-status" role="status">{{loadingText()}}</small>}
+        @if(waiting()){<small class="vq-autocomplete-status" role="status">{{loadingText()}}</small>}
         @else if(loadError()){<small class="vq-autocomplete-status" role="alert">{{loadError()}}</small>}
         @else if(!matches().length){<small class="vq-autocomplete-status" role="status">{{emptyText()}}</small>}
         <div role="listbox" [id]="listboxId()" class="vq-list vq-autocomplete-options"
-          [attr.aria-label]="(accessibleName() || 'Autocomplete') + ' suggestions'" [attr.aria-busy]="loading() || null"
+          [attr.aria-label]="(accessibleName() || 'Autocomplete') + ' suggestions'" [attr.aria-busy]="waiting() || null"
           [style.gap]="optionGap()">
-          @if(!loading() && !loadError()){
-            @for(item of matches(); track item.value; let i=$index){
-              <div role="option" [id]="optionId(i)" class="vq-option" [class]="optionClass()"
+          @if(!waiting() && !loadError()){
+            @for(group of groups();track group.key){<div class="vq-autocomplete-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-autocomplete-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.item.value){@let item=entry.item;@let i=entry.index;
+              <div role="option" [id]="optionId(i)" [attr.aria-label]="(item.label??item.value)+(item.description?', '+item.description:'')" class="vq-option" [class]="optionClass()"
                 [attr.aria-disabled]="item.disabled || null" [attr.aria-selected]="activeIndex() === i"
                 [attr.data-active]="activeIndex() === i" (mousedown)="$event.preventDefault()"
                 (click)="pick(item)">
-                {{ item.label ?? item.value }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{$implicit:item,active:activeIndex()===i,query:current()??''}"/>}@else{@if(item.icon){<vq-icon [name]="item.icon"/>}<span class="vq-autocomplete-option-copy">{{item.label??item.value}}@if(item.description){<small>{{item.description}}</small>}</span>}
               </div>
-            }
+            }</div>}
           }
         </div>
       </div>
@@ -5418,6 +5420,23 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
   openOnFocus = input(true);
   minQueryLength = input(0);
   loading = input(false);
+  resultQuery=input<string>();
+  requireSelection=input(false);
+  selectionErrorText=input("Choose a matching suggestion.");
+  selectionValidator=input<(value:string)=>boolean>();
+  optionTemplate=input<TemplateRef<VqAutocompleteOptionContext>>();
+  private acceptedValue=signal<string|null>(null);
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.current()));
+  groups=computed(()=>{const groups:{key:number;label:string;entries:{item:VqAutocompleteSuggestion;index:number}[]}[]=[];for(const [index,item] of this.matches().entries()){const label=item.group??'',last=groups.at(-1);if(last&&last.label===label)last.entries.push({item,index});else groups.push({key:index,label,entries:[{item,index}]});}return groups;});
+  protected override validationIssue(value:string):VqValidationIssue|null{
+    const base=super.validationIssue(value);if(base||!value||!this.requireSelection())return base;
+    const allowed=this.selectionValidator()?.(value)??false;
+    const trusted=this.waiting()?undefined:this.suggestions().find(item=>item.value===value);
+    const known=!!trusted&&!trusted.disabled,blocked=trusted?.disabled===true;
+    return !blocked&&(allowed||known||this.acceptedValue()===value)?null:issue('pattern',this.selectionErrorText());
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['requireSelection']||changes['suggestions']||changes['selectionValidator']||changes['selectionErrorText']||changes['resultQuery']||changes['loading']||changes['filterMode'])this.refreshValidation();}
+
   loadError = input('');
   loadingText = input('Loading suggestions…');
   emptyText = input('No suggestions');
@@ -5456,17 +5475,17 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
   matches = computed(() => {
     const q = (this.current() ?? '').toLowerCase();
     const seen = new Set<string>();
-    return this.suggestions().filter(item => {
+    return this.waiting()?[]:this.suggestions().filter(item => {
       if (seen.has(item.value)) return false;
       seen.add(item.value);
       return this.filterMode() === 'external' || !q ||
-        item.value.toLowerCase().includes(q) || (item.label ?? '').toLowerCase().includes(q);
+        item.value.toLowerCase().includes(q) || (item.label ?? '').toLowerCase().includes(q)||(item.description??'').toLowerCase().includes(q)||(item.group??'').toLowerCase().includes(q);
     });
   });
   private activeValue = signal<string | null>(null);
   private composing = false;
   activeIndex = computed(() => {
-    if (!this.isExpanded() || this.loading() || !!this.loadError() || this.activeValue() == null) return -1;
+    if (!this.isExpanded() || this.waiting() || !!this.loadError() || this.activeValue() == null) return -1;
     return this.matches().findIndex(item => item.value === this.activeValue() && !item.disabled);
   });
   activeId = computed(() => this.activeIndex() < 0 ? null : this.optionId(this.activeIndex()));
@@ -5503,7 +5522,7 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     const before = this.current();
     const wasExpanded = this.isExpanded();
     if (element.value !== before) this.commitNative(element, element.value);
-    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (!Object.is(before, this.current())) {this.acceptedValue.set(null);this.refreshValidation();this.queryChange.emit(this.current() ?? '');}
     if (this.thresholdMet()) this.show();
     else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
   }
@@ -5515,15 +5534,15 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     this.commitNative(element, '');
     // commitNative reconciles rollback; otherwise explicitly clear the real input.
     element.value = this.current() ?? '';
-    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (!Object.is(before, this.current())) {this.acceptedValue.set(null);this.refreshValidation();this.queryChange.emit(this.current() ?? '');}
     if (this.thresholdMet()) this.show();
     else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
   }
   pick(item: VqAutocompleteSuggestion) {
-    if (!this.isExpanded() || this.loading() || this.loadError() || item.disabled || this.blocked() || this.composing || !this.matches().includes(item)) return;
+    if (!this.isExpanded() || this.waiting() || this.loadError() || item.disabled || this.blocked() || this.composing || !this.matches().includes(item)) return;
     this.close();
     this.commit(item.value);
-    if (this.current() === item.value) this.suggestionSelected.emit(item);
+    if (this.current() === item.value) {this.acceptedValue.set(item.value);this.refreshValidation();this.suggestionSelected.emit(item);}
   }
   key(event: KeyboardEvent) {
     if (this.blocked() || this.composing || event.isComposing || event.keyCode === 229) return;
@@ -5544,7 +5563,7 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     if (!(arrow || endpoint) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.thresholdMet()) return;
     event.preventDefault();
     if (!this.isExpanded()) this.show();
-    if (this.loading() || this.loadError()) return;
+    if (this.waiting() || this.loadError()) return;
     const enabled = this.matches().filter(item => !item.disabled);
     if (!enabled.length) return;
     const index = enabled.findIndex(item => item.value === this.activeValue());

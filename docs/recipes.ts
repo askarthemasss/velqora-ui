@@ -1230,6 +1230,7 @@ export const recipes: Record<
     "title": "Required and correction",
     "example": "<vq-autocomplete label=\"Fruit\" [required]=\"true\" validationMode=\"always\" [suggestions]=\"[{value:'Apple'},{value:'Banana'}]\" />",
     "desc": "Enter free text or choose a suggestion to satisfy required validation."
-  }
+  },
+  {"title": "Known suggestion validation", "example": "<vq-autocomplete label=\"Fruit\" [requireSelection]=\"true\" [suggestions]=\"[{value:'Apple',group:'Fruit',description:'Red'},{value:'Carrot',group:'Vegetable'}]\" selectionErrorText=\"Choose an available item\"/>", "desc": "Opt in to requireSelection to validate typed values against known enabled or previously selected suggestions. External resultQuery guards mismatched responses."}
 ],
 };

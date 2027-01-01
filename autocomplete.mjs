@@ -136,6 +136,10 @@ try{
   await input('#sf').click();assert.equal(await panel('#sf').count(),0);
   await input('#sf').press('X');assert.equal(await input('#sf').inputValue(),'Server');
   await pushButton('#readonly');await pushButton('#sf-disable');await page.waitForFunction(()=>document.querySelector('#sf input').disabled);
+  await input('#strict').fill('known');await waitText('#strict-state','known|true|');await panel('#strict').waitFor();assert.equal(await option('#strict').count(),0);
+  await input('#strict').press('F2');await waitText('#strict-state','known|false|');assert.equal(await page.locator('#strict [role=group][aria-label="Group"]').count(),1);assert.equal(await option('#strict').count(),1);
+  await input('#strict').press('ArrowDown');await input('#strict').press('Enter');await waitText('#strict-state','known|false|known');await input('#strict').press('F3');await waitText('#strict-state','known|false|known');
+  await input('#strict').fill('arbitrary');await waitText('#strict-state','arbitrary|true|known');assert.equal(await page.locator('#strict [role=alert]').count(),1);
   const ids=await page.locator('input[role="combobox"]').evaluateAll(es=>es.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length);assert(ids.every(Boolean));
   assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=e.ownerDocument.documentElement.clientWidth),true);
