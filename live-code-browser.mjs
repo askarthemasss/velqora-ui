@@ -213,6 +213,8 @@ try {
   await stage.getByRole("complementary",{name:"Sidebar"}).waitFor();
   assert.match(await code.innerText(),/\[compactSidebarOpen\]="true"/);
   await stage.getByRole("button",{name:"Hide sidebar"}).click();
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes('[compactSidebarOpen]="false"'));
+  await stage.getByRole("button",{name:"Show sidebar"}).waitFor();
   assert.match(await capture("Layout"),/\[compactSidebarOpen\]="false"/);
   await goto("Menu");
   await builder.getByLabel("Add an event binding (optional)").selectOption("action");
