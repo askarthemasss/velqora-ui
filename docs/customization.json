@@ -283,5 +283,30 @@
     "example": "import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm class=\"brand-control\" trigger=\"Archive draft\" title=\"Archive this draft?\" [(visible)]=\"shown\" [pending]=\"pending\" [closeOnConfirm]=\"false\" [errorMessage]=\"error\" (confirmed)=\"confirm()\"/>`})\nexport class Example { shown = false; pending = false; error = '';\n confirm() { this.pending = true; setTimeout(() => { this.pending = false; this.shown = false; }, 600); } }",
     "css": "vq-popconfirm.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-contextual-width: 20rem; }",
     "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures."
+  },
+  "Rate": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqRate } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqRate,ReactiveFormsModule],template:`<vq-rate label=\"Service rating\" [allowHalf]=\"true\" [formControl]=\"entry\" [required]=\"true\" [count]=\"5\" class=\"brand-control\" tooltip=\"Choose at least one star\" [validationMessages]=\"{required:'A rating is required.'}\" />`})\nexport class Example { entry = new FormControl(2.5,{nonNullable:true}); }",
+    "css": "vq-rate.brand-control { --vq-rate-size:1.35rem; --vq-rate-fill:#925100; }",
+    "note": "Keyboard-accessible rating with whole or half values, optional clearing, RTL, shared validation and all Angular form binding modes. Zero means unrated. The Signal Forms example uses an explicit schema rule for zero."
+  },
+  "Statistic": {
+    "example": "import { Component } from '@angular/core';\nimport { VqStatistic } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqStatistic],template:`<vq-statistic class=\"brand-control\" label=\"Revenue\" [value]=\"12345.678\" locale=\"de-DE\" [precision]=\"2\" prefix=\"€\" suffix=\"EUR\" />`})\nexport class Example {}",
+    "css": "vq-statistic.brand-control { --vq-statistic-size:1.5rem; }",
+    "note": "Semantic label and value, locale-aware numbers, exact fraction precision, affixes, loading, custom templates and placeholder."
+  },
+  "Tag": {
+    "example": "import { Component } from '@angular/core';\nimport { VqTag } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqTag],template:`<vq-tag class=\"brand-control\" label=\"Open\" [checkable]=\"true\" [checked]=\"true\" />`})\nexport class Example {}",
+    "css": "vq-tag.brand-control { --vq-tag-radius:3px; }",
+    "note": "Status and categorization tags with independent checkable and removable models, disabled state and optional borders."
+  },
+  "Timeline": {
+    "example": "import { Component } from '@angular/core';\nimport { VqTimeline } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqTimeline],template:`<vq-timeline class=\"brand-control\" [items]=\"[{id:'a',title:'Created',tone:'success'},{id:'b',title:'Review',tone:'warning',statusLabel:'Pending'}]\" />`})\nexport class Example {}",
+    "css": "vq-timeline.brand-control { --vq-timeline-line:#778899; }",
+    "note": "Ordered activity history with readable statuses, time labels, alignment, alternate positions, reverse ordering and pending item."
+  },
+  "Result": {
+    "example": "import { Component } from '@angular/core';\nimport { VqResult } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqResult],template:`<vq-result class=\"brand-control\" status=\"404\" title=\"Page not found\" subtitle=\"Check the URL or return home\" [actions]=\"[{id:'home',label:'Return home',primary:true}]\" />`})\nexport class Example {}",
+    "css": "vq-result.brand-control { --vq-result-padding:1rem; --vq-result-heading-size:1.25rem; }",
+    "note": "Operation feedback with accessible heading, semantic status, explanatory content, configurable actions and optional live announcement."
   }
 }

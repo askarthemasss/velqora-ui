@@ -494,6 +494,11 @@
 @case('Toolbar'){<vq-toolbar title="Editor" ariaLabel="Edit commands" appearance="bordered" [commands]="[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]" />}
 @case('PageHeader'){<vq-page-header title="Deployment" subtitle="Settings and policy" [headingLevel]="2" [bordered]="true" [showBack]="true" />}
 @case('Layout'){<vq-layout headerText="Workspace" sidebarText="Project navigation" footerText="Build status" contentLabel="Main content">Dashboard information</vq-layout>}
+@case('Rate'){ @switch(mode()){@case(0){<vq-rate label="Service rating" [allowHalf]="true" [(value)]="vRate" /><output>{{vRate() | json}}</output>}@case(1){<vq-rate label="Service rating" [allowHalf]="true" [(value)]="vRatePlain" /><output>{{vRatePlain | json}}</output>}@case(2){<vq-rate label="Service rating" [allowHalf]="true" [formControl]="vRateControl" /><output>{{vRateControl.value | json}}</output>}@case(3){<vq-rate label="Service rating" [allowHalf]="true" [formField]="vRateForm.entry" /><output>{{vRateForm.entry().value() | json}}</output>}@case(4){<vq-rate label="Service rating" [allowHalf]="true" [(ngModel)]="vRatePlain" /><output>{{vRatePlain | json}}</output>}}}
+@case('Statistic'){<vq-statistic label="Revenue" [value]="12345.678" locale="de-DE" [precision]="2" prefix="€" suffix="EUR" />}
+@case('Tag'){<vq-tag label="Open" [checkable]="true" [checked]="true" />}
+@case('Timeline'){<vq-timeline [items]="[{id:'a',title:'Created',tone:'success'},{id:'b',title:'Review',tone:'warning',statusLabel:'Pending'}]" />}
+@case('Result'){<vq-result status="404" title="Page not found" subtitle="Check the URL or return home" [actions]="[{id:'home',label:'Return home',primary:true}]" />}
 @case('Avatar'){<vq-avatar name="Ada Lovelace" size="large" />}
 @case('AvatarGroup'){<vq-avatar-group [items]="[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]" [max]="2" />}
 @case('Descriptions'){<vq-descriptions title="Deployment" [bordered]="true" [items]="[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]" />}
@@ -1041,6 +1046,22 @@
 @case('Layout0'){<vq-layout side="start" headerText="Workspace" sidebarText="Project navigation" footerText="Ready">Dashboard</vq-layout>}
 @case('Layout1'){<vq-layout [breakpoint]="1600" [compactSidebarOpen]="true" sidebarText="Project navigation">Dashboard</vq-layout>}
 @case('Layout2'){<vq-layout side="end"><strong vqLayoutHeader>Workspace</strong><nav aria-label="Sections" vqLayoutSidebar><a href="#overview">Overview</a></nav><article>Dashboard</article><small vqLayoutFooter>Build complete</small></vq-layout>}
+@case('Rate0'){<vq-rate label="Service rating" [value]="2.5" [allowHalf]="true" />}
+@case('Rate1'){<vq-rate label="Customer rating" [value]="4" [readOnly]="true" />}
+@case('Rate2'){<vq-rate label="Difficulty" [count]="3" [allowClear]="false" character="●" />}
+@case('Rate3'){<vq-rate label="Experience" [required]="true" [value]="0" validationMode="always" tooltip="Choose at least one star" />}
+@case('Statistic0'){<vq-statistic label="Revenue" [value]="12345.678" locale="de-DE" [precision]="2" prefix="€" suffix="EUR" />}
+@case('Statistic1'){<vq-statistic label="Account ID" value="00123" />}
+@case('Statistic2'){<vq-statistic label="Revenue" [loading]="true" loadingLabel="Retrieving…" />}
+@case('Tag0'){<vq-tag label="Open" [checkable]="true" [checked]="true" />}
+@case('Tag1'){<vq-tag label="Angular" [removable]="true" />}
+@case('Tag2'){<vq-tag label="Passed" tone="success" [bordered]="false" />}
+@case('Timeline0'){<vq-timeline [items]="[{id:'a',title:'Created',tone:'success'},{id:'b',title:'Review',tone:'warning',statusLabel:'Pending'}]" />}
+@case('Timeline1'){<vq-timeline alignment="alternate" [items]="[{id:'a',title:'Created'},{id:'b',title:'Published'}]" pending="Next update" />}
+@case('Timeline2'){<vq-timeline [reverse]="true" alignment="end" [items]="[{id:'a',title:'Created'},{id:'b',title:'Published'}]" />}
+@case('Result0'){<vq-result status="404" title="Page not found" subtitle="Check the URL or return home" [actions]="[{id:'home',label:'Return home',primary:true}]" />}
+@case('Result1'){<vq-result status="success" title="Deployment completed" subtitle="The new version is available." />}
+@case('Result2'){<vq-result status="error" title="Could not save" [announce]="true" [actions]="[{id:'retry',label:'Retry'},{id:'cancel',label:'Cancel'}]" />}
 @case('Avatar0'){<vq-avatar name="Ada Lovelace" initials="AL" />}
 @case('Avatar1'){<vq-avatar ariaLabel="Support team" icon="S" shape="square" [size]="56" />}
 @case('Avatar2'){<vq-avatar name="Grace Hopper" [decorative]="true" /><span>Grace Hopper</span>}

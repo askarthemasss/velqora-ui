@@ -27,6 +27,11 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Toolbar: {"inputs": {"title": "Editor", "ariaLabel": "Edit commands", "appearance": "bordered", "commands": [{"id": "undo", "label": "Undo", "icon": "↶", "iconOnly": true}, {"id": "bold", "label": "Bold", "pressed": true}, {"id": "save", "label": "Save"}]}},
   PageHeader: {"inputs": {"title": "Deployment", "subtitle": "Settings and policy", "headingLevel": 2, "bordered": true, "showBack": true}},
   Layout: {"inputs": {"headerText": "Workspace", "sidebarText": "Project navigation", "footerText": "Build status", "contentLabel": "Main content"}, "content": "Dashboard information"},
+  Rate: {"inputs": {"label": "Service rating", "value": 2.5, "allowHalf": true}},
+  Statistic: {"inputs": {"label": "Revenue", "value": 12345.678, "locale": "de-DE", "precision": 2, "prefix": "€", "suffix": "EUR"}},
+  Tag: {"inputs": {"label": "Review", "checkable": true, "removable": true, "tone": "info"}},
+  Timeline: {"inputs": {"items": [{"id": "a", "title": "Created", "tone": "success", "time": "Jan 1"}, {"id": "b", "title": "Review", "tone": "warning", "statusLabel": "Pending"}], "alignment": "alternate"}},
+  Result: {"inputs": {"status": "404", "title": "Page not found", "subtitle": "Check the URL or return home", "actions": [{"id": "home", "label": "Return home", "primary": true}]}},
   Avatar: {"inputs": {"name": "Ada Lovelace", "size": "large"}},
   AvatarGroup: {"inputs": {"items": [{"id": "a", "name": "Ada Lovelace"}, {"id": "g", "name": "Grace Hopper"}, {"id": "t", "name": "Alan Turing"}], "max": 2}},
   Descriptions: {"inputs": {"title": "Deployment", "bordered": true, "items": [{"id": "env", "label": "Environment", "value": "Production"}, {"id": "ver", "label": "Version", "value": "0.3.8"}, {"id": "err", "label": "Errors", "value": 0}]}},
@@ -173,6 +178,7 @@ const fieldHelp: Record<string, string> = {
   Checkbox: "Choose whether to receive a receipt.",
   Textarea: "Add release context for the team.",
   Number: "Enter the number of seats.",
+  Rate: "Choose a rating from the stars or use the arrow keys.",
   Slider: "Adjust the volume within its permitted range.",
   Date: "Choose the local calendar date; no timezone conversion.",
   Time: "Choose a local time in hours and minutes.",
@@ -205,6 +211,9 @@ const enums: Record<string, string[]> = {
   VqToolbarDensity: ["compact","regular","large"],
   VqAvatarSize: ["small","regular","large"],
   VqAvatarShape: ["circle","square"],
+  VqFeedbackDensity: ["compact","regular","large"],
+  VqFeedbackTone: ["neutral","info","success","warning","error"],
+  VqResultStatus: ["success","error","info","warning","403","404","500"],
   VqDisplayDensity: ["compact","regular","large"],
   VqButtonShape: ["default", "pill", "square"],
   VqButtonSize: ["small", "medium", "large"],
@@ -512,6 +521,9 @@ const optionalNumber = (v: Record<string,unknown>, k: string) => v[k]===undefine
 if(name==="GridItem" && key==="responsive")return responsiveSpan(value);
 if(name==="Grid" && key==="tiles")return objects && value.every(v=>keys(v,["id","label","description","span","responsive","rowSpan"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalString(v,"description") && optionalNumber(v,"span") && optionalNumber(v,"rowSpan") && (v.responsive===undefined||responsiveSpan(v.responsive))) && new Set(value.map(v=>v.id)).size===value.length;
 if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,["id","label","icon","disabled","pressed","iconOnly"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalString(v,"icon") && optionalBool(v,"disabled") && optionalBool(v,"pressed") && optionalBool(v,"iconOnly")) && new Set(value.map(v=>v.id)).size===value.length;
+  if (name === "Rate" && key === "tooltips") return list && value.every(v=>typeof v==="string");
+  if (name === "Result" && key === "actions") return objects && unique(value) && value.every(v=>keys(v,["id","label","disabled","primary"]) && id(v) && typeof v.label==="string" && optionalBool(v,"disabled") && optionalBool(v,"primary"));
+  if (name === "Timeline" && key === "items") return objects && unique(value) && value.every(v=>keys(v,["id","title","description","time","dateTime","tone","statusLabel","marker","position"]) && id(v) && typeof v.title==="string" && ["description","time","dateTime","statusLabel","marker"].every(k=>optionalString(v,k)) && (v.tone===undefined||["neutral","info","success","warning","error"].includes(String(v.tone))) && (v.position===undefined||["start","end"].includes(String(v.position))));
   if (name === "AvatarGroup" && key === "items") return objects && value.every(avatar) && unique(value);
   if (name === "Descriptions" && key === "items") return objects && unique(value) && value.every(v =>
     keys(v,["id","label","value","span"]) && id(v) && typeof v.label === "string" &&
@@ -752,6 +764,7 @@ export const invalidExamples: Record<string, Inputs> = {
   Checkbox: { required: true, checked: false },
   Textarea: { required: true, value: "" },
   Number: { maximum: 10, value: 11 },
+  Rate: {required:true,value:0},
   Slider: { maximum: 100, value: 101 },
   Date: { required: true, value: "" },
   Time: { required: true, value: "" },

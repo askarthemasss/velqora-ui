@@ -240,6 +240,23 @@
           }
         }
       }
+    },
+    "feedback-display-tests": {
+      "root": "tests/feedback-display",
+      "sourceRoot": "tests/feedback-display",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/feedback-display/main.ts",
+            "tsConfig": "tests/feedback-display/tsconfig.json",
+            "index": "tests/feedback-display/index.html",
+            "outputPath": "dist/feedback-display-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }
