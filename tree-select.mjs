@@ -107,7 +107,7 @@ try{
   await text('retained-model','disabled|unknown');await page.keyboard.press('Escape');
   await target('retained-allow').click();await retainedClear.click();await text('retained-model','disabled');
   await target('retained-page').click();await retainedClear.waitFor();
-  await target('retained-load').click();assert.equal(await retainedClear.isEnabled(),false);
+  await target('retained-load').click();await page.waitForFunction(()=>document.querySelector('#retained .vq-clear')?.disabled===true);
   await target('retained-load').click();await retainedClear.click();await text('retained-model','');
   await choose('retained','Enabled now');await text('retained-model','disabled');
   await target('retained-reset').click();await text('retained-model','');
