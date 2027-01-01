@@ -78,6 +78,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <button id="toggle-reset" (click)="multiToggleControl.reset(['a'])">Reset toggle</button>
  </section>
  <section id="local-range-fixture">
+   <vq-date-range id="shared-range" label="Shared range" [(value)]="sharedDates" [showRangeCalendar]="true" [disabledDate]="dateUnavailable" [disabledRange]="rangeUnavailable" [firstDayOfWeek]="1" (keydown.f2)="sharedDates.set(['2027-01-03','2027-01-04'])"/><output id="shared-model">{{sharedDates().join(',')}}</output>
+   <vq-date id="policy-date" label="Policy date" [(value)]="policyDate" [disabledDate]="dateUnavailable"/><output id="policy-date-model">{{policyDate()}}</output>
+   <vq-time id="policy-time" label="Policy time" [(value)]="policyTime" [hourStep]="2" [minuteStep]="15" hourFormat="12" [disabledTime]="timeUnavailable"/><output id="policy-time-model">{{policyTime()}}</output>
    <vq-date-range id="date-range" label="Stay" startLabel="Check in" endLabel="Check out" [(value)]="dates" (committed)="dateCommits.update(v=>v+1)" />
    <output id="date-range-model">{{dates().join(',')}}|{{dateCommits()}}</output>
    <vq-time-range id="time-range" label="Shift" [(value)]="times" [allowOvernight]="overnight()" />
@@ -342,6 +345,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ sharedDates=signal<[string,string]>(['2026-12-28','2026-12-31']);policyDate=signal('2026-12-29');policyTime=signal('08:00');
+ dateUnavailable=(date:string)=>date==='2026-12-30';rangeUnavailable=(range:{start:string;end:string})=>range.start==='2026-12-29'&&range.end==='2026-12-31';timeUnavailable=(time:string)=>time==='10:30';
+
  persistReverse=signal(false);persistOrder(first:any,second:any){const items=[{id:"a",label:"Overview with long label",content:first},{id:"b",label:"Settings with long label",content:second},{id:"c",label:"History and auditing",content:"Third panel"},{id:"d",label:"Final and delivery information",content:"Last panel"}];return this.persistReverse()?[...items].reverse():items;}
  persistDir=signal<"ltr"|"rtl">("ltr");persistSelected=signal<string|null>("a");
  groupedOptions:readonly VqOption[]=[{id:"a",label:"Alpha",group:"First group",description:"Primary",icon:"check"},{id:"b",label:"Beta",group:"First group"},{id:"c",label:"Charlie",group:"Second group"},{id:"a",label:"Duplicate",group:"Second group"}];

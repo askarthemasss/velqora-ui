@@ -1,3 +1,5 @@
+import {VqCalendar,type VqCalendarRange} from './calendar';
+import {VqOverlay} from './overlay';
 import {
   Component, afterNextRender, inject, Injector, APP_ID, viewChild, contentChild, afterRenderEffect,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
@@ -2355,8 +2357,8 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (!raw) return "";
     const iso = normalizedDate(raw);
     const day = iso && dateDay(iso), min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
-    const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : !this.valid(iso) ? "step" : null;
-    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : "Choose a date within the allowed range and step.") : "";
+    const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : this.disabledDate()?.(iso) ? "custom" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : kind==="custom"?this.unavailableDateText():"Choose a date within the allowed range and step.") : "";
   });
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
@@ -2395,7 +2397,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     // The base handles common constraints; only revalidate additional
     // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
     // touched state. Revalidating those outputs creates a refresh loop.
-    if (changes["value"] || changes["pickerMode"] || changes["errorText"]) this.validatorChanged();
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]||changes["disabledDate"]||changes["unavailableDateText"]) {this.validatorChanged();this.refreshValidation();}
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
@@ -2438,6 +2440,8 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   }
 
   /** Locale of the calendar heading, day labels and weekdays; ISO model stays unchanged. */
+  disabledDate=input<(date:string)=>boolean>();
+  unavailableDateText=input("Choose an available date.");
   locale = input("en");
   /** 0=Sunday, 1=Monday, ... 6=Saturday. */
   firstDayOfWeek = input(0, {transform:numberAttribute});
@@ -2571,7 +2575,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   valid(v: string) {
     const day = dateDay(v); if (day === null) return false;
     const min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
-    return (min === null || day >= min) && (max === null || day <= max) && stepMatches(day - (min ?? 0), this.step(), 1);
+    return !this.disabledDate()?.(v) && (min === null || day >= min) && (max === null || day <= max) && stepMatches(day - (min ?? 0), this.step(), 1);
   }
   minimum = input<number | string>();
   maximum = input<number | string>();
@@ -2665,6 +2669,7 @@ const millisToLocalTime = (millis: number) => {
                 (keydown.enter)="apply(trigger); $event.preventDefault()" />
             </label>
             @if (preciseError()) { <small role="alert">{{ preciseError() }}</small> }
+            @if(precisionPolicyActive()&&pickerVariant()==='slider'){<small role="status">{{precisionPolicyText()}}</small>}
             @if (pickerVariant() === 'slider' && precisionSlotCount() > 0) {
               <div class="vq-time-sliders vq-precise-slider">
                 <label>
@@ -2716,7 +2721,7 @@ const millisToLocalTime = (millis: number) => {
               <div class="vq-time-choices" [class.vq-time-wheel]="pickerVariant() === 'wheel'">
                 <label>{{ labels().hour }}
                   <select [attr.aria-label]="labels().hour" [attr.size]="pickerVariant() === 'wheel' ? 5 : null" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="selectedHour()" (change)="setHour($any($event.target).value)">
-                    @for (h of hours; track h) { <option [value]="h" [selected]="selectedHour() === h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
+                    @for (h of hours; track h) { <option [value]="h" [selected]="selectedHour() === h" [disabled]="!enabledHours().has(h)">{{ hourLabel(h) }}</option> }
                   </select>
                 </label>
                 <label>{{ labels().minute }}
@@ -2744,6 +2749,11 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
   pickerVariant = input<"slider" | "list" | "wheel">("list");
+  hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');
+  disabledTime=input<(time:string)=>boolean>();unavailableTimeText=input("Choose an available time.");
+  hourLabel(value:string){const hour=Number(value);return this.hourFormat()==='12'?String(hour%12||12)+' '+(hour<12?'AM':'PM'):value;}
+  private normalizedIncrement(value:number,max:number){return Number.isFinite(value)?Math.max(1,Math.min(max,Math.trunc(value))):1;}
+
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
   labels = computed(() => {
     const custom = this.pickerLabels();
@@ -2782,8 +2792,8 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const iso = normalizedTime(raw);
     const millis = iso && timeMillis(iso), min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
     const overnight = min !== null && max !== null && min > max;
-    const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : !this.valid(iso) ? "step" : null;
-    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : "Choose a time within the allowed range and step.") : "";
+    const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : this.disabledTime()?.(iso) ? "custom" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : kind==="custom"?this.unavailableTimeText():"Choose a time within the allowed range and step.") : "";
   });
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
@@ -2831,7 +2841,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     // The base handles common constraints; only revalidate additional
     // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
     // touched state. Revalidating those outputs creates a refresh loop.
-    if (changes["value"] || changes["pickerMode"] || changes["errorText"]) this.validatorChanged();
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]||changes["hourStep"]||changes["minuteStep"]||changes["disabledTime"]||changes["unavailableTimeText"]) {this.validatorChanged();this.refreshValidation();}
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
@@ -2888,7 +2898,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   preciseError = computed(() => {
     if (!this.preciseDraft()) return "";
     const value = normalizedTime(this.preciseDraft());
-    return !value ? "Enter a valid time (HH:mm:ss)." : !this.valid(value) ? "Choose a time within the allowed range and step." : "";
+    return !value ? "Enter a valid time (HH:mm:ss)." : this.disabledTime()?.(value)?this.unavailableTimeText():!this.valid(value) ? "Choose a time within the allowed range and step." : "";
   });
   enabledHours = computed(() => new Set(this.hours.filter(h => this.minutes.some(m => this.allowed(h, m)))));
   hourChoices = computed(() => [...this.enabledHours()]);
@@ -2914,7 +2924,10 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   // For exact second/millisecond grids, calculate at most two arithmetic
   // intervals instead of allocating a slot for every millisecond of a day.
   // Non-integer-millisecond steps remain supported by the typed editor.
+  precisionPolicyText=input("Use precise text entry when custom time availability is enabled.");
+  precisionPolicyActive=computed(()=>!!this.disabledTime()||this.normalizedIncrement(this.hourStep(),23)!==1||this.normalizedIncrement(this.minuteStep(),59)!==1);
   private precisionRanges = computed(() => {
+    if(this.precisionPolicyActive())return [];
     const supplied = this.step();
     const rawStep = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied * 1000 : 60000;
     const step = Math.round(rawStep);
@@ -2965,7 +2978,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const value = normalizedTime(this.current() ?? "");
     if (this.precise()) {
       const min = normalizedTime(String(this.minimum() ?? ""));
-      this.preciseDraft.set(value && this.valid(value) ? value : min && this.valid(min) ? min : this.precisionValueAt(0) || value || "");
+      this.preciseDraft.set(value && this.valid(value) ? value : min && this.valid(min) ? min : this.precisionValueAt(0) || "");
     } else {
       const h = value?.slice(0, 2) || "";
       const hour = this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00";
@@ -2982,7 +2995,8 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
     const range = min !== null && max !== null && min > max ? millis >= min || millis <= max : (min === null || millis >= min) && (max === null || millis <= max);
     const step = this.step();
-    return range && stepMatches(millis - (min ?? 0), step === undefined ? undefined : step * 1000, 60000);
+    const hour=Number(v.slice(0,2)),minute=Number(v.slice(3,5));
+    return !this.disabledTime()?.(v)&&hour%this.normalizedIncrement(this.hourStep(),23)===0&&minute%this.normalizedIncrement(this.minuteStep(),59)===0&&range && stepMatches(millis - (min ?? 0), step === undefined ? undefined : step * 1000, 60000);
   }
   allowed(h: string, m: string) { return this.valid(h + ":" + m); }
   minimum = input<number | string>();
@@ -3062,17 +3076,52 @@ abstract class VqLocalRangeControl extends VqControl<VqLocalRange> {
 }
 const dateRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
 @if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
-<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
-<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
-</div>${fieldAffixes}</div></fieldset>${fieldMessages}`;
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+</div>${fieldAffixes}</div>
+@if(showRangeCalendar()){
+ <vq-overlay [open]="calendarOpen()" (openChange)="calendarRequest($event)" [disabled]="blocked()" [triggerLabel]="rangeCalendarLabel()" [ariaLabel]="rangeCalendarLabel()" [autoFocus]="true">
+ <vq-calendar selectionMode="range" [range]="calendarDraft()" (rangeChange)="calendarDraft.set($event)" [min]="minimum()||''" [max]="maximum()||''" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()" [disabledDate]="calendarDisabledDate" [disabledRange]="calendarDisabledRange" [density]="density()" [showClear]="!required()" />
+ @if(!calendarUnchanged()){<p role="status">{{rangeChangedText()}}</p>}
+ <div class="vq-range-calendar-actions"><button type="button" (click)="calendarRequest(false)">{{cancelRangeLabel()}}</button><button type="button" [disabled]="!calendarCanApply()" (click)="applyRange()">{{applyRangeLabel()}}</button></div>
+ </vq-overlay>
+}
+</fieldset>${fieldMessages}`;
 const timeRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
 @if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
-<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-time #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()"/>
-<vq-time #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()"/>
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-time #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()" [hourStep]="hourStep()" [minuteStep]="minuteStep()" [hourFormat]="hourFormat()" [disabledTime]="disabledTime()"/>
+<vq-time #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()" [hourStep]="hourStep()" [minuteStep]="minuteStep()" [hourFormat]="hourFormat()" [disabledTime]="disabledTime()"/>
 </div>${fieldAffixes}</div></fieldset>${fieldMessages}`;
-@Component({selector:'vq-date-range',changeDetection:CD.OnPush,imports:[VqDate,VqTooltipDirective],styles:[localRangeStyles],
+@Component({selector:'vq-date-range',changeDetection:CD.OnPush,imports:[VqDate,VqTooltipDirective,VqCalendar,VqOverlay],styles:[localRangeStyles,` .vq-range-calendar-actions{display:flex;justify-content:end;gap:.5rem;flex-wrap:wrap;margin-block-start:.5rem} .vq-range-calendar-actions button{min-height:var(--_vq-size);min-width:var(--_vq-target);padding:.4rem .6rem;border-radius:var(--r);border:1px solid var(--edge);background:var(--vq-surface,Canvas);color:inherit} .vq-range-calendar-actions button:disabled{opacity:.55} `],
   providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqDateRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqDateRange)}],template:dateRangeTemplate})
 export class VqDateRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
+  showRangeCalendar=input(false);
+  rangeCalendarLabel=input("Choose date range");applyRangeLabel=input("Apply range");cancelRangeLabel=input("Cancel");rangeChangedText=input("Range changed. Reopen the calendar.");
+  locale=input('en-US');firstDayOfWeek=input(0,{transform:numberAttribute});
+  disabledDate=input<(date:string)=>boolean>();disabledRange=input<(range:VqCalendarRange)=>boolean>();
+  calendarOpen=signal(false);calendarDraft=signal<VqCalendarRange>({start:'',end:''});private calendarBaseline=signal<VqLocalRange>(['','']);
+  calendarUnchanged=computed(()=>this.committedValuesEqual(this.calendarBaseline(),this.current()));
+  readonly calendarDisabledDate=(value:string)=>{
+    const point=this.parse(value),min=this.minimum()?this.parse(this.minimum()!):null,max=this.maximum()?this.parse(this.maximum()!):null,step=this.step();
+    return point===null||(min!==null&&point<min)||(max!==null&&point>max)||!!this.disabledDate()?.(value)||!!(step&&step>0&&Number.isFinite(step)&&!decimalStepMatches(point,min??0,step));
+  };
+  readonly calendarDisabledRange=(range:VqCalendarRange)=>!!this.disabledRange()?.(range);
+  calendarCanApply=computed(()=>{
+    if(this.blocked()||!this.calendarUnchanged())return false;
+    const {start,end}=this.calendarDraft();
+    if(!start&&!end)return !this.required();
+    if(!start||(!end&&(this.required()||!this.allowOpenEnded())))return false;
+    if(this.calendarDisabledDate(start)||end&&(this.calendarDisabledDate(end)||start>end))return false;
+    return !this.calendarDisabledRange({start,end});
+  });
+  calendarRequest(open:boolean){if(open&&!this.blocked()){const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
+  applyRange(){if(!this.calendarCanApply())return;const draft=this.calendarDraft();this.commit([draft.start,draft.end]);this.startEditor()?.reset();this.endEditor()?.reset();this.calendarOpen.set(false);}
+  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{
+    const base=super.validationIssue(value);if(base)return base;
+    const [start,end]=value;if(start&&this.disabledDate()?.(start)||end&&this.disabledDate()?.(end))return issue('custom','Choose an available date.');
+    if(start&&this.disabledRange()?.({start,end}))return issue('custom','This date range is unavailable.');return null;
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['disabledDate']||changes['disabledRange'])this.refreshValidation();}
   protected parse(value:string){return dateDay(value);}
   protected stepOrigin(){return 0;}
   protected stepUnit(){return 1;}
@@ -3082,6 +3131,9 @@ export class VqDateRange extends VqLocalRangeControl implements FormValueControl
 export class VqTimeRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
   pickerVariant=input<'slider'|'list'|'wheel'>('list');
   allowOvernight=input(false);
+  hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');disabledTime=input<(time:string)=>boolean>();
+  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;const h=Number.isFinite(this.hourStep())?Math.max(1,Math.min(23,Math.trunc(this.hourStep()))):1,m=Number.isFinite(this.minuteStep())?Math.max(1,Math.min(59,Math.trunc(this.minuteStep()))):1;return value.some(v=>!!v&&(this.disabledTime()?.(v)||Number(v.slice(0,2))%h!==0||Number(v.slice(3,5))%m!==0))?issue('custom','Choose available range endpoints matching the time increments.'):null;}
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['hourStep']||changes['minuteStep']||changes['disabledTime'])this.refreshValidation();}
   protected parse(value:string){return timeMillis(value);}
   protected stepOrigin(){return 0;}
   protected stepUnit(){return 1000;}

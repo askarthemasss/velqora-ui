@@ -848,9 +848,9 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('DateRange0'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
+          />} @case('DateRange2'){<vq-date-range label="Stay" [value]="['2026-12-28','2026-12-31']" [showRangeCalendar]="true" [firstDayOfWeek]="1"/>} @case('DateRange0'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
 @case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
-@case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
+@case('TimeRange2'){<vq-time-range label="Shift" [value]="['08:00','16:15']" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
 @case('TimeRange1'){<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>}
 @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
           @case('RangeSlider1'){<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>}
@@ -894,7 +894,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time0'){<vq-time
+          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time11'){<vq-time label="Appointment" value="08:15" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('Time0'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"

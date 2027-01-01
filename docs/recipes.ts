@@ -351,10 +351,12 @@ export const recipes: Record<
   DateRange:[
     {title:"Date bounds",example:`<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>`,desc:"Use local dates; both accessible calendar controls respect shared bounds."},
     {title:"Reversed dates",example:`<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>`,desc:"An invalid reversed range is disclosed rather than silently reordered."},
+    {"title": "Shared transactional range selection", "example": "<vq-date-range label=\"Stay\" [value]=\"['2026-12-28','2026-12-31']\" [showRangeCalendar]=\"true\" [firstDayOfWeek]=\"1\"/>", "desc": "Try the live configuration; local ISO model stays unchanged. Shared calendar applies a draft only on confirmation; time inputs enforce their independent increments."},
   ],
   TimeRange:[
     {title:"Working hours",example:`<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>`,desc:"Default simple dropdown for both endpoints."},
     {title:"Overnight",example:`<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>`,desc:"Explicitly permit end time before start for overnight ranges."},
+    {"title": "Independent hour and minute increments", "example": "<vq-time-range label=\"Shift\" [value]=\"['08:00','16:15']\" [hourStep]=\"2\" [minuteStep]=\"15\" hourFormat=\"12\"/>", "desc": "Try the live configuration; local ISO model stays unchanged. Shared calendar applies a draft only on confirmation; time inputs enforce their independent increments."},
   ],
   RangeSlider: [
     {title:"Bounds and increments",example:'<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>',desc:"Choose two ordered numeric endpoints on one track."},
@@ -457,6 +459,7 @@ export const recipes: Record<
     { title: "Actual validation and correction", example: "<vq-time label=\"Start time\" minimum=\"09:00\" maximum=\"18:00\" value=\"08:30\" validationMode=\"always\" />", desc: "The initial value precedes business hours. Choose an allowed time and apply." },
     { title: "Classic dropdown picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"list\" />", desc: "Compact hour/minute dropdowns are the default. Omit pickerVariant for the same result; select native options, then Apply to commit. Slider and wheel remain explicit alternatives." },
     { title: "Classic wheel picker", example: "<vq-time label=\"Start time\" value=\"09:30\" pickerVariant=\"wheel\" />", desc: "Opt into the original scrolling hour/minute column design. Choose pickerVariant=\"slider\" for sliders or omit pickerVariant for the compact dropdown default. All three use the same Apply/Clear/Cancel transaction." },
+    {"title": "12-hour labels and independent increments", "example": "<vq-time label=\"Appointment\" value=\"08:15\" [hourStep]=\"2\" [minuteStep]=\"15\" hourFormat=\"12\"/>", "desc": "Try the live configuration; local ISO model stays unchanged. Shared calendar applies a draft only on confirmation; time inputs enforce their independent increments."},
   ],
   Color: [
     {
