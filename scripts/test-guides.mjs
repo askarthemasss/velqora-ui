@@ -67,7 +67,7 @@ for(const path of expected){
   }
   if(path==='/components/') assert.match(html,/id="performance".*@defer/s);
   if(path.startsWith('/components/')&&path!=='/components/'){
-    assert.match(html,/import \{ Component/);
+    assert.match(html,/import\s+\{\s*Component/);
     assert.match(html,/npm install velqora-ui/);
     assert.match(html,/Inputs, models and outputs/);
     assert.match(html,/Usage and accessibility recipes/);

@@ -64,8 +64,15 @@ try {
         const recipes = p.locator(".recipes > nav button");
         for(let i=0;i<await recipes.count();i++) {
           await recipes.nth(i).click();
-          await contrast(p.locator(".demo vq-badge span"),"badge "+i+" "+dark);
-          contrastChecks++;
+          const badge=p.locator(".demo vq-badge");
+          const mode=await badge.getAttribute("data-mode");
+          if(mode==="dot"){
+            await badge.locator(".vq-badge-count").waitFor();
+            assert.ok(await badge.getByRole("button").getAttribute("aria-describedby"),"status dot describes its focused anchor");
+          }else{
+            await contrast(badge.locator(mode==="count"?".vq-badge-count":".vq-badge-anchor"),"badge "+i+" "+dark);
+            contrastChecks++;
+          }
         }
       }
       if (hash === "#Card") {
