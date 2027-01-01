@@ -171,9 +171,9 @@ const components: Record<string, Type<unknown>> = {
               </button>
             } @else if(name() === "FormField"){
               <vq-form-field [label]="text('label')" [controlId]="text('controlId')" [ariaDescribedBy]="text('ariaDescribedBy')" [hint]="text('hint')" [errorText]="text('errorText')" [warningText]="text('warningText')" [helpText]="text('helpText')" [helpPosition]="$any(config().helpPosition ?? 'top')"
-                [required]="config().required===true" [invalid]="config().invalid===true" [disabled]="config().disabled===true" [pending]="config().pending===true" [pendingText]="text('pendingText') || 'Checking…'"
+                [required]="config().required===true" [invalid]="config().invalid===true" [manualDisabled]="config().manualDisabled===true" [pending]="config().pending===true" [pendingText]="text('pendingText') || 'Checking…'"
                 [submitted]="config().submitted===true" [validationMode]="$any(config().validationMode ?? 'input')" [density]="$any(config().density ?? 'regular')" [appearance]="$any(config().appearance ?? 'outline')">
-                <input #vqField type="text" required [disabled]="config().disabled===true" />
+                <input #vqField type="text" required [disabled]="config().manualDisabled===true" />
               </vq-form-field>
             } @else {
               <ng-container #mount></ng-container>

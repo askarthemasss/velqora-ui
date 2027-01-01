@@ -25,6 +25,16 @@ try{
   assert.equal(await native.locator(".vq-public-help vq-icon").count(),1);
   await input.fill("team@example.org");await native.getByRole("alert").waitFor({state:"detached"});
   assert.ok((await input.getAttribute("aria-describedby")).includes("existing-description"));
+  await page.locator("#change-description").click();
+  await page.waitForFunction(()=>document.querySelector("#public-field-native input")?.getAttribute("aria-describedby")?.includes("next-description"));
+  const updated=(await input.getAttribute("aria-describedby")).split(" ");
+  assert.ok(updated.includes("existing-description")&&!updated.includes("first-description"));
+  await page.locator("#disable-public-native").click();
+  await page.waitForFunction(()=>document.querySelector("#public-field-native input")?.disabled&&document.querySelector("#public-field-native .vq-public-frame")?.dataset.disabled==="true");
+  const nativeSubmit=page.locator("#public-field-native-submit");
+  assert.equal(await nativeSubmit.getByRole("alert").count(),0);
+  await page.locator("#public-native-submit").click();await nativeSubmit.getByRole("alert").waitFor();
+  await page.locator("#public-native-reset").click();await nativeSubmit.getByRole("alert").waitFor({state:"detached"});
   const reactive=page.locator("#public-field-reactive");
   assert.equal(await reactive.locator("label").evaluate(e=>e.control?.id),"owner-email");
   await reactive.locator("input").fill("invalid");

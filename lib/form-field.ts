@@ -82,7 +82,8 @@ export class VqFormField {
   helpPosition=input<VqTooltipPosition>('top');
   required=input(false);
   invalid=input(false);
-  disabled=input(false);
+  /** Manual presentation state for a caller-owned custom editor only. */
+  manualDisabled=input(false);
   pending=input(false);
   pendingText=input('Checking…');
   submitted=input(false);
@@ -103,8 +104,9 @@ export class VqFormField {
   private legacyOwner:AbstractFormDirective|NgForm|null=null;
   private subscription?:Subscription;private ownerSubscription?:Subscription;
   private attached:NativeField|null=null;
+  private ownedDescriptions=new Set<string>();
   private cleanupNative=()=>{};
-  effectiveDisabled=computed(()=>this.disabled()||this.state().disabled||!!this.signalRef()?.state().disabled());
+  effectiveDisabled=computed(()=>nativeField(this.fieldRef()?.nativeElement) ? this.state().disabled||!!this.signalRef()?.state().disabled() : this.manualDisabled());
   requiredIndicator=computed(()=>this.required()||this.state().required||!!this.signalRef()?.state().required());
   effectivePending=computed(()=>!this.effectiveDisabled()&&(this.pending()||this.state().pending||!!this.signalRef()?.state().pending()));
   effectiveInvalid=computed(()=>!this.effectiveDisabled()&&(this.invalid()||this.state().invalid||!!this.signalRef()?.state().invalid()));
@@ -126,8 +128,10 @@ export class VqFormField {
         if(!element)return;
         this.nativeId.set(element.id||generated);
         if(!element.id)element.id=generated;
-        const previous=(element.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&!id.startsWith(this.prefix+'-'));
-        const tokens=[...new Set([...previous,...(descriptions??'').split(/\s+/).filter(Boolean)])];
+        const previous=(element.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&!this.ownedDescriptions.has(id));
+        const incoming=(descriptions??'').split(/\s+/).filter(Boolean);
+        this.ownedDescriptions=new Set(incoming.filter(id=>!previous.includes(id)));
+        const tokens=[...new Set([...previous,...incoming])];
         if(tokens.length)element.setAttribute('aria-describedby',tokens.join(' '));else element.removeAttribute('aria-describedby');
         if(invalid)element.setAttribute('aria-invalid','true');else element.removeAttribute('aria-invalid');
         this.sync();
@@ -152,7 +156,7 @@ export class VqFormField {
     this.sync();
   }
   private attach(element:NativeField|null,id:string){
-    this.cleanupNative();this.attached=element;
+    this.cleanupNative();this.attached=element;this.ownedDescriptions.clear();
     this.localTouched.set(false);this.localDirty.set(false);this.localSubmitted.set(false);
     if(!element){this.nativeId.set('');return;}
     const originalId=element.id,originalDescription=element.getAttribute('aria-describedby'),originalInvalid=element.getAttribute('aria-invalid');
@@ -163,10 +167,18 @@ export class VqFormField {
     const submit=()=>{if(!this.legacyControl||this.legacyOwner){this.localSubmitted.set(true);this.sync();}};
     const reset=()=>queueMicrotask(()=>{if(!this.destroy.destroyed){this.localDirty.set(false);this.localTouched.set(false);this.localSubmitted.set(false);this.sync();}});
     const form=element.form;
+    const observer=new MutationObserver(()=>this.sync());
+    observer.observe(element,{attributes:true,attributeFilter:['disabled','required','pattern','type','min','max','step','minlength','maxlength','readonly']});
+    // A native constraint failure prevents submit from even reaching the form.
+    // Treat the browser's explicit validation attempt as submission for native
+    // editors only; Angular owns its own validation and submit events.
+    const invalid=()=>{if(form&&!this.legacyControl&&!this.signalRef()){this.localSubmitted.set(true);this.sync();}};
+    element.addEventListener('invalid',invalid);
     element.addEventListener('input',input);element.addEventListener('change',input);element.addEventListener('blur',blur);
     form?.addEventListener('submit',submit);form?.addEventListener('reset',reset);
     this.cleanupNative=()=>{
-      element.removeEventListener('input',input);element.removeEventListener('change',input);element.removeEventListener('blur',blur);
+      observer.disconnect();
+      element.removeEventListener('invalid',invalid);element.removeEventListener('input',input);element.removeEventListener('change',input);element.removeEventListener('blur',blur);
       form?.removeEventListener('submit',submit);form?.removeEventListener('reset',reset);
       if(!originalId&&element.id===id)element.removeAttribute('id');
       if(originalDescription===null)element.removeAttribute('aria-describedby');else element.setAttribute('aria-describedby',originalDescription);

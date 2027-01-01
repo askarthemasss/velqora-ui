@@ -110,9 +110,16 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="restore-city" (click)="sortColumns.set(['city','name'])">Restore city</button>
  <section id="form-field-fixture">
  <span id="existing-description">Existing description</span>
- <vq-form-field id="public-field-native" label="Native email" hint="Company address" helpText="Use work account" warningText="Check domain">
-   <span vqPrefix>@</span><input #vqField type="email" required aria-describedby="existing-description"/><span vqSuffix>mail</span>
+ <span id="first-description">First</span><span id="next-description">Next</span>
+ <vq-form-field id="public-field-native" [ariaDescribedBy]="publicDescription()" label="Native email" hint="Company address" helpText="Use work account" warningText="Check domain">
+   <span vqPrefix>@</span><input #vqField type="email" required [disabled]="publicDisabled()" aria-describedby="existing-description"/><span vqSuffix>mail</span>
  </vq-form-field>
+ <button id="change-description" (click)="publicDescription.set('next-description')">Change description</button>
+ <button id="disable-public-native" (click)="publicDisabled.set(true)">Disable native input</button>
+ <form ngNoForm id="native-public-form">
+   <vq-form-field id="public-field-native-submit" label="Native submit" validationMode="submit"><input #vqField type="email" required/></vq-form-field>
+   <button type="submit" id="public-native-submit">Submit native</button><button type="reset" id="public-native-reset">Reset native</button>
+ </form>
  <form [formGroup]="publicGroup" id="public-form">
  <vq-form-field id="public-field-reactive" label="Reactive email" validationMode="submit"><input #vqField id="owner-email" type="email" formControlName="email"/></vq-form-field>
  <button type="submit" id="public-submit">Submit</button><button type="reset" id="public-reset">Reset</button>
@@ -266,6 +273,7 @@ class Consumer {
  intl=signal('');
  sortColumns=signal<readonly string[]>(['city','name']);
  sortRows=[{id:'a',city:'B',name:'First'},{id:'b',city:'A',name:'Second'}];
+ publicDescription=signal('first-description');publicDisabled=signal(false);
  publicGroup=new FormGroup({email:new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.email]})});
  publicData=signal({email:''});publicFields=form(this.publicData,p=>{required(p.email);email(p.email);});
  labelPickerMode=signal<'native'|'custom'>('custom');
