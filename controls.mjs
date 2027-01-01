@@ -14,7 +14,7 @@ const autocompleteInjector = createEnvironmentInjector([{provide:DOCUMENT,useVal
 let count = 0;
 for (const Component of Object.values(ui)) {
   if (!(Component.prototype instanceof ui.VqControl)) continue;
-  const c = runInInjectionContext(Component === ui.VqAutocomplete ? autocompleteInjector : injector, () => new Component());
+  const c = runInInjectionContext([ui.VqAutocomplete,ui.VqRate].includes(Component) ? autocompleteInjector : injector, () => new Component());
   const changes = [];
   let touched = 0;
   c.registerOnChange((x) => changes.push(x));
@@ -23,7 +23,7 @@ for (const Component of Object.values(ui)) {
     ? true
     : [ui.VqMultiSelect,ui.VqChips].includes(Component)
       ? ["dev"]
-      : [ui.VqSlider, ui.VqNumber].includes(Component)
+      : [ui.VqSlider, ui.VqNumber,ui.VqRate].includes(Component)
         ? 5
         : "dev";
   c.writeValue(sample);
@@ -115,5 +115,5 @@ for (const cva of [false, true]) {
 }
 autocompleteInjector.destroy();
 injector.destroy();
-assert.equal(count, 21);
+assert.equal(count, 22);
 console.log(count, "CVA contracts passed");
