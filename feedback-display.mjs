@@ -9,7 +9,7 @@ execFileSync('node_modules/.bin/ng',['build','feedback-display-tests'],{stdio:'i
 const root=resolve('dist/feedback-display-tests/browser');
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');const path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));if(!path.startsWith(root+sep)){res.writeHead(404).end();return}try{res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'application/octet-stream'}).end(await readFile(path))}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/workspace/scratch/ac84c29087e1/velqora-overlay-review/velqora-surface-work/.surface-browser/chromium',args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
 let count=0;
 try{for(const width of [320,390,768,1280])for(const colorScheme of ['light','dark'])for(const rtl of [false,true]){
  const page=await browser.newPage({viewport:{width,height:900},colorScheme});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('vq-rate').first().waitFor();await page.evaluate(({rtl,colorScheme})=>{document.documentElement.dir=rtl?'rtl':'ltr';document.documentElement.style.colorScheme=colorScheme},{rtl,colorScheme});
