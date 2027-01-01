@@ -25,6 +25,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
+  Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
+  Affix:{inputs:{offset:4}},
   Splitter:{inputs:{size:50}},
   Overlay:{inputs:{triggerLabel:"Details",placement:"end"},content:"Projected details"},
   VirtualList:{inputs:{items:Array.from({length:20},(_,i)=>({id:String(i),label:"Item "+(i+1)})),viewportHeight:220}},
@@ -289,7 +291,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
     const required = origin === "input.required",
       model = origin === "model";
     if (
-      (excluded.has(key) && !(key in seed)) ||
+      (excluded.has(key) && !(key in seed)) || (name==="Anchor"&&key==="scrollContainer") ||
       (["Password","Otp"].includes(name) && key === "value")
     )
       continue;
@@ -471,6 +473,8 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
   if(tag==="vq-focus-scope")return text+" #scope><button type=\"button\">First</button><button type=\"button\" (click)=\"scope.active.set(false)\">Release</button></vq-focus-scope>";
+  if(tag==="vq-anchor")return '<div #anchorRegion style="height:16rem;overflow:auto">\n'+text+' [scrollContainer]="anchorRegion" />'+(Array.isArray(inputs.items)?inputs.items.map((item:any)=>'<section id="'+escapedAttribute(String(item.id??''))+'" style="min-height:12rem">'+escapedAttribute(String(item.label??''))+'</section>').join(''):'')+'</div>';
+  if(tag==="vq-affix")return '<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div>'+text+'><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>';
   if(tag==="vq-splitter")return text+"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>";
   if(tag==="vq-notice-host")return '<button type="button" (click)="notices.enqueue(\'Saved\', {action: \'Undo\'}); notices.enqueue(\'Ready\')">Queue notifications</button>\n'+text+" />";
   if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\"" + (inputs.required===true ? " required" : "") + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";
@@ -627,7 +631,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
-  if(["VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;
+  if(["Anchor","VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;
   if(name==="Cascader"&&key==="value")return Array.isArray(value)&&value.every(v=>typeof v==="string");
   if(name==="Cascader"&&key==="options"){
     const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<20&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","children","disabled","loading","hasChildren"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&["disabled","loading","hasChildren"].every(k=>optionalBool(v,k))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;

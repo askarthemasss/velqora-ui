@@ -1,9 +1,10 @@
 import { Component,signal } from "@angular/core";
+import {VqAnchor,VqAffix} from "../../lib/navigation";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -39,6 +40,11 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <button id="switch-floating" (click)="floatingMode.set(floatingMode()==='over'?'push':'over')">Switch floating mode</button>
     <vq-layout id="floating-layout" [sidebarMode]="floatingMode()" [compactMode]="floatingMode()" [side]="side()" [(sidebarOpen)]="floatingOpen" [(compactSidebarOpen)]="floatingCompactOpen" headerText="Project" sidebarText="Navigation"><article style="min-height:220px"><button id="floating-content">Main action</button><p>Content remains available when the sidebar closes.</p></article></vq-layout>
     <vq-layout id="text-layout" headerText="Text header" sidebarText="Text sidebar" footerText="Text footer" [breakpoint]="240">Content text</vq-layout>
+    <div id="nav-region" #navRegion style="height:180px;overflow:auto;border:4px solid transparent">
+      <vq-anchor [items]="[{id:'section-one',label:'One'},{id:'section-two',label:'Two'},{id:'section-three',label:'Disabled',disabled:true}]" [scrollContainer]="navRegion" [(activeId)]="anchorActive" (activated)="anchorEvent.set($event)"/>
+      <section id="section-one" style="height:240px">First section</section><section id="section-two" style="height:240px">Second section</section><section id="section-three" style="height:240px">Disabled section</section>
+    </div><output id="anchor-active">{{anchorActive()}}</output><output id="anchor-event">{{anchorEvent()}}</output>
+    <div id="affix-region" style="height:160px;overflow:auto;border:4px solid transparent"><div style="height:90px">Before</div><vq-affix [offset]="4" (affixedChange)="affixed.set($event)"><button type="button">Sticky</button></vq-affix><div style="height:300px">After</div></div><output id="affix-state">{{affixed()}}</output>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -48,6 +54,7 @@ class App {
  dark=signal(false);rtl=signal(false);event=signal("");pressed=signal(false);allDisabled=signal(false);backCount=signal(0);backDisabled=signal(false);
  narrowLayout=signal(false);side=signal<"start"|"end">("start");open=signal(true);compactOpen=signal(false);mode=signal(false);
  floatingMode=signal<"over"|"push">("over");floatingOpen=signal(false);floatingCompactOpen=signal(false);
+ anchorActive=signal<string|null>(null);anchorEvent=signal("");affixed=signal(false);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

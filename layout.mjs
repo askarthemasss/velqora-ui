@@ -114,6 +114,18 @@ try{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
     await floating.locator(".vq-layout-close").click();await floatAside.waitFor({state:"hidden"});
     assert.equal(await floatContent.getAttribute("inert"),null);
+    const anchor=l("#nav-region vq-anchor");
+    await page.waitForFunction(()=>document.querySelector("#anchor-active").textContent==="section-one");
+    assert.equal(await anchor.getByRole("link",{name:"One"}).getAttribute("aria-current"),"location");
+    assert.equal(await anchor.getByRole("link",{name:"Disabled"}).count(),0);
+    await anchor.getByRole("link",{name:"Two"}).click();
+    await page.waitForFunction(()=>document.querySelector("#anchor-event").textContent==="section-two"&&document.querySelector("#anchor-active").textContent==="section-two");
+    assert.match(page.url(),/#section-two$/);
+    const region=l("#affix-region"),panel=region.locator(".vq-affix-panel");
+    await region.evaluate(e=>{e.scrollTop=140});
+    await page.waitForFunction(()=>document.querySelector("#affix-state").textContent==="true");
+    assert.ok(Math.abs((await panel.boundingBox()).y-(await region.boundingBox()).y-8)<2);
+    await region.evaluate(e=>{e.scrollTop=0});await page.waitForFunction(()=>document.querySelector("#affix-state").textContent==="false");
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");

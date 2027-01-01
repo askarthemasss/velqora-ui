@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -137,7 +137,7 @@ const components: Record<string, Type<unknown>> = {
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter,VqAnchor,VqAffix],
   providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
@@ -182,6 +182,10 @@ const components: Record<string, Type<unknown>> = {
               <vq-focus-scope [active]="config().active===true" (activeChange)="updatePreview('active',$event)" [autoFocus]="config().autoFocus!==false" [restoreFocus]="config().restoreFocus!==false" [escapeReleases]="config().escapeReleases!==false" [ariaLabel]="text('ariaLabel')">
                 <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
               </vq-focus-scope>
+            } @else if(name() === "Anchor"){
+              <div #anchorBox style="height:16rem;overflow:auto" (click)="guardAnchorPreview($event,anchorBox)"><vq-anchor [items]="$any(config().items??[])" [scrollContainer]="anchorBox" [sticky]="config().sticky===true" [offset]="$any(config().offset??0)" [ariaLabel]="text('ariaLabel')||'On this page'" [activeId]="$any(config().activeId??null)" (activeIdChange)="updatePreview('activeId',$event)" (activated)="previewEvent('activated')"/>@for(item of $any(config().items??[]);track item.id){<section [id]="item.id" style="min-height:12rem">{{item.label}}</section>}</div>
+            } @else if(name() === "Affix"){
+              <div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [side]="$any(config().side??'top')" [offset]="$any(config().offset??0)" [zIndex]="$any(config().zIndex??10)" (affixedChange)="previewEvent('affixedChange')"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>
             } @else if(name() === "Splitter"){
               <vq-splitter [size]="$any(config().size??50)" (sizeChange)="updatePreview('size',$event)" [collapsed]="$any(config().collapsed??'none')" (collapsedChange)="updatePreview('collapsed',$event)" (resized)="previewEvent('resized')" [minSize]="$any(config().minSize??10)" [maxSize]="$any(config().maxSize??90)" [step]="$any(config().step??2)" [orientation]="$any(config().orientation??'horizontal')" [height]="text('height')||'20rem'" [ariaLabel]="text('ariaLabel')||'Resize panes'" [disabled]="config().disabled===true" [collapsible]="config().collapsible===true">
                 <div vqStartPane>Start pane</div><div vqEndPane>End pane</div>
@@ -734,6 +738,7 @@ export class StudioCustomizer implements OnInit {
   previewNavigation=signal("");
   updatePreview(key:string,value:Literal){this.config.update(current=>({...current,[key]:value}));this.previewEvent(key+"Change");}
   previewEvent(name:string){if(this.event()===name)this.latestEvent.set(name);}
+  guardAnchorPreview(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===decodeURIComponent(link.getAttribute("href")?.slice(1)??""));if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top;}}
   guardPreviewLink(event:MouseEvent){if(this.name()!=="Button"||!(event.target instanceof HTMLElement||event.target instanceof SVGElement))return;const link=(event.target as Element).closest("a[href]");if(link){event.preventDefault();this.previewNavigation.set("Would navigate to "+link.getAttribute("href"));}}
   feedback = signal("");
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
