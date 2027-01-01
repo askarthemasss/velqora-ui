@@ -42,6 +42,8 @@ try{
     assert.ok(!markup.includes('Finish simulated operation')&&!markup.includes('Close preview'),'preview-only helper never leaks into copied library markup');
     await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
     await p.waitForFunction(tag=>document.querySelector('.builder-stage '+tag+' > button')?.disabled===false,tag);
+    await p.waitForFunction(()=>document.querySelector('#custom-visible')?.checked===false);
+    await p.waitForFunction(()=>document.querySelector('[aria-label="Customized Angular markup"]')?.textContent?.includes('[visible]="false"'));
     const closed=await builder.getByLabel('Customized Angular markup').innerText();
     assert.match(closed,/\[visible\]="false"/);
     assert.match(closed,/\[pending\]="false"/);
@@ -62,6 +64,8 @@ try{
     await p.mouse.click(2,2);assert.equal(await dialog.evaluate(e=>e.open),true,'configured disabled backdrop remains respected');
     if(touch)await closePreview.tap();else{await closePreview.focus();await closePreview.press('Enter');}
     await dialog.waitFor({state:'hidden'});
+    await p.waitForFunction(()=>document.querySelector('#custom-visible')?.checked===false);
+    await p.waitForFunction(()=>document.querySelector('[aria-label="Customized Angular markup"]')?.textContent?.includes('[visible]="false"'));
     const after=await builder.getByLabel('Customized Angular markup').innerText();
     assert.match(after,/\[visible\]="false"/);assert.match(after,/\[pending\]="false"/);
     assert.ok(!after.includes('Close preview')&&!after.includes('Finish simulated operation'));
