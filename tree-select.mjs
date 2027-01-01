@@ -59,7 +59,20 @@ try{
   await page.locator(".vq-tooltip-overlay:visible").filter({hasText:"Pick a folder"}).waitFor();
   await help.press("Escape");await page.locator(".vq-tooltip-overlay:visible").waitFor({state:"hidden"});
   await trigger.click();await search.fill('nonsense');await panel.getByText('No matching options',{exact:true}).waitFor();await page.keyboard.press('Escape');await panel.waitFor({state:'hidden'});assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
-  await trigger.click();await target('after').click();await panel.waitFor({state:'hidden'});assert.equal(await target('after').evaluate(e=>e===document.activeElement),true);
+  // The overlay is intentionally allowed to cover content below the field.
+  // Make the outside-click target a real, uncovered button above the trigger,
+  // rather than relying on font/viewport-dependent space beneath the dropdown.
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await trigger.click();await panel.waitFor({state:'visible'});
+  const outside=target('before');
+  await page.waitForFunction(()=>{
+    const button=document.querySelector('#before'),rect=button?.getBoundingClientRect();
+    if(!rect)return false;
+    const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    return hit!==null&&button.contains(hit);
+  });
+  await outside.click();await panel.waitFor({state:'hidden'});
+  assert.equal(await outside.evaluate(e=>e===document.activeElement),true);
   await target('multiple').click();await trigger.click();await row(panel,'Project').click();await row(panel,'Alpha').click();await row(panel,'Beta').click();await text('direct-value','alpha|beta');assert.equal(await panel.isVisible(),true);
   await row(panel,'Disabled').click({force:true});await text('direct-value','alpha|beta');
   await row(panel,'Alpha').click();await text('direct-value','beta');
