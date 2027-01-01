@@ -150,6 +150,8 @@ The following real studio screenshots were captured on a local candidate build (
 
 ![Invalid email with corrective format message](media/Email.png)
 
+![Actual configured invalid email: one contextual status icon, one tooltip, and matching generated code](media/EmailCustomizer.png)
+
 ![Autocomplete with local suggestions](media/Autocomplete.png)
 
 </details>
