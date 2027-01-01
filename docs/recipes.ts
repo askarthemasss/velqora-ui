@@ -830,6 +830,8 @@ export const recipes: Record<
       example: "<vq-badge >12 unread</vq-badge>",
       desc: "Use a descriptive count.",
     },
+    {title:"Anchored count",example:'<vq-badge mode="count" [count]="125" [maxCount]="99" ariaLabel="125 unread messages"><button type="button">Inbox</button></vq-badge>',desc:"Attach a count to any projected anchor without taking additional layout space."},
+    {title:"Status dot",example:'<vq-badge mode="dot" position="top-start" ariaLabel="New activity"><button type="button">Activity</button></vq-badge>',desc:"Show a logical-position dot with explicit accessible status."},
   ],
   Alert: [
     {

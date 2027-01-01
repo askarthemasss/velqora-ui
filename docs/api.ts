@@ -1482,7 +1482,15 @@ export const api: Record<string,string[]> = {
     "square = input(false);",
     "label = input(\"\");",
     "icon = input(\"\");",
-    "tooltip = input(\"\");"
+    "tooltip = input(\"\");",
+    "mode=input<'inline'|'count'|'dot'>('inline');",
+    "count=input<number>();",
+    "maxCount=input(99);",
+    "showZero=input(false);",
+    "hidden=input(false);",
+    "position=input<'top-start'|'top-end'|'bottom-start'|'bottom-end'>('top-end');",
+    "ariaLabel=input('');",
+    "decorative=input(false);"
   ],
   "Alert": [
     "severity=input<keyof typeof this.palette>('info');",

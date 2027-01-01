@@ -109,6 +109,13 @@ try {
     await loc('#alert').getByRole('button',{name:'Close warning'}).click();
     await expectText('#alert-events','1:1');
     assert.equal(await loc('#alert .vq-alert').count(),0);
+    assert.equal(await text('#count-badge .vq-badge-count'),'99+');
+    assert.equal(await text('#count-badge .vq-badge-sr'),'125 unread');
+    assert.equal(await loc('#dot-badge .vq-badge-count').count(),1);
+    assert.equal(await loc('#zero-badge .vq-badge-count').count(),0);
+    assert.equal(await loc('#count-badge button').count(),1);
+    const badgeBounds=await loc('#count-badge').boundingBox(),anchorBounds=await loc('#count-badge button').boundingBox();
+    assert.ok(Math.abs(badgeBounds.width-anchorBounds.width)<=2,'anchored badge does not expand layout');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuenow'),'36');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuemax'),'60');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuetext'),'Thirty-six');

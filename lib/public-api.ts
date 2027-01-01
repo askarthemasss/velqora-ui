@@ -4521,12 +4521,29 @@ export class VqCard {
 @Component({
   selector: "vq-badge",
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<span class="vq-badge"
-    [style.--a]="tone() || null"
-    [style.border-radius]="square() ? 'var(--vq-badge-square-radius,4px)' : 'var(--vq-badge-radius,3em)'"
-    [attr.title]="tooltip() || null"
-    >@if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}{{label()}}<ng-content /></span>`,
+  host:{"[attr.data-mode]":"mode()"},
+  styles: [surface,`
+    :host{display:inline-block;max-width:100%}:host([data-mode=count]),:host([data-mode=dot]){width:fit-content;justify-self:start}
+    .vq-badge-anchor{display:inline-grid;position:relative;vertical-align:middle;max-width:100%;padding:0;border-radius:0;background:none;color:inherit;font-weight:inherit}
+    .vq-badge-anchor[data-mode=inline]{display:inline-flex;align-items:center;gap:.25em;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)));border-radius:var(--vq-badge-radius,3em);font-weight:600}
+    .vq-badge-count{position:absolute;z-index:1;display:grid;place-items:center;pointer-events:none;min-width:1.25em;height:1.25em;box-sizing:border-box;padding:0 .275em;line-height:1;background:var(--vq-badge-fill,var(--a));color:var(--vq-badge-on-fill,white);border:1px solid var(--vq-surface,Canvas);border-radius:99px;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .vq-badge-count[data-mode=dot]{min-width:0;width:.625rem;height:.625rem;padding:0}
+    .vq-badge-count[data-position^=top]{inset-block-start:0;transform:translateY(-40%)}
+    .vq-badge-count[data-position^=bottom]{inset-block-end:0;transform:translateY(40%)}
+    .vq-badge-count[data-position$=end]{inset-inline-end:-.375rem}
+    .vq-badge-count[data-position$=start]{inset-inline-start:-.375rem}
+    .vq-badge-sr{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;padding:0;margin:0;overflow:hidden;white-space:nowrap;background:transparent}
+    @media(forced-colors:active){.vq-badge-count{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Canvas}}
+  `],
+  template: `<span class="vq-badge-anchor" [class.vq-badge]="mode()==='inline'" [attr.data-mode]="mode()"
+    [style.--a]="tone() || null" [style.border-radius]="mode()==='inline'?(square() ? 'var(--vq-badge-square-radius,4px)' : 'var(--vq-badge-radius,3em)'):null" [attr.title]="tooltip() || null">
+    @if(mode()==='inline'){@if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}{{label()}}}
+    <ng-content />
+    @if(mode()!=='inline'&&visibleCount()){
+      <span class="vq-badge-count" aria-hidden="true" [attr.data-position]="position()" [attr.data-mode]="mode()">{{mode()==='count'?countText():''}}</span>
+      @if(accessibleCount()){<span class="vq-badge-sr">{{accessibleCount()}}</span>}
+    }
+  </span>`,
 })
 export class VqBadge {
   tone = input("", { transform: optionalTone });
@@ -4534,6 +4551,19 @@ export class VqBadge {
   label = input("");
   icon = input("");
   tooltip = input("");
+  mode=input<'inline'|'count'|'dot'>('inline');
+  count=input<number>();
+  maxCount=input(99);
+  showZero=input(false);
+  hidden=input(false);
+  position=input<'top-start'|'top-end'|'bottom-start'|'bottom-end'>('top-end');
+  ariaLabel=input('');
+  decorative=input(false);
+  readonly normalizedCount=computed(()=>Number.isFinite(this.count())?Math.max(0,Math.floor(this.count()!)):0);
+  readonly normalizedMax=computed(()=>Number.isFinite(this.maxCount())?Math.max(1,Math.floor(this.maxCount())):99);
+  readonly visibleCount=computed(()=>!this.hidden()&&(this.mode()==='dot'||this.mode()==='count'&&(this.normalizedCount()>0||this.showZero())));
+  readonly countText=computed(()=>this.normalizedCount()>this.normalizedMax()?this.normalizedMax()+'+':String(this.normalizedCount()));
+  readonly accessibleCount=computed(()=>this.decorative()?'':this.ariaLabel()||this.label()||(this.mode()==='count'?String(this.normalizedCount()):'New'));
 }
 @Component({
   selector: "vq-alert",

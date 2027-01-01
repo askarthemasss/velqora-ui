@@ -1170,7 +1170,7 @@
             >Ready</vq-badge
           >} @case('Badge1'){<vq-badge style="--vq-accent: #14805b"
             >Ready</vq-badge
-          >} @case('Badge2'){<vq-badge>12 unread</vq-badge>}
+          >} @case('Badge2'){<vq-badge>12 unread</vq-badge>} @case('Badge3'){<vq-badge mode="count" [count]="125" [maxCount]="99" ariaLabel="125 unread messages"><button type="button">Inbox</button></vq-badge>} @case('Badge4'){<vq-badge mode="dot" position="top-start" ariaLabel="New activity"><button type="button">Activity</button></vq-badge>}
           @case('Alert0'){<vq-alert
             style="--vq-accent: #cc7814"
             [urgent]="true"

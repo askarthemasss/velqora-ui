@@ -58,6 +58,9 @@ import {
     <vq-alert id="alert" severity="warning" icon="!" [dismissible]="true" dismissLabel="Close warning" dismissIcon="×" action="Retry"
       (dismissed)="dismissed.update(n=>n+1)" (actionPressed)="actioned.update(n=>n+1)">Review required</vq-alert>
     <output id="alert-events">{{dismissed()}}:{{actioned()}}</output>
+    <vq-badge id="count-badge" mode="count" [count]="125" [maxCount]="99" ariaLabel="125 unread"><button>Inbox</button></vq-badge>
+    <vq-badge id="dot-badge" mode="dot" position="bottom-start"><button>Activity</button></vq-badge>
+    <vq-badge id="zero-badge" mode="count" [count]="0"><button>Zero</button></vq-badge>
     <vq-progress id="circular" variant="circular" ariaLabel="Circular" [value]="36" [maximum]="60" size="64px" valueText="Thirty-six" />
     <vq-progress id="buffer" mode="buffer" [value]="40" [bufferValue]="80" />
     <vq-progress id="query" mode="query" [value]="10" />
