@@ -10,6 +10,9 @@ import { VqDialog,VqDrawer,VqBottomSheet,VqPopover,VqSnackBar } from 'velqora-ui
       [closeOnConfirm]="false" confirmLabel="Submit dialog" [backdropCloses]="true"
       (opened)="opened('dialog')" (closed)="closed('dialog')" (confirmed)="submitDialog()">
       <input aria-label="Dialog content" value="draft" autofocus/>
+      <form method="dialog"><button type="submit" class="native-close">Native close</button></form>
+      <form method="get"><button type="submit" formmethod="dialog" class="native-override">Native override</button></form>
+      <form method="get" (submit)="$event.preventDefault();increment('ordinary-submit')"><button type="submit" class="ordinary-submit">Ordinary submit</button></form>
       <button id="dialog-finish" (click)="pendingDialog.set(false);dialog.set(false)">Finish dialog</button>
       <vq-drawer trigger="Nested drawer" title="Nested drawer">
         <vq-popover trigger="Nested popover" title="Nested popup" message="Details"/>
@@ -18,13 +21,19 @@ import { VqDialog,VqDrawer,VqBottomSheet,VqPopover,VqSnackBar } from 'velqora-ui
     <button id="drawer-open" type="button" (click)="drawer.set(true)">External drawer</button>
     <vq-drawer id="drawer" title="Controlled drawer" width="20rem" [showTrigger]="false" [(visible)]="drawer" [side]="side()" [showFooter]="true" confirmLabel="Approve" [closeOnConfirm]="false"
       [pending]="pendingDrawer()" (opened)="opened('drawer')" (closed)="closed('drawer')" (confirmed)="submitDrawer()">
+      <form method="dialog"><button type="submit" class="native-close">Native close</button></form>
+      <form method="get"><button type="submit" formmethod="dialog" class="native-override">Native override</button></form>
+      <form method="get" (submit)="$event.preventDefault();increment('ordinary-submit')"><button type="submit" class="ordinary-submit">Ordinary submit</button></form>
       <button id="drawer-finish" type="button" (click)="pendingDrawer.set(false);drawer.set(false)">Finish drawer</button>
       <p>Drawer content</p>
     </vq-drawer>
     <button id="sheet-open" type="button" (click)="sheet.set(true)">External sheet</button>
     <vq-bottom-sheet id="sheet" title="Controlled bottom sheet" [showTrigger]="false" [(visible)]="sheet" width="26rem" maxHeight="70dvh" [showFooter]="true"
       confirmLabel="Approve sheet" [closeOnConfirm]="false" [pending]="pendingSheet()" (opened)="opened('sheet')" (closed)="closed('sheet')" (confirmed)="submitSheet()">
-      <p>Sheet content</p><button id="sheet-finish" type="button" (click)="pendingSheet.set(false);sheet.set(false)">Finish sheet</button>
+      <p>Sheet content</p><form method="dialog"><button type="submit" class="native-close">Native close</button></form>
+      <form method="get"><button type="submit" formmethod="dialog" class="native-override">Native override</button></form>
+      <form method="get" (submit)="$event.preventDefault();increment('ordinary-submit')"><button type="submit" class="ordinary-submit">Ordinary submit</button></form>
+      <button id="sheet-finish" type="button" (click)="pendingSheet.set(false);sheet.set(false)">Finish sheet</button>
       <div class="long">Long content should scroll.</div>
     </vq-bottom-sheet>
     <button id="drawer-side" type="button" (click)="side.set(side()==='start'?'end':'start')">Drawer side</button>

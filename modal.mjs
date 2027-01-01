@@ -50,13 +50,17 @@ for(const [width,touch] of [[320,false],[390,true],[1280,false]]){
    await page.waitForFunction(name=>document.querySelector('#'+name+' > dialog')?.getAttribute('aria-busy')==='true',name);
    assert.equal(await confirm.isDisabled(),true);
    await page.keyboard.press('Escape');assert.equal(await dialog.evaluate(e=>e.open),true,'pending blocks native cancellation');
+   await dialog.locator('.native-close').click();assert.equal(await dialog.evaluate(e=>e.open),true,'pending blocks native method=dialog submit');
+   await dialog.locator('.native-override').click();assert.equal(await dialog.evaluate(e=>e.open),true,'pending blocks submitter formmethod override');
+   const ordinary=await page.locator('#events').innerText();await dialog.locator('.ordinary-submit').click();await expectEvent('ordinary-submit',(JSON.parse(ordinary)['ordinary-submit']||0)+1);
+   assert.equal(await dialog.evaluate(e=>e.open),true);
    // Caller-owned async completion through projected fixture action (not an implicit close).
    await finish.click();await dialog.waitFor({state:'hidden'});await expectEvent(name+'-close',1);
    assert.equal(await launch.evaluate(e=>e===document.activeElement),true,'restore actual external opener');
    assert.match(await page.locator('#states').innerText(),/^false\/false\/false$/);
    // Reopen via same bound signal; Escape is a normal dismissal.
    await launch.click();await dialog.waitFor({state:'visible'});await expectEvent(name+'-open',2);
-   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await expectEvent(name+'-close',2);
+   await dialog.locator('.native-close').click();await dialog.waitFor({state:'hidden'});await expectEvent(name+'-close',2);
    assert.equal(await launch.evaluate(e=>e===document.activeElement),true);
    flows++;
   }

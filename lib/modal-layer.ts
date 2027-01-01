@@ -61,6 +61,14 @@ export class ModalLayer {
     event.preventDefault();
     if (this.options.escapeCloses()) this.requestClose();
   }
+  submit(event: SubmitEvent, box: HTMLDialogElement) {
+    if (!this.options.pending()) return;
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.closest('dialog') !== box) return;
+    const submitter = event.submitter;
+    const method = submitter?.getAttribute('formmethod') ?? form.method;
+    if (method.toLowerCase() === 'dialog') event.preventDefault();
+  }
   rememberBackdrop(event: PointerEvent, box: HTMLDialogElement) {
     this.backdropStart = this.outside(event,box);
   }

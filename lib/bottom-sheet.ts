@@ -35,7 +35,7 @@ function size(value: string): string {
   host:{'[attr.data-density]':'density()','[style.--vq-sheet-width]':'width() || null','[style.--vq-sheet-max-height]':'maxHeight() || null'},
   template:`@if(showTrigger()){<button type="button" [disabled]="disabled() || pending()" aria-haspopup="dialog" [attr.aria-expanded]="visible()" (click)="layer.show()">{{trigger()}}</button>}
     <dialog #box class="vq-bottom-sheet" [attr.aria-label]="ariaLabel() || title() || 'Bottom sheet'" [attr.aria-busy]="pending() || null"
-      (close)="layer.nativeClosed(box)" (cancel)="layer.cancel($event)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
+      (submit)="layer.submit($event,box)" (close)="layer.nativeClosed(box)" (cancel)="layer.cancel($event)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
       <header>@if(title()){<h2>{{title()}}</h2>}<ng-content select="[vqHeader]"/>
         <button type="button" [attr.aria-label]="closeLabel()" [disabled]="pending()" (click)="layer.requestClose()">×</button>
       </header>
