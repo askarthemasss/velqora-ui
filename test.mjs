@@ -399,6 +399,13 @@ try {
         await toggle.click();
         await alert.waitFor({state:"hidden"});
       }
+      if (hash === "#Mention") {
+        await el.fill("Message "+j);await p.waitForFunction(j=>document.querySelector(".sample output")?.textContent.includes("Message "+j),j);
+      }
+      if (hash === "#TreeSelect") {
+        await el.click();await p.locator(".sample").getByRole("treeitem",{name:"Documentation",exact:true}).click();
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("docs"));
+      }
       if (hash === "#Autocomplete") {
         await el.fill("Special fruit "+j);
         await p.waitForFunction(j=>document.querySelector(".sample output")?.textContent.includes("Special fruit "+j), j);
