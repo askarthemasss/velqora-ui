@@ -152,3 +152,35 @@ as well as uncaught browser exceptions. The first 71-route sweep passed all
 142 navigations. Independent clipboard HTML/standalone TS compilation and
 mounting verified the four new families Icon, FormField, Sort, RangeSlider
 at 320/1280. A full serial copy sweep is part of final acceptance.
+
+### Subsequent exact-head second-pass results
+
+| Issue | Independently verified capability | Remaining scope |
+|---|---|---|
+| #99 | d19d4bf: explicit projected anchor, owned dynamic ARIA token, cleanup/hide, intrinsic geometry, count and contrast. | Further badge customization beyond scoped count/dot is optional. |
+| #100 | e19c31a: prior step revalidation invalid/pending now blocks finish; optional, reset and real keyboard verified. | Caller binds reactive validation/pending; no implicit FormGroup creation. |
+| #92 | 2acacd4: public DateRange and TimeRange, paired real local pickers, year-boundary/timezone and ordering, open-ended/overnight policy, bound/required semantics, stale drafts and CVA rollback. | Single integrated range calendar and richer date/time policy/templates. |
+| #102 | 4595cd6: public selection list and multi-toggle, actual native choice/description/icon semantics, protected IDs, 44px targets, contrast, all Angular modes. | Further typed comparison, single-selection list API and rich projected row templates. |
+| #108 | 7e964a2: keyed tabs retain actual manual mouse/keyboard DOM focus after reordering/removal, owned close event and active fallback. | Explicit persistent-panel content strategy, scroll overflow and async close policy refinement. |
+| #107 | 2fd5c35: scoped FIFO notice service, bounded queue, one host, exactly-once action/dismiss/cancel results, focus restoration, local provider independence. | Rich notification rendering, dedup/priorities and replacement policies. |
+| #111 | a50769d: native single OTP editor, physical middle slot click, leading zero/paste, uppercase, mask, code excluded from Studio clipboard, dynamic length and forms. | OS autofill and real assistive technology certification remain separate. |
+| #106 | efd74ed: driver-neutral field/choice/picker/modal/button harnesses, DOM unit adapter + real Playwright driver, explicit duplicate handling, independent testing. | Add all other component-specific harnesses and CDK adapters; no compatibility claim. |
+| #94 | c87b6a2: native anchor/button, safe URI and blocked href, honest registry icons/FAB, shared tooltip, submit/reset and projected content; 3f6d48c Studio click guard. | Other layout/utilities and full Material button API remain. |
+| #90 | 352f70f: recursive drill-down menu, nested keyboard RTL, path/check/radio events, separators, one-level Escape/Tab and disabled behavior. | Desktop side-by-side cascade geometry, complex menu item templates, broader portal and dialog/menu policies. |
+| #88 | 0236cde: public ordered-path Cascader, lazy caller-owned requests, semantic branch options, disabled, logical forward/back, dynamic branch removal and required forms. | Search/group behavior and desktop simultaneous column mode; Tree cascade/virtual integration remains. |
+| #112 | 28cdf09: public caller-owned anchored nonmodal Overlay, projected/template content, stable panel ID, native top layer, external anchor scroll-follow/geometry, focus and one-level Escape, independently tested. | Modal/native focus scope beyond existing Dialog, public portal/overlay adapters, animation variants. |
+| #113 | 5c46483: public fixed-row VirtualList bounded ≤13 DOM at 10k, actual keyboard/disabled and manual scroll active descendant, scroll anchor and keyboard ReorderList with stable focus/disabled barriers. | Variable-height virtualization, physical drag/drop, nested lists and integration into Table/Tree. |
+
+All evidence above is from local tested candidates; no new package was
+published and previous release archives remain immutable. At 5c46483 the
+independent browser sweep covered all 81 actual Studio routes with no Angular
+console or uncaught runtime errors. It measured 1,507 scoped touch targets
+at true 390px, all at least 44×44. Unedited clipboard TS for sixteen new
+families was compiled and mounted independently at 320/1280; the complete
+73-route serial copy sweep earlier mounted 125 examples. A final complete
+serial sweep is required following remaining additions.
+
+Current remaining work includes layout mode/resizing and sticky navigation,
+complex data/choice/tree behavior, virtual/drag integration, rich overlay
+templates, missing NG-ZORRO families and explicit browser/AT/SSR verification.
+This ledger is deliberately not a claim of complete official API parity.
