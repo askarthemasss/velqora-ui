@@ -52,6 +52,14 @@ try{
       assert.equal(await page.locator('.vq-tooltip-overlay:visible').count(),1);
       assert.equal(await stage.locator('.vq-feedback-affixes').locator('button, :scope > span').count(),1);
       if(screenshots)await page.screenshot({path:screenshots+'/email-configured-'+width+'-'+(dark?'dark':'light')+'.png'});
+      if(width===1280){
+        await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+        await tip.waitFor({state:'hidden'});
+        assert.equal(await help.evaluate(e=>document.activeElement===e),true);
+        await help.scrollIntoViewIfNeeded();
+        await tip.waitFor({state:'visible'});
+        assert.equal(await page.locator('.vq-tooltip-overlay:visible').count(),1);
+      }
       await help.press('Escape');await tip.waitFor({state:'hidden'});
       await builder.locator('#custom-value').fill('valid@example.com');
       await stage.locator('.vq-error').waitFor({state:'detached'});
