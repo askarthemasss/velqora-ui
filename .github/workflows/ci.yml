@@ -21,7 +21,8 @@ jobs:
   verify:
     name: Angular build, browser tests and package
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Expanded enterprise browser and copied-consumer gates run sequentially.
+    timeout-minutes: 25
     env:
       CI: 'true'
       NG_CLI_ANALYTICS: 'false'
