@@ -62,6 +62,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <vq-hash-code id="hash-code" [value]="hashValue()" mode="grouped" [groupSize]="3"/><button id="replace-hash" (click)="hashValue.set('new hash')">Replace hash</button>
     <vq-watermark id="watermark" [text]="['Internal','Draft']" [opacity]=".25" [rotation]="-30"><div style="height:140px"><button id="watermark-action" (click)="watermarkClicked.set(true)">Action through watermark</button></div></vq-watermark><output id="watermark-clicked">{{watermarkClicked()}}</output>
     <vq-table id="typed-table" [columnDefinitions]="tableDefs()" [rows]="typedRows" [searchable]="true" [stickyHeader]="true" maxHeight="100px"/><button id="hide-columns" (click)="tableDefs.set([{key:'hidden',hidden:true}])">Hide all</button>
+    <vq-table id="virtual-table" [columns]="['name']" [rows]="virtualRows()" (keydown.f2)="virtualRows.set([{id:'new',name:'Replacement'}])" [virtualRowHeight]="48" [virtualViewportHeight]="240" [virtualOverscan]="2" [stickyHeader]="true" [selectable]="true" [(selectedIds)]="virtualSelected" [searchable]="true" [(filterText)]="virtualFilter"/><output id="virtual-selected">{{virtualSelected().join('|')}}</output>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -80,6 +81,7 @@ class App {
  commentAction=signal(false);checklist=signal<readonly import("../../lib/utility-display").VqChecklistItem[]>([{id:"one",label:"First",checked:true},{id:"two",label:"Second",checked:false},{id:"three",label:"Disabled",checked:false,disabled:true}]);checkEvent=signal("");checkDismissed=signal(false);hashValue=signal("abcdef123456");watermarkClicked=signal(false);
  typedRows=[{id:"a",name:"Charlie",amount:12,secret:"secret needle"},{id:"b",name:"Beta",amount:-2,secret:"secret needle"},{id:"c",name:"Alpha",amount:3,secret:"secret needle"},{id:"d",name:"Delta",amount:9,secret:"secret needle"},{id:"e",name:"Echo",amount:2,secret:"secret needle"}];
  tableDefs=signal<readonly VqTableColumn[]>([{key:"name",label:"Name",rowHeader:true,compare:(a,b)=>String(a["name"]).length-String(b["name"]).length},{key:"amount",label:"Total",align:"end",width:"6rem",value:row=>Number(row["amount"])*2,searchable:false},{key:"secret",hidden:true}]);
+ virtualRows=signal(Array.from({length:10000},(_,i)=>({id:String(i),name:"Row "+i})));virtualSelected=signal(["0"]);virtualFilter=signal("");
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

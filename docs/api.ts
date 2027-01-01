@@ -1750,6 +1750,10 @@ export const api: Record<string,string[]> = {
     "columnDefinitions=input<readonly VqTableColumn[]>([]);",
     "noColumnsText=input(\"No visible columns\");",
     "stickyHeader=input(false);",
+    "virtualRowHeight=input(0);",
+    "virtualViewportHeight=input(360);",
+    "virtualOverscan=input(3);",
+    "virtualScrollLabel=input(\"Scroll table rows\");",
     "maxHeight=input(\"\",{transform:optionalWidth});",
     "rows = input.required<readonly VqTableRow[]>();"
   ],

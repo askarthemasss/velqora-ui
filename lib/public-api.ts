@@ -3941,7 +3941,17 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
 @Component({
   selector: "vq-table",
   changeDetection: CD.OnPush,
-  styles: [surface,` .vq-table th[data-sticky=true]{position:sticky;inset-block-start:0;z-index:1;background:var(--vq-table-header-bg,var(--_surface,Canvas))} `],
+  styles: [surface,` .vq-table th[data-sticky=true]{position:sticky;inset-block-start:0;z-index:1;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
+ .vq-table-scroll[data-virtual=true]{overscroll-behavior:contain;overflow-anchor:none}
+ .vq-table-scroll[data-virtual=true]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
+ .vq-table-scroll[data-virtual=true] table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+ .vq-table-scroll[data-virtual=true] tbody tr[data-virtual-row=true] td{box-sizing:border-box;height:var(--vq-virtual-row-px);padding-block:0;border-block-end:1px solid var(--edge)}
+ .vq-table-scroll[data-virtual=true] .vq-table-cell-clip{max-block-size:calc(var(--vq-virtual-row-px) - 2px);overflow:hidden;display:flex;align-items:center;min-inline-size:0;overflow-wrap:anywhere}
+ .vq-table-scroll[data-virtual=true] td[style*="text-align: end"] .vq-table-cell-clip{justify-content:end}
+ .vq-table-scroll[data-virtual=true] td[style*="text-align: center"] .vq-table-cell-clip{justify-content:center}
+ .vq-table-scroll[data-virtual=true] .vq-table-spacer{padding:0!important;border:0!important;line-height:0!important;font-size:0!important}
+ .vq-table-scroll[data-virtual=true] .vq-row-select{min-height:0;min-block-size:0;height:calc(var(--vq-virtual-row-px) - 2px)}
+ `],
   imports: [forwardRef(() => VqPagination), NgTemplateOutlet],
   template: `<div class="vq-table" [attr.aria-busy]="loading() || null">
     @if (searchable()) {
@@ -3954,10 +3964,10 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
         (input)="changeFilter(q.value)"
       />
     }
-    <div class="vq-table-scroll" [style.max-height]="maxHeight() || null"><table [attr.aria-label]="ariaLabel() || null">
+    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.tabindex]="virtualEnabled()?0:null" [attr.aria-label]="virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null">
       @if (caption()) { <caption>{{ caption() }}</caption> }
       <thead>
-        <tr>
+        <tr [attr.aria-rowindex]="virtualEnabled()?1:null">
           @if(selectable()){
             <th scope="col" [attr.data-sticky]="stickyHeader()"><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="selectPageLabel()" [checked]="pageSelected()" [indeterminate]="pageMixed()" [disabled]="loading() || !selectablePage().length" (change)="togglePage($event)" /></label></th>
           }
@@ -3975,16 +3985,17 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
           }
         </tr>
       </thead>
-      <tbody>
-        @for (row of (columnKeys().length||selectable()?displayed():[]); track row.id) {
-          <tr>
+      <tbody #tableBody>
+        @if(virtualEnabled()&&virtualStart()>0){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="virtualStart()*safeVirtualRow()"></td></tr>}
+        @for (row of (columnKeys().length||selectable()?renderedRows():[]); track row.id;let i=$index) {
+          <tr [attr.aria-rowindex]="virtualEnabled()?virtualStart()+i+2:null" [attr.data-virtual-row]="virtualEnabled()?true:null">
             @if(selectable()){
               <td><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="rowSelectionLabel() + ' ' + row.id" [checked]="selectedSet().has(row.id)" [disabled]="loading() || !canSelectRow(row)" (change)="toggleRow(row,$event)" /></label></td>
             }
             @for (c of columnKeys(); track c) {
-              <td [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
+              <td [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null"><div [class.vq-table-cell-clip]="virtualEnabled()" [style.display]="virtualEnabled()?null:'contents'">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
                 <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: cellValue(row,c) }" />
-              } @else if (cellText(); as format) {<ng-container>{{ format(cellValue(row,c), row, c) }}</ng-container>} @else {<ng-container>{{ cellValue(row,c) }}</ng-container>}</td>
+              } @else if (cellText(); as format) {<ng-container>{{ format(cellValue(row,c), row, c) }}</ng-container>} @else {<ng-container>{{ cellValue(row,c) }}</ng-container>}</div></td>
             }
           </tr>
         } @empty {
@@ -3992,6 +4003,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
             <td [attr.colspan]="columnSpan()">{{ loading() ? loadingText() : externalPageInvalid() ? pageOutOfRangeText() : !columnKeys().length&&!selectable()?noColumnsText():emptyText() }}</td>
           </tr>
         }
+        @if(virtualEnabled()&&virtualEnd()<displayed().length){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="(displayed().length-virtualEnd())*safeVirtualRow()"></td></tr>}
       </tbody>
     </table></div>
     <small class="vq-table-sort-live" aria-live="polite">{{sortAnnouncement()}}</small>
@@ -4115,6 +4127,43 @@ export class VqTable {
   noColumnsText=input("No visible columns");
   columnSpan=computed(()=>Math.max(1,this.columnKeys().length+(this.selectable()?1:0)));
   stickyHeader=input(false);
+  /** Fixed-row virtualization is opt-in; custom templates must fit the declared row height. */
+  virtualRowHeight=input(0);
+  virtualViewportHeight=input(360);
+  virtualOverscan=input(3);
+  virtualScrollLabel=input("Scroll table rows");
+  private tableScroll=viewChild<ElementRef<HTMLDivElement>>("tableScroll");
+  private tableBody=viewChild<ElementRef<HTMLTableSectionElement>>("tableBody");
+  private virtualTop=signal(0);
+  private virtualOwnsFocus=false;private virtualLastFocus:HTMLElement|null=null;
+  virtualFocusIn(event:FocusEvent){this.virtualOwnsFocus=true;this.virtualLastFocus=event.target as HTMLElement;}
+  virtualFocusOut(event:FocusEvent){const scroll=this.tableScroll()?.nativeElement,target=event.relatedTarget;if(target instanceof Node&&!scroll?.contains(target))this.virtualOwnsFocus=false;}
+  readonly virtualEnabled=computed(()=>Number.isFinite(this.virtualRowHeight())&&this.virtualRowHeight()>0&&!!(this.columnKeys().length||this.selectable()));
+  readonly safeVirtualRow=computed(()=>Math.max(48,Math.min(200,Math.round(Number.isFinite(this.virtualRowHeight())?this.virtualRowHeight():48))));
+  readonly safeVirtualHeight=computed(()=>Math.max(120,Math.min(1200,Math.round(Number.isFinite(this.virtualViewportHeight())?this.virtualViewportHeight():360))));
+  readonly safeOverscan=computed(()=>Math.max(1,Math.min(12,Math.round(Number.isFinite(this.virtualOverscan())?this.virtualOverscan():3))));
+  readonly virtualStart=computed(()=>this.virtualEnabled()?Math.max(0,Math.min(this.displayed().length-1,Math.floor(this.virtualTop()/this.safeVirtualRow())-this.safeOverscan())):0);
+  readonly virtualEnd=computed(()=>this.virtualEnabled()?Math.min(this.displayed().length,Math.max(0,Math.ceil((this.virtualTop()+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan())):this.displayed().length);
+  readonly renderedRows=computed(()=>this.virtualEnabled()?this.displayed().slice(this.virtualStart(),this.virtualEnd()):this.displayed());
+  onVirtualScroll(){
+    if(!this.virtualEnabled())return;const scroll=this.tableScroll()?.nativeElement,body=this.tableBody()?.nativeElement;
+    if(scroll&&body){
+      const top=Math.max(0,scroll.getBoundingClientRect().top+scroll.clientTop-body.getBoundingClientRect().top);
+      const focused=scroll.ownerDocument.activeElement?.closest('tr[data-virtual-row=true]'),index=Number(focused?.getAttribute('aria-rowindex')??0)-2;
+      const start=Math.max(0,Math.floor(top/this.safeVirtualRow())-this.safeOverscan()),end=Math.min(this.displayed().length,Math.ceil((top+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan());
+      if(focused&&body.contains(focused)&&(index<start||index>=end))scroll.focus({preventScroll:true});
+      this.virtualTop.set(top);
+    }
+  }
+  constructor(){
+    afterRenderEffect(()=>{
+      const page=this.activePage(),filter=this.filterText(),sort=this.effectiveKey(),descending=this.effectiveDesc(),rows=this.displayed(),enabled=this.virtualEnabled();this.renderedRows();
+      const scroll=this.tableScroll()?.nativeElement;if(!scroll||!enabled)return;
+      untracked(()=>{const signature=JSON.stringify([page,filter,sort,descending]);if(this.virtualSignature!==signature){this.virtualSignature=signature;scroll.scrollTop=0;this.virtualTop.set(0);}else if(this.virtualTop()>rows.length*this.safeVirtualRow()){scroll.scrollTop=0;this.virtualTop.set(0);}else this.onVirtualScroll();if(this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body)scroll.focus({preventScroll:true});});
+    });
+  }
+  private virtualSignature="";
+
   maxHeight=input("",{transform:optionalWidth});
   readonly visibleColumns=computed(()=>{
     const seen=new Set<string>(),definitions=this.columnDefinitions();
