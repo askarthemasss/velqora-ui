@@ -522,7 +522,8 @@ try {
  assert.equal(await custom.getAttribute('aria-description'),'Expected code. Check currency. Helpful explanation');
  const style=await page.locator('#custom-native').evaluate(el=>({width:el.getBoundingClientRect().width,frame:getComputedStyle(el.querySelector('.vq-frame')).minHeight,border:getComputedStyle(el.querySelector('.vq-frame')).borderColor,bg:getComputedStyle(el.querySelector('.vq-frame')).backgroundColor,radius:getComputedStyle(el.querySelector('.vq-frame')).borderRadius,color:getComputedStyle(el.querySelector('input')).color}));
  assert.deepEqual(style,{width:240,frame:'52px',border:'rgb(18, 52, 86)',bg:'rgb(171, 205, 239)',radius:'14px',color:'rgb(16, 32, 48)'});
- assert.match(await page.locator('#custom-native .vq-warning').textContent(),/!Check currency/);
+ assert.match(await page.locator('#custom-native .vq-warning').textContent(),/Check currency/);
+ assert.equal(await page.locator('#custom-native .vq-frame .vq-warning-icon').textContent(),'!');
  const help=page.locator('#custom-native .vq-field-help');
  await help.focus();await page.locator('.vq-tooltip-overlay').filter({hasText:'Helpful explanation'}).waitFor();
  assert.equal(await page.locator('.vq-tooltip-overlay').filter({hasText:'Helpful explanation'}).textContent(),'Helpful explanation');

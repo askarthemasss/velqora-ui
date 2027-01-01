@@ -60,6 +60,8 @@ class TestSilentOnPush {
  <vq-input id="async-signal" label="Signal project" [formField]="signalAsyncFields.name" pendingText="Checking project name…" />
  <output id="async-signal-state">{{signalAsyncFields.name().pending()}}|{{signalAsyncFields.name().invalid()}}</output>
  <button id="resolve-signal" (click)="resolveSignal()">Resolve Signal response</button>
+ <vq-email id="email-literal" label="Literal malformed email" value="wrong" />
+ <vq-email id="email-pristine-required" label="Pristine required email" [required]="true" />
  <vq-email id="email" label="Email" [(value)]="plainEmail"/>
  <output id="email-value">{{plainEmail()}}</output>
  <vq-email id="email-blur" label="Blur-only email" validationMode="touched"/>

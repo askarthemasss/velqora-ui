@@ -129,12 +129,12 @@ try {
    await p.emulateMedia({colorScheme:theme});
    await p.evaluate(theme=>document.documentElement.style.colorScheme=theme,theme);
    for(const id of ['focus-plain','focus-affix']){
-     const element=field(id),target=id==='focus-plain'?element:p.locator('#'+id+' .vq-frame');
+     const element=field(id),target=()=>p.locator('#'+id+' .vq-frame, #'+id+' .vq-affix-frame:not(.vq-frame)>input');
      await element.fill('broken');await noError(id);
      await element.focus();
-     const validFocused=await focusStyle(target);
+     const validFocused=await focusStyle(target());
      assert.equal(validFocused.border,'rgb(101, 66, 203)',theme+'/'+id+' valid focus border');
-     const purpleRing=await target.evaluate(element=>{
+     const purpleRing=await target().evaluate(element=>{
        const probe=element.ownerDocument.createElement('i');
        probe.style.boxShadow='0 0 0 3px color-mix(in srgb,rgb(101, 66, 203) 14%,transparent)';
        element.ownerDocument.body.append(probe);
@@ -144,10 +144,10 @@ try {
      await p.locator('#toggle-focus-submit').dispatchEvent('click');
      await assertError(id,'Enter a valid email address (name@example.com).');
      assert.equal(await element.evaluate(e=>document.activeElement===e),true);
-     const invalidFocused=await focusStyle(target);
+     const invalidFocused=await focusStyle(target());
      assert.equal(invalidFocused.border,'rgb(203, 53, 74)',theme+'/'+id+' invalid focus border');
      assert.equal(invalidFocused.shadow,validFocused.shadow,theme+'/'+id+' retains focus ring');
-     await blur();const invalidBlur=await focusStyle(target);
+     await blur();const invalidBlur=await focusStyle(target());
      assert.equal(invalidBlur.border,invalidFocused.border,theme+'/'+id+' invalid blur border');
      assert.notEqual(invalidBlur.shadow,invalidFocused.shadow,theme+'/'+id+' blur clears focus ring');
      await element.focus();assert.deepEqual(await focusStyle(target),invalidFocused);
@@ -198,6 +198,11 @@ try {
  await field('async-signal').fill('free');await waitPending('async-signal','Checking project name…');await noError('async-signal');
  await p.locator('#resolve-signal').click();await clearPending('async-signal');await noError('async-signal');
 
+ await field('email-literal').waitFor();
+ await assertError('email-literal','Enter a valid email address (name@example.com).');
+ assert.equal(await p.locator('#email-literal .vq-frame .vq-error-icon[aria-hidden=true]').count(),1);
+ await field('email-literal').fill('fixed@example.com');await noError('email-literal');
+ await noError('email-pristine-required');
  await field('email').waitFor();
  assert.equal(await message('email').count(),0);
  await field('email').fill('not-an-email');await waitText('#email-value','not-an-email');
@@ -222,12 +227,14 @@ try {
  const describe=id=>field(id).evaluate(el=>(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>({id,text:document.getElementById(id)?.textContent})));
  await p.waitForFunction(()=>document.querySelector('#email-help input')?.getAttribute('aria-describedby')?.includes('vq-feedback'));
  const first=await describe('email-help'),second=await describe('email-help-second');
- assert.deepEqual(first.map(x=>x.text?.trim()),['Your address is used for account recovery.','Use your work address.','⚠Never share your password.','Only your team receives updates.']);
+ assert.deepEqual(first.map(x=>x.text?.trim()),['Your address is used for account recovery.','Use your work address.','Never share your password.','Only your team receives updates.']);
  assert.ok(second.every(x=>!first.some(y=>y.id===x.id)&&x.text));
  assert.equal(await field('email-help').getAttribute('aria-labelledby'),'external-email-label');
  assert.equal(new Set(first.map(x=>x.id)).size,first.length);
  await field('email-help').fill('invalid');
  await assertError('email-help','Enter a valid email address (name@example.com).');
+ assert.equal(await p.locator('#email-help .vq-frame .vq-error-icon[aria-hidden=true]').count(),1);
+ assert.equal(await p.locator('#email-help .vq-warning-icon').count(),0);
  assert.equal((await describe('email-help'))[1].text,'Enter a valid email address (name@example.com).');
  assert.equal((await describe('email-help'))[1].id,first[1].id);
  await field('email-help').fill('help@example.com');
@@ -237,8 +244,11 @@ try {
  const helpTip=p.locator('.vq-tooltip-overlay').filter({hasText:'Only your team receives updates.'});
  await help.focus();await helpTip.waitFor();
  assert.equal(await help.getAttribute('aria-label'),'Help for Help email');
- const boxes=await p.locator('#email-help').evaluate(el=>({hint:el.querySelector('.vq-hint').getBoundingClientRect().right,help:el.querySelector('.vq-field-help').getBoundingClientRect().left}));
- assert.ok(boxes.help>=boxes.hint,'help must trail feedback instead of occupying the leading side');
+ const boxes=await p.locator('#email-help').evaluate(el=>{
+   const frame=el.querySelector('.vq-frame').getBoundingClientRect(),help=el.querySelector('.vq-field-help').getBoundingClientRect(),input=el.querySelector('input').getBoundingClientRect();
+   return {frame:{x:frame.x,y:frame.y,right:frame.right,bottom:frame.bottom},help:{x:help.x,y:help.y,right:help.right,bottom:help.bottom},inputRight:input.right,warningInside:!!el.querySelector('.vq-frame .vq-warning-icon')};
+ });
+ assert.ok(boxes.help.x>=boxes.inputRight-1 && boxes.help.right<=boxes.frame.right && boxes.help.y>=boxes.frame.y-1 && boxes.help.bottom<=boxes.frame.bottom+1 && boxes.warningInside,'help and warning must occupy inline trailing field space: '+JSON.stringify(boxes));
  await help.press('Escape');await helpTip.waitFor({state:'hidden'});
  await help.hover();await helpTip.waitFor();
  await field('email').hover();await field('email').focus();await helpTip.waitFor({state:'hidden'});

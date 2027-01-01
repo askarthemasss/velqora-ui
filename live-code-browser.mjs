@@ -310,6 +310,14 @@ try {
   }
   await goto("Email");
   const email = stage.locator("input[type=email]");
+  await builder.locator("#custom-value").fill("test");
+  await stage.locator(".vq-error").waitFor();
+  assert.equal(await email.inputValue(),"test");
+  assert.doesNotMatch(await code.innerText(), /validationMode=/);
+  assert.match(await code.innerText(), /value="test"/);
+  await capture("Email");
+  await builder.locator("#custom-value").fill("team@example.com");
+  await stage.locator(".vq-error").waitFor({state:"detached"});
   await email.fill("test");
   await stage.locator(".vq-error").waitFor();
   assert.equal(await email.evaluate((e) => document.activeElement === e), true);
@@ -331,9 +339,11 @@ try {
     .locator(".vq-tooltip-overlay:visible")
     .filter({ hasText: "Use an address like team@example.com." })
     .waitFor();
-  const hintBox = await stage.locator(".vq-error").boundingBox();
+  const frameBox = await stage.locator(".vq-frame").boundingBox();
+  const inputBox = await email.boundingBox();
   const helpBox = await help.boundingBox();
-  assert.ok(helpBox.x >= hintBox.x + hintBox.width - 1, "Help trails error");
+  assert.ok(helpBox.x >= inputBox.x + inputBox.width - 1 && helpBox.x + helpBox.width <= frameBox.x + frameBox.width && helpBox.y >= frameBox.y - 1 && helpBox.y + helpBox.height <= frameBox.y + frameBox.height + 1, "Help and error icons are inside the trailing field edge");
+  assert.equal(await stage.locator(".vq-frame .vq-error-icon[aria-hidden=true]").count(),1);
   await help.focus();
   await help.press("Escape");
   await page

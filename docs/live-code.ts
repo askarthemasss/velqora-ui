@@ -150,6 +150,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
 // template share feedback inputs. A valid initial value avoids an alarming
 // first render; the validation tab lets readers try a real invalid value.
 const fieldHelp: Record<string, string> = {
+  Segmented: "Choose one environment.",
+  Chips: "Add a tag or remove one of the selected tags.",
   Input: "Use a name that teammates recognize.",
   Select: "Choose one environment for this deployment.",
   MultiSelect: "Choose one or more environments.",
