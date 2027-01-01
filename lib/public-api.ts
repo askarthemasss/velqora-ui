@@ -1,5 +1,5 @@
 import {
-  Component, afterNextRender, inject, Injector, APP_ID, viewChild,
+  Component, afterNextRender, inject, Injector, APP_ID, viewChild, contentChild, afterRenderEffect,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed, effect, untracked,
@@ -4518,13 +4518,14 @@ export class VqCard {
   subtitle = input("");
   title = input("");
 }
+let badgeSequence=0;
 @Component({
   selector: "vq-badge",
   changeDetection: CD.OnPush,
   host:{"[attr.data-mode]":"mode()"},
   styles: [surface,`
-    :host{display:inline-block;max-width:100%}:host([data-mode=count]),:host([data-mode=dot]){width:fit-content;justify-self:start}
-    .vq-badge-anchor{display:inline-grid;position:relative;vertical-align:middle;max-width:100%;padding:0;border-radius:0;background:none;color:inherit;font-weight:inherit}
+    :host{display:inline-block;max-width:100%}:host([data-mode=count]),:host([data-mode=dot]){width:fit-content;justify-self:start;min-inline-size:min-content}
+    .vq-badge-anchor{display:inline-grid;position:relative;vertical-align:middle;max-width:100%;min-inline-size:min-content;padding:0;border-radius:0;background:none;color:inherit;font-weight:inherit}
     .vq-badge-anchor[data-mode=inline]{display:inline-flex;align-items:center;gap:.25em;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)));border-radius:var(--vq-badge-radius,3em);font-weight:600}
     .vq-badge-count{position:absolute;z-index:1;display:grid;place-items:center;pointer-events:none;min-width:1.25em;height:1.25em;box-sizing:border-box;padding:0 .275em;line-height:1;background:var(--vq-badge-fill,var(--a));color:var(--vq-badge-on-fill,white);border:1px solid var(--vq-surface,Canvas);border-radius:99px;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
     .vq-badge-count[data-mode=dot]{min-width:0;width:.625rem;height:.625rem;padding:0}
@@ -4541,7 +4542,7 @@ export class VqCard {
     <ng-content />
     @if(mode()!=='inline'&&visibleCount()){
       <span class="vq-badge-count" aria-hidden="true" [attr.data-position]="position()" [attr.data-mode]="mode()">{{mode()==='count'?countText():''}}</span>
-      @if(accessibleCount()){<span class="vq-badge-sr">{{accessibleCount()}}</span>}
+      @if(accessibleCount()){<span class="vq-badge-sr" [attr.id]="badgeId()||null">{{accessibleCount()}}</span>}
     }
   </span>`,
 })
@@ -4563,6 +4564,30 @@ export class VqBadge {
   readonly normalizedMax=computed(()=>Number.isFinite(this.maxCount())?Math.max(1,Math.floor(this.maxCount())):99);
   readonly visibleCount=computed(()=>!this.hidden()&&(this.mode()==='dot'||this.mode()==='count'&&(this.normalizedCount()>0||this.showZero())));
   readonly countText=computed(()=>this.normalizedCount()>this.normalizedMax()?this.normalizedMax()+'+':String(this.normalizedCount()));
+  readonly badgeId=signal('');
+  private readonly target=contentChild<unknown,ElementRef<HTMLElement>>('vqBadgeTarget',{read:ElementRef});
+  private attached:HTMLElement|null=null;
+  private added=false;
+  private clearDescription(){
+    if(this.attached&&this.added){
+      const tokens=(this.attached.getAttribute('aria-describedby')||'').split(/\s+/).filter(token=>token&&token!==this.badgeId());
+      if(tokens.length)this.attached.setAttribute('aria-describedby',tokens.join(' '));else this.attached.removeAttribute('aria-describedby');
+    }
+    this.added=false;
+  }
+  constructor(){
+    const app=inject(APP_ID);inject(DestroyRef).onDestroy(()=>this.clearDescription());
+    afterRenderEffect(()=>{
+      const target=this.target()?.nativeElement,needed=this.mode()!=='inline'&&this.visibleCount()&&!!this.accessibleCount();
+      untracked(()=>{
+        if(!this.badgeId())this.badgeId.set('vq-badge-'+app+'-'+(++badgeSequence));
+        if(target!==this.attached||!needed){this.clearDescription();this.attached=target??null;}
+        if(!target||!needed)return;
+        const tokens=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+        if(!tokens.includes(this.badgeId())){tokens.push(this.badgeId());this.added=true;target.setAttribute('aria-describedby',tokens.join(' '));}
+      });
+    });
+  }
   readonly accessibleCount=computed(()=>this.decorative()?'':this.ariaLabel()||this.label()||(this.mode()==='count'?String(this.normalizedCount()):'New'));
 }
 @Component({

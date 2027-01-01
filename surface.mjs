@@ -114,6 +114,8 @@ try {
     assert.equal(await loc('#dot-badge .vq-badge-count').count(),1);
     assert.equal(await loc('#zero-badge .vq-badge-count').count(),0);
     assert.equal(await loc('#count-badge button').count(),1);
+    const badgeDescription=await loc('#count-badge button').getAttribute('aria-describedby');
+    assert.ok(badgeDescription.includes('existing-badge-description')&&badgeDescription.includes(await loc('#count-badge .vq-badge-sr').getAttribute('id')));
     const badgeBounds=await loc('#count-badge').boundingBox(),anchorBounds=await loc('#count-badge button').boundingBox();
     assert.ok(Math.abs(badgeBounds.width-anchorBounds.width)<=2,'anchored badge does not expand layout');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuenow'),'36');
