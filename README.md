@@ -104,7 +104,7 @@ The latest verified npm version is **0.3.8**; the **0.3.9 candidate** is not yet
 
 ## Multiple selection
 
-Import `VqMultiSelect` and use either `<vq-multi-select>` or `<vq-select multiple>`. The static `multiple` attribute selects the array control at compile time. Use a string array for the initial value and for resets. Clearing emits `[]`.
+Import `VqMultiSelect` and use either `<vq-multi-select>` or `<vq-select multiple>`. The static `multiple` attribute selects the array control at compile time. Use a string array for the initial value and for resets. Clear removes enabled, currently available selections; disabled and temporarily unavailable IDs are retained. Set `[allowRemoveUnavailable]="true"` to permit removing unknown IDs, or explicitly replace the model to reset every selection.
 
 ```ts
 import { Component, signal } from '@angular/core';

@@ -1120,7 +1120,7 @@ export class VqSelect
           class="vq-clear"
           type="button"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading()"
+          [disabled]="blocked() || loading() || !canClear()"
           (click)="trigger.focus(); clear()"
         >
           {{ clearText() }}
@@ -1172,11 +1172,11 @@ export class VqSelect
           class="vq-chip"
           [class]="chipClass()"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
-          [attr.aria-label]="removeLabel() + ' ' + (lookup().get(id)?.label || id)"
+          [disabled]="blocked() || loading() || !removable(id)"
+          [attr.aria-label]="removable(id) ? removeLabel() + ' ' + (lookup().get(id)?.label || id) : (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
         >
-          {{ lookup().get(id)?.label || id }} <span aria-hidden="true">{{ chipRemoveIcon() }}</span>
+          {{ lookup().get(id)?.label || id }} @if(removable(id)){<span aria-hidden="true">{{ chipRemoveIcon() }}</span>}
         </button>
       }
     </div>
@@ -1352,9 +1352,24 @@ export class VqMultiSelect
     else this.commit([...this.selected(), x.id]);
   }
   placeholder = input("Choose options…");
+  // Missing options can be selected on a different remote page. Protect
+  // them by default rather than silently discarding the caller-owned model.
+  allowRemoveUnavailable = input(false);
+  removable(id: string): boolean {
+    const option = this.lookup().get(id);
+    return option ? !option.disabled : this.allowRemoveUnavailable();
+  }
+  canClear = computed(() => [...this.selected()].some(id => this.removable(id)));
+  private updateSelection(keys: string[]): boolean {
+    const before = this.current() ?? [];
+    if (before.length === keys.length && before.every((key, i) => key === keys[i])) return false;
+    this.commit(keys);
+    const after = this.current() ?? [];
+    return before.length !== after.length || before.some((key, i) => key !== after[i]);
+  }
   remove(id: string) {
-    if (!this.blocked() && !this.loading())
-      this.commit([...this.selected()].filter((k) => k !== id));
+    if (!this.blocked() && !this.loading() && this.removable(id))
+      this.updateSelection([...this.selected()].filter(k => k !== id));
   }
 
   value = model<string[]>([]);
@@ -1405,9 +1420,10 @@ export class VqMultiSelect
   }
   clear() {
     if (this.blocked() || this.loading()) return;
-    this.commit([]);
+    if (!this.canClear()) return;
+    const accepted = this.updateSelection([...this.selected()].filter(id => !this.removable(id)));
     this.resetSearch();
-    this.cleared.emit();
+    if (accepted) this.cleared.emit();
   }
   size = input(4);
   bulk = input(false);
@@ -1420,7 +1436,7 @@ export class VqMultiSelect
   removeLabel = input("Remove");
   all() {
     if (!this.blocked() && !this.loading())
-      this.commit([
+      this.updateSelection([
         ...new Set([
           ...this.selected(),
           ...this.matches()
@@ -1434,11 +1450,11 @@ export class VqMultiSelect
     if (this.blocked() || this.loading()) return;
     // Native selectedOptions has no knowledge of selections on other result pages.
     const rendered = new Set(Array.from(e.options, (option) => option.value));
-    const retained = [...this.selected()].filter((id) => !rendered.has(id));
-    this.commit([
-      ...retained,
-      ...Array.from(e.selectedOptions, (option) => option.value),
-    ]);
+    const retained = [...this.selected()].filter(id => !rendered.has(id) || !this.removable(id));
+    const selected = Array.from(e.selectedOptions)
+      .filter(option => !option.disabled && this.removable(option.value))
+      .map(option => option.value);
+    this.updateSelection([...new Set([...retained, ...selected])]);
   }
 }
 @Component({

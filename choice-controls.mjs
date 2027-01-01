@@ -140,6 +140,39 @@ try {
     await p.locator("#choice-toggle-chips").click();
     await multi.getByRole("button",{name:"Unselect Beta"}).click();
     await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="");
+    // An enabled selected option may be cleared, but disabled and off-page
+    // selections survive user actions in all four Angular binding modes.
+    for(const id of ['retained-direct','retained-reactive','retained-template','retained-signal']){
+      const host=p.locator('#'+id);
+      await host.scrollIntoViewIfNeeded();
+      assert.equal(await host.getByRole('button',{name:'Disabled',exact:true}).isEnabled(),false);
+      assert.equal(await host.getByRole('button',{name:'x',exact:true}).isEnabled(),false);
+      assert.equal(await host.getByRole('button',{name:'Remove Alpha',exact:true}).isEnabled(),true);
+      await host.getByRole('button',{name:'Clear',exact:true}).click();
+      await p.waitForFunction(id=>document.querySelector('#'+id+' .vq-trigger')?.innerText.includes('2 selected'),id);
+      assert.equal(await host.getByRole('button',{name:'Clear',exact:true}).isEnabled(),false);
+      assert.deepEqual((await host.locator('.vq-chip').allTextContents()).map(x=>x.trim()),['Disabled','x']);
+    }
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='c,x|c,x|c,x|c,x|1');
+    const retained=p.locator('#retained-direct');
+    await retained.locator('.vq-trigger').click();
+    await retained.getByRole('button',{name:'Select matches'}).click();
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent.startsWith('c,x,a,b|'));
+    await retained.getByRole('button',{name:'Select matches'}).click();
+    await p.keyboard.press('Escape');
+    await retained.getByRole('button',{name:'Clear',exact:true}).click();
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='c,x|c,x|c,x|c,x|2');
+    await p.locator('#allow-unavailable').click();
+    await retained.getByRole('button',{name:'Remove x',exact:true}).click();
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='c|c,x|c,x|c,x|2');
+    await p.locator('#remote-page').click();
+    for(const id of ['retained-reactive','retained-template','retained-signal']){
+      const host=p.locator('#'+id);
+      await host.getByRole('button',{name:'Remove Previously unavailable'}).click();
+    }
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='c|c|c|c|2');
+    await p.locator('#retained-reset').click();
+    await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='||||2');
     // Closed selection trigger exposes its required/invalid/readonly state
     // in the accessibility tree (not only on the temporary popup listbox).
     const ax=await p.context().newCDPSession(p);

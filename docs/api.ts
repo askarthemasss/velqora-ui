@@ -183,6 +183,7 @@ export const api: Record<string,string[]> = {
   ],
   "MultiSelect": [
     "placeholder = input(\"Choose options…\");",
+    "allowRemoveUnavailable = input(false);",
     "value = model<string[]>([]);",
     "searchable = input(false);",
     "clearable = input(false);",

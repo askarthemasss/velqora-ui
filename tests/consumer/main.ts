@@ -178,6 +178,14 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
    <output id="choice-required-model">{{requiredSelect()}}|{{requiredMulti().join(',')}}</output>
    <button id="choice-toggle-chips" (click)="choiceChips.update(v=>!v)">Toggle chips</button>
    <output id="choice-multi-model">{{choiceValues().join(',')}}</output>
+   <vq-multi-select id="retained-direct" label="Direct protected selections" [options]="remoteOptions()" [(value)]="retainedDirect" [clearable]="true" [bulk]="true" [searchable]="true" [allowRemoveUnavailable]="allowUnavailable()" (cleared)="retainedClears.update(n=>n+1)"/>
+   <vq-multi-select id="retained-reactive" label="Reactive protected selections" [options]="remoteOptions()" [formControl]="retainedReactive" [clearable]="true"/>
+   <vq-multi-select id="retained-template" label="Template protected selections" [options]="remoteOptions()" [(ngModel)]="retainedTemplate" [clearable]="true"/>
+   <vq-multi-select id="retained-signal" label="Signal protected selections" [options]="remoteOptions()" [formField]="retainedField.keys" [clearable]="true"/>
+   <button id="allow-unavailable" (click)="allowUnavailable.set(true)">Allow unavailable removal</button>
+   <button id="remote-page" (click)="remoteOptions.set([{id:'x',label:'Previously unavailable'},{id:'c',label:'Disabled',disabled:true}])">Replace remote page</button>
+   <button id="retained-reset" (click)="retainedReactive.reset([]); retainedData.set({keys:[]}); retainedTemplate=[]; retainedDirect.set([])">Reset all models</button>
+   <output id="retained-state">{{retainedDirect().join(',')}}|{{retainedReactive.value.join(',')}}|{{retainedTemplate.join(',')}}|{{retainedData().keys.join(',')}}|{{retainedClears()}}</output>
  </section>
  `})
 class Consumer {
@@ -228,5 +236,8 @@ class Consumer {
  page=signal(3);size=signal(1);pageEvents=signal(0);nan=NaN;inf=Infinity;
  requiredSelect=signal('');requiredMulti=signal<string[]>([]);choiceReadOnly=signal(false);choiceDisabled=signal(false);choiceChecked=signal(false);choiceMixed=signal(true);choiceLoading=signal(false);choiceExpansions=signal("");
  choiceValues=signal<string[]>(["a","b"]);choiceChips=signal(true);
+ remoteOptions=signal(this.options);allowUnavailable=signal(false);retainedDirect=signal(['a','c','x']);
+ retainedReactive=new FormControl(['a','c','x'],{nonNullable:true});retainedTemplate=['a','c','x'];
+ retainedData=signal({keys:['a','c','x']});retainedField=form(this.retainedData);retainedClears=signal(0);
 }
 bootstrapApplication(Consumer);

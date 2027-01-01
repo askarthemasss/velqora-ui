@@ -129,7 +129,7 @@ export const recipes: Record<
       title: "Search and clear",
       example:
         '<vq-multi-select label="Office" [options]="[{id:\'in\',label:\'Chennai\'},{id:\'sg\',label:\'Singapore\'},{id:\'ae\',label:\'Dubai\',disabled:true}]"  [searchable]="true" [clearable]="true" searchPlaceholder="Find a city" [bulk]="true" [size]="5" />',
-      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape closes the panel. Filtering keeps existing selections. Clear emits an empty array.",
+      desc: "Filter by label or ID. Enter accepts the first enabled result. Escape closes the panel. Filtering keeps existing selections. Clear removes available, enabled selections; protected and unavailable values remain.",
     },
     {
       title: "Default selection",
