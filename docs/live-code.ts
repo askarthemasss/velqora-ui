@@ -38,6 +38,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   List: {"inputs": {"mode": "plain", "bordered": true, "items": [{"id": "a", "title": "Deployment", "description": "Completed", "meta": "Today"}, {"id": "b", "title": "Review", "description": "Awaiting approval"}]}},
   Tree: {"inputs": {"ariaLabel": "Project folders", "nodes": [{"id": "src", "label": "Source", "children": [{"id": "app", "label": "App"}, {"id": "assets", "label": "Assets"}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "selectedKeys": ["app"]}},
   Calendar: {inputs:{ariaLabel:"Appointments",locale:"en-GB",activeMonth:"2024-02",value:"2024-02-29"}},
+  BottomSheet:{inputs:{trigger:"Share report",title:"Share report"},content:"Choose which report to share."},
   Popover: {inputs:{trigger:"Project details",title:"Deployment",message:"The latest build passed",position:"bottom"}},
   Popconfirm: {inputs:{trigger:"Delete draft",title:"Delete draft?",message:"This action cannot be undone.",danger:true}},
   Menu: {inputs:{label:"Project actions",items:[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}]}},
@@ -729,7 +730,7 @@ const fieldDescriptions: Record<string, string> = {
   submitted:
     "Explicit submit state for app-managed forms; classic form directives are observed automatically.",
   pending:
-    "External pending activity. Form controls stay editable; Popconfirm prevents repeat confirmation or accidental dismissal.",
+    "External pending activity. Form controls stay editable; native modal layers and Popconfirm prevent repeat confirmation or accidental dismissal.",
   pendingText:
     "Announced while validation is in progress. Leave blank to hide the text, while retaining the busy state.",
   validationMessages:

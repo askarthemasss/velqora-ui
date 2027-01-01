@@ -53,7 +53,7 @@ import {
   VqEmpty,
   VqTooltipDirective,
   VqAutocomplete,
-  VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
+  VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 const items = [
@@ -591,7 +591,7 @@ const items = [
   {
     "name": "Drawer",
     "tag": "vq-drawer",
-    "note": "Modal contextual side sheet with a native focus trap. Logical start and end follow text direction.",
+    "note": "Modal side sheet with native focus trap. Logical start/end follow direction. Bind [(visible)] for external control, and pending/closeOnConfirm for application-owned async actions.",
     "ex": "<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\">Build completed. Review deployment details.</vq-drawer>",
     "examples": [
       "import { Component, signal } from '@angular/core';\nimport { VqDrawer } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqDrawer],\n  template: `<vq-drawer trigger=\"View details\" title=\"Project details\" side=\"end\"\n    >Build completed. Review deployment details.</vq-drawer\n  >`,\n})\nexport class Example {}\n"
@@ -649,6 +649,7 @@ const items = [
   {"name": "List", "tag": "vq-list", "note": "Plain, native navigation and native action list modes are separate. Actions emit the item; unsafe/disabled navigation entries cannot be followed.", "examples": ["import { Component } from '@angular/core';\nimport { VqList } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqList],template:`<vq-list mode=\"plain\" [bordered]=\"true\" [items]=\"[{id:'a',title:'Deployment',description:'Completed',meta:'Today'},{id:'b',title:'Review',description:'Awaiting approval'}]\" />`})\nexport class Example {}"]},
   {"name": "Tree", "tag": "vq-tree", "note": "Controlled hierarchical selection and expansion with keyboard navigation and application-owned lazy children.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqTree, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}"]},
   {"name": "Calendar", "tag": "vq-calendar", "note": "Standalone localized month and year grids, controlled local ISO date or range selection, disabled dates, and keyboard navigation.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqCalendar } from 'velqora-ui';\n@Component({\n  selector:'app-example', imports:[VqCalendar],\n  template: `<vq-calendar ariaLabel=\"Appointments\" locale=\"en-GB\" [(value)]=\"date\" [(activeMonth)]=\"month\" min=\"2024-01-01\" max=\"2025-12-31\"/>`,\n})\nexport class Example {\n  date=signal('2024-02-29');\n  month=signal('2024-02');\n}"]},
+  {"name": "BottomSheet", "tag": "vq-bottom-sheet", "note": "Bottom-attached native modal companion to Dialog/Drawer. Focus is contained and restored to the actual opener. Bind [(visible)] for programmatic control; set showTrigger=false to use a caller-owned button. Long content scrolls; pending guards explicit actions.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqBottomSheet } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqBottomSheet],template:`<vq-bottom-sheet trigger=\"Share report\" title=\"Share report\">Choose which report to share.</vq-bottom-sheet>`})\nexport class Example {}"]},
   {"name": "Popover", "tag": "vq-popover", "note": "Interactive nonmodal contextual dialog. Click, Escape, outside pointer or focus leave close it. Use [(visible)] for controlled state; position start/end follow RTL. Projected interactive content is allowed; use a noninteractive trigger label. Native popovers escape clipped ancestors; older-browser fallback can be clipped.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopover } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopover],template:`<vq-popover trigger=\"Project details\" title=\"Deployment\" message=\"The latest build passed\" position=\"bottom\"><a href=\"#Button\">See buttons</a></vq-popover>`})\nexport class Example {  }"]},
   {"name": "Popconfirm", "tag": "vq-popconfirm", "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm trigger=\"Delete draft\" title=\"Delete draft?\" message=\"This action cannot be undone.\" [danger]=\"true\" (confirmed)=\"removed = true\" (cancelled)=\"removed = false\"/><p>{{ removed ? \"Confirmed\" : \"Not confirmed\" }}</p>`})\nexport class Example { removed = false; }"]},
 ] as {
@@ -713,7 +714,7 @@ const items = [
     VqEmpty,
     VqTooltipDirective,
     VqAutocomplete,
-  VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
+  VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
   ],
   templateUrl: "./app.html",

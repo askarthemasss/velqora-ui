@@ -54,7 +54,7 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
+  VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 import { api } from "./api";
@@ -76,6 +76,7 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
   Grid:VqGrid,GridItem:VqGridItem,Toolbar:VqToolbar,PageHeader:VqPageHeader,Layout:VqLayout,
   Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree, Rate:VqRate, Statistic:VqStatistic, Tag:VqTag, Timeline:VqTimeline, Result:VqResult, Calendar:VqCalendar,

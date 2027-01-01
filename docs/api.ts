@@ -1078,7 +1078,12 @@ export const api: Record<string,string[]> = {
     "disabled = input(false);",
     "opened = output<void>();",
     "trigger = input(\"Open dialog\");",
-    "closed = output<void>();"
+    "closed = output<void>();",
+    "visible = model(false);",
+    "showTrigger = input(true);",
+    "pending = input(false);",
+    "pendingLabel = input('Working…');",
+    "closeOnConfirm = input(true);"
   ],
   "Segmented": [
     "options=input.required<readonly VqOption[]>();",
@@ -1197,7 +1202,15 @@ export const api: Record<string,string[]> = {
     "closeLabel=input('Close');",
     "showFooter=input(false);",
     "opened=output<void>();",
-    "closed=output<void>();"
+    "closed=output<void>();",
+    "visible=model(false);",
+    "showTrigger=input(true);",
+    "pending=input(false);",
+    "pendingLabel=input('Working…');",
+    "confirmLabel=input('');",
+    "confirmDisabled=input(false);",
+    "closeOnConfirm=input(true);",
+    "confirmed=output<void>();"
   ],
   "Menu": [
     "items = input.required<readonly VqMenuItem[]>();",
@@ -1758,5 +1771,28 @@ export const api: Record<string,string[]> = {
     "announce = input(false);",
     "density = input<VqFeedbackDensity>('regular');",
     "actionSelected = output<string>();"
+  ],
+  "BottomSheet": [
+    "trigger=input('Open sheet');",
+    "title=input('');",
+    "ariaLabel=input('');",
+    "visible=model(false);",
+    "showTrigger=input(true);",
+    "disabled=input(false);",
+    "density=input<'compact'|'regular'|'large'>('regular');",
+    "width=input('',{transform:size});",
+    "maxHeight=input('',{transform:size});",
+    "escapeCloses=input(true);",
+    "backdropCloses=input(true);",
+    "showFooter=input(false);",
+    "closeLabel=input('Close');",
+    "confirmLabel=input('');",
+    "confirmDisabled=input(false);",
+    "closeOnConfirm=input(true);",
+    "pending=input(false);",
+    "pendingLabel=input('Working…');",
+    "opened=output<void>();",
+    "closed=output<void>();",
+    "confirmed=output<void>();"
   ]
 };

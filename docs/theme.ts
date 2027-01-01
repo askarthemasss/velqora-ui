@@ -1,5 +1,6 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  BottomSheet: ".vq-bottom-sheet header .vq-sheet-body footer .vq-sheet-confirm dialog::backdrop",
   Popover: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-close .vq-context-text",
   Popconfirm: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-actions .vq-confirm .vq-context-pending .vq-context-error",
   Calendar: ".vq-calendar .vq-calendar-header .vq-calendar-nav .vq-calendar-period .vq-calendar-grid .vq-calendar-day .vq-calendar-actions .vq-calendar-status",
@@ -67,6 +68,7 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  BottomSheet: "accent on-accent focus border radius surface text backdrop sheet-width sheet-max-height sheet-radius density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Popover: "accent border radius surface text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Popconfirm: "accent on-accent danger on-danger border radius surface text error-text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Calendar: "calendar-padding calendar-cell-height calendar-cell-padding calendar-hover calendar-preview calendar-range-bg calendar-range-color surface radius border accent on-accent focus",
