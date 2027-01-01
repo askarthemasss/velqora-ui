@@ -58,6 +58,10 @@ import {
     <vq-alert id="alert" severity="warning" icon="!" [dismissible]="true" dismissLabel="Close warning" dismissIcon="×" action="Retry"
       (dismissed)="dismissed.update(n=>n+1)" (actionPressed)="actioned.update(n=>n+1)">Review required</vq-alert>
     <output id="alert-events">{{dismissed()}}:{{actioned()}}</output>
+    <vq-progress id="circular" variant="circular" ariaLabel="Circular" [value]="36" [maximum]="60" size="64px" valueText="Thirty-six" />
+    <vq-progress id="buffer" mode="buffer" [value]="40" [bufferValue]="80" />
+    <vq-progress id="query" mode="query" [value]="10" />
+    <vq-progress id="invalid-progress" [maximum]="0" [value]="150" />
     <vq-progress id="progress" ariaLabel="Upload status" [value]="30" valueText="3 of 10" style="--vq-track-height:12px"/>
     <vq-meter id="meter" ariaLabel="CPU usage" [value]="25" valueText="Quarter full" [showScale]="false"/>
     <vq-spinner id="spinner" [decorative]="true" tone="#123456"/><vq-spinner id="spinner-default"/>

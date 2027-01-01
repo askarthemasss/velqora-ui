@@ -1449,11 +1449,16 @@ export const api: Record<string,string[]> = {
     "tone=input('', {transform: optionalTone});",
     "showValue=input(true);",
     "completeText=input('Complete');",
-    "maximum = input(100);",
-    "label = input(\"\");",
-    "ariaLabel = input(\"\");",
-    "valueText = input<string>();",
-    "value = input<number>();"
+    "maximum=input(100);",
+    "label=input(\"\");",
+    "ariaLabel=input(\"\");",
+    "valueText=input<string>();",
+    "value=input<number>();",
+    "variant=input<'linear'|'circular'>('linear');",
+    "mode=input<'auto'|'determinate'|'indeterminate'|'buffer'|'query'>('auto');",
+    "bufferValue=input<number>();",
+    "size=input('4rem');",
+    "strokeWidth=input(8);"
   ],
   "Meter": [
     "tone=input('', {transform: optionalTone});",

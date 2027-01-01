@@ -1175,6 +1175,9 @@
           />} @case('Progress1'){<vq-progress label="Connecting" />}
           @case('Progress3'){<vq-progress label="Deployment" [value]="100" completeText="Published" tone="#12805b"/>}
 @case('Progress2'){<vq-progress label="Complete" [value]="100" />}
+          @case('Progress4'){<vq-progress label="Uploading" variant="circular" [value]="65" size="5rem" [strokeWidth]="7" />}
+          @case('Progress5'){<vq-progress label="Streaming" mode="buffer" [value]="30" [bufferValue]="75" />}
+          @case('Progress6'){<vq-progress label="Searching" mode="query" />}
           @case('Meter0'){<vq-meter
             label="Storage"
             [value]="10"

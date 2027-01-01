@@ -109,6 +109,15 @@ try {
     await loc('#alert').getByRole('button',{name:'Close warning'}).click();
     await expectText('#alert-events','1:1');
     assert.equal(await loc('#alert .vq-alert').count(),0);
+    assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuenow'),'36');
+    assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuemax'),'60');
+    assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuetext'),'Thirty-six');
+    assert.equal(await loc('#circular svg .fill').getAttribute('stroke-dasharray'),'60 100');
+    assert.equal(await loc('#buffer .buffer').evaluate(e=>e.style.width),'80%');
+    assert.equal(await loc('#buffer .fill').evaluate(e=>e.style.width),'40%');
+    assert.equal(await loc('#query [role=progressbar]').getAttribute('aria-valuenow'),null);
+    assert.equal(await loc('#invalid-progress progress').getAttribute('value'),'100');
+    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await loc('#query .fill').evaluate(e=>getComputedStyle(e).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
     assert.equal(await loc('#progress progress').getAttribute('aria-label'),'Upload status');
     assert.equal(await text('#progress output'),'3 of 10');
     assert.equal(await loc('#progress progress').evaluate(el=>getComputedStyle(el).height),'12px');

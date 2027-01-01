@@ -910,6 +910,9 @@ export const recipes: Record<
         '<vq-progress label="Deployment" [value]="100" completeText="Published" tone="#12805b"/>',
       desc: "Use completeText at maximum or disable showValue for a track alone.",
     },
+    {title:"Circular progress",example:'<vq-progress label="Uploading" variant="circular" [value]="65" size="5rem" [strokeWidth]="7" />',desc:"Use a determinate circle with an accessible value and configurable ring size."},
+    {title:"Buffered progress",example:'<vq-progress label="Streaming" mode="buffer" [value]="30" [bufferValue]="75" />',desc:"Show downloaded progress separately from buffered data."},
+    {title:"Query progress",example:'<vq-progress label="Searching" mode="query" />',desc:"Use an indeterminate query animation that respects reduced motion."},
   ],
   Meter: [
     {

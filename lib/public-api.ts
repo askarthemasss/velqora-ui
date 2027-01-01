@@ -4483,17 +4483,60 @@ severity=input<keyof typeof this.palette>('info');tone=input('', {transform: opt
 @Component({
   selector: "vq-progress",
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null">@if(label()||showValue()){<header>{{label()}}@if(showValue()){<output>{{valueText() ?? (value()==null?'':percent()===100?completeText():percent()+'%')}}</output>}</header>}<progress [attr.aria-label]="ariaLabel() || label() || 'Progress'" [attr.value]="value()" [max]="maximum()"></progress></section>`,
+  styles: [surface,`
+    .vq-progress-circle{display:grid;place-items:center;margin:.65rem auto;color:var(--fill);max-width:100%;aspect-ratio:1}
+    .vq-progress-circle svg{grid-area:1/1;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+    .vq-progress-circle circle{fill:none;stroke-width:var(--vq-ring-width,8)}
+    .vq-progress-circle .track{stroke:var(--track)}.vq-progress-circle .fill{stroke:currentColor;stroke-linecap:round}
+    .vq-progress-circle .buffer{stroke:currentColor;opacity:.32}
+    .vq-progress-circle[data-animate=true] svg{animation:vq-progress-spin 1.4s linear infinite}
+    .vq-progress-track{height:var(--vq-track-height,.65rem);border-radius:var(--vq-track-radius,99px);background:var(--track);position:relative;overflow:hidden;margin:.65em 0}
+    .vq-progress-track span{display:block;position:absolute;inset-block:0;inset-inline-start:0;background:var(--fill);border-radius:inherit}
+    .vq-progress-track .buffer{opacity:.32}.vq-progress-track[data-mode=query] .fill{width:30%;animation:vq-progress-query 1.4s ease-in-out infinite}
+    @keyframes vq-progress-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+    @keyframes vq-progress-query{from{inset-inline-start:100%}to{inset-inline-start:-30%}}
+    @media(prefers-reduced-motion:reduce){.vq-progress-circle[data-animate=true] svg,.vq-progress-track[data-mode=query] .fill{animation:none}.vq-progress-track[data-mode=query] .fill{inset-inline-start:35%}}
+    @media(forced-colors:active){.vq-progress-circle .track{stroke:GrayText}.vq-progress-circle .buffer,.vq-progress-circle .fill{stroke:Highlight}.vq-progress-track{border:1px solid GrayText}.vq-progress-track span{background:Highlight;forced-color-adjust:none}}
+  `],
+  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null">
+  @if(label()||showValue()){<header>{{label()}}@if(showValue()){<output>{{valueText() ?? (determinate()?percent()===100?completeText():percent()+'%':'')}}</output>}</header>}
+  @if(variant()==='circular'){
+    <div class="vq-progress-circle" role="progressbar" [style.width]="size()" [style.--vq-ring-width]="ringWidth()" [attr.data-animate]="!determinate()" [attr.aria-label]="accessibleName()" aria-valuemin="0" [attr.aria-valuemax]="safeMax()" [attr.aria-valuenow]="determinate()?safeValue():null" [attr.aria-valuetext]="valueText()">
+      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/>
+      @if(effectiveMode()==='buffer'&&determinate()){<circle class="buffer" cx="50" cy="50" r="43" pathLength="100" [attr.stroke-dasharray]="bufferPercent()+' 100'"/>}
+      <circle class="fill" cx="50" cy="50" r="43" pathLength="100" [attr.stroke-dasharray]="(determinate()?rawPercent():25)+' 100'" [style.visibility]="determinate()&&safeValue()===0?'hidden':null"/></svg>
+    </div>
+  }@else if(effectiveMode()==='buffer'||effectiveMode()==='query'){
+    <div class="vq-progress-track" role="progressbar" [attr.data-mode]="effectiveMode()" [attr.aria-label]="accessibleName()" aria-valuemin="0" [attr.aria-valuemax]="safeMax()" [attr.aria-valuenow]="determinate()?safeValue():null" [attr.aria-valuetext]="valueText()">
+      @if(determinate()){<span class="buffer" [style.width.%]="bufferPercent()"></span>}<span class="fill" [style.width.%]="determinate()?rawPercent():null"></span>
+    </div>
+  }@else{
+    <progress [attr.aria-label]="accessibleName()" [attr.aria-valuetext]="valueText()" [attr.value]="determinate()?safeValue():null" [max]="safeMax()"></progress>
+  }</section>`,
 })
 export class VqProgress {
-tone=input('', {transform: optionalTone});showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})
-
-  maximum = input(100);
-  label = input("");
-  ariaLabel = input("");
-  valueText = input<string>();
-  value = input<number>();
+  tone=input('', {transform: optionalTone});
+  showValue=input(true);
+  completeText=input('Complete');
+  maximum=input(100);
+  label=input("");
+  ariaLabel=input("");
+  valueText=input<string>();
+  value=input<number>();
+  variant=input<'linear'|'circular'>('linear');
+  mode=input<'auto'|'determinate'|'indeterminate'|'buffer'|'query'>('auto');
+  bufferValue=input<number>();
+  size=input('4rem');
+  strokeWidth=input(8);
+  readonly ringWidth=computed(()=>Math.max(1,Math.min(14,Number.isFinite(this.strokeWidth())?this.strokeWidth():8)));
+  readonly safeMax=computed(()=>Number.isFinite(this.maximum())&&this.maximum()>0?this.maximum():100);
+  readonly safeValue=computed(()=>Number.isFinite(this.value())?Math.min(this.safeMax(),Math.max(0,this.value()!)):0);
+  readonly effectiveMode=computed(()=>this.mode()!=='auto'?this.mode():Number.isFinite(this.value())?'determinate':'indeterminate');
+  readonly determinate=computed(()=>this.effectiveMode()==='determinate'||this.effectiveMode()==='buffer');
+  readonly rawPercent=computed(()=>this.safeValue()/this.safeMax()*100);
+  readonly percent=computed(()=>Math.floor(this.rawPercent()));
+  readonly bufferPercent=computed(()=>Math.max(this.rawPercent(),Math.min(100,Math.max(0,Number.isFinite(this.bufferValue())?this.bufferValue()!/this.safeMax()*100:0))));
+  readonly accessibleName=computed(()=>this.ariaLabel()||this.label()||'Progress');
 }
 @Component({
   selector: "vq-meter",
