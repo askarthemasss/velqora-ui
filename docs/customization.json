@@ -408,5 +408,10 @@
     "example": "import {Component,signal} from '@angular/core';\nimport {VqFocusScope} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFocusScope],template:`<button type=\"button\" (click)=\"active.set(true)\">Activate</button><vq-focus-scope [(active)]=\"active\"><button type=\"button\">First</button><button type=\"button\" (click)=\"active.set(false)\">Release</button></vq-focus-scope>`})\nexport class Example {active=signal(false);}",
     "css": "vq-focus-scope { --vq-focus:#6241ba; }",
     "note": "Nested keyboard focus containment with release via Escape, optional auto-focus and restoration. This is not background inertness; use native Dialog for modal isolation."
+  },
+  "Splitter": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqSplitter} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqSplitter],template:`<vq-splitter [(size)]=\"ratio\" [minSize]=\"20\" [maxSize]=\"80\"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>`})\nexport class Example {ratio=signal(50);}",
+    "css": "vq-splitter { --vq-focus:#6241ba; }",
+    "note": "Two measured controlled panes, actual drag/pointer capture, logical RTL keyboard and accessible separator. Size percent excludes grip; caller owns optional collapse."
   }
 }

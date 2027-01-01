@@ -2,10 +2,10 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <section id="scope-fixture">
   <button id="scope-launch" (click)="scopeActive.set(true)">Activate scope</button>
@@ -13,6 +13,11 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <button id="scope-first">First</button><button id="scope-second">Second</button><button id="inner-scope-launch" (click)="innerScopeActive.set(true)">Inner scope</button>
    <vq-focus-scope id="inner-focus-scope" [(active)]="innerScopeActive" ariaLabel="Inner scope"><fieldset disabled><button id="scope-inherited-disabled">Disabled</button></fieldset><button id="inner-first">Inner first</button><button id="inner-last">Inner last</button></vq-focus-scope>
   </vq-focus-scope><output id="scope-model">{{scopeActive()}}|{{innerScopeActive()}}</output>
+ </section>
+ <section id="splitter-fixture">
+  <vq-splitter id="splitter" [(size)]="splitSize" [(collapsed)]="splitCollapsed" [minSize]="20" [maxSize]="80" [collapsible]="true">
+   <div vqStartPane>Start pane</div><div vqEndPane>End pane</div>
+  </vq-splitter><output id="split-model">{{splitSize()}}|{{splitCollapsed()}}</output>
  </section>
  <section id="public-overlay-fixture">
    <vq-overlay id="outer-overlay" triggerLabel="Outer" ariaLabel="Outer details" role="dialog" placement="end" [autoFocus]="true" (opened)="overlayOpened.update(v=>v+1)" (closed)="overlayClosed.update(v=>v+1)">
@@ -326,7 +331,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
- scopeActive=signal(false);innerScopeActive=signal(false);
+ scopeActive=signal(false);innerScopeActive=signal(false);splitSize=signal(50);splitCollapsed=signal<VqSplitterCollapse>('none');
  externalPopup=signal(false);overlayOpened=signal(0);overlayClosed=signal(0);
  virtualItems=signal(Array.from({length:10000},(_,index)=>({id:String(index),label:'Item '+(index+1)})));virtualKey=signal<string|null>(null);
  rotateVirtual(){this.virtualItems.update(items=>[...items.slice(-10),...items.slice(0,-10)]);}

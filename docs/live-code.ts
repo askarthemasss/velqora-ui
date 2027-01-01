@@ -25,6 +25,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
+  Splitter:{inputs:{size:50}},
   Overlay:{inputs:{triggerLabel:"Details",placement:"end"},content:"Projected details"},
   VirtualList:{inputs:{items:Array.from({length:20},(_,i)=>({id:String(i),label:"Item "+(i+1)})),viewportHeight:220}},
   ReorderList:{inputs:{items:[{id:"a",label:"First"},{id:"b",label:"Second"},{id:"c",label:"Third"}]}},
@@ -470,6 +471,7 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
   if(tag==="vq-focus-scope")return text+" #scope><button type=\"button\">First</button><button type=\"button\" (click)=\"scope.active.set(false)\">Release</button></vq-focus-scope>";
+  if(tag==="vq-splitter")return text+"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>";
   if(tag==="vq-notice-host")return '<button type="button" (click)="notices.enqueue(\'Saved\', {action: \'Undo\'}); notices.enqueue(\'Ready\')">Queue notifications</button>\n'+text+" />";
   if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\"" + (inputs.required===true ? " required" : "") + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";
   return content !== undefined

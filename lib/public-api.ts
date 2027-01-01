@@ -5470,3 +5470,5 @@ export * from "./harness";
 
 export * from "./overlay";
 export * from "./virtual";
+
+export * from "./splitter";

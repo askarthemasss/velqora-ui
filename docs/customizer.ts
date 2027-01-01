@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, FocusScope:VqFocusScope, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -137,7 +137,7 @@ const components: Record<string, Type<unknown>> = {
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter],
   providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
@@ -182,6 +182,10 @@ const components: Record<string, Type<unknown>> = {
               <vq-focus-scope [active]="config().active===true" (activeChange)="updatePreview('active',$event)" [autoFocus]="config().autoFocus!==false" [restoreFocus]="config().restoreFocus!==false" [escapeReleases]="config().escapeReleases!==false" [ariaLabel]="text('ariaLabel')">
                 <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
               </vq-focus-scope>
+            } @else if(name() === "Splitter"){
+              <vq-splitter [size]="$any(config().size??50)" (sizeChange)="updatePreview('size',$event)" [collapsed]="$any(config().collapsed??'none')" (collapsedChange)="updatePreview('collapsed',$event)" (resized)="previewEvent('resized')" [minSize]="$any(config().minSize??10)" [maxSize]="$any(config().maxSize??90)" [step]="$any(config().step??2)" [orientation]="$any(config().orientation??'horizontal')" [height]="text('height')||'20rem'" [ariaLabel]="text('ariaLabel')||'Resize panes'" [disabled]="config().disabled===true" [collapsible]="config().collapsible===true">
+                <div vqStartPane>Start pane</div><div vqEndPane>End pane</div>
+              </vq-splitter>
             } @else if(name() === "NoticeHost"){
               <button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button>
               <vq-notice-host [enabled]="config().enabled!==false"/>

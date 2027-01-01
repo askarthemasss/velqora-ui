@@ -1,6 +1,7 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
   FocusScope: "button input a[href] [tabindex]",
+  Splitter: ".vq-splitter .vq-splitter-pane .vq-splitter-handle [role=separator]",
   Overlay: ".vq-overlay-trigger .vq-overlay-panel",
   VirtualList: ".vq-virtual-viewport .vq-virtual-spacer .vq-virtual-row",
   ReorderList: "ol li .vq-reorder-label button .vq-reorder-live",
@@ -88,6 +89,7 @@ export const parts: Record<string, string> = {
 };
 export const tokens: Record<string, string> = {
   FocusScope:"accent focus",
+  Splitter:"splitter-handle splitter-line accent focus",
   Overlay:"overlay-accent overlay-z overlay-width overlay-padding surface border radius focus text",
   VirtualList:"accent border radius surface text focus",
   ReorderList:"border radius focus accent",

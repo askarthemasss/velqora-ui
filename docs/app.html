@@ -563,6 +563,7 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('FocusScope'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('Splitter'){<vq-splitter [(size)]="splitRatio"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>}
 @case('Overlay'){<vq-overlay triggerLabel="Details" placement="end" [(open)]="demoOverlay"><p>Project details</p><button type="button" (click)="demoOverlay.set(false)">Close</button></vq-overlay>}
 @case('VirtualList'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="264" [(selectedId)]="virtualSelection"/>}
 @case('ReorderList'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>}
@@ -1217,6 +1218,8 @@
           >} @case('Card2'){<vq-card title="Resources"
             ><a href="#Table">Explore tables</a></vq-card
           >} @case('FocusScope0'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('Splitter0'){<vq-splitter [size]="40" [minSize]="20" [maxSize]="80"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>}
+@case('Splitter1'){<vq-splitter orientation="vertical" height="16rem" [collapsible]="true"><div vqStartPane>Top pane</div><div vqEndPane>Bottom pane</div></vq-splitter>}
 @case('Overlay0'){<vq-overlay triggerLabel="Details" placement="end"><p>Projected details</p></vq-overlay>}
 @case('Overlay1'){<vq-overlay triggerLabel="Focus popup" placement="top" [autoFocus]="true"><button type="button">Focus target</button></vq-overlay>}
 @case('VirtualList0'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="220" [overscan]="3"/>}
