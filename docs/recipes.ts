@@ -713,6 +713,8 @@ export const recipes: Record<
         '<vq-button icon="→" iconPosition="end" variant="outline">Next</vq-button>',
       desc: "Use iconPosition to place the glyph after the text.",
     },
+    {title:"Navigation link",example:'<vq-button href="/components/" variant="outline" iconName="forward" iconPosition="end">Component guides</vq-button>',desc:"A real anchor preserves native navigation. Disabled, busy or unsafe links cannot navigate."},
+    {title:"Icon and FAB",example:'<vq-button presentation="fab" iconName="plus" [iconOnly]="true" ariaLabel="Create item" tooltip="Create item" tooltipPosition="right" />',desc:"Use a local registry icon, explicit accessible name and actual directional tooltip. Legacy native title remains opt-in."},
   ],
   Accordion: [
     {

@@ -30,7 +30,11 @@ try {
     const button=loc('#button button');
     await button.waitFor();
     assert.match(await button.innerText(),/Save/);
-    assert.equal(await button.getAttribute('title'),'Save settings');
+    assert.equal(await button.getAttribute('title'),null);await button.hover();await page.locator('[role=tooltip]').filter({hasText:'Save settings'}).waitFor();await page.mouse.move(0,0);
+    const nav=loc('#link-button a');assert.equal(await nav.getAttribute('href'),'#button-destination');await nav.focus();await page.keyboard.press('Enter');await expectText('#link-events','1');assert.ok(page.url().endsWith('#button-destination'));
+    assert.equal(await loc('#unsafe-link a').getAttribute('href'),null);assert.equal(await loc('#unsafe-link a').getAttribute('aria-disabled'),'true');assert.equal(await loc('#disabled-link a').getAttribute('href'),null);
+    const fab=loc('#fab-button button');assert.equal(await fab.getAttribute('aria-label'),'Add item');await fab.focus();await page.locator('[role=tooltip]').filter({hasText:'Add item'}).waitFor();await page.keyboard.press('Escape');await page.locator('[role=tooltip]').filter({hasText:'Add item'}).waitFor({state:'hidden'});await page.keyboard.press('Enter');await expectText('#fab-events','1');
+    await loc('#submit-button button').click();await expectText('#native-submit','1');const formInput=loc('#submit-button').locator('..').locator('input');await formInput.fill('changed');await loc('#reset-button button').click();assert.equal(await formInput.inputValue(),'default');
     const style=await button.evaluate(el=>{const s=getComputedStyle(el);return [s.width,s.height,s.borderRadius,s.backgroundColor]});
     assert.deepEqual(style,['140px','48px','4px','rgb(18, 52, 86)']);
     assert.equal(await loc('#invalid-tone button').evaluate(el=>el.style.getPropertyValue('--a')), '');

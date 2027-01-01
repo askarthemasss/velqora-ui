@@ -17,6 +17,13 @@ import {
   ],
   styles: [':host{display:grid;gap:20px;max-width:100%;font:16px system-ui}'],
   template: `
+    <vq-button id="link-button" href="#button-destination" iconName="forward" iconPosition="end" (pressed)="linkEvents.update(n=>n+1)">Open target</vq-button>
+    <div id="button-destination">Destination</div><output id="link-events">{{linkEvents()}}</output>
+    <vq-button id="unsafe-link" href="javascript:alert(1)" (pressed)="linkEvents.update(n=>n+1)">Unsafe</vq-button>
+    <vq-button id="disabled-link" href="#button-destination" [busy]="true" (pressed)="linkEvents.update(n=>n+1)">Busy link</vq-button>
+    <vq-button id="fab-button" presentation="mini-fab" iconName="plus" [iconOnly]="true" tooltip="Add item" tooltipPosition="right" (pressed)="fabEvents.update(n=>n+1)" />
+    <output id="fab-events">{{fabEvents()}}</output>
+    <form (submit)="$event.preventDefault();nativeSubmit.update(n=>n+1)"><input value="default"/><vq-button id="submit-button" type="submit">Submit</vq-button><vq-button id="reset-button" type="reset">Reset</vq-button></form><output id="native-submit">{{nativeSubmit()}}</output>
     <vq-button id="button" label="Save" icon="✓" tooltip="Save settings" width="140px" height="48px" tone="#123456"
       style="--vq-button-radius:4px" (pressed)="buttonEvents.update(n=>n+1)"/>
     <output id="button-events">{{buttonEvents()}}</output>
@@ -114,6 +121,7 @@ import {
   `,
 })
 class SurfaceTest {
+  linkEvents=signal(0);fabEvents=signal(0);nativeSubmit=signal(0);
   badgeCount=signal(125);badgeDescription=signal("existing-badge-description");
   sharedSort=signal<VqSortState|null>(null);
   private registry=inject(VqIconRegistry);

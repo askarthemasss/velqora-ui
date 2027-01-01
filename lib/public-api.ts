@@ -3823,36 +3823,33 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
     "[attr.data-density]": "size() === 'small' ? 'compact' : size() === 'large' ? 'large' : 'regular'",
   },
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<button
-    [type]="type()"
-    [disabled]="disabled() || busy()"
-    [tabIndex]="effectiveTabIndex()"
-    [attr.aria-busy]="busy()"
-    class="vq-button"
-    [class]="variant() + ' ' + shape()"
-    [class.icon-only]="iconOnly()"
-    [attr.aria-label]="ariaLabel() || null"
-    [attr.title]="tooltip() || null"
-    [style.width]="width() || (block() ? '100%' : null)"
-    [style.height]="height() || null"
-    [style.--a]="tone() || (danger() ? '#b61b36' : null)"
-    (click)="pressed.emit($event)"
-  >
-    @if (busy()) {
-      {{ busyText() }}
-    } @else {
-      @if (icon() && iconPosition() === "start") {
-        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
-      }
-      <ng-content select="[vqStart]" />{{ label() }}<ng-content /><ng-content
-        select="[vqEnd]"
-      />
-      @if (icon() && iconPosition() === "end") {
-        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
-      }
+  imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],
+  styles: [surface,`
+    a.vq-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--vq-button-gap,.55em);min-height:var(--vq-button-min-height,var(--_vq-size));font:inherit;font-size:var(--_vq-font);font-weight:600;line-height:1.4;background:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,var(--_vq-block-pad) var(--_vq-inline-pad));border:0;border-radius:var(--vq-button-radius,var(--r));box-shadow:var(--shadow);text-decoration:none;cursor:pointer;max-width:100%}
+    a.vq-button.quiet,a.vq-button.outline,a.vq-button.soft{box-shadow:none;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));background:transparent}
+    a.vq-button.outline{border:1px solid currentColor}
+    a.vq-button.pill{border-radius:99px}a.vq-button.square{border-radius:4px}
+    a.vq-button.soft,a.vq-button.outline:hover,a.vq-button.quiet:hover{background:var(--wash)}
+    a.vq-button[aria-disabled=true]{opacity:.52;cursor:default}
+    a.vq-button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:2px}
+    a.vq-button.icon-only,button.vq-button.icon-only{aspect-ratio:1;min-width:var(--vq-button-min-height,var(--_vq-size));padding:var(--vq-icon-button-padding,.25rem)}
+    .vq-button[data-presentation=fab],.vq-button[data-presentation=mini-fab]{aspect-ratio:1;min-height:var(--vq-fab-size,3.5rem);min-width:var(--vq-fab-size,3.5rem);padding:.75rem;border-radius:var(--vq-fab-radius,1rem)}
+    .vq-button[data-presentation=mini-fab]{min-height:var(--vq-mini-fab-size,2.5rem);min-width:var(--vq-mini-fab-size,2.5rem);border-radius:var(--vq-mini-fab-radius,.75rem)}
+    @media(pointer:coarse){a.vq-button{min-height:44px;min-width:44px}.vq-button[data-presentation=mini-fab]{min-height:44px;min-width:44px}}
+  `],
+  template: `<ng-template #body>
+    @if(busy()){ {{busyText()}} }@else{
+      @if(iconPosition()==='start'){@if(iconName()){<vq-icon [name]="iconName()" [decorative]="true"/>}@else if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}}
+      <ng-content select="[vqStart]"/>{{label()}}<ng-content/><ng-content select="[vqEnd]"/>
+      @if(iconPosition()==='end'){@if(iconName()){<vq-icon [name]="iconName()" [decorative]="true"/>}@else if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}}
     }
-  </button>`,
+  </ng-template>
+  @if(href()!==undefined){<a class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.data-presentation]="presentation()" [attr.aria-busy]="busy()||null" [attr.aria-label]="ariaLabel()||((iconOnly()||presentation()!=='standard')&&!label()?tooltip()||null:null)"
+    [attr.title]="tooltipMode()==='native'?tooltip()||null:null" [vqTooltip]="tooltipMode()==='custom'?tooltip():''" [vqTooltipDisabled]="tooltipMode()!=='custom'||disabled()||busy()" [vqTooltipPosition]="tooltipPosition()"
+    [style.width]="width()||(block()?'100%':null)" [style.height]="height()||null" [style.--a]="tone()||(danger()?'#b61b36':null)" [attr.href]="disabled()||busy()?null:safeHref()" [attr.target]="safeHref()&&!disabled()&&!busy()?target():null" [attr.rel]="target()==='_blank'?'noopener noreferrer':null" [attr.aria-disabled]="disabled()||busy()||!safeHref()||null" [tabIndex]="disabled()||busy()||!safeHref()?-1:effectiveTabIndex()" (click)="activateLink($event)"><ng-container [ngTemplateOutlet]="body"/></a>}
+  @else{<button class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.data-presentation]="presentation()" [attr.aria-busy]="busy()||null" [attr.aria-label]="ariaLabel()||((iconOnly()||presentation()!=='standard')&&!label()?tooltip()||null:null)"
+    [attr.title]="tooltipMode()==='native'?tooltip()||null:null" [vqTooltip]="tooltipMode()==='custom'?tooltip():''" [vqTooltipDisabled]="tooltipMode()!=='custom'||disabled()||busy()" [vqTooltipPosition]="tooltipPosition()"
+    [style.width]="width()||(block()?'100%':null)" [style.height]="height()||null" [style.--a]="tone()||(danger()?'#b61b36':null)" [type]="type()" [disabled]="disabled()||busy()" [tabIndex]="effectiveTabIndex()" (click)="pressed.emit($event)"><ng-container [ngTemplateOutlet]="body"/></button>}`,
 })
 export class VqButton {
   tabIndex = input(0, { transform: numberAttribute });
@@ -3862,6 +3859,19 @@ export class VqButton {
     return Number.isFinite(value) ? Math.trunc(value) : 0;
   });
   icon = input("");
+  iconName=input('');
+  href=input<string>();
+  target=input<'_self'|'_blank'>('_self');
+  presentation=input<'standard'|'fab'|'mini-fab'>('standard');
+  tooltipMode=input<'custom'|'native'|'off'>('custom');
+  tooltipPosition=input<VqTooltipPosition>('top');
+  readonly safeHref=computed(()=>{
+    const href=this.href();
+    if(!href||href.trim()!==href||/[\u0000-\u0020\u007f\\]/u.test(href)||href.startsWith('//'))return null;
+    if(/^[a-z][a-z\d+.-]*:/iu.test(href)){try{return /^https?:\/\//iu.test(href)&&['http:','https:'].includes(new URL(href).protocol)?href:null;}catch{return null;}}
+    return href;
+  });
+  activateLink(event:MouseEvent){if(this.disabled()||this.busy()||!this.safeHref()){event.preventDefault();event.stopPropagation();return;}this.pressed.emit(event);}
   iconOnly = input(false);
   label = input("");
   tooltip = input("");
