@@ -38,6 +38,9 @@ try{
   const reactive=page.locator("#public-field-reactive");
   assert.equal(await reactive.locator("label").evaluate(e=>e.control?.id),"owner-email");
   await reactive.locator("input").fill("invalid");
+  // This negative submit-only assertion needs the invalid editor and a rendered frame, not the old pristine view.
+  await page.waitForFunction(()=>document.querySelector("#public-field-reactive input")?.value==="invalid");
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await reactive.getByRole("alert").count(),0);
   await page.locator("#public-submit").click();await reactive.getByRole("alert").waitFor();
   await page.locator("#public-reset").click();await reactive.getByRole("alert").waitFor({state:"detached"});

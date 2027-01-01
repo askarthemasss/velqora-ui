@@ -37,6 +37,7 @@ try{
   const before=await page.locator("#label-time input").getAttribute("id");
   await page.locator("#label-native").click();
   await page.locator("#label-time input[type=time]").waitFor();
+  await page.waitForFunction(()=>document.querySelector("#label-time label")?.control===document.querySelector("#label-time input[type=time]"));
   assert.equal(await page.locator("#label-time input").getAttribute("id"),before);
   assert.equal(await page.locator("#label-time label").evaluate(e=>e.control?.id),before);
   assert.equal(await page.locator("#label-optional label").count(),0);
