@@ -16,6 +16,8 @@ const browser = await chromium.launch({
 const dir = mkdtempSync(".live-code-check-");
 const files = [];
 const copiedNames = [];
+const invalidCopied = new Set();
+let selectedTreeExample = -1;
 const screenshotDir = process.env.SCREENSHOT_DIR;
 if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
 try {
@@ -292,6 +294,7 @@ try {
   await treeSelect.getByRole("treeitem",{name:"Assets",exact:true}).click();
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes("assets")&&document.querySelector(".builder-stage .vq-summary")?.textContent.includes("Assets"));
+  selectedTreeExample=files.length;
   const treeMarkup=await capture("TreeSelect");
   assert.match(treeMarkup,/\[multiple\]="true"/);assert.match(treeMarkup,/\[value\]="\['app', 'assets'\]"/);
   await goto("Calendar");
@@ -442,6 +445,7 @@ try {
         .includes(errorId),
       name + " invalid control describes its actual error",
     );
+    invalidCopied.add(files.length);
     assert.match(await capture(name), /validationMode="always"/);
     // Correct the real field, never just dismiss an artificial error flag.
     // Choice controls are operated using their own triggers/options.
@@ -955,6 +959,10 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
         .locator("app-example " + expected)
         .first()
         .waitFor({ state: "attached" });
+      if(invalidCopied.has(i)){
+        const error=consumer.locator("app-example [role=alert]").first();await error.waitFor();assert.ok((await error.innerText()).trim(),name+" copied invalid message");
+        assert.ok(await consumer.locator("app-example [aria-invalid=true]").count(),name+" copied invalid semantics");
+      }
       if(name==="Upload" && i===copiedNames.lastIndexOf("Upload")){
         const root=consumer.locator("app-example");
         await root.getByText("local.txt",{exact:true}).waitFor();
@@ -975,7 +983,7 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
       }
       if (name === "FormWorkflow")
         await verifyWorkflow(consumer.locator("app-example"));
-      if(name==="TreeSelect" && i===copiedNames.lastIndexOf("TreeSelect")){
+      if(name==="TreeSelect" && i===selectedTreeExample){
         const field=consumer.locator("app-example vq-tree-select");
         await field.locator(".vq-summary").getByText("Application, Assets",{exact:true}).waitFor();
         await field.locator(".vq-trigger").click();
