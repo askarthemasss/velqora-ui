@@ -56,9 +56,19 @@ import {VqTreeNode} from '../../lib/tree';
   <button id="app-submit" (click)="appSubmitted.set(!appSubmitted())">Toggle submitted</button>
   <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false" [required]="true" validationMode="always" helpText="RTL folder help" helpPosition="right"/></div>
   <div class="container"><div class="spacer"></div><vq-tree-select id="scroll" label="Scrollable" [nodes]="nodes()"/></div>
+  <vq-tree-select id="cascade-select" label="Cascade" [nodes]="cascadeNodes" [multiple]="true" [cascade]="true" [(value)]="cascadeKeys" [expandedKeys]="['parent']"/>
+  <output id="cascade-model">{{cascadeKeys().join('|')}}</output>
+  <vq-tree-select id="cascade-reactive" label="Reactive cascade" [nodes]="cascadeNodes" [multiple]="true" [cascade]="true" [formControl]="cascadeControl" [expandedKeys]="['parent']" (committed)="cascadeCommits.update(n=>n+1)"/>
+  <output id="cascade-reactive-model">{{cascadeControl.value.join('|')}}|{{cascadeCommits()}}</output>
+  <vq-tree-select id="virtual-select" label="Virtual folders" [nodes]="virtualNodes" [multiple]="true" [cascade]="true" [virtualRowHeight]="48" [virtualViewportHeight]="220" [(value)]="virtualKeys"/>
+  <output id="virtual-select-model">{{virtualKeys().join('|')}}</output>
  `
 })
 class App {
+ cascadeNodes:readonly VqTreeNode[]=[{id:"parent",label:"Parent",children:[{id:"a",label:"Alpha"},{id:"b",label:"Beta"},{id:"locked",label:"Locked",disabled:true,children:[{id:"protected-child",label:"Protected child"}]}]}];
+ cascadeKeys=signal<string[]>(["a","protected-child","unknown"]);cascadeControl=new FormControl(["a"],{nonNullable:true});cascadeCommits=signal(0);cascadeRollback=this.cascadeControl.valueChanges.subscribe(value=>{if(value.join("|")!=="a")this.cascadeControl.setValue(["a"],{emitEvent:false});});
+ virtualNodes:readonly VqTreeNode[]=Array.from({length:10000},(_,i)=>({id:String(i),label:"Virtual "+i}));virtualKeys=signal<string[]>([]);
+
  nodes=signal<readonly VqTreeNode[]>([{id:'project',label:'Project',selectable:false,children:[{id:'alpha',label:'Alpha'},{id:'beta',label:'Beta'},{id:'disabled',label:'Disabled',disabled:true}]},{id:'lazy',label:'Lazy',selectable:false,expandable:true},{id:'other',label:'Other'}]);
  direct=signal<string[]>([]);open=signal<readonly string[]>([]);multi=signal(false);locked=signal(false);readonly=signal(false);loading=signal(false);
  commits=signal(0);query=signal('');state=signal(false);loads=signal(0);

@@ -176,6 +176,9 @@ export class VqTree implements OnDestroy {
   selectedKeys = model<readonly string[]>([]);
   selectionMode = input<VqTreeSelectionMode>('single');
   checkable=input(false);
+  checkOnActivate=input(false);
+  /** Optional full check graph when display nodes are filtered. */
+  checkNodes=input<readonly VqTreeNode[]>();
   checkMode=input<'independent'|'cascade'>('cascade');
   checkInstructions=input("Use Space to change the check independently of activation. Protected checks cannot be changed.");
   checkDisabledText=input("Check locked");
@@ -228,7 +231,7 @@ export class VqTree implements OnDestroy {
   private readonly selectedSet = computed(() => new Set(this.selectionMode() === 'single' ? this.selectedKeys().slice(0,1) : this.selectedKeys()));
   private readonly checkedSet=computed(()=>new Set(this.checkedKeys()));
   private readonly checkGraph=computed(()=>{
-    const graph=new Map<string,CheckNode>(),stack=this.nodes().map(node=>({node,parent:undefined as string|undefined,blocked:false})).reverse();
+    const graph=new Map<string,CheckNode>(),stack=(this.checkNodes()??this.nodes()).map(node=>({node,parent:undefined as string|undefined,blocked:false})).reverse();
     while(stack.length){const entry=stack.pop()!,id=entry.node.id;if(!id||graph.has(id))continue;const blocked=entry.blocked||entry.node.disabled===true;graph.set(id,{node:entry.node,parent:entry.parent,children:[],blocked});if(entry.parent)graph.get(entry.parent)?.children.push(id);for(const child of [...entry.node.children??[]].reverse())stack.push({node:child,parent:id,blocked});}
     return graph;
   });
@@ -347,6 +350,7 @@ export class VqTree implements OnDestroy {
   }
   private activate(row: Row) {
     if(this.isDisabled(row))return;
+    if(this.checkOnActivate()&&this.canCheck(row)){this.toggleCheck(row);this.nodeActivated.emit(this.detail(row));return;}
     if(this.canSelect(row)){
       const current=this.selectedKeys(), selected=this.isSelected(row);
       if(this.selectionMode()==='multiple'||!selected){

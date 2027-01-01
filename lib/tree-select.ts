@@ -113,9 +113,9 @@ let instanceSequence=0;
           @else {
             @if(singleSelectionLocked()){<p role="status" class="vq-tree-select-status">{{ protectedSelectionText() }}</p>}
             <vq-tree #tree [nodes]="filtered().nodes" [expandedKeys]="visibleExpanded()" (expandedKeysChange)="updateExpansion($event)"
-              [selectedKeys]="selection()" (selectedKeysChange)="choose($event)" (nodeActivated)="activated($event)" (nodeExpanded)="nodeExpanded.emit($event)"
-              (loadChildren)="loadChildren.emit($event)" [selectionMode]="singleSelectionLocked()?'none':multiple()?'multiple':'single'"
-              [ariaLabel]="(ariaLabel()||label()||'Tree selection')+' tree'" [emptyText]="emptyText()" [showIcons]="showIcons()" [loadingText]="loadingText()" [nodeTemplate]="nodeTemplate()" [density]="density()"/>
+              [selectedKeys]="cascadeEnabled()?[]:selection()" (selectedKeysChange)="!cascadeEnabled()?choose($event):null" [checkable]="cascadeEnabled()" [checkOnActivate]="cascadeEnabled()" checkInstructions="Press Space or Enter to toggle a check. Protected checks cannot be changed." [checkNodes]="treeNodes()" [checkedKeys]="cascadeEnabled()?selection():[]" (checkedKeysChange)="cascadeEnabled()?choose($event):null" (nodeActivated)="activated($event)" (nodeExpanded)="nodeExpanded.emit($event)"
+              (loadChildren)="loadChildren.emit($event)" [selectionMode]="cascadeEnabled()||singleSelectionLocked()?'none':multiple()?'multiple':'single'"
+              [ariaLabel]="(ariaLabel()||label()||'Tree selection')+' tree'" [emptyText]="emptyText()" [showIcons]="showIcons()" [loadingText]="loadingText()" [nodeTemplate]="nodeTemplate()" [density]="density()" [virtualRowHeight]="virtualRowHeight()" [virtualViewportHeight]="virtualViewportHeight()" [virtualOverscan]="virtualOverscan()"/>
           }
         </div>
       }
@@ -132,6 +132,9 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   nodes=input<readonly VqTreeNode[]>([]);
   expandedKeys=model<readonly string[]>([]);
   multiple=input(false);
+  cascade=input(false);
+  virtualRowHeight=input(0);virtualViewportHeight=input(220);virtualOverscan=input(3);
+  cascadeEnabled=computed(()=>this.multiple()&&this.cascade());
   label=input('');ariaLabel=input('');ariaLabelledBy=input('');ariaDescribedBy=input('');
   allowRemoveUnavailable=input(false);protectedSelectionText=input('This selection is protected. Change it through the application.');
   placeholder=input('Choose an option');
@@ -165,15 +168,27 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   off=computed(()=>this.disabled()||this.locked());blocked=computed(()=>this.off()||this.readonly()||this.readOnly());
   readonly current=computed(()=>this.external()?.value??this.value()??[]);
   selection=computed(()=>[...new Set(this.current())].slice(0,this.multiple()?undefined:1));
-  private lookup=computed(()=>lookupNodes(this.nodes()));
+  treeNodes=computed(()=>{
+    if(!this.cascadeEnabled())return this.nodes();
+    const seen=new Set<string>(),result:VqTreeNode[]=[],stack:{node:VqTreeNode;target:VqTreeNode[]}[]=[];
+    for(const node of [...this.nodes()].reverse())stack.push({node,target:result});
+    while(stack.length){const {node,target}=stack.pop()!;if(seen.has(node.id))continue;seen.add(node.id);const children=node.children?[] as VqTreeNode[]:undefined;target.push({...node,checkable:node.selectable!==false&&node.checkable!==false,children});if(children)for(const child of [...node.children??[]].reverse())stack.push({node:child,target:children});}
+    return result;
+  });
+  private lookup=computed(()=>lookupNodes(this.treeNodes()));
+  private protectedBranches=computed(()=>{
+    const blocked=new Set<string>(),seen=new Set<string>(),stack=this.treeNodes().map(node=>({node,inherited:false}));
+    while(stack.length){const {node,inherited}=stack.pop()!;if(seen.has(node.id))continue;seen.add(node.id);const protectedNode=inherited||node.disabled===true;if(protectedNode)blocked.add(node.id);for(const child of node.children??[])stack.push({node:child,inherited:protectedNode});}return blocked;
+  });
   private removable(key:string):boolean{
     const node=this.lookup().get(key);
+    if(this.cascadeEnabled()&&(this.protectedBranches().has(key)||node?.checkable===false))return false;
     return node ? !node.disabled && node.selectable!==false : this.allowRemoveUnavailable();
   }
   canClear=computed(()=>this.current().some(key=>this.removable(key)));
   singleSelectionLocked=computed(()=>!this.multiple()&&this.current().some(key=>!this.removable(key)));
   summary=computed(()=>{const keys=this.selection();if(!keys.length)return this.placeholder();const max=Math.max(1,Math.trunc(this.maxVisibleLabels())||1);return keys.slice(0,max).map(key=>this.lookup().get(key)?.label??key).join(', ')+(keys.length>max?' +'+(keys.length-max):'');});
-  filtered=computed(()=>this.query().trim()?searchNodes(this.nodes(),this.query().trim().toLocaleLowerCase()):{nodes:this.nodes(),expanded:[]});
+  filtered=computed(()=>this.query().trim()?searchNodes(this.treeNodes(),this.query().trim().toLocaleLowerCase()):{nodes:this.treeNodes(),expanded:[]});
   private searchExpanded=signal<readonly string[]|null>(null);
   visibleExpanded=computed(()=>this.query().trim()?(this.searchExpanded()??this.filtered().expanded):this.expandedKeys());
   private error(value:string[]){if(this.required()&&!value.length)return this.requiredText();return this.validateValue()?.(value)||'';}
@@ -274,7 +289,8 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
     // A synchronously rejecting CVA subscriber may restore the old model.
     // The tree's model can otherwise remain changed while its input is equal.
     const tree=this.tree();const accepted=this.selection();
-    if(tree&&(tree.selectedKeys().length!==accepted.length||tree.selectedKeys().some((key,i)=>key!==accepted[i]))){this.reconcilingTree=true;try{tree.selectedKeys.set(accepted);}finally{this.reconcilingTree=false;}}
+    const binding=this.cascadeEnabled()?tree?.checkedKeys:tree?.selectedKeys;
+    if(binding&&(binding().length!==accepted.length||binding().some((key,i)=>key!==accepted[i]))){this.reconcilingTree=true;try{binding.set(accepted);}finally{this.reconcilingTree=false;}}
     if(!this.multiple())this.close(true);
   }
   activated(event:VqTreeNodeEvent){if(!this.multiple()&&!this.singleSelectionLocked()&&event.node.selectable!==false&&!event.node.disabled&&!this.blocked())this.close(true);}
@@ -286,7 +302,9 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   escape(e:Event){if(this.expanded()){e.preventDefault();e.stopPropagation();this.close(true);}}
   focus(options?:FocusOptions){if(!this.off())this.trigger()?.nativeElement.focus(options);}
   forwardFocus(e:FocusEvent){if(e.target===this.host)this.focus({preventScroll:true});}
-  focusLeft(e:FocusEvent){const target=e.relatedTarget;if(target instanceof Node&&this.host.contains(target))return;this.close(false,true);}
+  focusLeft(e:FocusEvent){const target=e.relatedTarget;if(target instanceof Node&&this.host.contains(target))return;const previous=e.target as HTMLElement;
+    if(!target&&this.expanded()&&previous?.closest('[role=treeitem]')){queueMicrotask(()=>{if(!this.expanded()||this.destroy.destroyed)return;const current=this.doc.activeElement;if(current&&this.host.contains(current))return;if(!previous.isConnected&&current===this.doc.body){this.tree()?.focus();return;}this.close(false,true);});return;}
+    this.close(false,true);}
   focusTree(e:Event){if(this.loading())return;e.preventDefault();this.tree()?.focus();this.panel()?.nativeElement.querySelector<HTMLElement>('[role=tree][tabindex="0"]')?.focus();}
   private positionPanel(){
     const frame=this.frame()?.nativeElement,panel=this.panel()?.nativeElement,win=this.doc.defaultView;if(!frame||!panel||!win)return;
