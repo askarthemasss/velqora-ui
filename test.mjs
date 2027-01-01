@@ -70,6 +70,7 @@ try {
     const advanced = p.locator("section.customization");
     assert.match(await advanced.locator("pre").nth(1).innerText(), /brand-control/);
     assert.match(await advanced.locator("pre").first().innerText(), /import .*?Component/);
+    assert.match(await advanced.locator("pre").first().innerText(), /brand-control/, hash+" matching scoped class in example");
     assert.ok(await p.locator(".api-table tbody tr").count(), hash + " requires API table rows");
     assert.equal(await p.locator("main").evaluate(e=>e.textContent.includes("@defer")), false, hash + " duplicates loading guide");
     assert.ok(await p.locator(".parts code").count());
