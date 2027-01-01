@@ -43,3 +43,9 @@ Set `density="compact"` or `size="small"` for data-intensive desktop layouts. Us
 For themed applications set the ancestor's `color-scheme`; the library separates the action fill from readable accent text. Customize text with `--vq-error-text`, `--vq-accent-text`, `--vq-badge-text` and `--vq-card-subtitle` as needed and test contrast for any custom palette.
 
 Licensed under MIT. See LICENSE.
+
+### Field feedback and tooltip placement
+
+Both tooltip APIs support top, bottom, left, right, start and end. Left/right are physical; start/end follow reading direction. They try the preferred side, then alternative sides when the viewport is too small. Field help uses the same behavior via helpPosition.
+
+A trailing inline error glyph replaces the warning glyph when invalid; help remains available inside the field where there is a field surface (or beside a compact check/radio/range group). Set errorIcon, warningIcon or helpIcon to an empty string to hide individual glyphs without suppressing accessible messages. Required labels have a visual mark; error and warning text remain below and linked by aria-describedby. Nonempty malformed email literals show immediately in the default input validation mode; touched/submit/none, untouched empty and form-managed fields retain their own display policies. Email validity follows Angular Validators.email, not mail-server deliverability.

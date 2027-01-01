@@ -359,3 +359,9 @@ Select and MultiSelect expose labelled listboxes and a single roving option. Use
 ### Form submission and asynchronous validation
 
 The [Email Studio](https://velqora-docs.pages.dev/#Email) includes a complete copyable account form demonstrating Angular reactive submission, an application-owned asynchronous validator (local simulation), custom synchronous validation, reset and focus of the first invalid field. Signal Forms `submit()` marks fields touched; use an application-owned submitted flag for submit-only mode. Configure `pendingText` for pending feedback or supply `[pending]` in direct/app-managed controls. No component automatically requests a server, submits an account or blocks editing during validation.
+
+### Field feedback and tooltip placement
+
+Both tooltip APIs support top, bottom, left, right, start and end. Left/right are physical; start/end follow reading direction. They try the preferred side, then alternative sides when the viewport is too small. Field help uses the same behavior via helpPosition.
+
+A trailing inline error glyph replaces the warning glyph when invalid; help remains available inside the field where there is a field surface (or beside a compact check/radio/range group). Set errorIcon, warningIcon or helpIcon to an empty string to hide individual glyphs without suppressing accessible messages. Required labels have a visual mark; error and warning text remain below and linked by aria-describedby. Nonempty malformed email literals show immediately in the default input validation mode; touched/submit/none, untouched empty and form-managed fields retain their own display policies. Email validity follows Angular Validators.email, not mail-server deliverability.

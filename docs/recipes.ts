@@ -966,6 +966,21 @@ export const recipes: Record<
         '<vq-tooltip position="bottom" text="Updated every hour">Last update</vq-tooltip>',
       desc: "Choose bottom near the top edge.",
     },
+    {
+      title: "Left",
+      example: '<vq-tooltip position="left" text="Previous page">Back</vq-tooltip>',
+      desc: "Physical left; if space is limited a visible alternative is selected.",
+    },
+    {
+      title: "Right",
+      example: '<vq-tooltip position="right" text="Next page">Next</vq-tooltip>',
+      desc: "Physical right, independent of reading direction.",
+    },
+    {
+      title: "Logical start and end (RTL)",
+      example: '<div dir="rtl"><vq-tooltip position="start" text="Logical start">Start</vq-tooltip> <vq-tooltip position="end" text="Logical end">End</vq-tooltip></div>',
+      desc: "Start and end follow the trigger’s text direction.",
+    },
   ],
   Tabs: [
     {
@@ -1090,6 +1105,21 @@ export const recipes: Record<
     "title": "Custom colors",
     "example": "<button type=\"button\" vqTooltip=\"Export CSV\" vqTooltipPosition=\"bottom\" style=\"--vq-tooltip-bg:#123456;--vq-tooltip-text:white\">Export CSV</button>",
     "desc": "Customize placement and tooltip colors using scoped variables. Check contrast."
+  },
+  {
+    title: "Left",
+    example: '<button type="button" vqTooltip="Previous page" vqTooltipPosition="left">Back</button>',
+    desc: "Use a physical side on any existing focusable trigger.",
+  },
+  {
+    title: "Right",
+    example: '<button type="button" vqTooltip="Next page" vqTooltipPosition="right">Next</button>',
+    desc: "Physical right, with collision-aware fallback.",
+  },
+  {
+    title: "Top",
+    example: '<button type="button" vqTooltip="Default top" vqTooltipPosition="top">Help</button>',
+    desc: "The default placement.",
   }
 ],
   Autocomplete: [

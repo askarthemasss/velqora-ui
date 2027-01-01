@@ -73,8 +73,8 @@ let uid = 0;
   ],
   template: `<span
     class="vq-tip-root"
-    (mouseenter)="!disabled() && hover.set(true); !focus() && dismissed.set(false)"
-    (mouseleave)="hover.set(false)"
+    (mouseenter)="enter()"
+    (mouseleave)="leave()"
 
   >
     <button
@@ -102,7 +102,7 @@ let uid = 0;
     ></span
   >`,
 })
-export class VqTooltip {
+export class VqTooltip implements OnDestroy {
   readonly id = "vq-tip-" + uid++;
   text = input.required<string>();
   ariaLabel = input("");
@@ -115,6 +115,23 @@ export class VqTooltip {
   private readonly zone = inject(NgZone);
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>("trigger");
   private readonly tip = viewChild<ElementRef<HTMLSpanElement>>("tip");
+  private hideTimer: number | undefined;
+  private cancelHide() {
+    if (this.hideTimer !== undefined) this.trigger()?.nativeElement.ownerDocument.defaultView?.clearTimeout(this.hideTimer);
+    this.hideTimer = undefined;
+  }
+  enter() {
+    this.cancelHide();
+    if (!this.disabled()) this.hover.set(true);
+    if (!this.focus()) this.dismissed.set(false);
+  }
+  leave() {
+    this.cancelHide();
+    const win = this.trigger()?.nativeElement.ownerDocument.defaultView;
+    if (win) this.hideTimer = win.setTimeout(() => { this.hover.set(false); this.hideTimer = undefined; }, 180);
+    else this.hover.set(false);
+  }
+  ngOnDestroy() { this.cancelHide(); }
   readonly visible = computed(() => !this.disabled() && !this.dismissed() && (this.focus() || this.hover()));
   constructor() {
     // A top-layer popover escapes scrolling or clipping ancestors. Keep the

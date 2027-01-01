@@ -17,6 +17,7 @@ import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
 import { controlDensity } from "./density";
 import { VqTooltipDirective } from "./enterprise";
+import type { VqTooltipPosition } from "./tooltip-position";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -151,7 +152,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments"].some(kind =>
+    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments","input"].some(kind =>
       document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -198,12 +199,19 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   });
   hint = input("");
   errorText = input("");
+  /** Empty string hides the decorative inline error glyph, not the message. */
+  errorIcon = input("!");
   warningText = input("");
   warningIcon = input("⚠");
   helpText = input("");
   helpIcon = input("ⓘ");
+  helpPosition = input<VqTooltipPosition>("top");
   tooltip = input("");
   helpDescription = computed(() => this.helpText() || this.tooltip());
+  fieldFeedbackError(): string { return this.displayError(); }
+  hasFieldAffixes(): boolean {
+    return !!(this.fieldFeedbackError() ? this.errorIcon() : this.warningText() && this.warningIcon()) || !!(this.helpDescription() && this.helpIcon());
+  }
   statusDescription = computed(() => [
     this.displayError() || this.hint(),
     this.pendingMessage(), this.warningText(), this.helpDescription(),
@@ -555,6 +563,7 @@ small{display:block;margin-top:4px}small[role=alert]{color:var(--vq-error-text,l
 
 :host{--edge:var(--vq-border,#ccd2dd);--paper:var(--vq-surface,Canvas);--r:var(--vq-radius,11px);--wash:color-mix(in srgb,var(--a) 9%,var(--paper));min-width:0;max-width:100%;line-height:1.5}
 *,*:before,*:after{box-sizing:border-box}
+.vq-required-mark{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}
 label,legend,.vq-label{font-size:var(--vq-label-size,.875rem);font-weight:600;letter-spacing:-.01em}
 input,textarea,select,.vq-frame,.vq-trigger{font:inherit;font-size:var(--_vq-font);font-weight:400;color:inherit;min-width:0;max-width:100%;width:100%;padding:var(--_vq-block-pad) var(--_vq-inline-pad);line-height:1.4;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--paper);box-shadow:0 1px 3px #15193309;transition:border-color .14s,box-shadow .14s}
 input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus{outline:none;border-color:var(--vq-focus,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--vq-focus,var(--a)) 14%,transparent)}
@@ -606,7 +615,7 @@ section:has(> .vq-panel){position:relative}
 .vq-placeholder{opacity:.64}
 
 
-.vq-frame input:not(.vq-native-time)::-webkit-calendar-picker-indicator{display:none}
+.vq-frame input:not(.vq-native-time,.vq-native-picker)::-webkit-calendar-picker-indicator{display:none}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
 .vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:var(--_vq-target);padding:4px;line-height:1.25}
 .vq-nav button{min-width:var(--_vq-target)}
@@ -625,31 +634,62 @@ section:has(> .vq-panel){position:relative}
 
 :host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
 :host{max-width:100%}
-label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,var(--_vq-size))}
+label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,var(--_vq-size))}
 label>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
-label>textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
+textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
 .vq-affix-frame:not(.vq-frame){display:contents}
-:host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>input{margin-top:0}
+:host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>:is(input,textarea){margin-top:0}
 .vq-affix{display:inline-flex;align-items:center;gap:.35em;flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
 .vq-suffix-icon{font-size:1.1em;line-height:1}
 .vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
 .vq-frame input,.vq-frame select{min-height:var(--_vq-target)}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
-.vq-warning-icon{margin-inline-end:.25em}
-/* Feedback shares one compact row; the trailing assistance button never
-   displaces the field or overlaps its error and hint text. */
-.vq-field-status{display:flex;align-items:flex-start;gap:.5rem;max-width:100%;margin-top:4px}
-.vq-field-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+/* Status and contextual help are part of the field, not a second row.
+   Text messages remain outside the field and independently accessible. */
+.vq-field-status{display:block;max-width:100%;margin-top:4px}
+.vq-field-copy{min-width:0;overflow-wrap:anywhere}
 .vq-field-copy small{margin-top:0}
 .vq-field-copy small+small{margin-top:4px}
 .vq-pending{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));opacity:1}
-.vq-field-help{flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+.vq-feedback-affixes{display:inline-flex;flex:none;align-items:center;gap:.25rem;min-width:0}
+.vq-error-icon,.vq-warning-icon{display:inline-grid;place-items:center;flex:none;font-size:.95rem;line-height:1;min-width:1.125rem;min-height:1.125rem}
+.vq-error-icon{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9));border:1px solid currentColor;border-radius:50%;font-weight:700}
+.vq-warning-icon{color:var(--vq-warning-text,light-dark(#875000,#facc71));font-weight:600}
+.vq-field-help{flex:none;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
+.vq-trigger-shell.vq-frame{gap:.25rem;padding-inline-end:calc(var(--_vq-inline-pad) / 2)}
+.vq-trigger-shell.vq-frame>.vq-trigger{margin:0;padding-inline-start:0;padding-inline-end:.25rem;min-width:0;flex:1;border:0;background:transparent;box-shadow:none}
+.vq-trigger-shell.vq-frame>.vq-trigger:focus{outline:none;box-shadow:none}
+.vq-trigger-shell:not(.vq-frame){display:flow-root}
+.vq-textarea-frame.vq-frame{align-items:flex-start}
+.vq-textarea-frame.vq-frame>textarea{flex:1;border:0;margin:0;padding:var(--_vq-block-pad) 0;background:transparent;box-shadow:none;outline:0;min-width:0}
+.vq-textarea-frame.vq-frame>.vq-feedback-affixes{padding-block-start:var(--_vq-block-pad)}
+.vq-native-frame.vq-frame>input[type=color]{padding:4px;min-height:var(--_vq-size)}
+.vq-inline-feedback{display:flex;align-items:center;gap:.5rem;max-width:100%;min-width:0}
+.vq-inline-feedback>.vq-feedback-affixes{margin-inline-start:auto}
+.vq-inline-feedback>.vq-radio-options,.vq-inline-feedback>input[type=range]{flex:1;min-width:0}
+.vq-inline-feedback>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
+.vq-inline-feedback>.vq-check-label{min-width:0;overflow-wrap:anywhere}
+@media(forced-colors:active){.vq-error-icon,.vq-warning-icon{color:CanvasText}}
 .vq-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 `;
 // Shared feedback for all field widgets. The collision-aware tooltip directive
 // escapes clipped containers and supports hover, focus, touch and Escape.
-const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warningText() || helpDescription()) {
+const fieldAffixes = `@if (hasFieldAffixes()) {
+  <span class="vq-feedback-affixes">
+    @if (fieldFeedbackError()) {
+      @if (errorIcon()) { <span class="vq-error-icon" aria-hidden="true">{{ errorIcon() }}</span> }
+    } @else if (warningText() && warningIcon()) {
+      <span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>
+    }
+    @if (helpDescription() && helpIcon()) {
+      <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
+        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
+        [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
+    }
+  </span>
+}`;
+const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warningText()) {
   <div class="vq-field-status">
     <div class="vq-field-copy">
       @if (displayError()) {
@@ -661,16 +701,13 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
         <small class="vq-pending" [attr.id]="feedbackId('pending')" role="status">{{ pendingMessage() }}</small>
       }
       @if (warningText()) {
-        <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
+        <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status">{{ warningText() }}</small>
       }
     </div>
-    @if (helpDescription()) {
-      <span class="vq-visually-hidden" [attr.id]="feedbackId('help')">{{ helpDescription() }}</span>
-      <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
-        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
-        [vqTooltip]="helpDescription()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
-    }
   </div>
+}
+@if (helpDescription()) {
+  <span class="vq-visually-hidden" [attr.id]="feedbackId('help')">{{ helpDescription() }}</span>
 }`;
 @Component({
   imports: [VqTooltipDirective],
@@ -685,14 +722,13 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqInput) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="text"
         #e
@@ -718,7 +754,7 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqInput
@@ -765,7 +801,7 @@ export class VqInput
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -779,6 +815,7 @@ export class VqInput
       }
     </div>
     }
+    <div class="vq-trigger-shell" [class.vq-frame]="hasFieldAffixes()" #triggerFrame>
     <button
       class="vq-trigger"
       [class]="controlClass()"
@@ -810,12 +847,14 @@ export class VqInput
         }
       }
     </button>
+    ${fieldAffixes}
+    </div>
 
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
         [class]="panelClass()"
-        [vqPanelAnchor]="trigger"
+        [vqPanelAnchor]="triggerFrame"
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
@@ -834,7 +873,7 @@ export class VqInput
         }
 
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" role="listbox"
-          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
           @if (
             !required() && !clearable() && !loading() && !query() && current()
           ) {
@@ -1062,7 +1101,7 @@ export class VqSelect
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
@@ -1076,6 +1115,7 @@ export class VqSelect
       }
     </div>
     }
+    <div class="vq-trigger-shell" [class.vq-frame]="hasFieldAffixes()" #triggerFrame>
     <button
       class="vq-trigger"
       [class]="controlClass()"
@@ -1107,6 +1147,8 @@ export class VqSelect
         }
       }
     </button>
+    ${fieldAffixes}
+    </div>
     @if (showChips() && selected().size) {
     <div class="vq-chips">
       @for (id of selected(); track id) {
@@ -1128,7 +1170,7 @@ export class VqSelect
       <div
         class="vq-panel"
         [class]="panelClass()"
-        [vqPanelAnchor]="trigger"
+        [vqPanelAnchor]="triggerFrame"
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
@@ -1157,7 +1199,7 @@ export class VqSelect
           </button>
         }
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3" role="listbox" aria-multiselectable="true"
-          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
           @if (!loading()) {
             @for (x of matches(); track x.id; let i = $index) {
               <button
@@ -1406,8 +1448,8 @@ export class VqMultiSelect
     fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
   `],
   template: `<fieldset #radios [class]="controlClass()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
-      @if (label()) { <legend>{{ label() }}</legend> }
-      <div class="vq-radio-options" [style.gap]="optionGap()">
+      @if (label()) { <legend>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend> }
+      <div class="vq-inline-feedback"><div class="vq-radio-options" [style.gap]="optionGap()">
       @for (x of options(); track x.id) {
         <label class="vq-radio-option" [class]="optionClass()"
           ><input
@@ -1429,7 +1471,7 @@ export class VqMultiSelect
           />{{ x.label }}</label
         >
       }
-      </div>
+      </div>${fieldAffixes}</div>
     </fieldset>
     ${fieldMessages}`,
 })
@@ -1476,8 +1518,8 @@ export class VqRadio
     .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
-  template: `<label class="vq-check-label">
-      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+  template: `<div class="vq-inline-feedback"><label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <input
         #e
         type="checkbox"
@@ -1499,8 +1541,8 @@ export class VqRadio
         [checked]="!!current()"
         (change)="commitNative(e, e.checked)"
       />
-      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
-    </label>
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+    </label>${fieldAffixes}</div>
     ${fieldMessages}`,
 })
 export class VqSwitch
@@ -1533,8 +1575,8 @@ export class VqSwitch
     .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
-  template: `<label class="vq-check-label">
-      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+  template: `<div class="vq-inline-feedback"><label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <input
         #e
         type="checkbox"
@@ -1557,8 +1599,8 @@ export class VqSwitch
         [attr.aria-checked]="indeterminate() ? 'mixed' : null"
         (change)="commitCheckbox(e)"
       />
-      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
-    </label>
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+    </label>${fieldAffixes}</div>
     ${fieldMessages}`,
 })
 export class VqCheckbox
@@ -1590,12 +1632,12 @@ export class VqCheckbox
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTextarea) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<textarea
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-textarea-frame" [class.vq-frame]="hasFieldAffixes()">
+      <textarea
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         class="vq-textarea"
         [rows]="rows()"
@@ -1620,8 +1662,7 @@ export class VqCheckbox
           !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
         "
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
-      ></textarea>
-    </label>
+      ></textarea>${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqTextarea
@@ -1658,14 +1699,13 @@ export class VqTextarea
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqNumber) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText() || (format() === 'percent' && !!percentSymbol())">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText() || (format() === 'percent' && !!percentSymbol())">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="number"
         [placeholder]="placeholder()"
@@ -1687,7 +1727,7 @@ export class VqTextarea
     />
       @if (format() === "percent" && percentSymbol()) { <span class="vq-affix vq-percent" aria-hidden="true">{{ percentSymbol() }}</span> }
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     @if (format() === "percent") { <span class="vq-visually-hidden" [attr.id]="feedbackId('unit')">{{ percentUnitLabel() }}</span> }
     ${fieldMessages}`,
 })
@@ -1763,12 +1803,11 @@ export class VqNumber
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSlider) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<div class="vq-inline-feedback"><input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="range"
         [attr.aria-disabled]="isReadonly() || null"
@@ -1788,7 +1827,7 @@ export class VqNumber
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="commitNative(e, e.valueAsNumber)"
-    />@if (showValue()) { <output class="vq-slider-value" aria-hidden="true">{{ current() }}{{ unit() }}</output> }</label>
+    />${fieldAffixes}</div>@if (showValue()) { <output class="vq-slider-value" aria-hidden="true">{{ current() }}{{ unit() }}</output> }</div>
     ${fieldMessages}`,
 })
 export class VqSlider
@@ -1885,7 +1924,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
       (focusout)="leavePanel($event, root)"
       (keydown.escape)="escapePicker($event, trigger, e)"
     >
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'date' : 'text'"
@@ -1929,7 +1968,8 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" /></svg>
           </ng-content>
         </button>
-      </div>
+  ${fieldAffixes}
+    </div>
       @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Date') + ' calendar'">
           <div class="vq-nav">
@@ -1972,6 +2012,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
     ${fieldMessages}`,
 })
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
+  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
   pickerMode = input<"custom" | "native">("custom");
   placeholder = input("YYYY-MM-DD");
   panelClass = input("");
@@ -2247,7 +2288,7 @@ const millisToLocalTime = (millis: number) => {
   ],
   styles: [field, pickerField],
   template: `<section #root (focusout)="leavePanel($event, root)" (keydown.escape)="escapePicker($event, trigger, e)">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <span class="vq-label">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'time' : 'text'"
@@ -2285,7 +2326,8 @@ const millisToLocalTime = (millis: number) => {
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" /></svg>
           </ng-content>
         </button>
-      </div>
+  ${fieldAffixes}
+    </div>
       @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Time') + ' selector'">
           @if (precise()) {
@@ -2373,6 +2415,7 @@ const millisToLocalTime = (millis: number) => {
     ${fieldMessages}`,
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
+  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
   pickerMode = input<"custom" | "native">("custom");
   pickerVariant = input<"slider" | "list" | "wheel">("list");
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
@@ -2631,12 +2674,12 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqColor) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-native-frame" [class.vq-frame]="hasFieldAffixes()">
+      <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="color"
         [attr.aria-disabled]="isReadonly() || null"
@@ -2653,7 +2696,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
-    /></label>
+    />${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqColor
@@ -2687,7 +2730,7 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <input
           [attr.aria-label]="accessibleName()"
@@ -2735,7 +2778,8 @@ export class VqColor
             </svg> }
           </button>
         }
-      </div>
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -2785,14 +2829,13 @@ export class VqPassword
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqEmail) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="email"
         #e
@@ -2818,7 +2861,7 @@ export class VqPassword
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqEmail
@@ -2868,7 +2911,7 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         @if (showSearchIcon()) { @if (searchIcon()) { <span class="vq-suffix-icon" aria-hidden="true">{{ searchIcon() }}</span> } @else { <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
@@ -2912,7 +2955,8 @@ export class VqEmail
             {{ clearIcon() }}
           </button>
         }
-      </div>
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -2963,7 +3007,7 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <select
           #country
@@ -3007,7 +3051,8 @@ export class VqSearch
           "
           (compositionend)="e.value !== local() && normalize(e)"
         />
-      </div>
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -3114,14 +3159,13 @@ export class VqTel
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqUrl) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="url"
         #e
@@ -3147,7 +3191,7 @@ export class VqTel
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqUrl
@@ -3188,14 +3232,14 @@ export class VqUrl
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMonth) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-native-frame" [class.vq-frame]="hasFieldAffixes()">
+      <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
-        type="month"
+        type="month" class="vq-native-picker"
         [readOnly]="isReadonly()"
         #e
         [attr.min]="minimum()"
@@ -3211,7 +3255,7 @@ export class VqUrl
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
-    /></label>
+    />${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqMonth
@@ -3690,8 +3734,8 @@ export class VqDialog {
   `],
   template:`<fieldset #group [attr.aria-label]="accessibleName()"
       [attr.aria-labelledby]="ariaLabelledBy() || null" (focusout)="leave($event,group)">
-      @if(label()){<legend>{{label()}}</legend>}
-      <div class="vq-segments" [class]="controlClass()" role="radiogroup" [attr.aria-label]="accessibleName() || 'Options'"
+      @if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+      <div class="vq-inline-feedback"><div class="vq-segments" [class]="controlClass()" role="radiogroup" [attr.aria-label]="accessibleName() || 'Options'"
         [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds()"
         [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || null"
         [attr.aria-busy]="fieldPending() || null" [attr.data-full]="fullWidth()">
@@ -3702,7 +3746,7 @@ export class VqDialog {
             (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)" (change)="choose(item.id,group)"/>
             <span>{{item.label}}</span></label>
         }
-      </div>
+      </div>${fieldAffixes}</div>
     </fieldset>${fieldMessages}`
 })
 export class VqSegmented extends VqControl<string> implements FormValueControl<string>{
@@ -3752,11 +3796,12 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
           [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)"
           (keydown)="key($event,entry)"/>
         @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
-      </div>
+      ${fieldAffixes}</div>
       @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
     </div>${fieldMessages}`
 })
 export class VqChips extends VqControl<string[]> implements FormValueControl<string[]>{
+  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
   value=model<string[]>([]);
   placeholder=input('Add a tag');
   tagsLabel=input('Tags');
@@ -4294,7 +4339,7 @@ function nextAutocompleteId(): string {
     @media(forced-colors:active){.vq-autocomplete-options .vq-option[data-active=true]{outline-color:Highlight}}
   `],
   template: `<section #root (focusout)="exitGroup($event,root)">
-    <label [attr.for]="comboboxId()">{{ label() }}</label>
+    <label [attr.for]="comboboxId()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>
     <div class="vq-frame" #anchor>
       @if(prefixIcon()){<span class="vq-affix" aria-hidden="true">{{prefixIcon()}}</span>}
       <input #e type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
@@ -4322,6 +4367,7 @@ function nextAutocompleteId(): string {
           (mousedown)="$event.preventDefault()" (click)="clear(e)">×</button>
       }
       @if(suffixIcon()){<span class="vq-affix" aria-hidden="true">{{suffixIcon()}}</span>}
+${fieldAffixes}
     </div>
     @if(isExpanded()){
       <div class="vq-panel" [class]="panelClass()" [vqPanelAnchor]="anchor" [vqPanelWidth]="panelWidth()">

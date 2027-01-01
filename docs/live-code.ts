@@ -544,7 +544,7 @@ export function groupFor(key: string): FieldGroup {
   )
     return "Content";
   if (
-    /^(required|invalid|forceInvalid|errorText|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|maxTags|maxTagLength|duplicateMessage|limitMessage|lengthMessage|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
+    /^(required|invalid|forceInvalid|errorText|errorIcon|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|maxTags|maxTagLength|duplicateMessage|limitMessage|lengthMessage|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
       key,
     )
   )
@@ -571,6 +571,9 @@ const labels: Record<string, string> = {
   helpText: "Help text",
   tooltip: "Tooltip description",
   helpIcon: "Help icon",
+  helpPosition: "Help tooltip placement",
+  errorIcon: "Error icon",
+  position: "Tooltip placement",
   hint: "Hint below field",
   required: "Required",
   maxTags: "Maximum number of tags",
@@ -611,10 +614,13 @@ const fieldDescriptions: Record<string, string> = {
     "Starting model value. It also updates when you interact with the preview.",
   tooltip: "Text shown on hover, focus or tap using the trailing help button.",
   helpText: "Alternate help message; takes precedence over tooltip text.",
-  helpIcon: "Glyph for the help button. Set help text or a tooltip to show it.",
+  helpIcon: "Trailing help glyph inside the field. Set help text or a tooltip; an empty glyph hides the button but keeps the accessible description.",
+  helpPosition: "Preferred tooltip side. Left/right are physical; start/end follow reading direction. Placement falls back if space is limited.",
+  errorIcon: "Decorative error glyph inside the field; empty hides it while preserving the error message and invalid state.",
+  warningIcon: "Decorative inline warning glyph; a visible error takes priority. Warning text stays beneath the field.",
   hint: "Persistent context beneath the control; replaced by an error when invalid.",
   validationMode:
-    "Input: after editing, blur or submit. Touched: after blur or submit. Submit: only after submit. Always: even for initial invalid values. None: hide built-in messages.",
+    "Input: after editing, blur or submit; malformed nonempty direct email literals also show immediately. Touched: after blur or submit. Submit: only after submit. Always: even for initial invalid values. None: hide built-in messages.",
   submitted:
     "Explicit submit state for app-managed forms; classic form directives are observed automatically.",
   pending:
