@@ -218,5 +218,30 @@
     "example": "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqChips],\n  template: `<vq-chips\n    class=\"brand-control\"\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [value]=\"['Angular']\"\n    hint=\"Use Enter to add a tag\"\n  />`,\n})\nexport class Example {}\n",
     "css": "vq-chips.brand-control { --vq-accent: #6241ba; --vq-radius: 8px; --vq-density-height: 2.5rem; }",
     "note": "Free-form string tags. Enter or comma adds; empty Backspace removes the last tag. Duplicates are rejected."
+  },
+  "Avatar": {
+    "example": "import { Component } from '@angular/core';\nimport { VqAvatar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatar],template:`<vq-avatar class=\"brand-control\" name=\"Ada Lovelace\" size=\"large\" />`})\nexport class Example {}",
+    "css": "vq-avatar.brand-control { --vq-avatar-bg:#e0dcff; --vq-avatar-color:#332971; --vq-radius:10px; }",
+    "note": "Named avatar, image load/error fallback, explicit initials, square or circle; decorative when adjacent text labels the same person."
+  },
+  "AvatarGroup": {
+    "example": "import { Component } from '@angular/core';\nimport { VqAvatarGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatarGroup],template:`<vq-avatar-group class=\"brand-control\" [items]=\"[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]\" [max]=\"2\" />`})\nexport class Example {}",
+    "css": "vq-avatar-group.brand-control { --vq-avatar-overlap:4px; --vq-avatar-bg:#e0dcff; }",
+    "note": "Reveal additional people by expanding the +N button. Stable unique IDs are required."
+  },
+  "Descriptions": {
+    "example": "import { Component } from '@angular/core';\nimport { VqDescriptions } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqDescriptions],template:`<vq-descriptions class=\"brand-control\" title=\"Deployment\" [bordered]=\"true\" [items]=\"[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]\" />`})\nexport class Example {}",
+    "css": "vq-descriptions.brand-control { --vq-description-padding:.625rem; --vq-radius:12px; --vq-border:#b4a7dd; }",
+    "note": "Display key-value details with semantic description lists. Columns adapt to container width; spans are clamped."
+  },
+  "List": {
+    "example": "import { Component } from '@angular/core';\nimport { VqList } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqList],template:`<vq-list class=\"brand-control\" mode=\"plain\" [bordered]=\"true\" [items]=\"[{id:'a',title:'Deployment',description:'Completed',meta:'Today'},{id:'b',title:'Review',description:'Awaiting approval'}]\" />`})\nexport class Example {}",
+    "css": "vq-list.brand-control { --vq-list-padding:.5rem .75rem; --vq-radius:10px; --vq-border:#b4a7dd; }",
+    "note": "Plain, native navigation and native action list modes are separate. Actions emit the item; unsafe/disabled navigation entries cannot be followed."
+  },
+  "Tree": {
+    "example": "import { Component, signal } from '@angular/core';\nimport { VqTree, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}",
+    "css": "vq-tree.brand-control { --vq-tree-indent: 1rem; --vq-tree-selected-bg: light-dark(#eeebff,#49417b); --vq-radius: 8px; }",
+    "note": "Model expansion and selection independently. The application loads children in response to loadChildren. TreeSelect, cascaded checkbox selection, drag and drop, and virtual scrolling are not implemented yet."
   }
 }

@@ -1,7 +1,31 @@
 [
   {
-    "version": "0.3.8",
+    "version": "0.3.9",
     "status": "candidate",
+    "title": "Field status, tooltip placement and enterprise component expansion",
+    "groups": [
+      {
+        "title": "User-reported regression fixes",
+        "changes": [
+          "Both tooltips share collision-aware physical top, bottom, left, right and logical start/end placement.",
+          "Trailing validation/warning/help status affordances sit in input and select visual frames; descriptive text stays below.",
+          "Malformed nonempty direct literals surface validation feedback by default, including the Studio Value editor and matching generated code. Explicit validation policies and form-managed state remain available."
+        ]
+      },
+      {
+        "title": "Building the enterprise library",
+        "changes": [
+          "Standalone Tree supports controlled expansion and selection, keyboard, RTL, disabled or nonselectable nodes and application-owned lazy expansion.",
+          "Avatar and AvatarGroup support image fallback and expand/collapse; List offers plain, navigation and action modes; Descriptions displays responsive labelled details.",
+          "Current candidate is unpublished. Full parity is a continuing engineering goal, not a completion claim."
+        ]
+      }
+    ],
+    "migration": "The 0.3.8 published archive is unchanged. New features require the 0.3.9 candidate. Status affordances are inside the visual control; use documented CSS hooks instead of relying on old feedback-row placement. Explicit touched/submit/none modes preserve the chosen timing."
+  },
+  {
+    "version": "0.3.8",
+    "status": "published",
     "title": "Enterprise form foundations and four new component families",
     "groups": [
       {
@@ -26,11 +50,13 @@
         "changes": [
           "The Studio has 44 component/directive pages, categorized customization, practical recipes, typed API references, and copyable standalone Angular code with actual previews.",
           "Added a real submit and asynchronous-validation workflow, exact clipboard-generated code compile/mount checks, and regression coverage for both invalid and corrected values, keyboard behavior, theme contrast, responsive viewports and touch interactions.",
-          "This is a local, unpublished candidate. The complete existing npm staging approval process and archive integrity controls remain in place. No claim of complete Material or NG-ZORRO parity; actual Safari/Firefox, assistive-technology and comprehensive SSR testing remain outstanding."
+          "Published on npm after the approval-gated staging process. Registry integrity matches the preserved approved archive. This release does not claim complete Material/NG-ZORRO parity; Firefox, Safari and actual assistive-technology verification remain outstanding."
         ]
       }
     ],
-    "migration": "0.3.8 is the combined unpublished candidate after the 0.3.5–0.3.7 archival snapshots, not a registry release. Latest verified npm is 0.3.4. Check control densities and touch layout; choose pickerVariant=\"slider\" to retain the 0.3.4 Time design. Select/MultiSelect selected styling uses [aria-selected=true] rather than [aria-pressed=true]; calendar automation should use stable data-date ISO values. Set validationMode=\"touched\" for blur-first feedback or \"submit\" for submit-only. For Signal Forms use schema validation, not forceInvalid alone; custom pending/error presentation does not replace server validation. New component families are additive. Preserve all older archive checksums."
+    "migration": "0.3.8 was published after the 0.3.5–0.3.7 archival snapshots. Its original archive is preserved. Check control densities and touch layout; choose pickerVariant=\"slider\" to retain the 0.3.4 Time design. Select/MultiSelect selected styling uses [aria-selected=true] rather than [aria-pressed=true]; calendar automation should use stable data-date ISO values. Set validationMode=\"touched\" for blur-first feedback or \"submit\" for submit-only. For Signal Forms use schema validation, not forceInvalid alone; custom pending/error presentation does not replace server validation. New component families are additive. Preserve all older archive checksums.",
+    "date": "2026-12-31T23:20:14Z",
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/82"
   },
   {
     "version": "0.3.7",

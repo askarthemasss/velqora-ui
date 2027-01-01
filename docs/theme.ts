@@ -1,5 +1,11 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Avatar: ".vq-avatar-fallback img",
+  AvatarGroup: "ul li button vq-avatar",
+  Descriptions: "dl dt dd .vq-description-item",
+  List: "ul li .vq-list-row .vq-list-copy .vq-list-title .vq-list-description .vq-list-meta",
+  Tree: ".vq-tree .vq-tree-row .vq-tree-toggle .vq-tree-icon .vq-tree-label .vq-tree-check .vq-tree-load .vq-tree-empty",
+
   Menu: ".vq-menu-trigger .vq-menu-panel [role=menuitem]",
   Drawer: "dialog header section footer dialog::backdrop",
   Segmented: ".vq-segments .vq-segment input[type=radio]",
@@ -48,6 +54,12 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Avatar: "avatar-bg avatar-color avatar-size radius",
+  AvatarGroup: "avatar-overlap avatar-bg avatar-color radius",
+  Descriptions: "description-padding description-gap radius border",
+  List: "list-padding radius border",
+  Tree: "tree-row-height tree-indent tree-hover tree-selected-bg tree-selected-color focus radius",
+
   Menu: "accent radius border surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Drawer: "accent border radius surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Segmented: "accent on-accent border radius surface text density-height density-font-size density-detail-size control-padding-inline",

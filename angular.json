@@ -26,7 +26,13 @@
             "browser": "docs/main.ts",
             "tsConfig": "docs/tsconfig.json",
             "index": "docs/index.html",
-            "assets": [{ "glob": "**/*", "input": "docs/public", "output": "/" }],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "docs/public",
+                "output": "/"
+              }
+            ],
             "styles": [
               "docs/style.css"
             ],
@@ -145,6 +151,40 @@
             "tsConfig": "tests/density/tsconfig.json",
             "index": "tests/density/index.html",
             "outputPath": "dist/density-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "tree-tests": {
+      "root": "tests/tree",
+      "sourceRoot": "tests/tree",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/tree/main.ts",
+            "tsConfig": "tests/tree/tsconfig.json",
+            "index": "tests/tree/index.html",
+            "outputPath": "dist/tree-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "display-tests": {
+      "root": "tests/display",
+      "sourceRoot": "tests/display",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/display/main.ts",
+            "tsConfig": "tests/display/tsconfig.json",
+            "index": "tests/display/index.html",
+            "outputPath": "dist/display-tests",
             "outputHashing": "all"
           }
         }

@@ -22,6 +22,11 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Avatar: {"inputs": {"name": "Ada Lovelace", "size": "large"}},
+  AvatarGroup: {"inputs": {"items": [{"id": "a", "name": "Ada Lovelace"}, {"id": "g", "name": "Grace Hopper"}, {"id": "t", "name": "Alan Turing"}], "max": 2}},
+  Descriptions: {"inputs": {"title": "Deployment", "bordered": true, "items": [{"id": "env", "label": "Environment", "value": "Production"}, {"id": "ver", "label": "Version", "value": "0.3.8"}, {"id": "err", "label": "Errors", "value": 0}]}},
+  List: {"inputs": {"mode": "plain", "bordered": true, "items": [{"id": "a", "title": "Deployment", "description": "Completed", "meta": "Today"}, {"id": "b", "title": "Review", "description": "Awaiting approval"}]}},
+  Tree: {"inputs": {"ariaLabel": "Project folders", "nodes": [{"id": "src", "label": "Source", "children": [{"id": "app", "label": "App"}, {"id": "assets", "label": "Assets"}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "selectedKeys": ["app"]}},
   Menu: {inputs:{label:"Project actions",items:[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}]}},
   Drawer:{inputs:{trigger:"View details",title:"Project details"},content:"Build completed. Review deployment details."},
   Segmented:{inputs:{label:"Environment",value:"dev",options}},
@@ -186,6 +191,10 @@ Object.assign(seeds.Url.inputs, { placeholder: "https://example.com" });
 
 // A few public aliases are not spelled as literal unions in the generated API.
 const enums: Record<string, string[]> = {
+  VqTreeSelectionMode: ["none","single","multiple"],
+  VqAvatarSize: ["small","regular","large"],
+  VqAvatarShape: ["circle","square"],
+  VqDisplayDensity: ["compact","regular","large"],
   VqButtonShape: ["default", "pill", "square"],
   VqButtonSize: ["small", "medium", "large"],
   VqTabVariant: ["line", "pill"],
@@ -460,6 +469,35 @@ export function validJson(
     v[k] === undefined || typeof v[k] === "string";
   const optionalBool = (v: Record<string, unknown>, k: string) =>
     v[k] === undefined || typeof v[k] === "boolean";
+  // Validate structured inputs using the component's public data contract.
+  const id = (v: Record<string, unknown>) => typeof v.id === "string" && !!v.id;
+  const unique = (vs: Record<string, unknown>[]) => new Set(vs.map(v => v.id)).size === vs.length;
+  const avatar = (v: unknown): boolean => !!v && typeof v === "object" && !Array.isArray(v) &&
+    keys(v as Record<string, unknown>, ["id","name","src","initials","icon"]) &&
+    id(v as Record<string, unknown>) && typeof (v as Record<string, unknown>).name === "string" &&
+    ["src","initials","icon"].every(k => optionalString(v as Record<string, unknown>,k));
+  if (name === "AvatarGroup" && key === "items") return objects && value.every(avatar) && unique(value);
+  if (name === "Descriptions" && key === "items") return objects && unique(value) && value.every(v =>
+    keys(v,["id","label","value","span"]) && id(v) && typeof v.label === "string" &&
+    (v.value === undefined || v.value === null || ["string","boolean"].includes(typeof v.value) || typeof v.value === "number" && Number.isFinite(v.value)) &&
+    (v.span===undefined || typeof v.span==="number" && Number.isFinite(v.span)));
+  if (name === "List" && key === "items") return objects && unique(value) && value.every(v =>
+    keys(v,["id","title","description","meta","avatar","href","external","disabled"]) && id(v) &&
+    typeof v.title === "string" && ["description","meta","href"].every(k=>optionalString(v,k)) &&
+    ["external","disabled"].every(k=>optionalBool(v,k)) && (v.avatar===undefined || avatar(v.avatar)));
+  if (name === "Tree" && ["selectedKeys","expandedKeys"].includes(key)) return list && value.every(v=>typeof v==="string") && new Set(value).size===value.length;
+  if (name === "Tree" && key === "nodes") {
+    const seen = new Set<string>();
+    const nodes = (xs: unknown, depth: number): boolean => Array.isArray(xs) && depth <= 40 && xs.every(v => {
+      if (!v || typeof v!=="object" || Array.isArray(v) ||
+        !keys(v,["id","label","icon","children","expandable","loading","disabled","selectable"]) ||
+        !id(v) || typeof v.label!=="string" || seen.has(v.id) ||
+        !optionalString(v,"icon") || !["expandable","loading","disabled","selectable"].every(k=>optionalBool(v,k))) return false;
+      seen.add(v.id);
+      return v.children===undefined || nodes(v.children,depth+1);
+    });
+    return nodes(value,0);
+  }
   if (key === "value" && (name === "MultiSelect" || name === "Chips"))
     return list && value.every((v) => typeof v === "string");
   if (key === "columns")

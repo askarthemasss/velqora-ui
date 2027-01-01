@@ -53,7 +53,7 @@ import {
   VqEmpty,
   VqTooltipDirective,
   VqAutocomplete,
-  VqMenu, VqDrawer, VqSegmented, VqChips,
+  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
 } from "velqora-ui";
 const items = [
   {
@@ -632,6 +632,11 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, FormsModule],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(ngModel)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string[] = ['Angular'];\n}\n"
     ]
   },
+  {"name": "Avatar", "tag": "vq-avatar", "note": "Named avatar, image load/error fallback, explicit initials, square or circle; decorative when adjacent text labels the same person.", "examples": ["import { Component } from '@angular/core';\nimport { VqAvatar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatar],template:`<vq-avatar name=\"Ada Lovelace\" size=\"large\" />`})\nexport class Example {}"]},
+  {"name": "AvatarGroup", "tag": "vq-avatar-group", "note": "Reveal additional people by expanding the +N button. Stable unique IDs are required.", "examples": ["import { Component } from '@angular/core';\nimport { VqAvatarGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatarGroup],template:`<vq-avatar-group [items]=\"[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]\" [max]=\"2\" />`})\nexport class Example {}"]},
+  {"name": "Descriptions", "tag": "vq-descriptions", "note": "Display key-value details with semantic description lists. Columns adapt to container width; spans are clamped.", "examples": ["import { Component } from '@angular/core';\nimport { VqDescriptions } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqDescriptions],template:`<vq-descriptions title=\"Deployment\" [bordered]=\"true\" [items]=\"[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]\" />`})\nexport class Example {}"]},
+  {"name": "List", "tag": "vq-list", "note": "Plain, native navigation and native action list modes are separate. Actions emit the item; unsafe/disabled navigation entries cannot be followed.", "examples": ["import { Component } from '@angular/core';\nimport { VqList } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqList],template:`<vq-list mode=\"plain\" [bordered]=\"true\" [items]=\"[{id:'a',title:'Deployment',description:'Completed',meta:'Today'},{id:'b',title:'Review',description:'Awaiting approval'}]\" />`})\nexport class Example {}"]},
+  {"name": "Tree", "tag": "vq-tree", "note": "Controlled hierarchical selection and expansion with keyboard navigation and application-owned lazy children.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqTree, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}"]},
 ] as {
   label?: string;
   attr?: string;
@@ -694,7 +699,7 @@ const items = [
     VqEmpty,
     VqTooltipDirective,
     VqAutocomplete,
-  VqMenu, VqDrawer, VqSegmented, VqChips,
+  VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
   ],
   templateUrl: "./app.html",
 })

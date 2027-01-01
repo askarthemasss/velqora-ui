@@ -4553,3 +4553,6 @@ export type VqButtonSize = "small" | "medium" | "large";
 export type VqButtonShape = "default" | "pill" | "square";
 
 export * from './enterprise';
+
+export * from './tree';
+export * from './display';
