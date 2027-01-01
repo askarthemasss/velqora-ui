@@ -19,11 +19,11 @@ export interface VqCarouselItem {id:string;label:string;description?:string;}
  <section [attr.aria-label]="ariaLabel()" role="region" aria-roledescription="carousel">
    @if(active();as item){<article class="vq-carousel-panel" role="group" aria-roledescription="slide" [attr.aria-label]="(safeIndex()+1)+' / '+uniqueItems().length" [attr.aria-live]="running()?'off':'polite'">@if(slideTemplate();as tpl){<ng-container *ngTemplateOutlet="tpl;context:{$implicit:item,index:safeIndex()}"/>}@else{<strong>{{item.label}}</strong>@if(item.description){<p>{{item.description}}</p>}}</article>}
    @else{<div class="vq-carousel-panel" role="status">{{emptyText()}}</div>}
-   <div class="vq-carousel-controls">
+   <div class="vq-carousel-controls">@if(autoplay()){<button type="button" [disabled]="disabled()" [attr.aria-label]="paused()?playLabel():pauseLabel()" (pointerdown)="captureRotation()" (pointercancel)="clearRotation()" (click)="toggleRotation($event)">{{paused()?playLabel():pauseLabel()}}</button>}
     @if(showArrows()){<button type="button" [disabled]="!canMove(-1)" [attr.aria-label]="previousLabel()" (click)="move(-1)"><vq-icon name="back"/></button>}
     @if(showIndicators()){@for(item of uniqueItems();track item.id;let i=$index){<button type="button" [attr.aria-label]="item.label" [attr.aria-current]="safeIndex()===i?'true':null" [disabled]="disabled()" (click)="select(i)">{{i+1}}</button>}}
     @if(showArrows()){<button type="button" [disabled]="!canMove(1)" [attr.aria-label]="nextLabel()" (click)="move(1)"><vq-icon name="forward"/></button>}
-    @if(autoplay()){<button type="button" [disabled]="disabled()" [attr.aria-label]="paused()?playLabel():pauseLabel()" (click)="paused.update(p=>!p)">{{paused()?playLabel():pauseLabel()}}</button>}
+
    </div>
  </section>`})
 export class VqCarousel{
@@ -34,7 +34,10 @@ export class VqCarousel{
  safeIndex=computed(()=>Math.max(0,Math.min(this.uniqueItems().length-1,Math.trunc(Number.isFinite(this.index())?this.index():0))));
  active=computed(()=>this.uniqueItems()[this.safeIndex()]??null);
  running=computed(()=>this.autoplay()&&!this.paused()&&!this.hover()&&!this.reduced()&&!this.hidden()&&!this.disabled()&&this.uniqueItems().length>1);
- private lastInvalid:string|null=null;
+ private lastInvalid:string|null=null;private rotationIntent:boolean|null=null;
+ captureRotation(){this.rotationIntent=!this.paused();}
+ clearRotation(){this.rotationIntent=null;}
+ toggleRotation(event:MouseEvent){const intent=event.detail>0?this.rotationIntent:null;this.clearRotation();this.paused.set(intent??!this.paused());}
  focusEntered(){if(!this.focused()&&this.autoplay())this.paused.set(true);this.focused.set(true);}
  constructor(){afterRenderEffect(()=>{const size=this.uniqueItems().length,index=this.index(),safe=this.safeIndex();const invalid=size>0&&!Object.is(index,safe);const signature=invalid?String(index)+":"+size:null;if(signature&&signature!==this.lastInvalid){this.lastInvalid=signature;this.indexInvalidated.emit(safe);}else if(!signature)this.lastInvalid=null;});afterRenderEffect(cleanup=>{const win=this.host.ownerDocument.defaultView;if(!win)return;const query=win.matchMedia('(prefers-reduced-motion: reduce)');const update=()=>this.reduced.set(query.matches);update();query.addEventListener('change',update);const doc=this.host.ownerDocument,visibility=()=>this.hidden.set(doc.hidden);visibility();doc.addEventListener('visibilitychange',visibility);cleanup(()=>{query.removeEventListener('change',update);doc.removeEventListener('visibilitychange',visibility);});});afterRenderEffect(cleanup=>{const running=this.running(),delay=Math.max(1000,Math.min(60000,Number.isFinite(this.interval())?this.interval():5000));const win=this.host.ownerDocument.defaultView;if(!running||!win)return;const timer=win.setInterval(()=>{if(!this.move(1))this.paused.set(true);},delay);cleanup(()=>win.clearInterval(timer));});}
  leaving(event:FocusEvent){if(!(event.relatedTarget&&this.host.contains(event.relatedTarget as Node)))this.focused.set(false);}
