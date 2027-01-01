@@ -44,11 +44,12 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <vq-layout id="text-layout" headerText="Text header" sidebarText="Text sidebar" footerText="Text footer" [breakpoint]="240">Content text</vq-layout>
     <div id="nav-region" #navRegion style="height:180px;overflow:auto;border:4px solid transparent">
       <vq-anchor [items]="[{id:'section-one',label:'One'},{id:'section-two',label:'Two'},{id:'section-three',label:'Disabled',disabled:true}]" [scrollContainer]="navRegion" [(activeId)]="anchorActive" (activated)="anchorEvent.set($event)"/>
-      <section id="section-one" style="height:240px">First section</section><section id="section-two" style="height:240px">Second section</section><section id="section-three" style="height:240px">Disabled section</section>
+      <section id="section-one" style="height:240px">First section</section><section id="section-two" style="height:80px">Second section</section><section id="section-three" style="height:24px">Disabled section</section>
     </div><output id="anchor-active">{{anchorActive()}}</output><output id="anchor-event">{{anchorEvent()}}</output>
     <div id="affix-region" style="height:160px;overflow:auto;border:4px solid transparent"><div style="height:90px">Before</div><vq-affix [offset]="4" (affixedChange)="affixed.set($event)"><button type="button">Sticky</button></vq-affix><div style="height:300px">After</div></div><output id="affix-state">{{affixed()}}</output>
     <div style="height:220px;position:relative;transform:translateZ(0)"><div id="float-region" #floatRegion style="height:220px;overflow:auto"><div style="height:420px">Content</div></div><vq-float-button position="absolute" [scrollContainer]="floatRegion" [actions]="[{id:'edit',label:'Edit',icon:'edit'},{id:'locked',label:'Locked',disabled:true}]" [backToTop]="true" (activated)="floatEvent.set($event)"/></div><output id="float-event">{{floatEvent()}}</output>
     <button id="enable-auto" (click)="autoCarousel.set(!autoCarousel())">Toggle autoplay</button><vq-carousel id="carousel" [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]" [(index)]="carouselIndex" [autoplay]="autoCarousel()" [interval]="1000" [loop]="true"/><output id="carousel-index">{{carouselIndex()}}</output><ng-template #slide let-item><strong>Projected {{item.label}}</strong><input aria-label="Slide input"/></ng-template><vq-carousel id="projected-carousel" [slideTemplate]="slide" [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]"/>
+    <vq-float-button id="long-floating" [position]="'fixed'" [actions]="manyActions" [(expanded)]="longOpen" side="start"/><button id="many-actions" (click)="longOpen.set(!longOpen())">Toggle long list</button>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -61,6 +62,7 @@ class App {
  anchorActive=signal<string|null>(null);anchorEvent=signal("");affixed=signal(false);
  floatEvent=signal<string|null>(null);
  autoCarousel=signal(false);carouselIndex=signal(0);
+ longOpen=signal(false);manyActions=Array.from({length:18},(_,i)=>({id:String(i),label:"Action "+i}));
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},
