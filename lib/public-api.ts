@@ -13,6 +13,7 @@ import { NG_VALUE_ACCESSOR, NG_VALIDATORS, NgControl, ControlValueAccessor, Vali
 import type { SimpleChanges } from "@angular/core";
 import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
+import {VqIcon} from "./icon";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
 import { nextVqSort } from "./sort";
@@ -30,6 +31,8 @@ export interface VqOption {
   id: string;
   label: string;
   disabled?: boolean;
+  description?: string;
+  icon?: string;
 }
 // Optional per-instance style inputs accept CSS colors and sizes, not style
 // declarations, URLs, CSS escapes, or quoted data. CSS variables are useful
@@ -1661,15 +1664,7 @@ export class VqCheckbox
 }
 /** Native checkbox collection. An unavailable catalogue entry can remain
  * selected: UI actions only modify enabled, present options. */
-@Component({
-  selector: 'vq-checkbox-group',
-  imports: [VqTooltipDirective],
-  changeDetection: CD.OnPush,
-  providers: [
-    {provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
-    {provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
-  ],
-  styles: [field, `
+const choiceGroupStyles=[field, `
     .vq-check-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-check-group-gap,.5rem .75rem);min-width:0;min-height:var(--vq-control-height,var(--_vq-size))}
     fieldset[data-orientation=vertical] .vq-check-options{flex-direction:column;gap:.25rem}
     fieldset .vq-check-option{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);margin:0;padding:.25em 0;border:0;min-height:var(--_vq-target);min-width:var(--_vq-target);max-width:100%;background:transparent;overflow-wrap:anywhere}
@@ -1680,8 +1675,19 @@ export class VqCheckbox
     .vq-check-option:has([aria-disabled=true]){cursor:default}
     .vq-inline-feedback>.vq-check-options{flex:1;min-width:0}
     fieldset .vq-check-master{font-weight:600;display:flex;width:fit-content}
-  `],
-  template: `<fieldset #group [class]="controlClass()" [attr.data-orientation]="orientation()"
+    fieldset[data-presentation=list] .vq-check-options{display:grid;width:100%;gap:var(--vq-check-group-gap,.25rem)}
+    fieldset[data-presentation=list] .vq-check-option{display:flex;align-items:center;width:100%;padding:var(--_vq-block-pad) var(--_vq-inline-pad);border:1px solid var(--edge);border-radius:var(--r);gap:.625rem;background:var(--vq-surface,Canvas)}
+    fieldset[data-presentation=list] .vq-check-option:has(:checked){border-color:var(--a);background:var(--wash)}
+    fieldset[data-presentation=toggle] .vq-check-options{display:flex;flex-wrap:wrap;gap:var(--vq-check-group-gap,.25rem)}
+    fieldset[data-presentation=toggle][data-orientation=vertical] .vq-check-options{display:grid}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master){position:relative;justify-content:center;min-height:max(var(--_vq-target),var(--_vq-size));padding:var(--_vq-block-pad) var(--_vq-inline-pad);border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas)}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master):has(:checked){background:var(--a);color:var(--vq-on-accent,white);border-color:var(--a)}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master)>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:inherit}
+    fieldset[data-presentation=toggle] .vq-check-option:has(:focus-visible){outline:2px solid var(--vq-focus,var(--a));outline-offset:2px}
+    .vq-option-copy{display:grid;gap:.125rem;min-width:0}.vq-option-description{font-size:.8em;font-weight:400;opacity:.8;overflow-wrap:anywhere}
+    .vq-check-option vq-icon{flex:none}
+  `];
+const choiceGroupTemplate=`<fieldset #group [class]="controlClass()" [attr.data-orientation]="orientation()" [attr.data-presentation]="presentation()"
       [attr.aria-label]="accessibleName() || 'Choices'" [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="effectiveInvalid() || null" [attr.aria-busy]="fieldPending() || null"
       [attr.aria-describedby]="descriptionIds(rulesText() ? feedbackId('selection-rules') : null)" (focusout)="leave($event,group)">
@@ -1702,17 +1708,28 @@ export class VqCheckbox
               [checked]="selected().has(option.id)" [disabled]="optionDisabled(option)"
               [attr.aria-disabled]="isReadonly() || null" [tabIndex]="effectiveTabIndex()"
               (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)"
-              (change)="choose(option,group)"/><span>{{option.label}}</span>
+              (change)="choose(option,group)"/>@if(option.icon){<vq-icon [name]="option.icon" [decorative]="true"/>}<span class="vq-option-copy"><span>{{option.label}}</span>@if(option.description){<span class="vq-option-description">{{option.description}}</span>}</span>
           </label>
         }
       </div>${fieldAffixes}</div>
       @if(rulesText()){<span class="vq-visually-hidden" [attr.id]="feedbackId('selection-rules')">{{rulesText()}}</span>}
-    </fieldset>${fieldMessages}`
+    </fieldset>${fieldMessages}`;
+@Component({
+  selector: 'vq-checkbox-group',
+  imports: [VqTooltipDirective,VqIcon],
+  changeDetection: CD.OnPush,
+  providers: [
+    {provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
+    {provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
+  ],
+  styles: choiceGroupStyles,
+  template: choiceGroupTemplate
 })
 export class VqCheckboxGroup extends VqControl<string[]> implements FormValueControl<string[]> {
   value=model<string[]>([]);
   options=input.required<readonly VqOption[]>();
   orientation=input<'horizontal'|'vertical'>('vertical');
+  presentation=input<'checkboxes'|'list'|'toggle'>('checkboxes');
   optionGap=input<string>();
   optionClass=input('');
   name=input('');
@@ -1775,6 +1792,18 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
     return null;
   }
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['minSelected']||changes['maxSelected'])this.refreshValidation();}
+}
+/** Multi-selection on native accessible choices, sharing the tested group state contract. */
+@Component({selector:'vq-selection-list',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqSelectionList)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqSelectionList)}]})
+export class VqSelectionList extends VqCheckboxGroup{
+  override presentation=input<'checkboxes'|'list'|'toggle'>('list');
+  override orientation=input<'horizontal'|'vertical'>('vertical');
+}
+/** Multi-selection on native accessible choices, sharing the tested group state contract. */
+@Component({selector:'vq-multi-toggle',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMultiToggle)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMultiToggle)}]})
+export class VqMultiToggle extends VqCheckboxGroup{
+  override presentation=input<'checkboxes'|'list'|'toggle'>('toggle');
+  override orientation=input<'horizontal'|'vertical'>('horizontal');
 }
 @Component({
   imports: [VqTooltipDirective],

@@ -2,11 +2,18 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="selection-fixture">
+   <vq-selection-list id="selection-list" label="Permissions" [options]="selectionOptions" [selectAll]="true" [minSelected]="1" [(value)]="selectionList" />
+   <output id="selection-model">{{selectionList().join(',')}}</output>
+   <vq-multi-toggle id="multi-toggle" label="Views" [options]="selectionOptions" [formControl]="multiToggleControl" [maxSelected]="2" />
+   <output id="multi-toggle-model">{{multiToggleControl.value.join(',')}}</output>
+   <button id="toggle-reset" (click)="multiToggleControl.reset(['a'])">Reset toggle</button>
+ </section>
  <section id="local-range-fixture">
    <vq-date-range id="date-range" label="Stay" startLabel="Check in" endLabel="Check out" [(value)]="dates" (committed)="dateCommits.update(v=>v+1)" />
    <output id="date-range-model">{{dates().join(',')}}|{{dateCommits()}}</output>
@@ -261,6 +268,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ selectionOptions=[{id:'a',label:'Alpha',description:'First choice',icon:'check'},{id:'b',label:'Beta',description:'Second choice'},{id:'d',label:'Disabled',disabled:true}];
+ selectionList=signal<string[]>(['a','d','missing']);
+ multiToggleControl=new FormControl<string[]>(['a'],{nonNullable:true});
  dates=signal<[string,string]>(['2026-12-28','2026-12-31']);dateCommits=signal(0);
  times=signal<[string,string]>(['22:00','06:00']);overnight=signal(false);
  localDateControl=new FormControl<[string,string]>(['2026-12-28','2026-12-31'],{nonNullable:true});

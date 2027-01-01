@@ -66,6 +66,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   },
   Switch: { inputs: { label: "Auto deploy", checked: true } },
   CheckboxGroup: {inputs:{label:"Access permissions",options:[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
+  MultiToggle: {inputs:{label:"Display options",options:[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
+  SelectionList: {inputs:{label:"Project access",options:[{id:'dev',label:'Development',description:'Development environment',icon:'code'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
   Checkbox: { inputs: { label: "Send receipt", checked: true } },
   Textarea: { inputs: { label: "Notes", value: "New release" } },
   Number: { inputs: { label: "Seats", value: 4 } },
@@ -587,7 +589,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     });
     return nodes(value,0);
   }
-  if (key === "value" && (name === "MultiSelect" || name === "Chips" || name === "CheckboxGroup"))
+  if (key === "value" && (name === "MultiSelect" || name === "Chips" || name === "CheckboxGroup" || name === "SelectionList" || name === "MultiToggle"))
     return list && value.every((v) => typeof v === "string");
   if (key === "columns")
     return (
@@ -612,6 +614,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(key==="options"&&["CheckboxGroup","SelectionList","MultiToggle"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","description","icon"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled")&&optionalString(v,"description")&&optionalString(v,"icon"))&&new Set(value.map(v=>v.id)).size===value.length;
   if (key === "options")
     return (
       objects &&

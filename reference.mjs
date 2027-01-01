@@ -30,6 +30,8 @@ for (const path of ["lib/sort.ts","lib/form-field.ts","lib/icon.ts","lib/operati
       c.getText(source).includes("extends VqControl"),
     )
       ? [...rows, ...api.Control]
+      : node.heritageClauses?.some(c=>c.getText(source).includes("extends VqCheckboxGroup"))
+      ? [...rows,...api.CheckboxGroup.filter(base=>!rows.some(own=>own.split("=")[0]===base.split("=")[0]))]
       : node.heritageClauses?.some(c=>c.getText(source).includes("extends VqLocalRangeControl"))
       ? [...rows,...api.LocalRangeControl]
       : node.heritageClauses?.some(c=>c.getText(source).includes("extends VqContextualLayer"))
