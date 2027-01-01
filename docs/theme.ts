@@ -1,5 +1,10 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Grid: "vq-grid-item .vq-grid-tile",
+  GridItem: "vq-grid-item",
+  Toolbar: ".vq-toolbar-row .vq-toolbar-leading .vq-toolbar-commands button",
+  PageHeader: "header .vq-page-title .vq-page-back .vq-page-extra",
+  Layout: ".vq-layout-header .vq-layout-sidebar .vq-layout-content .vq-layout-trigger .vq-layout-footer",
   Avatar: ".vq-avatar-fallback img",
   AvatarGroup: "ul li button vq-avatar",
   Descriptions: "dl dt dd .vq-description-item",
@@ -54,6 +59,11 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Grid: "grid-tile-padding grid-tile-bg border radius",
+  GridItem: "",
+  Toolbar: "toolbar-gap toolbar-padding toolbar-bg toolbar-sticky-offset toolbar-z",
+  PageHeader: "page-header-padding page-header-bg page-title-size radius",
+  Layout: "layout-gap layout-sidebar-bg layout-sidebar-padding radius",
   Avatar: "avatar-bg avatar-color avatar-size radius",
   AvatarGroup: "avatar-overlap avatar-bg avatar-color radius",
   Descriptions: "description-padding description-gap radius border",

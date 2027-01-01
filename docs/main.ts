@@ -54,6 +54,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete,
   VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 const items = [
   {
@@ -632,6 +633,11 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, FormsModule],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(ngModel)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string[] = ['Angular'];\n}\n"
     ]
   },
+  {"name": "Grid", "tag": "vq-grid", "note": "Responsive native grid using projected VqGridItem or data tiles. Six container-width breakpoints, spans and gap without DOM reorder.", "examples": ["import { Component } from '@angular/core';\nimport { VqGrid } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid],template:`<vq-grid [columns]=\"12\" [tiles]=\"[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]\" />`})\nexport class Example {}"]},
+  {"name": "GridItem", "tag": "vq-grid-item", "note": "A child of VqGrid: responsive column spans, row spans, projected content. No standalone layout outside a parent grid.", "examples": ["import { Component } from '@angular/core';\nimport { VqGrid, VqGridItem } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid, VqGridItem],template:`<vq-grid [columns]=\"12\"><vq-grid-item [responsive]=\"{xs:12,md:6}\">Main content</vq-grid-item><vq-grid-item [responsive]=\"{xs:12,md:6}\">Summary</vq-grid-item></vq-grid>`})\nexport class Example {}"]},
+  {"name": "Toolbar", "tag": "vq-toolbar", "note": "Structured commands use arrow-key roving focus, RTL, disabled skip and native activation; projected actions retain their original keyboard semantics.", "examples": ["import { Component } from '@angular/core';\nimport { VqToolbar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqToolbar],template:`<vq-toolbar title=\"Editor\" ariaLabel=\"Edit commands\" appearance=\"bordered\" [commands]=\"[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]\" />`})\nexport class Example {}"]},
+  {"name": "PageHeader", "tag": "vq-page-header", "note": "A semantic heading, subtitle, optional labelled back command, breadcrumb/tags/actions/body projection. Explicit output keeps application routing in the caller.", "examples": ["import { Component } from '@angular/core';\nimport { VqPageHeader } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPageHeader],template:`<vq-page-header title=\"Deployment\" subtitle=\"Settings and policy\" [headingLevel]=\"2\" [bordered]=\"true\" [showBack]=\"true\" />`})\nexport class Example {}"]},
+  {"name": "Layout", "tag": "vq-layout", "note": "Persistent logical side on wide containers; compact containers stack the sidebar, collapsed by default. Independent desktop and compact open models preserve user state.", "examples": ["import { Component } from '@angular/core';\nimport { VqLayout } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqLayout],template:`<vq-layout headerText=\"Workspace\" sidebarText=\"Project navigation\" footerText=\"Build status\" contentLabel=\"Main content\">Dashboard information</vq-layout>`})\nexport class Example {}"]},
   {"name": "Avatar", "tag": "vq-avatar", "note": "Named avatar, image load/error fallback, explicit initials, square or circle; decorative when adjacent text labels the same person.", "examples": ["import { Component } from '@angular/core';\nimport { VqAvatar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatar],template:`<vq-avatar name=\"Ada Lovelace\" size=\"large\" />`})\nexport class Example {}"]},
   {"name": "AvatarGroup", "tag": "vq-avatar-group", "note": "Reveal additional people by expanding the +N button. Stable unique IDs are required.", "examples": ["import { Component } from '@angular/core';\nimport { VqAvatarGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqAvatarGroup],template:`<vq-avatar-group [items]=\"[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]\" [max]=\"2\" />`})\nexport class Example {}"]},
   {"name": "Descriptions", "tag": "vq-descriptions", "note": "Display key-value details with semantic description lists. Columns adapt to container width; spans are clamped.", "examples": ["import { Component } from '@angular/core';\nimport { VqDescriptions } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqDescriptions],template:`<vq-descriptions title=\"Deployment\" [bordered]=\"true\" [items]=\"[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]\" />`})\nexport class Example {}"]},
@@ -700,6 +706,7 @@ const items = [
     VqTooltipDirective,
     VqAutocomplete,
   VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
   ],
   templateUrl: "./app.html",
 })

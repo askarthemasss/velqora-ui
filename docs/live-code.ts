@@ -22,6 +22,11 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Grid: {"inputs": {"columns": 12, "tiles": [{"id": "a", "label": "Overview", "span": 6}, {"id": "b", "label": "Activity", "span": 6}], "gapX": 12, "gapY": 12}},
+  GridItem: {"inputs": {"span": 12, "responsive": {"xs": 12, "md": 6}, "rowSpan": 1}, "content": "Projected child content"},
+  Toolbar: {"inputs": {"title": "Editor", "ariaLabel": "Edit commands", "appearance": "bordered", "commands": [{"id": "undo", "label": "Undo", "icon": "↶", "iconOnly": true}, {"id": "bold", "label": "Bold", "pressed": true}, {"id": "save", "label": "Save"}]}},
+  PageHeader: {"inputs": {"title": "Deployment", "subtitle": "Settings and policy", "headingLevel": 2, "bordered": true, "showBack": true}},
+  Layout: {"inputs": {"headerText": "Workspace", "sidebarText": "Project navigation", "footerText": "Build status", "contentLabel": "Main content"}, "content": "Dashboard information"},
   Avatar: {"inputs": {"name": "Ada Lovelace", "size": "large"}},
   AvatarGroup: {"inputs": {"items": [{"id": "a", "name": "Ada Lovelace"}, {"id": "g", "name": "Grace Hopper"}, {"id": "t", "name": "Alan Turing"}], "max": 2}},
   Descriptions: {"inputs": {"title": "Deployment", "bordered": true, "items": [{"id": "env", "label": "Environment", "value": "Production"}, {"id": "ver", "label": "Version", "value": "0.3.8"}, {"id": "err", "label": "Errors", "value": 0}]}},
@@ -192,6 +197,8 @@ Object.assign(seeds.Url.inputs, { placeholder: "https://example.com" });
 // A few public aliases are not spelled as literal unions in the generated API.
 const enums: Record<string, string[]> = {
   VqTreeSelectionMode: ["none","single","multiple"],
+  VqLayoutAlign: ["start","center","end","stretch"],
+  VqToolbarDensity: ["compact","regular","large"],
   VqAvatarSize: ["small","regular","large"],
   VqAvatarShape: ["circle","square"],
   VqDisplayDensity: ["compact","regular","large"],
@@ -277,6 +284,14 @@ export function describeFields(name: string, declarations: string[]): Field[] {
         required,
         model,
       });
+      continue;
+    }
+    if (name === "Grid" && key === "rowHeight") {
+      fields.push({name:key,kind:"step",initial:"auto",required,model});
+      continue;
+    }
+    if (name === "PageHeader" && key === "headingLevel") {
+      fields.push({name:key,kind:"number",initial:1,required,model});
       continue;
     }
     if (key === "step" && /"any"/.test(generic)) {
@@ -391,6 +406,12 @@ export function componentMarkup(
   content?: string,
   event?: string,
 ): string {
+  if (tag === "vq-grid-item") {
+    return "<vq-grid [columns]=\"12\">\n" + componentMarkupInner(tag, inputs, content, event) + "\n</vq-grid>";
+  }
+  return componentMarkupInner(tag,inputs,content,event);
+}
+function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:string):string {
   const isDirective = tag === "button";
   const attributes = [
     ...(isDirective
@@ -415,11 +436,12 @@ export function standaloneExample(
 ): string {
   // A TS string literal preserves HTML, backticks, interpolation escapes and
   // arbitrary user text without double-interpreting them as TS template syntax.
+  const imports = name === "GridItem" ? "VqGrid, VqGridItem" : "Vq" + name;
   return (
-    "import { Component } from '@angular/core';\nimport { Vq" +
-    name +
-    " } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [Vq" +
-    name +
+    "import { Component } from '@angular/core';\nimport { " +
+    imports +
+    " } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [" +
+    imports +
     "],\n  template: " +
     JSON.stringify(markup) +
     "\n})\nexport class Example {" +
@@ -476,6 +498,12 @@ export function validJson(
     keys(v as Record<string, unknown>, ["id","name","src","initials","icon"]) &&
     id(v as Record<string, unknown>) && typeof (v as Record<string, unknown>).name === "string" &&
     ["src","initials","icon"].every(k => optionalString(v as Record<string, unknown>,k));
+  const responsiveSpan = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v) &&
+  Object.entries(v).every(([k,n]) => ["xs","sm","md","lg","xl","xxl"].includes(k) && typeof n === "number" && Number.isFinite(n));
+const optionalNumber = (v: Record<string,unknown>, k: string) => v[k]===undefined || (typeof v[k]==="number" && Number.isFinite(v[k]));
+if(name==="GridItem" && key==="responsive")return responsiveSpan(value);
+if(name==="Grid" && key==="tiles")return objects && value.every(v=>keys(v,["id","label","description","span","responsive","rowSpan"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalString(v,"description") && optionalNumber(v,"span") && optionalNumber(v,"rowSpan") && (v.responsive===undefined||responsiveSpan(v.responsive))) && new Set(value.map(v=>v.id)).size===value.length;
+if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,["id","label","icon","disabled","pressed","iconOnly"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalString(v,"icon") && optionalBool(v,"disabled") && optionalBool(v,"pressed") && optionalBool(v,"iconOnly")) && new Set(value.map(v=>v.id)).size===value.length;
   if (name === "AvatarGroup" && key === "items") return objects && value.every(avatar) && unique(value);
   if (name === "Descriptions" && key === "items") return objects && unique(value) && value.every(v =>
     keys(v,["id","label","value","span"]) && id(v) && typeof v.label === "string" &&

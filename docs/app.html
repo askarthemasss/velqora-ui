@@ -489,7 +489,12 @@
           confirmLabel="Continue" title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
-        >} @case('Avatar'){<vq-avatar name="Ada Lovelace" size="large" />}
+        >} @case('Grid'){<vq-grid [columns]="12" [tiles]="[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]" />}
+@case('GridItem'){<vq-grid [columns]="12"><vq-grid-item [responsive]="{xs:12,md:6}">Main content</vq-grid-item><vq-grid-item [responsive]="{xs:12,md:6}">Summary</vq-grid-item></vq-grid>}
+@case('Toolbar'){<vq-toolbar title="Editor" ariaLabel="Edit commands" appearance="bordered" [commands]="[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]" />}
+@case('PageHeader'){<vq-page-header title="Deployment" subtitle="Settings and policy" [headingLevel]="2" [bordered]="true" [showBack]="true" />}
+@case('Layout'){<vq-layout headerText="Workspace" sidebarText="Project navigation" footerText="Build status" contentLabel="Main content">Dashboard information</vq-layout>}
+@case('Avatar'){<vq-avatar name="Ada Lovelace" size="large" />}
 @case('AvatarGroup'){<vq-avatar-group [items]="[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]" [max]="2" />}
 @case('Descriptions'){<vq-descriptions title="Deployment" [bordered]="true" [items]="[{id:'env',label:'Environment',value:'Production'},{id:'ver',label:'Version',value:'0.3.8'},{id:'err',label:'Errors',value:0}]" />}
 @case('List'){<vq-list mode="plain" [bordered]="true" [items]="[{id:'a',title:'Deployment',description:'Completed',meta:'Today'},{id:'b',title:'Review',description:'Awaiting approval'}]" />}
@@ -1019,7 +1024,21 @@
             [columns]="['Order']"
             [rows]="[]"
             emptyText="No open orders"
-          />} @case('Avatar0'){<vq-avatar name="Ada Lovelace" initials="AL" />}
+          />} @case('Grid0'){<vq-grid [tiles]="[{id:'a',label:'Overview',responsive:{xs:24,md:12}},{id:'b',label:'Activity',responsive:{xs:24,md:12}}]" />}
+@case('Grid1'){<vq-grid [columns]="12"><vq-grid-item [span]="8">Main content</vq-grid-item><vq-grid-item [span]="4">Summary</vq-grid-item></vq-grid>}
+@case('Grid2'){<vq-grid [columns]="2" [rowHeight]="56" [tiles]="[{id:'a',label:'Tall',span:1,rowSpan:2},{id:'b',label:'Upper',span:1},{id:'c',label:'Lower',span:1}]" />}
+@case('GridItem0'){<vq-grid [columns]="12"><vq-grid-item [responsive]="{xs:12,md:6}">Overview</vq-grid-item><vq-grid-item [responsive]="{xs:12,md:6}">Activity</vq-grid-item></vq-grid>}
+@case('GridItem1'){<vq-grid [columns]="12" [rowHeight]="45"><vq-grid-item [span]="6" [rowSpan]="2">Tall item</vq-grid-item><vq-grid-item [span]="6">Top item</vq-grid-item><vq-grid-item [span]="6">Bottom item</vq-grid-item></vq-grid>}
+@case('Toolbar0'){<vq-toolbar title="Editor" ariaLabel="Commands" [commands]="[{id:'undo',label:'Undo'},{id:'delete',label:'Delete',disabled:true},{id:'save',label:'Save'}]" />}
+@case('Toolbar1'){<vq-toolbar title="Formatting" [commands]="[{id:'bold',label:'Bold',pressed:true},{id:'italic',label:'Italic',pressed:false}]" />}
+@case('Toolbar2'){<vq-toolbar title="Workspace" appearance="filled"><button type="button" vqToolbarActions>Share</button></vq-toolbar>}
+@case('PageHeader0'){<vq-page-header title="Project details" subtitle="Overview" [showBack]="true" backLabel="Back to projects" />}
+@case('PageHeader1'){<vq-page-header title="Releases" [bordered]="true"><nav vqPageBreadcrumbs aria-label="Location">Projects / Releases</nav><span vqPageTags>Active</span><button type="button" vqPageActions>Publish</button><p>Release information</p></vq-page-header>}
+@case('PageHeader2'){<vq-page-header title="Settings" [showBack]="true" [backDisabled]="true" />}
+@case('Layout0'){<vq-layout side="start" headerText="Workspace" sidebarText="Project navigation" footerText="Ready">Dashboard</vq-layout>}
+@case('Layout1'){<vq-layout [breakpoint]="1600" [compactSidebarOpen]="true" sidebarText="Project navigation">Dashboard</vq-layout>}
+@case('Layout2'){<vq-layout side="end"><strong vqLayoutHeader>Workspace</strong><nav aria-label="Sections" vqLayoutSidebar><a href="#overview">Overview</a></nav><article>Dashboard</article><small vqLayoutFooter>Build complete</small></vq-layout>}
+@case('Avatar0'){<vq-avatar name="Ada Lovelace" initials="AL" />}
 @case('Avatar1'){<vq-avatar ariaLabel="Support team" icon="S" shape="square" [size]="56" />}
 @case('Avatar2'){<vq-avatar name="Grace Hopper" [decorative]="true" /><span>Grace Hopper</span>}
 @case('AvatarGroup0'){<vq-avatar-group [items]="[{id:'a',name:'Ada Lovelace'},{id:'g',name:'Grace Hopper'},{id:'t',name:'Alan Turing'}]" [max]="2" />}

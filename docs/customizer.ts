@@ -55,6 +55,7 @@ import {
   VqEmpty,
   VqTooltipDirective,
   VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree,
+  VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -75,6 +76,7 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  Grid:VqGrid,GridItem:VqGridItem,Toolbar:VqToolbar,PageHeader:VqPageHeader,Layout:VqLayout,
   Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree,
   Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
@@ -319,7 +321,7 @@ const components: Record<string, Type<unknown>> = {
                       <input
                         [id]="'custom-' + field.name"
                         [value]="value(field)"
-                        placeholder="Number or any"
+                        [placeholder]="field.name === 'rowHeight' ? 'Pixels or auto' : 'Number or any'"
                         (change)="step(field, $any($event.target).value)"
                       />
                     }
@@ -844,6 +846,10 @@ export class StudioCustomizer implements OnInit {
           : [],
       );
       this.ref = anchor.createComponent(type, { projectableNodes: projected });
+      if (this.name() === "GridItem") {
+        const grid = anchor.createComponent(VqGrid,{projectableNodes:[[this.ref.location.nativeElement],[]]});
+        grid.setInput("columns",12);
+      }
       this.applied = {};
       const instance = this.ref.instance as Record<
         string,
@@ -947,9 +953,15 @@ export class StudioCustomizer implements OnInit {
       this.invalid(field.name, "Enter a finite number.");
       return;
     }
+    if (field.name === "headingLevel" && (!Number.isInteger(Number(value)) || Number(value)<1 || Number(value)>6)) {this.invalid(field.name,"Choose a heading level between 1 and 6.");return;}
     this.set(field.name, Number(value));
   }
   step(field: Field, value: string) {
+    if (field.name === "rowHeight") {
+      if (value.trim() === "auto") {this.set(field.name,"auto");return;}
+      if (!value.trim() || !Number.isFinite(Number(value)) || Number(value)<0) {this.invalid(field.name,"Enter a non-negative number or auto.");return;}
+      this.set(field.name,Number(value));return;
+    }
     if (value.trim() === "any") {
       this.set(field.name, "any");
       return;

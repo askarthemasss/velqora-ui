@@ -243,5 +243,30 @@
     "example": "import { Component, signal } from '@angular/core';\nimport { VqTree, type VqTreeNode, type VqTreeNodeEvent } from 'velqora-ui';\n\n@Component({\n selector:'app-example', imports:[VqTree],\n template:`<vq-tree class=\"brand-control\" ariaLabel=\"Project files\" [nodes]=\"nodes()\"\n    [(expandedKeys)]=\"expanded\" [(selectedKeys)]=\"selected\"\n    selectionMode=\"multiple\" (loadChildren)=\"load($event)\" />`\n})\nexport class Example {\n nodes=signal<readonly VqTreeNode[]>([{id:'src',label:'Source files',expandable:true,selectable:false}]);\n expanded=signal<readonly string[]>([]);\n selected=signal<readonly string[]>([]);\n load(event: VqTreeNodeEvent) {\n   // Replace this local fixture with an application-owned async provider.\n   this.nodes.update(nodes=>nodes.map(n=>n.id===event.node.id ? {...n,children:[{id:'app',label:'Application'}]} : n));\n }\n}",
     "css": "vq-tree.brand-control { --vq-tree-indent: 1rem; --vq-tree-selected-bg: light-dark(#eeebff,#49417b); --vq-radius: 8px; }",
     "note": "Model expansion and selection independently. The application loads children in response to loadChildren. TreeSelect, cascaded checkbox selection, drag and drop, and virtual scrolling are not implemented yet."
+  },
+  "Grid": {
+    "example": "import { Component } from '@angular/core';\nimport { VqGrid } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid],template:`<vq-grid class=\"brand-control\" [columns]=\"12\" [tiles]=\"[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]\" />`})\nexport class Example {}",
+    "css": "vq-grid.brand-control { --vq-grid-tile-padding:.875rem; --vq-grid-tile-bg:var(--vq-surface,Canvas); --vq-radius:12px; }",
+    "note": "Responsive native grid using projected VqGridItem or data tiles. Six container-width breakpoints, spans and gap without DOM reorder."
+  },
+  "GridItem": {
+    "example": "import { Component } from '@angular/core';\nimport { VqGrid, VqGridItem } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid, VqGridItem],template:`<vq-grid [columns]=\"12\"><vq-grid-item class=\"brand-control\" [responsive]=\"{xs:12,md:6}\">Main content</vq-grid-item><vq-grid-item [responsive]=\"{xs:12,md:6}\">Summary</vq-grid-item></vq-grid>`})\nexport class Example {}",
+    "css": "vq-grid-item.brand-control { min-inline-size:0; overflow-wrap:anywhere; }",
+    "note": "A child of VqGrid: responsive column spans, row spans, projected content. No standalone layout outside a parent grid."
+  },
+  "Toolbar": {
+    "example": "import { Component } from '@angular/core';\nimport { VqToolbar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqToolbar],template:`<vq-toolbar class=\"brand-control\" title=\"Editor\" ariaLabel=\"Edit commands\" appearance=\"bordered\" [commands]=\"[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]\" />`})\nexport class Example {}",
+    "css": "vq-toolbar.brand-control { --vq-toolbar-gap:.75rem; --vq-toolbar-bg:var(--vq-surface,Canvas); --vq-radius:10px; }",
+    "note": "Structured commands use arrow-key roving focus, RTL, disabled skip and native activation; projected actions retain their original keyboard semantics."
+  },
+  "PageHeader": {
+    "example": "import { Component } from '@angular/core';\nimport { VqPageHeader } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPageHeader],template:`<vq-page-header class=\"brand-control\" title=\"Deployment\" subtitle=\"Settings and policy\" [headingLevel]=\"2\" [bordered]=\"true\" [showBack]=\"true\" />`})\nexport class Example {}",
+    "css": "vq-page-header.brand-control { --vq-page-header-padding:1.25rem; --vq-page-title-size:1.35rem; --vq-radius:12px; }",
+    "note": "A semantic heading, subtitle, optional labelled back command, breadcrumb/tags/actions/body projection. Explicit output keeps application routing in the caller."
+  },
+  "Layout": {
+    "example": "import { Component } from '@angular/core';\nimport { VqLayout } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqLayout],template:`<vq-layout class=\"brand-control\" headerText=\"Workspace\" sidebarText=\"Project navigation\" footerText=\"Build status\" contentLabel=\"Main content\">Dashboard information</vq-layout>`})\nexport class Example {}",
+    "css": "vq-layout.brand-control { --vq-layout-gap:1rem; --vq-layout-sidebar-padding:1rem; --vq-radius:10px; }",
+    "note": "Persistent logical side on wide containers; compact containers stack the sidebar, collapsed by default. Independent desktop and compact open models preserve user state."
   }
 }
