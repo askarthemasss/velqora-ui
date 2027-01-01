@@ -25,6 +25,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   FocusScope:{inputs:{active:false}},
+  Carousel:{inputs:{items:[{"id": "first", "label": "Start", "description": "First slide"}, {"id": "second", "label": "Details", "description": "Second slide"}, {"id": "third", "label": "Finish", "description": "Third slide"}],index:0,loop:true}},
   FloatButton:{inputs:{position:"absolute",actions:[{id:"edit",label:"Edit",icon:"edit"},{id:"save",label:"Save",icon:"check"}],expanded:true}},
   Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
   Affix:{inputs:{offset:4}},
@@ -263,6 +264,7 @@ const excluded = new Set([
   "errors",
   "cellText",
   "cellTemplates",
+  "slideTemplate",
   "ariaLabelledBy",
   "ariaDescribedBy",
   "inputId",
@@ -633,6 +635,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(name==="Carousel"&&key==="items")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","description"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"description"));
   if(name==="FloatButton"&&key==="actions")return objects&&unique(value)&&value.every(v=>keys(v,["id","label","icon","disabled"])&&id(v)&&typeof v.label==="string"&&optionalString(v,"icon")&&optionalBool(v,"disabled"));
   if(["Anchor","VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;
   if(name==="Cascader"&&key==="value")return Array.isArray(value)&&value.every(v=>typeof v==="string");

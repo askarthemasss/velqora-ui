@@ -2,7 +2,7 @@ import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const api = {};
-for (const path of ["lib/floating.ts","lib/navigation.ts","lib/splitter.ts","lib/overlay.ts","lib/virtual.ts","lib/notice.ts","lib/sort.ts","lib/form-field.ts","lib/icon.ts","lib/operations.ts","lib/public-api.ts", "lib/extras.ts", "lib/enterprise.ts", "lib/tree.ts", "lib/tree-select.ts", "lib/display.ts", "lib/layout.ts", "lib/calendar.ts", "lib/contextual.ts", "lib/feedback-display.ts", "lib/bottom-sheet.ts"]) {
+for (const path of ["lib/carousel.ts","lib/floating.ts","lib/navigation.ts","lib/splitter.ts","lib/overlay.ts","lib/virtual.ts","lib/notice.ts","lib/sort.ts","lib/form-field.ts","lib/icon.ts","lib/operations.ts","lib/public-api.ts", "lib/extras.ts", "lib/enterprise.ts", "lib/tree.ts", "lib/tree-select.ts", "lib/display.ts", "lib/layout.ts", "lib/calendar.ts", "lib/contextual.ts", "lib/feedback-display.ts", "lib/bottom-sheet.ts"]) {
   const source = ts.createSourceFile(
     path,
     readFileSync(path, "utf8"),

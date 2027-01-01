@@ -428,5 +428,10 @@
     "example": "import {Component} from '@angular/core';\nimport {VqFloatButton} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFloatButton],template:\"<div style=\\\"position:relative;height:12rem;transform:translateZ(0)\\\"><vq-float-button position=\\\"absolute\\\" [actions]=\\\"actions\\\" [expanded]=\\\"true\\\"/></div>\"})\nexport class Example {actions=[{id:'edit',label:'Edit',icon:'edit'},{id:'save',label:'Save',icon:'check'}];}",
     "css": "vq-float-button { --vq-float-z:20; }",
     "note": "Logical floating action stack with typed events, Escape focus restoration, optional contained position and explicit back-to-top target."
+  },
+  "Carousel": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqCarousel} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqCarousel],template:\"<vq-carousel [items]=\\\"items\\\" [(index)]=\\\"index\\\" [loop]=\\\"true\\\"/>\"})\nexport class Example {items=[{\"id\": \"first\", \"label\": \"Start\", \"description\": \"First slide\"}, {\"id\": \"second\", \"label\": \"Details\", \"description\": \"Second slide\"}, {\"id\": \"third\", \"label\": \"Finish\", \"description\": \"Third slide\"}];index=signal(0);}",
+    "css": "vq-carousel { --vq-carousel-height:12rem; }",
+    "note": "Controlled carousel with logical keyboard navigation, active indicators and optional explicit autoplay. Pauses for focus, pointer and reduced-motion preference. Focus entering pauses until explicit Play, and indexInvalidated proposes a clamped index without mutating the owner. Provide a typed slideTemplate for custom projected content."
   }
 }

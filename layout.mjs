@@ -132,6 +132,15 @@ try{
     await float.getByRole("button",{name:"Edit"}).click();await page.waitForFunction(()=>document.querySelector("#float-event").textContent==="edit");await page.waitForFunction(()=>document.querySelector("vq-float-button button[data-main]").getAttribute("aria-expanded")==="false");
     await floatMain.click();await float.getByRole("button",{name:"Edit"}).focus();await page.keyboard.press("Escape");assert.equal(await floatMain.evaluate(e=>e===document.activeElement),true);
     await l("#float-region").evaluate(e=>e.scrollTop=130);await float.getByRole("button",{name:"Back to top"}).click();await page.waitForFunction(()=>document.querySelector("#float-region").scrollTop===0);
+    const carousel=l("#carousel"),next=carousel.getByRole("button",{name:"Next slide"});
+    assert.equal(await carousel.locator(".vq-carousel-panel").innerText(),"First");
+    await next.focus();await page.keyboard.press("Enter");await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="1");
+    await page.keyboard.press("ArrowLeft");await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="2");
+    await page.keyboard.press("Home");await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="0");
+    await page.keyboard.press("End");await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="2");
+    await click("#enable-auto");await page.waitForTimeout(1150);assert.equal(await l("#carousel-index").innerText(),"2","reduced motion prevents autoplay");
+    if(width===1280){await page.emulateMedia({reducedMotion:"no-preference"});await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="0");await carousel.getByRole("button",{name:"First"}).focus();await page.waitForTimeout(1150);assert.equal(await l("#carousel-index").innerText(),"0","focus pauses automatic rotation");await click("#enable-auto");await click("#enable-auto");await page.waitForTimeout(1150);assert.equal(await l("#carousel-index").innerText(),"0","focus pause remains until explicit Play");await carousel.getByRole("button",{name:"Play"}).focus();await page.keyboard.press("Enter");await page.waitForFunction(()=>document.querySelector("#carousel-index").textContent==="1");}
+    const projectedCarousel=l("#projected-carousel");assert.equal(await projectedCarousel.locator(".vq-carousel-panel strong").innerText(),"Projected Alpha");await projectedCarousel.getByRole("textbox").focus();await page.keyboard.press("ArrowLeft");assert.equal(await projectedCarousel.locator(".vq-carousel-panel strong").innerText(),"Projected Alpha");
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");

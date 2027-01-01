@@ -1,11 +1,12 @@
 import { Component,signal } from "@angular/core";
+import {VqCarousel} from "../../lib/carousel";
 import {VqFloatButton} from "../../lib/floating";
 import {VqAnchor,VqAffix} from "../../lib/navigation";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -47,6 +48,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     </div><output id="anchor-active">{{anchorActive()}}</output><output id="anchor-event">{{anchorEvent()}}</output>
     <div id="affix-region" style="height:160px;overflow:auto;border:4px solid transparent"><div style="height:90px">Before</div><vq-affix [offset]="4" (affixedChange)="affixed.set($event)"><button type="button">Sticky</button></vq-affix><div style="height:300px">After</div></div><output id="affix-state">{{affixed()}}</output>
     <div style="height:220px;position:relative;transform:translateZ(0)"><div id="float-region" #floatRegion style="height:220px;overflow:auto"><div style="height:420px">Content</div></div><vq-float-button position="absolute" [scrollContainer]="floatRegion" [actions]="[{id:'edit',label:'Edit',icon:'edit'},{id:'locked',label:'Locked',disabled:true}]" [backToTop]="true" (activated)="floatEvent.set($event)"/></div><output id="float-event">{{floatEvent()}}</output>
+    <button id="enable-auto" (click)="autoCarousel.set(!autoCarousel())">Toggle autoplay</button><vq-carousel id="carousel" [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]" [(index)]="carouselIndex" [autoplay]="autoCarousel()" [interval]="1000" [loop]="true"/><output id="carousel-index">{{carouselIndex()}}</output><ng-template #slide let-item><strong>Projected {{item.label}}</strong><input aria-label="Slide input"/></ng-template><vq-carousel id="projected-carousel" [slideTemplate]="slide" [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]"/>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -58,6 +60,7 @@ class App {
  floatingMode=signal<"over"|"push">("over");floatingOpen=signal(false);floatingCompactOpen=signal(false);
  anchorActive=signal<string|null>(null);anchorEvent=signal("");affixed=signal(false);
  floatEvent=signal<string|null>(null);
+ autoCarousel=signal(false);carouselIndex=signal(0);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},
