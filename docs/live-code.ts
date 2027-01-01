@@ -25,6 +25,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   NoticeHost:{inputs:{}},
   Overlay:{inputs:{triggerLabel:"Details",placement:"end"},content:"Projected details"},
+  VirtualList:{inputs:{items:Array.from({length:20},(_,i)=>({id:String(i),label:"Item "+(i+1)})),viewportHeight:220}},
+  ReorderList:{inputs:{items:[{id:"a",label:"First"},{id:"b",label:"Second"},{id:"c",label:"Third"}]}},
 
   FormField: {inputs:{label:"Project name",hint:"Use a short name",controlId:"sample-field"}},
   Icon: {inputs:{name:"check",label:"Completed",size:"1.5rem",color:"#6241ba"}},
@@ -621,6 +623,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(["VirtualList","ReorderList"].includes(name)&&key==="items")return objects&&value.every(v=>keys(v,["id","label","disabled"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled"))&&new Set(value.map(v=>v.id)).size===value.length;
   if(name==="Cascader"&&key==="value")return Array.isArray(value)&&value.every(v=>typeof v==="string");
   if(name==="Cascader"&&key==="options"){
     const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<20&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","children","disabled","loading","hasChildren"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&["disabled","loading","hasChildren"].every(k=>optionalBool(v,k))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;

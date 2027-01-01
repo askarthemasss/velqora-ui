@@ -563,6 +563,8 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('Overlay'){<vq-overlay triggerLabel="Details" placement="end" [(open)]="demoOverlay"><p>Project details</p><button type="button" (click)="demoOverlay.set(false)">Close</button></vq-overlay>}
+@case('VirtualList'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="264" [(selectedId)]="virtualSelection"/>}
+@case('ReorderList'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>}
 @case('Cascader'){@switch(mode()){@case(0){<vq-cascader label="Location" [options]="cascadeOptions" [(value)]="cascadeValue"/>}@case(1){<vq-cascader label="Location" [options]="cascadeOptions" [(value)]="cascadePlain"/>}@case(2){<vq-cascader label="Location" [options]="cascadeOptions" [formControl]="cascadeControl"/>}@case(3){<vq-cascader label="Location" [options]="cascadeOptions" [formField]="cascadeForm.entry"/>}@case(4){<vq-cascader label="Location" [options]="cascadeOptions" [(ngModel)]="cascadePlain"/>}}}
 @case('Otp'){@switch(mode()){@case(0){<vq-otp label="Verification code" [(value)]="otpCode"/>}@case(1){<vq-otp label="Verification code" [(value)]="otpPlain"/>}@case(2){<vq-otp label="Verification code" [formControl]="otpControl"/>}@case(3){<vq-otp label="Verification code" [formField]="otpForm.entry"/>}@case(4){<vq-otp label="Verification code" [(ngModel)]="otpPlain"/>}}}
 @case('NoticeHost'){<button type="button" (click)="queueNotices()">Queue notifications</button><vq-notice-host/>} @case('Sort'){<vq-sort column="name" label="Name"/>} @case('FormField'){<vq-form-field label="Work email" hint="Use a valid address"><input #vqField type="email" required/></vq-form-field>} @case('Icon'){<vq-icon name="check" label="Completed" size="1.5rem"/>} @case('Badge'){<vq-badge>Published</vq-badge>}
@@ -1215,6 +1217,9 @@
             ><a href="#Table">Explore tables</a></vq-card
           >} @case('Overlay0'){<vq-overlay triggerLabel="Details" placement="end"><p>Projected details</p></vq-overlay>}
 @case('Overlay1'){<vq-overlay triggerLabel="Focus popup" placement="top" [autoFocus]="true"><button type="button">Focus target</button></vq-overlay>}
+@case('VirtualList0'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="220" [overscan]="3"/>}
+@case('ReorderList0'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>}
+@case('ReorderList1'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Locked boundary',disabled:true},{id:'c',label:'Third'}]"/>}
 @case('Cascader0'){<vq-cascader label="Location" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India'}]},{id:'eu',label:'Europe',children:[{id:'de',label:'Germany'}]}]" [value]="['asia','india']"/>}
 @case('Cascader1'){<vq-cascader label="Location" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India',disabled:true}]}]" [required]="true" validationMode="always"/>}
 @case('Otp0'){<vq-otp label="Six digits" [length]="6" [required]="true"/>}

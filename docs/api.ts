@@ -16,6 +16,24 @@ export const api: Record<string,string[]> = {
     "opened=output<void>();",
     "closed=output<void>();"
   ],
+  "VirtualList": [
+    "items=input<readonly VqVirtualItem[]>([]);",
+    "rowHeight=input(44);",
+    "viewportHeight=input(320);",
+    "overscan=input(4);",
+    "ariaLabel=input('Items');",
+    "loading=input(false);",
+    "loadingText=input('Loading…');",
+    "emptyText=input('No items');",
+    "selectedId=model<string|null>(null);",
+    "activated=output<VqVirtualItem>();"
+  ],
+  "ReorderList": [
+    "items=model<readonly VqReorderItem[]>([]);",
+    "ariaLabel=input('Reorder items');",
+    "disabled=input(false);",
+    "reordered=output<VqReorderChange>();"
+  ],
   "NoticeHost": [
     "enabled=input(true);"
   ],

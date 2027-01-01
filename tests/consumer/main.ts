@@ -2,10 +2,10 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <section id="public-overlay-fixture">
    <vq-overlay id="outer-overlay" triggerLabel="Outer" ariaLabel="Outer details" role="dialog" placement="end" [autoFocus]="true" (opened)="overlayOpened.update(v=>v+1)" (closed)="overlayClosed.update(v=>v+1)">
@@ -16,6 +16,13 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <button #externalAnchor id="overlay-external-trigger" (click)="externalPopup.set(true)">External popup</button>
    <vq-overlay id="external-overlay" [anchor]="externalAnchor" [(open)]="externalPopup" placement="bottom"><p>External details</p></vq-overlay>
    <output id="external-overlay-model">{{externalPopup()}}</output>
+ </section>
+ <section id="virtual-fixture">
+   <vq-virtual-list id="virtual-list" [items]="virtualItems()" [viewportHeight]="220" [rowHeight]="44" [overscan]="3" [(selectedId)]="virtualKey"/>
+   <output id="virtual-key">{{virtualKey()}}</output>
+   <button id="virtual-reorder" (click)="rotateVirtual()">Rotate</button>
+   <vq-reorder-list id="reorder-list" [(items)]="reorderItems" (reordered)="reorderReceipt.set($event.id+':'+$event.from+':'+$event.to)"/>
+   <output id="reorder-model">{{reorderItems()[0].id}}|{{reorderReceipt()}}</output>
  </section>
  <section id="cascader-fixture">
    <vq-cascader id="cascade" label="Location" [options]="cascadeOptions()" [(value)]="cascadeValue" (loadRequested)="requestCascade($event)"/>
@@ -313,6 +320,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  `})
 class Consumer {
  externalPopup=signal(false);overlayOpened=signal(0);overlayClosed=signal(0);
+ virtualItems=signal(Array.from({length:10000},(_,index)=>({id:String(index),label:'Item '+(index+1)})));virtualKey=signal<string|null>(null);
+ rotateVirtual(){this.virtualItems.update(items=>[...items.slice(-10),...items.slice(0,-10)]);}
+ reorderItems=signal<readonly VqReorderItem[]>([{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'},{id:'locked',label:'Locked',disabled:true},{id:'d',label:'Last'}]);reorderReceipt=signal('');
  cascadeOptions=signal<VqCascaderOption[]>([{id:'asia',label:'Asia',children:[{id:'india',label:'India',children:[{id:'chennai',label:'Chennai'},{id:'blocked',label:'Restricted',disabled:true}]}]},{id:'lazy',label:'Lazy',hasChildren:true}]);
  cascadeValue=signal<string[]>([]);cascadeRequests=signal<string[]>([]);cascadeControl=new FormControl<string[]>(['asia'],{nonNullable:true});
  requestCascade(path:string[]){this.cascadeRequests.set(path);this.cascadeOptions.update(items=>items.map(item=>item.id===path[0]?{...item,loading:true}:item));}

@@ -393,5 +393,15 @@
     "example": "import {Component,signal} from '@angular/core';\nimport {VqOverlay} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqOverlay],template:`<vq-overlay triggerLabel=\"Details\" placement=\"end\" [(open)]=\"open\"><p>Project details</p><button type=\"button\" (click)=\"open.set(false)\">Close</button></vq-overlay>`})\nexport class Example {open=signal(false); }",
     "css": "vq-overlay { --vq-accent:#6241ba; --vq-radius:8px; }",
     "note": "Reusable non-modal anchored popup with controlled open state, projected or lazy TemplateRef content, viewport-aware logical positions and focus restoration. No modal focus/inert promise."
+  },
+  "VirtualList": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqVirtualList} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqVirtualList],template:`<vq-virtual-list [items]=\"rows\" [rowHeight]=\"44\" [viewportHeight]=\"264\" [(selectedId)]=\"selected\"/>`})\nexport class Example {rows=Array.from({length:10000},(_,i)=>({id:String(i),label:'Item '+(i+1)}));selected=signal<string|null>(null);}",
+    "css": "vq-virtual-list { --vq-accent:#6241ba; --vq-radius:8px; }",
+    "note": "Measured fixed-row virtualization with stable IDs, overscan, keyboard active descendant across offscreen rows and caller-owned selected ID. Project custom fixed-height rows with #vqVirtualRow."
+  },
+  "ReorderList": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqReorderList,type VqReorderItem} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqReorderList],template:`<vq-reorder-list [(items)]=\"items\"/>`})\nexport class Example {items=signal<readonly VqReorderItem[]>([{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]);}",
+    "css": "vq-reorder-list { --vq-accent:#6241ba; --vq-radius:8px; }",
+    "note": "Keyboard-friendly reorder buttons, immutable proposed order events and live position announcements. Disabled items are fixed boundaries. Pointer dragging remains separate."
   }
 }
