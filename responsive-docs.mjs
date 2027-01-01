@@ -16,7 +16,7 @@ try {
   await page.goto(base + "/#Select");
   await page.locator(".sample").waitFor();
   const components = await page.locator(".rail > a").evaluateAll((links) => links.map((link) => link.hash));
-  assert.equal(new Set(components).size, 49);
+  assert.equal(new Set(components).size, 54);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     for (const dark of [false, true]) {
@@ -48,7 +48,7 @@ try {
   // their API tables and code samples scroll inside their own containers.
   const raw = await (await page.request.get(base + "/sitemap.xml")).text();
   const paths = [...raw.matchAll(/<loc>https:\/\/velqora-docs\.pages\.dev([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.equal(paths.length, 52);
+  assert.equal(paths.length, 57);
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of paths.filter((path) => path !== "/")) {

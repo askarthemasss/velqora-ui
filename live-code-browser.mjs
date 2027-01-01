@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 49);
+  assert.equal(components.length, 54);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -161,6 +161,59 @@ try {
     if (["Input", "Number", "Time", "Select"].includes(name))
       assert.equal(await page.locator(".tabs button").count(), 5);
   }
+  await goto("GridItem");
+  const child = stage.locator("vq-grid > vq-grid-item");
+  await child.waitFor();
+  assert.equal(await child.innerText(),"Projected child content");
+  assert.match(await code.innerText(), /<vq-grid \[columns\]="12">/);
+  await findInput("responsive");
+  await builder.locator("#custom-responsive").fill(JSON.stringify({xs:3,md:3}));
+  await page.waitForFunction(() => document.querySelector(".builder-stage vq-grid-item")?.style.getPropertyValue("--vq-grid-span-xs")==="3");
+  // Invalid responsive keys must preserve the last good component and code.
+  await builder.locator("#custom-responsive").fill('{"unknown":6}');
+  await builder.getByRole("alert").waitFor();
+  assert.equal(await child.evaluate(e=>e.style.getPropertyValue("--vq-grid-span-xs")),"3");
+  await builder.locator("#custom-responsive").fill(JSON.stringify({xs:6,md:6}));
+  await page.waitForFunction(()=>document.querySelector(".builder-stage vq-grid-item")?.style.getPropertyValue("--vq-grid-span-xs")==="6");
+  assert.match(await capture("GridItem"), /<vq-grid-item[\s\S]*responsive/);
+  await builder.getByRole("button",{name:"Reset customization"}).click();
+  await page.waitForFunction(()=>document.querySelectorAll(".builder-stage vq-grid > vq-grid-item").length===1);
+  await goto("Grid");
+  await findInput("rowHeight");
+  await builder.locator("#custom-rowHeight").fill("60");
+  await builder.locator("#custom-rowHeight").press("Tab");
+  await page.waitForFunction(()=>document.querySelector(".builder-stage vq-grid")?.style.getPropertyValue("--vq-grid-row-height")==="60px");
+  assert.match(await capture("Grid"),/\[rowHeight\]="60"/);
+  await builder.locator("#custom-rowHeight").fill("auto");
+  await builder.locator("#custom-rowHeight").press("Tab");
+  await page.waitForFunction(()=>document.querySelector(".builder-stage vq-grid")?.style.getPropertyValue("--vq-grid-row-height")==="auto");
+  await goto("Toolbar");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("activated");
+  const commands=stage.getByRole("toolbar");
+  const undo=commands.getByRole("button",{name:"Undo"});
+  await undo.focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await commands.getByRole("button",{name:"Bold"}).evaluate(e=>document.activeElement===e),true);
+  await page.keyboard.press("Enter");
+  await builder.getByRole("status").filter({hasText:"Last event: activated"}).waitFor();
+  assert.match(await capture("Toolbar"),/\(activated\)=/);
+  await goto("PageHeader");
+  await findInput("headingLevel");
+  await builder.locator("#custom-headingLevel").fill("3");
+  await stage.getByRole("heading",{level:3,name:"Deployment"}).waitFor();
+  await builder.getByLabel("Add an event binding (optional)").selectOption("back");
+  await stage.getByRole("button",{name:"Go back"}).click();
+  await builder.getByRole("status").filter({hasText:"Last event: back"}).waitFor();
+  assert.match(await capture("PageHeader"),/\[headingLevel\]="3"/);
+  await goto("Layout");
+  await findInput("breakpoint");
+  await builder.locator("#custom-breakpoint").fill("1600");
+  await stage.getByRole("button",{name:"Show sidebar"}).waitFor();
+  await stage.getByRole("button",{name:"Show sidebar"}).click();
+  await stage.getByRole("complementary",{name:"Sidebar"}).waitFor();
+  assert.match(await code.innerText(),/\[compactSidebarOpen\]="true"/);
+  await stage.getByRole("button",{name:"Hide sidebar"}).click();
+  assert.match(await capture("Layout"),/\[compactSidebarOpen\]="false"/);
   await goto("Menu");
   await builder.getByLabel("Add an event binding (optional)").selectOption("action");
   await stage.getByRole("button",{name:"Project actions"}).click();
@@ -765,6 +818,11 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
         .locator("app-example " + expected)
         .first()
         .waitFor({ state: "attached" });
+      if (name === "GridItem") {
+        const grid=consumer.locator("app-example vq-grid > vq-grid-item");
+        assert.equal(await grid.count(),1,"Copied GridItem must retain its grid parent");
+        assert.equal(await grid.innerText(),"Projected child content");
+      }
       if (name === "FormWorkflow")
         await verifyWorkflow(consumer.locator("app-example"));
       if(name==="Menu" && i===copiedNames.indexOf("Menu")){

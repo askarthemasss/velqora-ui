@@ -20,7 +20,7 @@ Velqora is a standalone Angular UI library for applications, not a set of demos.
 
 The compact/regular/large desktop control scale is 32/40/48 CSS px at a 16px root, with 14/14/16px type respectively, as a practical baseline consistent with the [Carbon text input](https://www.carbondesignsystem.com/building-blocks/core/components/text-input/guidelines) and [dropdown sizing](https://www.carbondesignsystem.com/building-blocks/core/components/dropdown/specifications). These are design-system choices, not a universal industry specification. Coarse-pointer controls use a 48px target and at least 44px for secondary actions, consistent with the [Material web density guidance](https://m3.material.io/blog/material-density-web) and [WCAG 2.5.5 enhanced target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html). Desktop interactive targets must meet [WCAG 2.5.8 minimum size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) or its applicable exceptions. Use rem-based geometry and document explicit consumer overrides. Verify groups with long labels, zoom, keyboard focus, dropdowns, and touch rather than shrinking text to achieve compact layout.
 
-Run the dedicated density fixture with both fine and coarse pointers and the full documentation viewport matrix (all 40 component/directive Studio pages at 320–1920px in light/dark, plus individual static guides). The tests do not substitute for manual assistive-technology and Safari/iOS checks.
+Run the dedicated density fixture with both fine and coarse pointers and the full documentation viewport matrix (all 54 component/directive Studio pages at 320–1920px in light/dark, plus individual static guides). The tests do not substitute for manual assistive-technology and Safari/iOS checks.
 
 ## Review checklist
 
@@ -39,3 +39,14 @@ The library intentionally grows by independently tested increments. It is not ye
 ## Security and support
 
 Consult [Security](SECURITY.md) and [Contributing](CONTRIBUTING.md) for dependency checks, vulnerability reporting and the staged-release procedure. A zero-known-vulnerability report is a point-in-time observation, not a guarantee of absence of defects. A single maintainer remains a governance and continuity risk; the project should not manufacture additional accounts or claim support it does not have.
+
+## Layout primitives
+
+The candidate uses original implementations informed by official [NG-ZORRO Grid](https://ng.ant.design/components/grid/en), [Layout](https://ng.ant.design/components/layout/en), [Page Header](https://ng.ant.design/components/page-header/en), Material [Grid List](https://material.angular.dev/components/grid-list/overview), [Toolbar](https://material.angular.dev/components/toolbar/overview) and [Sidenav](https://material.angular.dev/components/sidenav/overview) contracts.
+
+- Grid and GridItem: 1–24 columns with minmax tracks; six container-width breakpoints, inherited spans, independent row span and gutter, no visual DOM reordering. GridItem examples must include a real Grid parent. Offset/order and ratio/fit row sizing are not implemented.
+- Toolbar: labelled roving command mode with ArrowLeft/Right in logical direction, Home/End, disabled skipping, native activation and pressed state. Projected arbitrary controls retain native Tab behavior.
+- PageHeader: real heading and opt-in back event with disabled and named content slots; no implicit route or history mutation.
+- Layout: persistent, non-modal logical sidebar and compact stacked sidebar, independent desktop/compact models, actual hidden content when collapsed, Escape focus restoration. For modal focus trapping use Drawer. Application code remains responsible for moving focus if it programmatically hides a focused sidebar.
+
+Run `node layout.mjs` against production AOT compiled fixtures at 320–1280px, including touch, RTL and resize. The Studio clipboard test additionally mounts a copied GridItem within a grid, updates actual responsive spans and row heights, tests rejected JSON, toolbar activation, page heading/back and sidebar model changes. Native mobile Safari, Firefox and manual assistive technology checks remain separate gates.
