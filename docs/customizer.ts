@@ -168,7 +168,7 @@ const components: Record<string, Type<unknown>> = {
               </button>
             </div>
           }
-          <div class="builder-stage" (click)="guardPreviewLink($event)">
+          <div class="builder-stage" (click)="guardPreviewLink($event)" (auxclick)="guardPreviewLink($event)">
             @if (name() === "TooltipDirective") {
               <button
                 type="button"
