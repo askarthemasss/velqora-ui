@@ -1293,7 +1293,7 @@
       </div>
       <h3>Available elements and classes</h3>
       <p>Scope selectors to <code>{{active().name === 'TooltipDirective' ? 'button.brand-control[vqTooltip]' : active().tag+'.brand-control'}}</code>. Some parts appear only when the corresponding feature is enabled.</p>
-      <div class="parts">@for(part of parts[active().name].split(' '); track part){<code>{{part}}</code>}</div>
+      <div class="parts">@for(part of (parts[active().name] || '').split(' '); track part){<code>{{part}}</code>}</div>
       @if(tokens[active().name]; as keys){
         <h3>Component-specific CSS variables</h3>
         <p>Explicit component inputs take precedence where documented. Only variables used by this component affect it.</p>

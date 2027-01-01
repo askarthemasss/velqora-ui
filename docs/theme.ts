@@ -1,5 +1,9 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  Icon: "svg path",
+  FormField: ".vq-public-field .vq-public-label .vq-public-frame .vq-field-affix .vq-public-help .vq-public-status .vq-public-message",
+  Sort: "button .vq-sort-title .vq-sort-icon .vq-sort-unsorted .vq-sort-live",
+  RangeSlider: ".vq-range-track .vq-range-rail .vq-range-selected input[type=range] .vq-range-values .vq-field-help",
   BottomSheet: ".vq-bottom-sheet header .vq-sheet-body footer .vq-sheet-confirm dialog::backdrop",
   Popover: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-close .vq-context-text",
   Popconfirm: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-actions .vq-confirm .vq-context-pending .vq-context-error",
@@ -60,7 +64,7 @@ export const parts: Record<string, string> = {
   Card: "article h3 p",
   Badge: "span",
   Alert: ".vq-alert strong .vq-action",
-  Progress: ".vq-scale header output progress",
+  Progress: ".vq-scale header output progress .vq-progress-circle .vq-progress-track .track .fill .buffer",
   Meter: ".vq-scale header output meter footer",
   Spinner: "i[role=status]",
   Divider: "hr",
@@ -72,6 +76,10 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Icon: "icon-size icon-color",
+  FormField: "control-height accent error warning radius border focus surface",
+  Sort: "sort-icon accent focus",
+  RangeSlider: "track fill track-height accent focus surface density-height control-height field-icon-size error-text warning-text",
   BottomSheet: "accent on-accent focus border radius surface text backdrop sheet-width sheet-max-height sheet-radius density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Popover: "accent border radius surface text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Popconfirm: "accent on-accent danger on-danger border radius surface text error-text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
