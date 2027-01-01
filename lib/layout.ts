@@ -1,3 +1,4 @@
+import {VqFocusScope} from './overlay';
 import {
   ChangeDetectionStrategy as CD, Component, ElementRef, NgZone, afterRenderEffect, computed, forwardRef,
   inject, input, model, output, signal, viewChild, viewChildren,
@@ -242,12 +243,13 @@ let layoutId=0;
 @Component({
  selector:"vq-layout",
  changeDetection:CD.OnPush,
- host:{"[style.--vq-layout-sidebar-width]":"safeWidth()","[attr.data-compact]":"compact()","[attr.data-side]":"side()","[attr.data-sidebar-visible]":"visible()"},
+ imports:[VqFocusScope],
+ host:{"[style.--vq-layout-sidebar-width]":"safeWidth()","[attr.data-compact]":"compact()","[attr.data-side]":"side()","[attr.data-sidebar-visible]":"visible()","[attr.data-mode]":"mode()"},
  styles:[common,`
-:host{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "content" "footer";gap:var(--vq-layout-gap,.75rem);min-inline-size:0;max-inline-size:100%;align-items:start}
-:host([data-sidebar-visible=true][data-compact=false][data-side=start]){grid-template-columns:minmax(0,min(var(--vq-layout-sidebar-width),45%)) minmax(0,1fr);grid-template-areas:"header header" "sidebar content" "footer footer"}
-:host([data-sidebar-visible=true][data-compact=false][data-side=end]){grid-template-columns:minmax(0,1fr) minmax(0,min(var(--vq-layout-sidebar-width),45%));grid-template-areas:"header header" "content sidebar" "footer footer"}
-:host([data-sidebar-visible=true][data-compact=true]){grid-template-areas:"header" "sidebar" "content" "footer"}
+ :host{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "content" "footer";gap:var(--vq-layout-gap,.75rem);min-inline-size:0;max-inline-size:100%;align-items:start}
+:host([data-sidebar-visible=true][data-mode=side][data-compact=false][data-side=start]){grid-template-columns:minmax(0,min(var(--vq-layout-sidebar-width),45%)) minmax(0,1fr);grid-template-areas:"header header" "sidebar content" "footer footer"}
+:host([data-sidebar-visible=true][data-mode=side][data-compact=false][data-side=end]){grid-template-columns:minmax(0,1fr) minmax(0,min(var(--vq-layout-sidebar-width),45%));grid-template-areas:"header header" "content sidebar" "footer footer"}
+:host([data-sidebar-visible=true][data-mode=stack]){grid-template-areas:"header" "sidebar" "content" "footer"}
 .vq-layout-header{grid-area:header;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-inline-size:0}
 .vq-layout-header:empty,.vq-layout-footer:empty{display:none}
 .vq-layout-sidebar{grid-area:sidebar;min-inline-size:0;overflow-wrap:anywhere;background:var(--vq-layout-sidebar-bg,var(--_surface));border:1px solid var(--_border);border-radius:var(--vq-radius,8px);padding:var(--vq-layout-sidebar-padding,.75rem);min-block-size:0}
@@ -256,6 +258,16 @@ let layoutId=0;
 .vq-layout-footer{grid-area:footer;min-inline-size:0}
 .vq-layout-trigger{padding:.5rem;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-inline-size:var(--_vq-size);min-block-size:var(--_vq-size);border:1px solid var(--_border);border-radius:var(--vq-radius,8px);background:var(--_surface);font-size:var(--_vq-font)}
 .vq-layout-trigger:hover{background:var(--_wash)}
+:host([data-mode=over]) .vq-layout-sidebar,:host([data-mode=push]) .vq-layout-sidebar{position:absolute;grid-area:content;inset-block-start:0;inset-inline-start:0;width:min(var(--vq-layout-sidebar-width),90%);max-block-size:100%;overflow:auto;z-index:3;box-shadow:0 8px 26px #0004;box-sizing:border-box}
+:host([data-mode=over][data-side=end]) .vq-layout-sidebar,:host([data-mode=push][data-side=end]) .vq-layout-sidebar{inset-inline-start:auto;inset-inline-end:0}
+.vq-layout-backdrop{position:absolute;grid-area:content;inset:0;border:0;background:var(--vq-layout-backdrop,#0005);z-index:2;cursor:pointer}
+:host([data-mode=push][data-sidebar-visible=true]){overflow-x:clip}
+:host([data-mode=push][data-sidebar-visible=true][data-side=start]) .vq-layout-content{transform:translateX(min(var(--vq-layout-sidebar-width),90%))}
+:host([data-mode=push][data-sidebar-visible=true][data-side=end]) .vq-layout-content{transform:translateX(calc(-1 * min(var(--vq-layout-sidebar-width),90%)))}
+:host([data-mode=push][data-sidebar-visible=true][data-side=start]:dir(rtl)) .vq-layout-content{transform:translateX(calc(-1 * min(var(--vq-layout-sidebar-width),90%)))}
+:host([data-mode=push][data-sidebar-visible=true][data-side=end]:dir(rtl)) .vq-layout-content{transform:translateX(min(var(--vq-layout-sidebar-width),90%))}
+.vq-layout-close{min-height:var(--_vq-size);margin-block-end:.5rem;background:var(--_surface);color:inherit;border:1px solid var(--_border);border-radius:var(--vq-radius,8px);padding:.3rem .5rem}
+
 `],
  template:`
  <header class="vq-layout-header">
@@ -266,10 +278,14 @@ let layoutId=0;
    }
    @if(headerText()){<span>{{headerText()}}</span>}<ng-content select="[vqLayoutHeader]"/>
  </header>
+ @if(floating()&&visible()&&showBackdrop()){<button class="vq-layout-backdrop" type="button" [attr.aria-label]="hideSidebarLabel()" tabindex="-1" (click)="closeSidebar(closeOnBackdrop())"></button>}
  <aside class="vq-layout-sidebar" [id]="sidebarId" [hidden]="!visible()" [attr.aria-label]="sidebarLabel()" (keydown.escape)="escapeSidebar($event)">
+   <vq-focus-scope [active]="floating()&&visible()&&showBackdrop()" [autoFocus]="true" [escapeReleases]="false">
+   @if(floating()){<button class="vq-layout-close" type="button" (click)="closeSidebar(true)">{{hideSidebarLabel()}}</button>}
    @if(sidebarText()){<p>{{sidebarText()}}</p>}<ng-content select="[vqLayoutSidebar]"/>
+   </vq-focus-scope>
  </aside>
- <section class="vq-layout-content" [attr.aria-label]="contentLabel() || null" [attr.role]="contentLabel()?'region':null"><ng-content/></section>
+ <section class="vq-layout-content" [attr.inert]="floating()&&visible()&&showBackdrop()?'':null" [attr.aria-label]="contentLabel() || null" [attr.role]="contentLabel()?'region':null"><ng-content/></section>
  <footer class="vq-layout-footer">@if(footerText()){<small>{{footerText()}}</small>}<ng-content select="[vqLayoutFooter]"/></footer>
  `,
 })
@@ -280,6 +296,13 @@ export class VqLayout {
  hasSidebar=input(true);
  showSidebarToggle=input(true);
  side=input<"start"|"end">("start");
+ sidebarMode=input<"side"|"over"|"push">("side");
+ compactMode=input<"stack"|"over"|"push">("stack");
+ showBackdrop=input(true);
+ closeOnBackdrop=input(true);
+ closeOnEscape=input(true);
+ readonly mode=computed(()=>this.compact()?this.compactMode():this.sidebarMode());
+ readonly floating=computed(()=>this.mode()==="over"||this.mode()==="push");
  sidebarWidth=input(240);
  breakpoint=input(700);
  sidebarOpen=model(true);
@@ -318,5 +341,6 @@ export class VqLayout {
    });
  }
  toggleSidebar(){if(!this.hasSidebar())return;if(this.compact())this.compactSidebarOpen.update(v=>!v);else this.sidebarOpen.update(v=>!v);}
- escapeSidebar(event:Event){if(this.compact()&&this.compactSidebarOpen()&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();this.compactSidebarOpen.set(false);this.toggle()?.nativeElement.focus();}}
+ closeSidebar(allowed=true){if(!allowed||!this.visible())return;if(this.compact())this.compactSidebarOpen.set(false);else this.sidebarOpen.set(false);this.toggle()?.nativeElement.focus({preventScroll:true});}
+ escapeSidebar(event:Event){if(this.closeOnEscape()&&(this.compact()||this.floating())&&this.visible()&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();this.closeSidebar(true);}}
 }

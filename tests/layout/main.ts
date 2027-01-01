@@ -36,6 +36,8 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     </div>
     <button id="side" (click)="side.set(side()==='start'?'end':'start')">Switch side</button>
     <button id="narrow-layout" (click)="narrowLayout.set(!narrowLayout())">Resize layout</button>
+    <button id="switch-floating" (click)="floatingMode.set(floatingMode()==='over'?'push':'over')">Switch floating mode</button>
+    <vq-layout id="floating-layout" [sidebarMode]="floatingMode()" [compactMode]="floatingMode()" [side]="side()" [(sidebarOpen)]="floatingOpen" [(compactSidebarOpen)]="floatingCompactOpen" headerText="Project" sidebarText="Navigation"><article style="min-height:220px"><button id="floating-content">Main action</button><p>Content remains available when the sidebar closes.</p></article></vq-layout>
     <vq-layout id="text-layout" headerText="Text header" sidebarText="Text sidebar" footerText="Text footer" [breakpoint]="240">Content text</vq-layout>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
@@ -45,6 +47,7 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
 class App {
  dark=signal(false);rtl=signal(false);event=signal("");pressed=signal(false);allDisabled=signal(false);backCount=signal(0);backDisabled=signal(false);
  narrowLayout=signal(false);side=signal<"start"|"end">("start");open=signal(true);compactOpen=signal(false);mode=signal(false);
+ floatingMode=signal<"over"|"push">("over");floatingOpen=signal(false);floatingCompactOpen=signal(false);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},
