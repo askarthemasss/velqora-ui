@@ -54,6 +54,23 @@
         }
       }
     },
+    "modal-tests": {
+      "root": "tests/modal",
+      "sourceRoot": "tests/modal",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/modal/main.ts",
+            "tsConfig": "tests/modal/tsconfig.json",
+            "index": "tests/modal/index.html",
+            "outputPath": "dist/modal-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
     "surface-tests": {
       "root": "tests/surface",
       "sourceRoot": "tests/surface",

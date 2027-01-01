@@ -1,5 +1,5 @@
 import {
-  Component, afterNextRender, inject, Injector, APP_ID,
+  Component, afterNextRender, inject, Injector, APP_ID, viewChild,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
   computed,
@@ -16,6 +16,7 @@ import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
 import { controlDensity } from "./density";
+import { ModalLayer } from "./modal-layer";
 import { VqTooltipDirective } from "./enterprise";
 import type { VqTooltipPosition } from "./tooltip-position";
 import type {
@@ -3632,24 +3633,26 @@ export class VqTable {
   selector: "vq-dialog",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<button
+  template: `@if(showTrigger()){<button
       type="button"
       class="vq-launch"
       [disabled]="disabled()"
       [attr.aria-label]="triggerAriaLabel() || null"
-      (click)="box.showModal(); opened.emit()"
+      aria-haspopup="dialog" [attr.aria-expanded]="visible()"
+      (click)="layer.show()"
     >
       @if (triggerIcon()) { <b class="vq-icon" aria-hidden="true">{{ triggerIcon() }}</b> }
       {{ trigger() }}<ng-content select="[vqTrigger]" />
-    </button>
+    </button>}
     <dialog
       #box
       class="vq-dialog"
       [style.--vq-dialog-width]="width() || null"
       [attr.aria-label]="ariaLabel() || title() || 'Dialog'"
-      (close)="closed.emit()"
-      (cancel)="escapeCloses() ? null : $event.preventDefault()"
-      (click)="backdrop($event, box)"
+      [attr.aria-busy]="pending() || null"
+      (close)="layer.nativeClosed(box)"
+      (cancel)="layer.cancel($event)"
+      (pointerdown)="layer.rememberBackdrop($event,box)" (click)="backdrop($event, box)"
     >
       <header>
         @if (title()) { <h3>{{ title() }}</h3> }
@@ -3659,26 +3662,26 @@ export class VqTable {
             type="button"
             class="quiet"
             [attr.aria-label]="closeLabel()"
-            (click)="box.close()"
+            [disabled]="pending()" (click)="layer.requestClose()"
           >
             {{ closeIcon() }}
           </button>
         }
       </header>
-      <section class="vq-body"><ng-content /></section>
+      <section class="vq-body"><ng-content />@if(pending()){<p role="status">{{pendingLabel()}}</p>}</section>
       @if (showFooter()) { <footer>
         <ng-content select="[vqFooter]" /><button
           type="button"
           [class.quiet]="!!confirmLabel()"
-          (click)="box.close()"
+          [disabled]="pending()" (click)="layer.requestClose()"
         >
           {{ closeLabel() }}
         </button>
         @if (confirmLabel()) {
           <button
             type="button"
-            [disabled]="confirmDisabled()"
-            (click)="confirmed.emit(); box.close()"
+            [disabled]="confirmDisabled() || pending()"
+            (click)="confirm()"
           >
             {{ confirmLabel() }}
           </button>
@@ -3694,17 +3697,7 @@ export class VqDialog {
   confirmLabel = input("");
   confirmDisabled = input(false);
   confirmed = output<void>();
-  backdrop(e: MouseEvent, box: HTMLDialogElement) {
-    if (!this.backdropCloses() || e.target !== box) return;
-    const r = box.getBoundingClientRect();
-    if (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    )
-      box.close();
-  }
+  backdrop(e: MouseEvent, box: HTMLDialogElement) { this.layer.backdrop(e,box); }
 
   title = input("");
   ariaLabel = input("");
@@ -3717,6 +3710,19 @@ export class VqDialog {
   opened = output<void>();
   trigger = input("Open dialog");
   closed = output<void>();
+  visible = model(false);
+  showTrigger = input(true);
+  pending = input(false);
+  pendingLabel = input('Working…');
+  closeOnConfirm = input(true);
+  private readonly boxRef = viewChild<ElementRef<HTMLDialogElement>>('box');
+  readonly layer = new ModalLayer(this.boxRef,this);
+  confirm() {
+    if(!this.visible() || this.pending() || this.confirmDisabled()) return;
+    if(this.closeOnConfirm()) this.layer.requestClose();
+    else this.layer.focusPanel();
+    this.confirmed.emit();
+  }
 }
 /** A compact mutually-exclusive choice group with native radio semantics. */
 @Component({
@@ -3885,12 +3891,12 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     footer{border-top:1px solid var(--vq-border,#9598ad);justify-content:flex-end}
   `],
   host:{'[attr.data-density]':'density()','[style.--drawer-width]':'width() || null'},
-  template:`<button type="button" [disabled]="disabled()" (click)="show(box)" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>
+  template:`@if(showTrigger()){<button type="button" [disabled]="disabled()" (click)="layer.show()" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>}
     <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()"
-      (cancel)="cancel($event,box)" (close)="onClosed()" (click)="backdrop($event,box)">
-      <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" (click)="box.close()">×</button></header>
-      <section><ng-content/></section>
-      @if(showFooter()){<footer><ng-content select="[vqFooter]"/><button type="button" (click)="box.close()">{{closeLabel()}}</button></footer>}
+      [attr.aria-busy]="pending() || null" (cancel)="layer.cancel($event)" (close)="layer.nativeClosed(box)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
+      <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" [disabled]="pending()" (click)="layer.requestClose()">×</button></header>
+      <section><ng-content/>@if(pending()){<p role="status">{{pendingLabel()}}</p>}</section>
+      @if(showFooter()){<footer><ng-content select="[vqFooter]"/><button type="button" [disabled]="pending()" (click)="layer.requestClose()">{{closeLabel()}}</button>@if(confirmLabel()){<button type="button" [disabled]="pending() || confirmDisabled()" (click)="confirm()">{{confirmLabel()}}</button>}</footer>}
     </dialog>`,
 })
 export class VqDrawer {
@@ -3907,21 +3913,25 @@ export class VqDrawer {
   showFooter=input(false);
   opened=output<void>();
   closed=output<void>();
-  visible=signal(false);
-  private opener:HTMLElement|null=null;
-  private host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  ngOnChanges(){if(this.disabled())this.host.querySelector<HTMLDialogElement>('dialog[open]')?.close();}
-  show(box:HTMLDialogElement){
-    if(this.disabled()||box.open)return;
-    const active=box.ownerDocument.activeElement;this.opener=active instanceof HTMLElement?active:null;
-    box.showModal();this.visible.set(true);this.opened.emit();
-  }
-  cancel(event:Event,box:HTMLDialogElement){event.preventDefault();if(this.escapeCloses())box.close();}
-  onClosed(){this.visible.set(false);if(this.opener?.isConnected)this.opener.focus();this.opener=null;this.closed.emit();}
-  backdrop(event:MouseEvent,box:HTMLDialogElement){
-    if(!this.backdropCloses()||event.target!==box)return;
-    const r=box.getBoundingClientRect();
-    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)box.close();
+  visible=model(false);
+  showTrigger=input(true);
+  pending=input(false);
+  pendingLabel=input('Working…');
+  confirmLabel=input('');
+  confirmDisabled=input(false);
+  closeOnConfirm=input(true);
+  confirmed=output<void>();
+  private readonly boxRef=viewChild<ElementRef<HTMLDialogElement>>('box');
+  readonly layer=new ModalLayer(this.boxRef,{visible:this.visible,disabled:this.disabled,pending:this.pending,opened:this.opened,closed:this.closed,escapeCloses:this.escapeCloses,backdropCloses:this.backdropCloses,closeOnDisable:true});
+  show(_box?:HTMLDialogElement){this.layer.show();}
+  cancel(event:Event,_box?:HTMLDialogElement){this.layer.cancel(event);}
+  onClosed(){const box=this.boxRef()?.nativeElement;if(box)this.layer.nativeClosed(box);}
+  backdrop(event:MouseEvent,box:HTMLDialogElement){this.layer.backdrop(event,box);}
+  confirm(){
+    if(!this.visible()||this.pending()||this.confirmDisabled())return;
+    if(this.closeOnConfirm())this.layer.requestClose();
+    else this.layer.focusPanel();
+    this.confirmed.emit();
   }
 }
 /** A command, not a selected form value. Each ID must be unique. */
@@ -4632,3 +4642,4 @@ export class VqRate extends VqControl<number> implements FormValueControl<number
 
 
 export * from "./feedback-display";
+export * from "./bottom-sheet";
