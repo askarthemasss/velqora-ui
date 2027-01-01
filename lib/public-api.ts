@@ -246,6 +246,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     const custom = this.validateValue()?.(value);
     return custom ? issue("custom", custom) : null;
   }
+  /** Direct nonempty malformed values may require immediate correction. Forms retain their own pristine policy. */
+  protected showPristineIssue(): boolean { return false; }
   private localizedIssue(fault: VqValidationIssue): string {
     return this.validationMessages()[fault.kind] ?? fault.message;
   }
@@ -276,7 +278,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
     const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
     const submitted = this.submitted() || this.legacySubmitted();
-    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode !== "submit" && (touched || (mode === "input" && dirty)));
+    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode === "input" && !form && !sf && this.showPristineIssue()) || (mode !== "submit" && (touched || (mode === "input" && dirty)));
     if (!show) return "";
     const external = this.formErrorMessage();
     if (external) return this.errorText() || external;
@@ -2835,6 +2837,12 @@ export class VqEmail
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override showPristineIssue(): boolean {
+    // A malformed supplied address (including a literal copied from Studio)
+    // should show its real format error. Empty optional fields, required-but-
+    // untouched fields and explicit touched/submit modes remain quiet.
+    return !!this.current() && !!Validators.email({ value:this.current() } as AbstractControl);
+  }
   protected override validationIssue(value: string): VqValidationIssue | null {
     const base = super.validationIssue(value); if (base) return base;
     // Angular's public validator follows the HTML email format while enforcing
