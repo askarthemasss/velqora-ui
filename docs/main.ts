@@ -18,7 +18,7 @@ import {
   VqMultiSelect,
   VqRadio,
   VqSwitch,
-  VqCheckbox,
+  VqCheckbox, VqCheckboxGroup,
   VqTextarea,
   VqNumber,
   VqSlider,
@@ -148,6 +148,7 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqSwitch } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSwitch, FormsModule],\n  template: `<vq-switch label=\"Auto deploy\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: boolean = true;\n}",
     ],
   },
+  {"name": "CheckboxGroup", "tag": "vq-checkbox-group", "note": "Native grouped checkboxes with immutable string[] selection, optional mixed-state Select all, min/max and required counts. Disabled or unavailable selected IDs are retained by user operations. Select all adds enabled choices in catalogue order up to maxSelected and cannot mark all checked when the cap prevents it. At the cap, deselect an option to make room. The native fieldset describes group selection requirements without marking every checkbox individually required.", "label": "Access permissions", "key": "value", "type": "string[]", "init": ["dev"], "options": true, "examples": ["import { Component, signal } from '@angular/core';\nimport { VqCheckboxGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqCheckboxGroup],template:`<vq-checkbox-group label=\"Access permissions\" [options]=\"options\" [selectAll]=\"true\" [minSelected]=\"1\" [maxSelected]=\"3\" [(value)]=\"entry\"/>`})\nexport class Example { entry=signal<string[]>(['dev']); options=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; }", "import { Component, signal } from '@angular/core';\nimport { VqCheckboxGroup } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqCheckboxGroup],template:`<vq-checkbox-group label=\"Access permissions\" [options]=\"options\" [selectAll]=\"true\" [minSelected]=\"1\" [maxSelected]=\"3\" [(value)]=\"entry\"/>`})\nexport class Example { entry:string[]=['dev']; options=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; }", "import { Component, signal } from '@angular/core';\nimport { VqCheckboxGroup } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqCheckboxGroup,ReactiveFormsModule],template:`<vq-checkbox-group label=\"Access permissions\" [options]=\"options\" [selectAll]=\"true\" [minSelected]=\"1\" [maxSelected]=\"3\" [formControl]=\"entry\"/>`})\nexport class Example { entry=new FormControl<string[]>(['dev'],{nonNullable:true}); options=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; }", "import { Component, signal } from '@angular/core';\nimport { VqCheckboxGroup } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n@Component({selector:'app-example',imports:[VqCheckboxGroup,FormField],template:`<vq-checkbox-group label=\"Access permissions\" [options]=\"options\" [selectAll]=\"true\" [minSelected]=\"1\" [maxSelected]=\"3\" [formField]=\"fields.entry\"/>`})\nexport class Example { fields=form(signal({entry:['dev'] as string[]})); options=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; }", "import { Component, signal } from '@angular/core';\nimport { VqCheckboxGroup } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqCheckboxGroup,FormsModule],template:`<vq-checkbox-group label=\"Access permissions\" [options]=\"options\" [selectAll]=\"true\" [minSelected]=\"1\" [maxSelected]=\"3\" [(ngModel)]=\"entry\"/>`})\nexport class Example { entry:string[]=['dev']; options=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; }"]},
   {
     name: "Checkbox",
     tag: "vq-checkbox",
@@ -683,7 +684,7 @@ const items = [
     VqMultiSelect,
     VqRadio,
     VqSwitch,
-    VqCheckbox,
+    VqCheckbox, VqCheckboxGroup,
     VqTextarea,
     VqNumber,
     VqSlider,
@@ -733,6 +734,7 @@ class Docs {
   menuActions=[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}];
   lastAction=signal("");
   vSegmented=signal<string>("dev");vSegmentedPlain="dev";vSegmentedControl=new FormControl("dev",{nonNullable:true});vSegmentedForm=form(signal({entry:"dev"}));
+  checkboxGroupOptions=[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]; checkboxGroupValue=signal<string[]>(["dev"]); checkboxGroupPlain:string[]=["dev"]; checkboxGroupControl=new FormControl<string[]>(["dev"],{nonNullable:true}); checkboxGroupForm=form(signal({entry:["dev"] as string[]}));
   vChips=signal<string[]>(["Angular"]);vChipsPlain=["Angular"];vChipsControl=new FormControl<string[]>(["Angular"],{nonNullable:true});vChipsForm=form(signal({entry:["Angular"]}));
 
   formWorkflowCode = formWorkflowCode;

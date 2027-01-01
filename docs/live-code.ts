@@ -62,6 +62,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
     },
   },
   Switch: { inputs: { label: "Auto deploy", checked: true } },
+  CheckboxGroup: {inputs:{label:"Access permissions",options:[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}],value:["dev"],selectAll:true}},
   Checkbox: { inputs: { label: "Send receipt", checked: true } },
   Textarea: { inputs: { label: "Notes", value: "New release" } },
   Number: { inputs: { label: "Seats", value: 4 } },
@@ -180,6 +181,7 @@ const fieldHelp: Record<string, string> = {
   Radio: "Only one environment can be selected.",
   Switch: "Turn on to enable automatic deployments.",
   Checkbox: "Choose whether to receive a receipt.",
+  CheckboxGroup: "Choose the permissions needed. Unavailable selections are preserved.",
   Textarea: "Add release context for the team.",
   Number: "Enter the number of seats.",
   Rate: "Choose a rating from the stars or use the arrow keys.",
@@ -572,7 +574,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     });
     return nodes(value,0);
   }
-  if (key === "value" && (name === "MultiSelect" || name === "Chips"))
+  if (key === "value" && (name === "MultiSelect" || name === "Chips" || name === "CheckboxGroup"))
     return list && value.every((v) => typeof v === "string");
   if (key === "columns")
     return (
@@ -658,7 +660,7 @@ export function groupFor(key: string): FieldGroup {
   )
     return "Content";
   if (
-    /^(required|invalid|forceInvalid|errorText|errorIcon|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|maxTags|maxTagLength|duplicateMessage|limitMessage|lengthMessage|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
+    /^(required|invalid|forceInvalid|errorText|errorIcon|validationMode|validationMessages|submitted|pending|pendingText|minimum|maximum|minLength|minSelected|maxSelected|maxTags|maxTagLength|duplicateMessage|limitMessage|lengthMessage|limit|nativePattern|precision|step|format|disabled|readonly|readOnly)$/.test(
       key,
     )
   )
@@ -691,6 +693,10 @@ const labels: Record<string, string> = {
   hint: "Hint below field",
   required: "Required",
   maxTags: "Maximum number of tags",
+  minSelected: "Minimum selected options",
+  maxSelected: "Maximum selected options",
+  selectAll: "Show select-all control",
+  selectionInstructions: "Accessible selection instructions",
   maxTagLength: "Maximum characters per tag",
   separator: "Additional commit key",
   side: "Drawer side (logical)",
@@ -732,6 +738,9 @@ const fieldDescriptions: Record<string, string> = {
   closeOnOutside: "Dismiss when the pointer is pressed outside the layer.",
   closeOnFocusOut: "Dismiss when keyboard focus leaves the trigger and panel.",
   closeOnConfirm: "Close after confirmation. Turn off for caller-managed asynchronous work and bind visible and pending.",
+  minSelected: "Minimum distinct selections required; the form reports a minimum error if fewer are selected.",
+  maxSelected: "Maximum distinct selections; additional options become disabled at the cap while selected values remain removable.",
+  selectAll: "Selects enabled choices in order up to the cap. Unavailable or disabled selected IDs are never removed by this action.",
   label: "Visible text. Optional if the control has an accessible name.",
   value:
     "Starting model value. It also updates when you interact with the preview.",
@@ -780,6 +789,7 @@ export const invalidExamples: Record<string, Inputs> = {
   Radio: { required: true, value: "" },
   Switch: { required: true, checked: false },
   Checkbox: { required: true, checked: false },
+  CheckboxGroup: {required:true,value:[]},
   Textarea: { required: true, value: "" },
   Number: { maximum: 10, value: 11 },
   Rate: {required:true,value:0},
