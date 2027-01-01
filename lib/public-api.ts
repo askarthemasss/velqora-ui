@@ -4567,3 +4567,68 @@ export * from './layout';
 export * from './calendar';
 
 export * from './contextual';
+
+@Component({
+ selector:'vq-rate', changeDetection:CD.OnPush,
+ imports:[VqTooltipDirective],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqRate)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqRate)}],
+ host:{'[attr.data-density]':'density()'},
+ styles:[field,`
+:host{display:block;max-inline-size:100%;vertical-align:middle}
+.vq-inline-feedback{display:flex;align-items:center;gap:.35rem;min-inline-size:0}
+.rating[aria-invalid=true]{outline:2px solid var(--vq-error-color,light-dark(#a92328,#ffb0b2));outline-offset:2px}
+.rating{display:grid;grid-template-columns:repeat(var(--_count),minmax(0,1fr));max-inline-size:100%;inline-size:calc(var(--_count) * var(--vq-rate-target,var(--_vq-target)));gap:0;outline-offset:4px;border-radius:var(--r,4px);cursor:pointer;touch-action:manipulation}
+.rating:focus-visible{outline:2px solid var(--vq-focus,var(--a,#5848d4))}
+.rating[aria-disabled=true]{opacity:.58;cursor:not-allowed}
+.rating[aria-readonly=true]{cursor:default}
+.star{display:grid;place-items:center;position:relative;min-inline-size:0;block-size:var(--vq-control-height,var(--vq-rate-target,var(--_vq-target)));user-select:none;font-size:var(--vq-rate-size,1.5rem);line-height:1;container-type:inline-size}
+.glyph{position:relative;display:inline-block;color:var(--vq-rate-empty,light-dark(#6b7280,#9ca3af));font-size:min(var(--vq-rate-size,1.5rem),100cqi);max-inline-size:100%;white-space:nowrap}
+.fill{position:absolute;inset:0;overflow:hidden;inline-size:var(--_fill);color:var(--vq-rate-fill,light-dark(#925100,#f3bd55));white-space:nowrap;pointer-events:none}
+.label{display:block;font-size:var(--_vq-font);margin-block-end:.25rem}
+@media(pointer:coarse){.star{min-block-size:44px}}
+`],
+ template:`
+ <div #group (focusout)="leave($event,group)">@if(label()){<span class="label">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span>}<div class="vq-inline-feedback">
+ <div class="rating" [class]="controlClass()" role="slider" [attr.tabindex]="off() ? -1 : effectiveTabIndex()" [attr.aria-label]="accessibleName() || 'Rating'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds()" [attr.aria-description]="statusDescription()" [attr.aria-invalid]="effectiveInvalid() || null" [attr.aria-busy]="fieldPending() || null"
+ [attr.aria-valuemin]="0" [attr.aria-valuemax]="maxRating()" [attr.aria-valuenow]="rendered()" [attr.aria-valuetext]="valueText()"
+ [attr.aria-disabled]="off()" [attr.aria-readonly]="isReadonly()" [style.--_count]="maxRating()"
+ (keydown)="key($event)" (pointerleave)="clearHover()" (focus)="focused.emit($event)" (blur)="blurred.emit($event)">
+ @for(star of stars();track star){<span class="star" aria-hidden="true" [attr.title]="tooltips()[star - 1] || null"
+ (pointermove)="preview($event,star)" (click)="choose($event,star)">
+ <span class="glyph">{{character()}}<span class="fill" [style.--_fill]="fill(star)">{{character()}}</span></span></span>}
+ </div>${fieldAffixes}</div>${fieldMessages}</div>`
+})
+export class VqRate extends VqControl<number> implements FormValueControl<number> {
+ value = model(0); count = input(5); allowHalf = input(false); allowClear = input(true);
+ character = input('★'); tooltips = input<readonly string[]>([]);
+ focused = output<FocusEvent>(); blurred = output<FocusEvent>(); hoverChange = output<number|null>();
+ private readonly element=inject<ElementRef<HTMLElement>>(ElementRef);
+ private readonly hover=signal<number|null>(null);
+ readonly maxRating=computed(()=>Number.isFinite(this.count())?Math.max(1,Math.min(20,Math.trunc(this.count()))):5);
+ readonly step=computed(()=>this.allowHalf()?.5:1);
+ readonly rendered=computed(()=>this.normalize(this.current()));
+ readonly stars=computed(()=>Array.from({length:this.maxRating()},(_,i)=>i+1));
+ readonly valueText=computed(()=>{const v=this.rendered();return v===0?'Not rated':v+' of '+this.maxRating()+(this.tooltips()[Math.ceil(v)-1]?', '+this.tooltips()[Math.ceil(v)-1]:'')});
+ private normalize(value:number){return Number.isFinite(value)?Math.max(0,Math.min(this.maxRating(),Math.round(value/this.step())*this.step())):0}
+ private rtl(){return this.element.nativeElement.ownerDocument.defaultView?.getComputedStyle(this.element.nativeElement).direction==='rtl'}
+ fill(star:number){const value=this.blocked()?this.rendered():(this.hover()??this.rendered());return Math.max(0,Math.min(1,value-star+1))*100+'%'}
+ private fromPointer(event:MouseEvent,star:number){if(!this.allowHalf())return star;const target=event.currentTarget as HTMLElement;const r=target.getBoundingClientRect();const frac=(event.clientX-r.left)/Math.max(1,r.width);return ((this.rtl()?frac>.5:frac<.5)?star-.5:star)}
+ protected binding(){return this.value}
+ protected override validationIssue(value:number):VqValidationIssue|null {
+   if(this.required()&&(value==null||value===0))return issue('required','Choose a rating.');
+   return super.validationIssue(value) ?? numericConstraint(value,0,this.maxRating(),this.step());
+ }
+ protected override showPristineIssue(){return this.current()!=null&&this.current()!==0;}
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if('count' in changes||'allowHalf' in changes)this.refreshValidation()}
+ override writeValue(value:number){super.writeValue(value);this.hover.set(null)}
+ override reset(){super.reset();this.hover.set(null)}
+ override focus(options?:FocusOptions){if(!this.off())this.element.nativeElement.querySelector<HTMLElement>('.rating')?.focus(options)}
+ private accept(value:number){if(this.blocked())return;const next=this.normalize(value);super.commit(next)}
+ preview(event:PointerEvent,star:number){if(this.blocked()||event.pointerType==='touch')return;const next=this.fromPointer(event,star);if(this.hover()!==next){this.hover.set(next);this.hoverChange.emit(next)}}
+ clearHover(){if(this.hover()!==null){this.hover.set(null);this.hoverChange.emit(null)}}
+ choose(event:MouseEvent,star:number){if(this.blocked())return;const next=this.fromPointer(event,star);(this.element.nativeElement.querySelector('.rating') as HTMLElement)?.focus();this.accept(this.allowClear()&&next===this.rendered()?0:next)}
+ key(event:KeyboardEvent){if(this.blocked()){this.preventReadonlyKey(event);return;}let next:number;switch(event.key){case 'ArrowRight':next=this.rendered()+(this.rtl()?-1:1)*this.step();break;case 'ArrowLeft':next=this.rendered()+(this.rtl()?1:-1)*this.step();break;case 'ArrowUp':next=this.rendered()+this.step();break;case 'ArrowDown':next=this.rendered()-this.step();break;case 'Home':next=0;break;case 'End':next=this.maxRating();break;case 'Delete':case 'Backspace':if(!this.allowClear())return;next=0;break;default:return}event.preventDefault();this.clearHover();this.accept(next)}
+}
+
+
+export * from "./feedback-display";
