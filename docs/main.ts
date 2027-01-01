@@ -55,7 +55,7 @@ import {
   VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon,
+  VqUpload, VqTransfer, VqIcon, VqFormField,
 } from "velqora-ui";
 const items = [
   {
@@ -658,6 +658,7 @@ const items = [
   {"name": "Popover", "tag": "vq-popover", "note": "Interactive nonmodal contextual dialog. Click, Escape, outside pointer or focus leave close it. Use [(visible)] for controlled state; position start/end follow RTL. Projected interactive content is allowed; use a noninteractive trigger label. Native popovers escape clipped ancestors; older-browser fallback can be clipped.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopover } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopover],template:`<vq-popover trigger=\"Project details\" title=\"Deployment\" message=\"The latest build passed\" position=\"bottom\"><a href=\"#Button\">See buttons</a></vq-popover>`})\nexport class Example {  }"]},
   {"name": "Popconfirm", "tag": "vq-popconfirm", "note": "Lightweight confirmation with Cancel focused first. Bind confirmed/cancelled; dismissal never counts as confirmation. For asynchronous work, set closeOnConfirm=false, bind pending, update visible after success and keep the prompt open for failures.", "examples": ["import { Component } from '@angular/core';\nimport { VqPopconfirm } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqPopconfirm],template:`<vq-popconfirm trigger=\"Delete draft\" title=\"Delete draft?\" message=\"This action cannot be undone.\" [danger]=\"true\" (confirmed)=\"removed = true\" (cancelled)=\"removed = false\"/><p>{{ removed ? \"Confirmed\" : \"Not confirmed\" }}</p>`})\nexport class Example { removed = false; }"]},
   {"name": "Icon", "tag": "vq-icon", "note": "Declarative local SVG icons with a typed registry, semantic label, customizable size and caller-controlled RTL mirroring. No network requests, raw SVG or HTML insertion.", "examples": ["import { Component, inject } from '@angular/core';\nimport { VqIcon, VqIconRegistry } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqIcon],template:`<vq-icon name=\"check\" label=\"Completed\" size=\"1.5rem\"/><vq-icon name=\"my-diamond\" label=\"Premium\" color=\"#6241ba\"/>`})\nexport class Example {\n  registry=inject(VqIconRegistry);\n  constructor(){this.registry.register('my-diamond',{paths:['M12 3L21 12 12 21 3 12z'],filled:true});}\n}"]},
+  {"name": "FormField", "tag": "vq-form-field", "note": "Reusable field layout around a projected native input, textarea or select marked #vqField. Native, Reactive and Signal Forms state drives accessible feedback. A custom component can bind its inputId and ariaDescribedBy explicitly.", "examples": ["import { Component } from '@angular/core';\nimport { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';\nimport { VqFormField } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFormField,ReactiveFormsModule],template:`<vq-form-field label=\"Work email\" hint=\"Use your company address\" helpText=\"We use this only for account notices.\"><input #vqField type=\"email\" [formControl]=\"email\" required /></vq-form-field>`})\nexport class Example {email=new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.email]});}"]},
 ] as {
   label?: string;
   attr?: string;
@@ -722,7 +723,7 @@ const items = [
     VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon,
+  VqUpload, VqTransfer, VqIcon, VqFormField,
   ],
   templateUrl: "./app.html",
 })

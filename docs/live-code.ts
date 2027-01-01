@@ -22,6 +22,7 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  FormField: {inputs:{label:"Project name",hint:"Use a short name",controlId:"sample-field"}},
   Icon: {inputs:{name:"check",label:"Completed",size:"1.5rem",color:"#6241ba"}},
   Upload: {"inputs": {"multiple": true, "maxCount": 3, "accept": ".txt,image/*", "maxSizeBytes": 1048576, "files": [{"id": "report", "name": "report.txt", "size": 1024, "status": "success"}, {"id": "photo", "name": "photo.png", "size": 4096, "status": "uploading", "progress": 45}]}},
   Transfer: {"inputs": {"items": [{"id": "a", "label": "Alpha", "description": "Project owner"}, {"id": "b", "label": "Beta"}, {"id": "c", "label": "Blocked", "disabled": true}, {"id": "d", "label": "Delta"}], "targetKeys": ["d"]}},
@@ -453,6 +454,7 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   ];
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
+  if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\" required" + (inputs.disabled===true ? " disabled" : "") + " />\n</vq-form-field>";
   return content !== undefined
     ? text + ">" + escapedAttribute(content) + "</" + tag + ">"
     : text + " />";

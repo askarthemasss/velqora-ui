@@ -1,11 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { form, FormField, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
+import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <button id="toggle-lock" (click)="locked.update(v=>!v)">Toggle readonly</button>
  <button id="toggle-disable" (click)="disabled.update(v=>!v)">Toggle disabled</button>
@@ -108,6 +108,21 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="reorder-cols" (click)="sortColumns.set(['name','city'])">Reorder columns</button>
  <button id="hide-city" (click)="sortColumns.set(['name'])">Hide city</button>
  <button id="restore-city" (click)="sortColumns.set(['city','name'])">Restore city</button>
+ <section id="form-field-fixture">
+ <span id="existing-description">Existing description</span>
+ <vq-form-field id="public-field-native" label="Native email" hint="Company address" helpText="Use work account" warningText="Check domain">
+   <span vqPrefix>@</span><input #vqField type="email" required aria-describedby="existing-description"/><span vqSuffix>mail</span>
+ </vq-form-field>
+ <form [formGroup]="publicGroup" id="public-form">
+ <vq-form-field id="public-field-reactive" label="Reactive email" validationMode="submit"><input #vqField id="owner-email" type="email" formControlName="email"/></vq-form-field>
+ <button type="submit" id="public-submit">Submit</button><button type="reset" id="public-reset">Reset</button>
+ </form>
+ <vq-form-field id="public-field-signal" label="Signal field"><input #vqField [formField]="publicFields.email" type="email"/></vq-form-field>
+ <button id="public-signal-reset" (click)="publicFields().reset({email:''})">Reset signal</button>
+ <vq-form-field id="public-field-custom" #shell label="Custom control" controlId="manual-custom" hint="External hint" [invalid]="true" errorText="Externally rejected">
+   <vq-input inputId="manual-custom" [ariaDescribedBy]="shell.descriptionIds() || ''" ariaLabel="Custom control"/>
+ </vq-form-field>
+ </section>
  <section id="labels-fixture">
  <vq-password id="label-password" label="Account password"/>
  <vq-search id="label-search" label="Find a record"/>
@@ -251,6 +266,8 @@ class Consumer {
  intl=signal('');
  sortColumns=signal<readonly string[]>(['city','name']);
  sortRows=[{id:'a',city:'B',name:'First'},{id:'b',city:'A',name:'Second'}];
+ publicGroup=new FormGroup({email:new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.email]})});
+ publicData=signal({email:''});publicFields=form(this.publicData,p=>{required(p.email);email(p.email);});
  labelPickerMode=signal<'native'|'custom'>('custom');
  externalRows=signal<VqTableRow[]>([{id:'c',name:'Charlie',locked:true},{id:'b',name:'Beta'},{id:'a',name:'Alpha'}]);
  externalTotal=signal(15);externalPage=signal(3);externalSize=signal(3);externalFilter=signal('');
