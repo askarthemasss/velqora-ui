@@ -54,7 +54,7 @@ let instanceSequence=0;
     '[style.--vq-control-width]':'safeStyle(width(),"width")','[style.--vq-control-height]':'safeStyle(height(),"min-height")',
     '[style.--vq-accent]':'safeStyle(accentColor(),"color")','[style.--vq-surface]':'safeStyle(backgroundColor(),"color")',
     '[style.--vq-border]':'safeStyle(borderColor(),"color")','[style.--vq-text]':'safeStyle(textColor(),"color")',
-    '[style.--vq-focus]':'safeStyle(focusColor(),"color")','[style.--vq-radius]':'safeStyle(radius(),"border-radius")'}, 
+    '[style.--vq-focus]':'safeStyle(focusColor(),"color")','[style.--vq-radius]':'safeStyle(radius(),"border-radius")'},
   styles:[controlDensity+`
     :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit;--_surface:var(--vq-surface,light-dark(#fff,#202126));--_border:var(--vq-border,light-dark(#777986,#737783));--_text:var(--vq-text,CanvasText);--_accent:var(--vq-accent,#5344ce)}
     .vq-tree-select{display:grid;gap:.25rem;min-width:0;width:var(--vq-control-width,100%);max-width:100%;font-size:var(--_vq-font)}

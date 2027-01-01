@@ -48,7 +48,7 @@ try {
   // their API tables and code samples scroll inside their own containers.
   const raw = await (await page.request.get(base + "/sitemap.xml")).text();
   const paths = [...raw.matchAll(/<loc>https:\/\/velqora-docs\.pages\.dev([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.equal(paths.length, 68);
+  assert.equal(paths.length, components.length + 3);
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of paths.filter((path) => path !== "/")) {
