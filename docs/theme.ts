@@ -2,6 +2,10 @@ const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
   FocusScope: "button input a[href] [tabindex]",
   Mention:"textarea .vq-frame .vq-panel .vq-option .vq-feedback-icon",
+  Comment:".vq-comment .vq-comment-header .vq-comment-body .vq-comment-actions .vq-comment-replies",
+  CheckList:".vq-checklist progress input button",
+  HashCode:".vq-hash-row .vq-hash-value button",
+  Watermark:".vq-watermark-overlay .vq-watermark-content",
   ImagePreview:".vq-image-thumb .vq-image-frame .vq-image-controls dialog",
   Carousel:".vq-carousel-panel .vq-carousel-controls button",
   FloatButton:".vq-float-group button",
@@ -96,6 +100,10 @@ export const parts: Record<string, string> = {
 export const tokens: Record<string, string> = {
   FocusScope:"accent focus",
   Mention:"accent focus border radius density-height field-icon-size",
+  Comment:"muted border",
+  CheckList:"accent focus border radius",
+  HashCode:"border focus radius",
+  Watermark:"accent",
   ImagePreview:"image-thumbnail image-bg accent focus border radius",
   Carousel:"carousel-height accent focus border radius",
   FloatButton:"float-offset float-z accent focus border",

@@ -1,4 +1,5 @@
 import { Component,signal } from "@angular/core";
+import {VqComment,VqCheckList,VqHashCode,VqWatermark} from "../../lib/utility-display";
 import {VqImagePreview} from "../../lib/image-preview";
 import {VqMention} from "../../lib/public-api";
 import {FormControl,ReactiveFormsModule} from "@angular/forms";
@@ -9,7 +10,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand } from "../../lib/layout";
 @Component({
  selector:"app-root",
- imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,VqImagePreview,ReactiveFormsModule],
+ imports:[VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqMention,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,ReactiveFormsModule],
  template:`
   <button id="theme" (click)="dark.set(!dark())">Theme</button><button id="direction" (click)="rtl.set(!rtl())">Direction</button>
   <main [style.color-scheme]="dark()?'dark':'light'" [attr.dir]="rtl()?'rtl':'ltr'">
@@ -56,6 +57,10 @@ import { VqGrid,VqGridItem,VqToolbar,VqPageHeader,VqLayout,type VqToolbarCommand
     <vq-mention id="mention-direct" label="Message" [(value)]="mentionText" [suggestions]="mentionSuggestions" [triggers]="['@','#']" (suggestionSelected)="selectedMention.set($event.value)" (queryChange)="queryMention.set($event.trigger+$event.query)"/><output id="mention-text">{{mentionText()}}</output><output id="mention-picked">{{selectedMention()}}</output><output id="mention-query">{{queryMention()}}</output>
     <vq-mention id="mention-reactive" label="Reactive message" [formControl]="mentionControl" [suggestions]="mentionSuggestions"/><button id="reset-mention" (click)="mentionControl.reset('')">Reset mention</button><output id="reactive-mention">{{mentionControl.value}}</output>
     <vq-image-preview id="image-preview" [items]="images()" [(index)]="imageIndex"/><output id="image-index">{{imageIndex()}}</output><button id="repair-image" (click)="repairImage()">Repair broken image</button>
+    <vq-comment id="comment" author="Alex" date="Today" dateTime="2027-01-01" content="Review completed"><button vqCommentActions type="button" (click)="commentAction.set(true)">Reply</button><vq-comment vqCommentReplies author="Maria" content="Thanks"/></vq-comment><output id="comment-action">{{commentAction()}}</output>
+    <vq-check-list id="checklist" [(items)]="checklist" [showTrigger]="true" (changed)="checkEvent.set($event.id)" (dismissed)="checkDismissed.set(true)"/><output id="check-event">{{checkEvent()}}</output><output id="check-dismissed">{{checkDismissed()}}</output>
+    <vq-hash-code id="hash-code" [value]="hashValue()" mode="grouped" [groupSize]="3"/><button id="replace-hash" (click)="hashValue.set('new hash')">Replace hash</button>
+    <vq-watermark id="watermark" [text]="['Internal','Draft']" [opacity]=".25" [rotation]="-30"><div style="height:140px"><button id="watermark-action" (click)="watermarkClicked.set(true)">Action through watermark</button></div></vq-watermark><output id="watermark-clicked">{{watermarkClicked()}}</output>
     <output id="open">{{open()}}</output><output id="compact-open">{{compactOpen()}}</output><output id="mode">{{mode()}}</output>
   </main>
  `,
@@ -71,6 +76,7 @@ class App {
  longOpen=signal(false);manyActions=Array.from({length:18},(_,i)=>({id:String(i),label:"Action "+i}));
  mentionText=signal("");selectedMention=signal("");queryMention=signal("");mentionControl=new FormControl("",{nonNullable:true});mentionSuggestions=[{value:"alex",label:"Alex"},{value:"locked",label:"Locked",disabled:true},{value:"maria",label:"Maria"}];
  images=signal([{"id": "one", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC", "alt": "Violet checkerboard", "caption": "Original sample pattern one"}, {"id": "two", "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC", "alt": "Green checkerboard", "caption": "Original sample pattern two"},{"id":"broken","src":"broken-image.png","alt":"Broken image"},{"id":"unsafe","src":"javascript:alert(1)","alt":"Unsafe image"}]);repairImage(){this.images.update(xs=>xs.map(x=>x.id==="broken"?{...x,src:xs[1].src}:x));}imageIndex=signal(0);
+ commentAction=signal(false);checklist=signal<readonly import("../../lib/utility-display").VqChecklistItem[]>([{id:"one",label:"First",checked:true},{id:"two",label:"Second",checked:false},{id:"three",label:"Disabled",checked:false,disabled:true}]);checkEvent=signal("");checkDismissed=signal(false);hashValue=signal("abcdef123456");watermarkClicked=signal(false);
  long="A".repeat(180);
  commands=()=>[
  {id:"undo",label:"Undo",icon:"↶",iconOnly:true,disabled:this.allDisabled()},

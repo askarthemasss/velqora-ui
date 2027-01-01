@@ -26,6 +26,7 @@ const builtIn: Readonly<Record<string,VqIconDefinition>> = Object.freeze({
   clock: shape(['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l4 2']),
   menu: shape(['M4 6h16M4 12h16M4 18h16']),
   settings: shape(['M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M9 15v6']),
+  copy: shape(['M8 8h12v13H8zM16 5V3H4v14h2']),
   download: shape(['M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4']),
   edit: shape(['M4 16L16 4l4 4L8 20H4zM13 7l4 4']),
   delete: shape(['M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7']),

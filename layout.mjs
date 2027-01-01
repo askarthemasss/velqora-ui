@@ -165,6 +165,16 @@ try{
     await click("#repair-image");await page.waitForFunction(()=>!document.querySelector("#image-preview button[aria-label='Preview: Broken image']")?.textContent.includes("Image unavailable"));
     await imagePreview.getByRole("button",{name:"Preview: Green checkerboard"}).click();await imageDialog.waitFor();await imageDialog.getByAltText("Green checkerboard").waitFor({state:"visible"});await imageDialog.getByRole("button",{name:"Next image"}).click();await imageDialog.getByAltText("Broken image").waitFor({state:"visible"});assert.equal(await imageDialog.getByRole("status").count(),0);
     await page.keyboard.press("Escape");await imageDialog.waitFor({state:"hidden"});
+    const comment=l("#comment");assert.equal(await comment.locator("article").count(),2);assert.equal(await comment.locator("time").getAttribute("datetime"),"2027-01-01");await comment.getByRole("button",{name:"Reply"}).click();await page.waitForFunction(()=>document.querySelector("#comment-action").textContent==="true");
+    const check=l("#checklist");assert.equal(await check.locator("progress").evaluate(e=>e.max),3);assert.equal(await check.locator("progress").evaluate(e=>e.value),1);assert.equal(await check.getByLabel("Disabled").isDisabled(),true);
+    await check.getByLabel("Second").check();await page.waitForFunction(()=>document.querySelector("#check-event").textContent==="two"&&document.querySelector("#checklist progress").value===2);
+    await check.getByRole("button",{name:"Dismiss checklist"}).click();await page.waitForFunction(()=>document.querySelector("#check-dismissed").textContent==="true");assert.equal(await check.getByRole("button",{name:"Show checklist"}).evaluate(e=>document.activeElement===e),true);
+    const hash=l("#hash-code");assert.equal(await hash.locator("code").innerText(),"abc def 123 456");
+    await page.context().grantPermissions(["clipboard-read","clipboard-write"]);await hash.getByRole("button",{name:"Copy"}).click();await hash.getByRole("status").waitFor();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),"abcdef123456");
+    await click("#replace-hash");await page.waitForFunction(()=>document.querySelector("#hash-code code").textContent.includes("new"));assert.equal(await hash.getByRole("status").count(),0);
+    await page.evaluate(()=>{navigator.clipboard.writeText=()=>Promise.reject(new Error("test denial"));});await hash.getByRole("button",{name:"Copy"}).click();await hash.getByRole("alert").waitFor();
+    const watermark=l("#watermark");assert.equal(await watermark.locator("svg").getAttribute("aria-hidden"),"true");assert.equal(await watermark.locator("pattern").getAttribute("patternTransform"),"rotate(-30)");assert.equal(await watermark.locator("pattern text").count(),2);
+    await l("#watermark-action").click();await page.waitForFunction(()=>document.querySelector("#watermark-clicked").textContent==="true");assert.equal(await watermark.locator("svg").evaluate(e=>getComputedStyle(e).pointerEvents),"none");
     assert.deepEqual(errors,[]);
     if(process.env.VQ_EVIDENCE)await page.screenshot({path:process.env.VQ_EVIDENCE+"/layout-dark-"+width+".png",fullPage:true});
     count++;await page.close();console.log("PASS "+width+"px LTR/RTL and light/dark");

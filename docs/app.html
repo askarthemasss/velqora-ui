@@ -563,6 +563,10 @@
         @case('Card'){<vq-card title="Production"
           >Last deployed 8 minutes ago.</vq-card
         >} @case('FocusScope'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('Comment'){<vq-comment author="Alex" date="Today" content="Reviewed the proposal."><button vqCommentActions type="button">Reply</button><vq-comment vqCommentReplies author="Maria" content="Thank you"/></vq-comment>}
+@case('CheckList'){<vq-check-list [(items)]="checklistTasks" [showTrigger]="true"/>}
+@case('HashCode'){<vq-hash-code title="Build hash" value="ab1234cd5678ef" mode="grouped"/>}
+@case('Watermark'){<vq-watermark [text]="['Internal','Draft']"><div style="padding:2rem;min-height:8rem">Projected content <button type="button">Action</button></div></vq-watermark>}
 @case('ImagePreview'){<vq-image-preview [items]="sampleImages"/>}
 @case('Carousel'){<vq-carousel [items]="carouselItems" [(index)]="carouselIndex" [loop]="true"/>}
 @case('FloatButton'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}
@@ -1226,6 +1230,10 @@
           >} @case('Card2'){<vq-card title="Resources"
             ><a href="#Table">Explore tables</a></vq-card
           >} @case('FocusScope0'){<button type="button" (click)="focusDemo.set(true)">Activate</button><vq-focus-scope [(active)]="focusDemo"><button type="button">First</button><button type="button" (click)="focusDemo.set(false)">Release</button></vq-focus-scope>}
+@case('Comment0'){<vq-comment author="Alex" date="Today" content="Reviewed the proposal."><button vqCommentActions type="button">Reply</button><vq-comment vqCommentReplies author="Maria" content="Thank you"/></vq-comment>}
+@case('CheckList0'){<vq-check-list [(items)]="checklistTasks" [showTrigger]="true"/>}
+@case('HashCode0'){<vq-hash-code title="Build hash" value="ab1234cd5678ef" mode="grouped"/>}
+@case('Watermark0'){<vq-watermark [text]="['Internal','Draft']"><div style="padding:2rem;min-height:8rem">Projected content <button type="button">Action</button></div></vq-watermark>}
 @case('ImagePreview0'){<vq-image-preview [items]="sampleImages" [backdropCloses]="true"/>}
 @case('Carousel0'){<vq-carousel [items]="carouselItems" [(index)]="carouselIndex" [loop]="true"/>}
 @case('FloatButton0'){<div style="position:relative;height:12rem;transform:translateZ(0)"><vq-float-button position="absolute" [actions]="floatActions" [expanded]="true"/></div>}

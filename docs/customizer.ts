@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete,VqMention, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview,Comment:VqComment,CheckList:VqCheckList,HashCode:VqHashCode,Watermark:VqWatermark, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -137,7 +137,7 @@ const components: Record<string, Type<unknown>> = {
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqWatermark],
   providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
@@ -182,6 +182,8 @@ const components: Record<string, Type<unknown>> = {
               <vq-focus-scope [active]="config().active===true" (activeChange)="updatePreview('active',$event)" [autoFocus]="config().autoFocus!==false" [restoreFocus]="config().restoreFocus!==false" [escapeReleases]="config().escapeReleases!==false" [ariaLabel]="text('ariaLabel')">
                 <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
               </vq-focus-scope>
+            } @else if(name() === "Watermark"){
+              <vq-watermark [text]="$any(config().text??['Internal','Draft'])" [image]="text('image')" [width]="$any(config().width??140)" [height]="$any(config().height??70)" [gapX]="$any(config().gapX??45)" [gapY]="$any(config().gapY??45)" [offsetX]="$any(config().offsetX??0)" [offsetY]="$any(config().offsetY??0)" [rotation]="$any(config().rotation??-22)" [fontSize]="$any(config().fontSize??13)" [opacity]="$any(config().opacity??.16)" [color]="text('color')||'currentColor'"><div style="padding:2rem;min-height:8rem">Projected content <button type="button">Action</button></div></vq-watermark>
             } @else if(name() === "FloatButton"){
               <div style="position:relative;height:14rem;transform:translateZ(0)"><div #floatArea style="height:14rem;overflow:auto"><div style="height:20rem">Scroll content</div></div><vq-float-button [position]="$any(config().position??'absolute')" [actions]="$any(config().actions??[])" [expanded]="config().expanded===true" (expandedChange)="updatePreview('expanded',$event)" [label]="text('label')||'Actions'" [icon]="text('icon')||'plus'" [ariaLabel]="text('ariaLabel')||'Floating actions'" [showLabel]="config().showLabel===true" [disabled]="config().disabled===true" [side]="$any(config().side??'end')" [offset]="$any(config().offset??16)" [backToTop]="config().backToTop===true" [backToTopLabel]="text('backToTopLabel')||'Back to top'" [scrollContainer]="floatArea" [closeOnAction]="config().closeOnAction!==false" (activated)="previewEvent('activated')"/></div>
             } @else if(name() === "Anchor"){

@@ -443,5 +443,25 @@
     "example": "import {Component} from '@angular/core';\nimport {VqImagePreview} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqImagePreview],template:\"<vq-image-preview [items]=\\\"images\\\"/>\"})\nexport class Example {images=[{\"id\": \"one\", \"src\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0czmBo7qSDZOYeEMCQgpHlz9uRdzrNTOvqn97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7DxuZK2nvROLwAAAAAElFTkSuQmCC\", \"alt\": \"Violet checkerboard\", \"caption\": \"Original sample pattern one\"}, {\"id\": \"two\", \"src\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAWklEQVR4nO3PsQkAIAxE0ezgivZO6w6uYOcMCQgpHlz9uRdjzdT2Pan97gcAAAAAAAAAAAAAQBnQ7VC2DwAAAAAAAAAAAABQB3Q7lO0DAAAAAAAAAAAAAJT7D33rqTwIAAr+AAAAAElFTkSuQmCC\", \"alt\": \"Green checkerboard\", \"caption\": \"Original sample pattern two\"}];}",
     "css": "vq-image-preview { --vq-image-thumbnail:112px; }",
     "note": "Caller-owned image URLs and meaningful alt text, native modal gallery with navigation, bounded zoom, actual loading and error states. No upload or automatic remote discovery."
+  },
+  "Comment": {
+    "example": "import {Component} from '@angular/core';\nimport {VqComment} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqComment],template:\"<vq-comment author=\\\"Alex\\\" date=\\\"Today\\\" content=\\\"Reviewed the proposal.\\\"><button vqCommentActions type=\\\"button\\\">Reply</button><vq-comment vqCommentReplies author=\\\"Maria\\\" content=\\\"Thank you\\\"/></vq-comment>\"})\nexport class Example {}",
+    "css": "vq-comment { --vq-accent:#6241ba; }",
+    "note": "Semantic discussion entry with author/date, optional avatar, projected actions and nested replies. No backend."
+  },
+  "CheckList": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqCheckList} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqCheckList],template:\"<vq-check-list [(items)]=\\\"tasks\\\" [showTrigger]=\\\"true\\\"/>\"})\nexport class Example {tasks=signal([{\"id\": \"first\", \"label\": \"Create project\", \"checked\": true}, {\"id\": \"second\", \"label\": \"Invite team\", \"description\": \"Add a collaborator\"}, {\"id\": \"third\", \"label\": \"Publish\", \"disabled\": true}]);}",
+    "css": "vq-check-list { --vq-accent:#6241ba; }",
+    "note": "Controlled tasks, native checkboxes, progress, disabled items and explicit dismissal. No persistence or backend."
+  },
+  "HashCode": {
+    "example": "import {Component} from '@angular/core';\nimport {VqHashCode} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqHashCode],template:\"<vq-hash-code title=\\\"Build hash\\\" value=\\\"ab1234cd5678ef\\\" mode=\\\"grouped\\\"/>\"})\nexport class Example {}",
+    "css": "vq-hash-code { --vq-accent:#6241ba; }",
+    "note": "Display an arbitrary caller-provided hash, grouped or wrapped, and copy the full original with actual clipboard success/failure."
+  },
+  "Watermark": {
+    "example": "import {Component} from '@angular/core';\nimport {VqWatermark} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqWatermark],template:\"<vq-watermark [text]=\\\"['Internal','Draft']\\\"><div style=\\\"padding:2rem;min-height:8rem\\\">Projected content <button type=\\\"button\\\">Action</button></div></vq-watermark>\"})\nexport class Example {}",
+    "css": "vq-watermark { --vq-accent:#6241ba; }",
+    "note": "Decorative repeated text/image watermark with rotated tile and geometry/font/alpha inputs. Never a security feature."
   }
 }
