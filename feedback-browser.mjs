@@ -5,7 +5,7 @@ const base=process.env.BASE || 'http://localhost:4173';
 const screenshots=process.env.SCREENSHOT_DIR;
 if(screenshots)mkdirSync(screenshots,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/chromium',args:['--no-sandbox']});
-const families=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips'];
+const families=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate'];
 let checked=0;
 try{
   for(const [width,touch] of [[320,false],[390,true],[1280,false]]){

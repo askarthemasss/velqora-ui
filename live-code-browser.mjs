@@ -326,6 +326,7 @@ try {
     "Autocomplete",
     "Segmented",
     "Chips",
+    "Rate",
   ];
   for (const name of fieldNames) {
     await goto(name);
@@ -359,6 +360,8 @@ try {
         await stage.locator(".vq-trigger").press("Escape");
     } else if (name === "Radio" || name === "Segmented") {
       await stage.locator("input[type=radio]").first().check();
+    } else if (name === "Rate") {
+      await stage.getByRole("slider").press("ArrowUp");
     } else if (name === "Chips") {
       const input=stage.locator("input");await input.fill("Angular");await input.press("Enter");
     } else if (name === "Switch" || name === "Checkbox") {
