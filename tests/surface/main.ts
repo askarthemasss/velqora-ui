@@ -4,7 +4,7 @@ import {
   VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon, VqSort,
   VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
   VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
-  type VqTableRow, type VqSortState, type VqStep,
+  type VqTableRow, type VqSortState, type VqStep, type VqPanel,
   VqIconRegistry,
 } from 'velqora-ui';
 
@@ -97,6 +97,8 @@ import {
     <output id="tab">{{tab()}}</output>
     <vq-tabs id="rtl-tabs" dir="rtl" [items]="rtlPanels" [(selected)]="rtlTab"/>
     <output id="rtl-tab">{{rtlTab()}}</output>
+    <vq-tabs id="key-tabs" selectionMode="id" activation="manual" [(selectedId)]="keyId" [items]="keyTabs()" (closeRequested)="closeKeyTab($event)"/>
+    <button id="reorder-tabs" (click)="keyTabs.update(items=>[items[2],items[0],items[1]])">Reorder tabs</button><output id="key-tab-model">{{keyId()}}</output>
     <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
     <vq-stepper #validatedStepper id="validated-stepper" orientation="vertical" [items]="validatedSteps()" [(step)]="validatedStep" (finished)="stepFinishes.update(n=>n+1)"/>
     <button id="validate-step" (click)="validateStep()">Validate</button>
@@ -140,6 +142,9 @@ class SurfaceTest {
   panels = [{label:'One',content:'First content',icon:'★',tooltip:'First section'},{label:'Two',content:'Second content'}];
   showEdgeTip = signal(true);
   tooltipSide = signal<"top"|"bottom"|"left"|"right"|"start"|"end">("top");
+  keyId=signal<string|null>('b');
+  keyTabs=signal<VqPanel[]>([{id:'a',label:'Alpha',content:'Alpha content'},{id:'b',label:'Beta',content:'Beta content'},{id:'c',label:'Gamma',content:'Gamma content',closable:true}]);
+  closeKeyTab(item:VqPanel){this.keyTabs.update(items=>items.filter(tab=>tab.id!==item.id));}
   tab = signal(0);
   rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
   rtlTab = signal(0);

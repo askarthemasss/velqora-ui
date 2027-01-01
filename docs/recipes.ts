@@ -1057,6 +1057,7 @@ export const recipes: Record<
         "<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]=\"[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]\"/>",
       desc: "Pass a local template reference for rich content. Disabled tabs are skipped.",
     },
+    {title:"Manual keyed activation",example:`<vq-tabs selectionMode="id" selectedId="b" activation="manual" [items]="[{id:'a',label:'Profile',content:'Profile'},{id:'b',label:'Team',content:'Team'},{id:'c',label:'Billing',content:'Billing',closable:true}]"/>`,desc:"Use stable IDs to retain selection across reorder, arrows to move focus, Enter or Space to activate. Delete requests closure; caller owns the item list."},
   ],
   Stepper: [
     {

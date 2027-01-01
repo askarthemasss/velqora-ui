@@ -1280,6 +1280,7 @@
 @case('Tabs0'){<vq-tabs [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Tabs1'){<vq-tabs variant="pill" [selected]="1" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Tabs2'){<ng-template #settings><strong>Team settings</strong></ng-template><vq-tabs [items]="[{label:'Manage',content:settings},{label:'Billing',content:'Unavailable',disabled:true}]"/>}
+@case('Tabs3'){<vq-tabs selectionMode="id" selectedId="b" activation="manual" [items]="[{id:'a',label:'Profile',content:'Profile'},{id:'b',label:'Team',content:'Team'},{id:'c',label:'Billing',content:'Billing',closable:true}]"/>}
 @case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}

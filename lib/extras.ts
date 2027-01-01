@@ -178,6 +178,8 @@ export class VqTooltip implements OnDestroy {
 }
 
 export interface VqPanel {
+  id?: string;
+  closable?: boolean;
   label: string;
   content: string | TemplateRef<unknown>;
   disabled?: boolean;
@@ -207,6 +209,10 @@ function asTemplate(value: VqPanel["content"]) {
         border-bottom: 1px solid var(--edge);
         gap: var(--vq-tab-gap,4px);
       }
+      .vq-tab-item{display:flex;align-items:center;min-width:0;max-width:100%;gap:2px}
+      .vq-tab-item .vq-tab{min-width:0;max-width:100%;overflow-wrap:anywhere}
+      .vq-tab-close{min-width:var(--_vq-target);min-height:var(--_vq-target);padding:0 .25rem;font-size:1rem;flex:none}
+      .vq-tabs.vertical .vq-tab-item .vq-tab{flex:1;text-align:start}
       .vq-tabs.vertical { flex-direction:column; align-items:stretch; border-bottom:0; border-inline-start:1px solid var(--edge); }
       .vq-tabs.vertical .vq-tab { text-align:start; }
       .vq-tabs.vertical .vq-tab[aria-selected="true"] { box-shadow:inset 3px 0 var(--accent); border-radius:var(--radius); }
@@ -229,10 +235,12 @@ function asTemplate(value: VqPanel["content"]) {
     `,
   ],
   template:
-    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)">
-@for(item of items();track $index){<button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="active()===$index?0:-1" [id]="id+'-'+$index" [attr.aria-controls]="id" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (click)="selected.set($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>}
+    `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)" (focusout)="leaveTabs($event,list)">
+@for(item of items();track itemKey($index)){<span class="vq-tab-item" role="presentation"><button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="tabIndex($index)" [id]="tabId($index)" [attr.aria-controls]="active()===$index?id:null" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (focus)="focused.set(itemKey($index))" (click)="select($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>
+@if(item.closable&&!item.disabled){<button type="button" class="vq-tab-close" tabindex="-1" [attr.aria-label]="'Close '+item.label" (click)="close($index,list)">×</button>}</span>}
+
 </div>
-@if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="id+'-'+active()">` +
+@if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="tabId(active())">` +
     panel +
     `</section>}`,
 })
@@ -241,19 +249,59 @@ export class VqTabs {
   asTemplate = asTemplate;
   items = input.required<readonly VqPanel[]>();
   selected = model(0);
+  selectedId=model<string|null>(null);
+  selectionMode=input<'index'|'id'>('index');
+  activation=input<'automatic'|'manual'>('automatic');
+  closeRequested=output<VqPanel>();
+  focused=signal<string|null>(null);
+  private readonly list=viewChild<ElementRef<HTMLElement>>('list');
+  private restoring=false;
+  itemKey(index:number){const item=this.items()[index];return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
+  tabId(index:number){return this.id+'-'+encodeURIComponent(this.itemKey(index));}
+  tabIndex(index:number){
+    const key=this.activation()==='manual'?this.focused():null;
+    const focusedIndex=key?this.items().findIndex((item,i)=>!item.disabled&&this.itemKey(i)===key):-1;
+    return (focusedIndex>=0?focusedIndex:this.active())===index?0:-1;
+  }
+  leaveTabs(event:FocusEvent,list:HTMLElement){if(!(event.relatedTarget instanceof Node)||!list.contains(event.relatedTarget))this.focused.set(null);}
+  select(index:number){
+    const item=this.items()[index];if(!item||item.disabled)return;
+    this.selected.set(index);
+    if(this.selectionMode()==='id')this.selectedId.set(item.id??null);
+  }
+  close(index:number,list:HTMLElement){
+    const item=this.items()[index];if(!item||item.disabled||!item.closable)return;
+    const focused=list.contains(list.ownerDocument.activeElement);
+    this.restoring=focused;
+    this.closeRequested.emit(item);
+  }
   label = input("Tabs");
   orientation = input<"horizontal" | "vertical">("horizontal");
   variant: import("@angular/core").InputSignal<VqTabVariant> = input<VqTabVariant>("line");
-  active = computed(() => activeIndex(this.items(), this.selected()));
+  active = computed(() => {
+    const id=this.selectionMode()==='id'?this.selectedId():null;
+    if(id){const found=this.items().findIndex(item=>item.id===id&&!item.disabled);if(found>=0)return found;}
+    return activeIndex(this.items(),this.selected());
+  });
   // Report the same effective index to the bound model as the visible panel.
   private readonly reconcile = effect(() => {
     const index = this.active();
     if (this.selected() !== index) this.selected.set(index);
+    if(this.selectionMode()==='id'){const id=this.items()[index]?.id??null;if(this.selectedId()!==id)this.selectedId.set(id);}
+  });
+  private readonly restoreFocus=afterRenderEffect(()=>{
+    this.active();this.items();
+    const list=this.list()?.nativeElement;
+    if(this.restoring&&list){this.restoring=false;const active=list.querySelector<HTMLButtonElement>('[role=tab][aria-selected=true]:enabled');if(active&&!list.contains(list.ownerDocument.activeElement))active.focus({preventScroll:true});}
   });
   move(e: KeyboardEvent, root: HTMLElement) {
     const tabs = Array.from(
-      root.querySelectorAll<HTMLButtonElement>("button:enabled"),
+      root.querySelectorAll<HTMLButtonElement>("[role=tab]:enabled"),
     );
+    if(e.key==='Delete'){
+      const tab=(e.target as HTMLElement)?.closest('[role=tab]');const index=tab?this.items().findIndex((_,i)=>this.tabId(i)===tab.id):-1;
+      if(index>=0&&this.items()[index].closable){e.preventDefault();this.close(index,root);}return;
+    }
     const vertical = this.orientation() === "vertical";
     const rtl = root.ownerDocument.defaultView?.getComputedStyle(root).direction === "rtl";
     const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
@@ -270,7 +318,7 @@ export class VqTabs {
             : (i + (e.key === backward ? -1 : 1) + tabs.length) % tabs.length
       ];
     next.focus();
-    next.click();
+    if(this.activation()==='automatic')next.click();
   }
 }
 

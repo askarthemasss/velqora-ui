@@ -205,6 +205,14 @@ try {
     await page.keyboard.press('ArrowRight');await expectText('#rtl-tab','0');
     await page.keyboard.press('End');await expectText('#rtl-tab','3');
     await page.keyboard.press('Home');await expectText('#rtl-tab','0');
+    const keyTabs=loc('#key-tabs');
+    const beta=keyTabs.getByRole('tab',{name:'Beta'}),gamma=keyTabs.getByRole('tab',{name:'Gamma'});
+    await beta.focus();await page.keyboard.press('ArrowRight');await expectText('#key-tab-model','b');
+    assert.equal(await gamma.evaluate(e=>e===document.activeElement),true);
+    await page.locator('#reorder-tabs').evaluate(e=>e.click());await page.waitForFunction(()=>document.querySelector('#key-tabs [role=tab]')?.textContent==='Gamma');
+    assert.equal(await gamma.getAttribute('tabindex'),'0');assert.equal(await beta.getAttribute('aria-selected'),'true');
+    await gamma.focus();await page.keyboard.press('Enter');await expectText('#key-tab-model','c');
+    await page.keyboard.press('Delete');await gamma.waitFor({state:'detached'});await page.waitForFunction(()=>document.querySelector('#key-tab-model')?.textContent!=='c');
     const validStepper=loc('#validated-stepper'),stepNext=validStepper.getByRole('button',{name:'Next',exact:true});
     assert.equal(await stepNext.isDisabled(),true);await loc('#validate-step').click();await page.waitForFunction(()=>!document.querySelector('#validated-stepper .vq-primary')?.disabled);
     await loc('#pend-step').click();await page.waitForFunction(()=>document.querySelector('#validated-stepper .vq-primary')?.disabled);await loc('#pend-step').click();await stepNext.click();

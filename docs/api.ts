@@ -1916,6 +1916,10 @@ export const api: Record<string,string[]> = {
   "Tabs": [
     "items = input.required<readonly VqPanel[]>();",
     "selected = model(0);",
+    "selectedId=model<string|null>(null);",
+    "selectionMode=input<'index'|'id'>('index');",
+    "activation=input<'automatic'|'manual'>('automatic');",
+    "closeRequested=output<VqPanel>();",
     "label = input(\"Tabs\");",
     "orientation = input<\"horizontal\" | \"vertical\">(\"horizontal\");",
     "variant: import(\"@angular/core\").InputSignal<VqTabVariant> = input<VqTabVariant>(\"line\");"
