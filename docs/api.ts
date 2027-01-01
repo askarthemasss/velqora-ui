@@ -1629,6 +1629,7 @@ export const api: Record<string,string[]> = {
     "warningText=input('');",
     "warningIcon=input('⚠');",
     "helpText=input('');",
+    "tooltip=input('');",
     "helpIcon=input('ⓘ');",
     "helpPosition=input<VqTooltipPosition>('top');",
     "pending=input(false);",
