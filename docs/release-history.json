@@ -8,7 +8,7 @@
         "title": "User-reported regression fixes",
         "changes": [
           "Both tooltips share collision-aware physical top, bottom, left, right and logical start/end placement.",
-          "Trailing validation/warning/help status affordances sit in input and select visual frames; descriptive text stays below.",
+          "A single trailing contextual status/help affordance sits inside each applicable field frame; error takes priority over warning and help. Descriptive messages remain visible below.",
           "Malformed nonempty direct literals surface validation feedback by default, including the Studio Value editor and matching generated code. Explicit validation policies and form-managed state remain available."
         ]
       },

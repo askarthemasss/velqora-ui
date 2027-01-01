@@ -190,7 +190,6 @@ for (const [name, tooltip] of Object.entries(fieldHelp)) {
 Object.assign(seeds.Email.inputs, {
   placeholder: "name@example.com",
   hint: "Try entering an invalid address, then correct it.",
-  suffixIcon: "✉",
 });
 Object.assign(seeds.Url.inputs, { placeholder: "https://example.com" });
 
