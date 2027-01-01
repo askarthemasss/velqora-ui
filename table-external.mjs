@@ -45,10 +45,18 @@ try {
   assert.equal(await table.getByRole("checkbox",{name:"Select row d"}).isEnabled(),false);
   await page.locator("#external-loading").click();
   await page.locator("#external-reset").click();await state("#external-page-model","9");
+  await state("#external-invalidation","9:3;");
+  await table.getByRole("status").waitFor();
+  await rows("This page is no longer available. Choose a valid page.");
   await page.locator("#external-shrink").click();
   await page.waitForFunction(()=>document.querySelector("#external-table vq-pagination small")?.textContent.trim()==="1 / 1");
   await state("#external-page-model","9");await state("#external-query","4|not present locally|1|5|name|descending");
   await state("#external-selection","z");
+  await state("#external-invalidation","9:3;9:1;");
+  await page.locator("#external-loading").click();await page.locator("#external-loading").click();
+  await state("#external-invalidation","9:3;9:1;");
+  await page.locator("#external-correct").click();await rows("Replacement");
+  await state("#external-page-model","1");await state("#external-invalidation","9:3;9:1;");
   assert.equal(await table.getByRole("button",{name:"Next",exact:true}).isEnabled(),false);
   assert.equal(await table.locator(".vq-table-scroll").evaluate(e=>e.getBoundingClientRect().width<=innerWidth),true);
   assert.deepEqual(errors,[]);

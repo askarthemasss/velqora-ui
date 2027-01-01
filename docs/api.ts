@@ -1175,6 +1175,8 @@ export const api: Record<string,string[]> = {
     "sortColumn = input<string>();",
     "sortDirection = input<\"ascending\" | \"descending\">();",
     "queryChanged = output<VqTableQuery>();",
+    "pageInvalidated = output<VqTablePageInvalidation>();",
+    "pageOutOfRangeText = input(\"This page is no longer available. Choose a valid page.\");",
     "selectable = input(false);",
     "selectedIds = model<string[]>([]);",
     "rowSelectable = input<(row: VqTableRow) => boolean>();",

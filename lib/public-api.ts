@@ -2,7 +2,7 @@ import {
   Component, afterNextRender, inject, Injector, APP_ID, viewChild,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
-  computed,
+  computed, effect, untracked,
   signal,
   model,
   input,
@@ -3647,6 +3647,7 @@ export type VqTableRow = { id: string } & Record<string, unknown>;
 export interface VqTableCellContext { $implicit: VqTableRow; column: string; value: unknown; }
 export interface VqTableSort { column: string; direction: "ascending" | "descending"; }
 export interface VqTableQuery { filter: string; page: number; pageSize: number; sort: VqTableSort | null; }
+export interface VqTablePageInvalidation { requestedPage: number; validPage: number; }
 
 @Component({
   selector: "vq-table",
@@ -3699,12 +3700,12 @@ export interface VqTableQuery { filter: string; page: number; pageSize: number; 
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="columns().length + (selectable() ? 1 : 0)">{{ loading() ? loadingText() : emptyText() }}</td>
+            <td [attr.colspan]="columns().length + (selectable() ? 1 : 0)">{{ loading() ? loadingText() : externalPageInvalid() ? pageOutOfRangeText() : emptyText() }}</td>
           </tr>
         }
       </tbody>
     </table></div>
-    @if(loading()){<small role="status">{{ loadingText() }}</small>}
+    @if(loading()){<small role="status">{{ loadingText() }}</small>}@else if(externalPageInvalid()){<small role="status">{{ pageOutOfRangeText() }}</small>}
     @if (effectivePageSize() > 0) {
       <footer>
         @if (showRowCount()) { <small>{{ rowCount() }} {{ rowCountLabel() }}</small> }
@@ -3740,6 +3741,8 @@ export class VqTable {
   sortColumn = input<string>();
   sortDirection = input<"ascending" | "descending">();
   queryChanged = output<VqTableQuery>();
+  pageInvalidated = output<VqTablePageInvalidation>();
+  pageOutOfRangeText = input("This page is no longer available. Choose a valid page.");
   selectable = input(false);
   selectedIds = model<string[]>([]);
   rowSelectable = input<(row: VqTableRow) => boolean>();
@@ -3795,8 +3798,22 @@ export class VqTable {
   activePage = computed(() =>
     Number.isFinite(this.page()) ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page()))) : 1,
   );
+  externalPageInvalid = computed(() => this.dataMode() === "external" &&
+    this.effectivePageSize() > 0 && !Object.is(this.page(), this.activePage()));
+  private invalidationKey: string | null = null;
+  // Inputs remain caller-owned. Notify only once per invalid request/valid
+  // target pair after loading settles; never synthesize another query event.
+  private readonly observeExternalPage = effect(() => {
+    if (!this.externalPageInvalid()) { this.invalidationKey = null; return; }
+    if (this.loading()) return;
+    const requestedPage = this.page(), validPage = this.activePage();
+    const key = String(requestedPage) + ":" + validPage;
+    if (this.invalidationKey === key) return;
+    this.invalidationKey = key;
+    untracked(() => this.pageInvalidated.emit({ requestedPage, validPage }));
+  });
   displayed = computed(() => {
-    if (this.dataMode() === "external") return this.rows();
+    if (this.dataMode() === "external") return this.externalPageInvalid() ? [] : this.rows();
     const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
     return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
