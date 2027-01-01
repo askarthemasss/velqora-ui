@@ -660,6 +660,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<20&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","children","disabled","loading","hasChildren"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&["disabled","loading","hasChildren"].every(k=>optionalBool(v,k))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;
     return branch(value,0);
   }
+  if(key==="options"&&["Select","MultiSelect"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","group","description","icon"])&&id(v)&&typeof v.label==="string"&&optionalBool(v,"disabled")&&["group","description","icon"].every(k=>optionalString(v,k)))&&new Set(value.map(v=>v.id)).size===value.length;
   if(key==="options"&&["CheckboxGroup","SelectionList","MultiToggle"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","description","icon"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled")&&optionalString(v,"description")&&optionalString(v,"icon"))&&new Set(value.map(v=>v.id)).size===value.length;
   if (key === "options")
     return (

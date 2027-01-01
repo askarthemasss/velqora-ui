@@ -129,6 +129,7 @@ export const recipes: Record<
       desc: "The panel remains anchored while the width, spacing, glyphs and clear label change independently.",
     },
     { title: "Actual validation and correction", example: "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select an office to satisfy the required rule." },
+    {"title": "Grouped choices and descriptions", "example": "<vq-select label=\"Region\" [options]=\"[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]\" [searchable]=\"true\"/>", "desc": "Options keep stable IDs; groups are named and descriptions are accessible. Use typed optionTemplate and selectionTemplate for noninteractive custom presentation."},
   ],
   MultiSelect: [
     {
@@ -185,6 +186,7 @@ export const recipes: Record<
       desc: "Separate selected options, choose a label summary, and customize the chip removal affordance.",
     },
     { title: "Actual validation and correction", example: "<vq-multi-select label=\"Offices\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select at least one office; removing all values restores the required message." },
+    {"title": "Grouped choices and descriptions", "example": "<vq-multi-select label=\"Region\" [options]=\"[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]\" [searchable]=\"true\"/>", "desc": "Options keep stable IDs; groups are named and descriptions are accessible. Use typed optionTemplate and selectionTemplate for noninteractive custom presentation."},
   ],
   Radio: [
     {

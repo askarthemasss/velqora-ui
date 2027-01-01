@@ -70,9 +70,9 @@ export const parts: Record<string, string> = {
   Radio: "fieldset legend label input[type=radio] .vq-feedback-icon .vq-field-help",
   Textarea: ".vq-textarea label small .vq-feedback-icon .vq-field-help",
   Select:
-    ".vq-trigger .vq-label .vq-caret .vq-panel .vq-list .vq-option .vq-empty .vq-clear .vq-feedback-icon .vq-field-help",
+    ".vq-trigger .vq-label .vq-caret .vq-panel .vq-list .vq-option-group .vq-option-group-label .vq-choice-option-copy .vq-option .vq-empty .vq-clear .vq-feedback-icon .vq-field-help",
   MultiSelect:
-    ".vq-trigger .vq-chip .vq-chips .vq-panel .vq-list .vq-option .vq-clear .vq-feedback-icon .vq-field-help",
+    ".vq-trigger .vq-chip .vq-chips .vq-panel .vq-list .vq-option-group .vq-option-group-label .vq-choice-option-copy .vq-option .vq-clear .vq-feedback-icon .vq-field-help",
   Date: ".vq-frame .vq-suffix .vq-panel .vq-nav .vq-days .vq-picker-actions .vq-feedback-icon .vq-field-help",
   Time: ".vq-frame .vq-suffix .vq-panel .vq-time-choices .vq-time-wheel .vq-time-sliders .vq-time-slider-label .vq-time-slider-bounds .vq-precise-slider .vq-precision-editor .vq-picker-actions .vq-feedback-icon .vq-field-help",
   Password: ".vq-frame input .vq-label .vq-suffix .vq-feedback-icon .vq-field-help",

@@ -2,7 +2,7 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
@@ -304,6 +304,13 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <vq-switch id="choice-switch" ariaLabelledBy="external-choice-name" height="48px"/>
    <vq-radio id="choice-plain" ariaLabel="Plain choice" height="48px" group="plain-choice" [options]="options" value="a"/>
    <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
+   <ng-template #customChoice let-option let-selected="selected"><strong>Choice {{option.label}}</strong>@if(selected){<span>Selected</span>}</ng-template>
+   <ng-template #customSummary let-summary><strong>Custom {{summary}}</strong></ng-template>
+   <span id="grouped-label">Grouped label</span>
+   <vq-select id="grouped-choice" ariaLabelledBy="grouped-label" [options]="groupedOptions" [(value)]="groupedValue" [searchable]="true" [optionTemplate]="customChoice" [selectionTemplate]="customSummary"/>
+   <vq-multi-select id="grouped-multi" label="Grouped multiple" [options]="groupedOptions" [(value)]="groupedMulti" [searchable]="true" [bulk]="true"/>
+   <vq-select id="remote-choice" label="Remote choice" [options]="remoteChoiceOptions()" [(value)]="remoteChoiceValue" [searchable]="true" filterMode="external" [resultQuery]="remoteResultQuery()" (searchChange)="remoteQuery.set($event)" (keydown.f2)="acceptRemote()" (keydown.f3)="replaceRemote()"/>
+   <output id="grouped-values">{{groupedValue()}}|{{groupedMulti().join(',')}}|{{remoteChoiceValue()}}</output>
    <vq-select id="choice-select" ariaLabel="Single choice" [options]="options" value="a" [clearable]="true" clearText="Reset selection" [searchable]="true" searchPlaceholder="Find choices" [panelWidth]="260" optionGap="8px" selectedIcon="★" caretIcon="▾" panelClass="choice-panel" listClass="choice-list" optionClass="choice-option" [loading]="choiceLoading()" loadingText="Waiting for choices" (expandedChange)="choiceExpansions.update(v=>v+($event?'O':'C'))"/>
    <button id="choice-toggle-load" (click)="choiceLoading.update(v=>!v)">Toggle choice loading</button>
    <output id="choice-expanded">{{choiceExpansions()}}</output>
@@ -331,6 +338,12 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ groupedOptions:readonly VqOption[]=[{id:"a",label:"Alpha",group:"First group",description:"Primary",icon:"check"},{id:"b",label:"Beta",group:"First group"},{id:"c",label:"Charlie",group:"Second group"},{id:"a",label:"Duplicate",group:"Second group"}];
+ groupedValue=signal("a");groupedMulti=signal<string[]>(["a"]);
+ remoteChoiceOptions=signal<readonly VqOption[]>([{id:"old",label:"Old response"}]);remoteResultQuery=signal("");remoteQuery=signal("");remoteChoiceValue=signal("");
+ acceptRemote(){this.remoteChoiceOptions.set([{id:"new",label:"Remote supplied result"},{id:"next",label:"Remote second"}]);this.remoteResultQuery.set(this.remoteQuery());}
+ replaceRemote(){this.remoteChoiceOptions.set([{id:"replacement",label:"Replacement result"}]);}
+
  scopeActive=signal(false);innerScopeActive=signal(false);splitSize=signal(50);splitCollapsed=signal<VqSplitterCollapse>('none');
  externalPopup=signal(false);overlayOpened=signal(0);overlayClosed=signal(0);
  virtualItems=signal(Array.from({length:10000},(_,index)=>({id:String(index),label:'Item '+(index+1)})));virtualKey=signal<string|null>(null);

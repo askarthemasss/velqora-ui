@@ -33,7 +33,12 @@ export interface VqOption {
   disabled?: boolean;
   description?: string;
   icon?: string;
+  group?: string;
 }
+export interface VqOptionContext { $implicit:VqOption; selected:boolean; query:string; }
+export interface VqChoiceSummaryContext { $implicit:string; keys:readonly string[]; options:readonly VqOption[]; }
+function uniqueChoiceOptions(options:readonly VqOption[]){const seen=new Set<string>();return options.filter(o=>!!o.id&&!seen.has(o.id)&&!!seen.add(o.id));}
+function groupChoiceOptions(options:readonly VqOption[]){const groups:{key:number;label:string;entries:{option:VqOption;index:number}[]}[]=[];for(const [index,option] of options.entries()){const label=option.group??'',last=groups.at(-1);if(last&&last.label===label)last.entries.push({option,index});else groups.push({key:index,label,entries:[{option,index}]});}return groups;}
 // Optional per-instance style inputs accept CSS colors and sizes, not style
 // declarations, URLs, CSS escapes, or quoted data. CSS variables are useful
 // for app-authored tokens; a browser additionally checks the target grammar.
@@ -799,7 +804,7 @@ export class VqInput
 @Component({
   selector: "vq-select:not([multiple])",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet,VqIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -808,10 +813,10 @@ export class VqInput
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSelect) },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} .vq-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .vq-option-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-option-group-label{padding-inline:.5rem;font-size:var(--_vq-detail-font,.8rem);font-weight:650;color:var(--vq-muted,inherit)} .vq-choice-option-copy{display:grid;text-align:start;min-width:0;overflow-wrap:anywhere;flex:1} .vq-choice-option-copy small{font-size:var(--_vq-detail-font,.8rem);opacity:.8} `],
   template: `<section
     #root
-    (focusout)="exitGroup($event, root)"
+    (focusout)="exitGroup($event, root)" (focusin)="rememberChoiceFocus($event)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     @if (label() || (clearable() && current()?.length)) {
@@ -822,7 +827,7 @@ export class VqInput
           class="vq-clear"
           type="button"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading()"
+          [disabled]="blocked() || waiting()"
           (click)="trigger.focus(); clear()"
         >
           {{ clearText() }}
@@ -855,7 +860,7 @@ export class VqInput
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [attr.id]="feedbackId('summary')" [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="selectionTemplate()?null:feedbackId('summary')" [class.vq-placeholder]="!current()?.length">@if(selectionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="summaryContext()"/>}@else{ {{ summary() }} }</span>@if(selectionTemplate()){<span class="vq-sr-only" [attr.id]="feedbackId('summary')">{{summary()}}</span>}
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {
@@ -891,9 +896,9 @@ export class VqInput
         }
 
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" role="listbox"
-          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="waiting() || null">
           @if (
-            !required() && !clearable() && !loading() && !query() && current()
+            !required() && !clearable() && !waiting() && !query() && current()
           ) {
             <button
               type="button"
@@ -908,13 +913,13 @@ export class VqInput
               {{ placeholder() }}
             </button>
           }
-          @if (!loading()) {
-            @for (x of matches(); track x.id; let i = $index) {
+          @if (!waiting()) {
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                role="option"
+                role="option" [attr.aria-label]="x.label+(x.description?', '+x.description:'')"
                 [attr.aria-selected]="selected().has(x.id)"
                 [attr.aria-disabled]="x.disabled || null"
                 [attr.data-choice-index]="i"
@@ -923,15 +928,17 @@ export class VqInput
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
-                {{ x.label }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit:x, selected:selected().has(x.id), query:query() }"/>}@else{
+                  @if(x.icon){<vq-icon [name]="x.icon"/>}<span class="vq-choice-option-copy"><span>{{x.label}}</span>@if(x.description){<small>{{x.description}}</small>}</span>
+                }
                 @if (selected().has(x.id) && selectedIcon()) {
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            }
+            }</div>}
           }
         </div>
-        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @if (waiting()) { <small role="status">{{ loadingText() }}</small> }
         @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
@@ -945,10 +952,18 @@ export class VqSelect
   inputId = input("");
   expanded = signal(false);
   activeChoice = signal<string | null | undefined>(null);
+  private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
+  rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
+  constructor(){super();afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
+    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
+    const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
+  });});}
+
   private typeAhead = "";
   private typedAt = 0;
   choiceTabIndex(index: number): number {
-    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    if (this.effectiveTabIndex() < 0 || this.waiting()) return -1;
     const options = this.matches();
     const active = this.activeChoice();
     const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
@@ -976,13 +991,14 @@ export class VqSelect
     this.activeChoice.set(null);
     this.typeAhead = "";
   }
-  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(
     () =>
       this.lookup().get(this.current())?.label ||
       this.current() ||
       this.placeholder(),
   );
+  summaryContext():VqChoiceSummaryContext {const key=this.current(),option=this.lookup().get(key);return {$implicit:this.summary(),keys:key?[key]:[],options:option?[option]:[]};}
   show(root: HTMLElement, backwards = false) {
     if (this.blocked() || this.expanded()) return;
     this.activeChoice.set(null);
@@ -1003,10 +1019,15 @@ export class VqSelect
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.collapse();
-      this.blur();
+    if (root.contains(e.relatedTarget as Node | null))return;
+    const previous=e.target as HTMLElement;
+    if(!e.relatedTarget&&this.expanded()&&previous?.classList.contains('vq-option')){
+      queueMicrotask(()=>{const doc=root.ownerDocument;if(!root.isConnected||!this.expanded())return;
+        if(!previous.isConnected&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
+        if(!root.contains(doc.activeElement)){this.choiceOwnsFocus=false;this.collapse();this.blur();}
+      });return;
     }
+    this.choiceOwnsFocus=false;this.collapse();this.blur();
   }
   move(e: KeyboardEvent, root: HTMLElement) {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1030,7 +1051,7 @@ export class VqSelect
     this.typedAt = now;
     const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
     const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
-    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    const found = ordered.find(row => (row.getAttribute('aria-label') ?? row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
     if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
@@ -1040,7 +1061,7 @@ export class VqSelect
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.blocked() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.waiting() || x.disabled || !this.matches().includes(x)) return;
     this.commit(x.id);
     this.close(t);
   }
@@ -1053,6 +1074,15 @@ export class VqSelect
   searchable = input(false);
   clearable = input(false);
   loading = input(false);
+  filterMode=input<'local'|'external'>('local');
+  /** Echo the query for the current external result; mismatched results cannot be selected. */
+  resultQuery=input<string>();
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
+  selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.query()));
+  readonly normalizedOptions=computed(()=>uniqueChoiceOptions(this.options()));
+  readonly optionGroups=computed(()=>groupChoiceOptions(this.matches()));
+
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
   loadingText = input("Loading…");
@@ -1072,11 +1102,11 @@ export class VqSelect
   selected = computed(() => new Set<string>([this.current()]));
   matches = computed(() => {
     const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
-    return this.options().filter(
+    return this.waiting()?[]:this.normalizedOptions().filter(
       (o) =>
-        !q ||
+        this.filterMode()==='external'||!q ||
         o.label.toLocaleLowerCase().includes(q) ||
-        o.id.toLocaleLowerCase().includes(q),
+        o.id.toLocaleLowerCase().includes(q)||o.description?.toLocaleLowerCase().includes(q)||o.group?.toLocaleLowerCase().includes(q),
     );
   });
   filter(event: Event) {
@@ -1092,10 +1122,10 @@ export class VqSelect
     }
   }
   clear() {
-    if (this.blocked() || this.loading()) return;
-    this.commit("");
+    if (this.blocked() || this.waiting()) return;
+    const before=this.current();this.commit("");
     this.resetSearch();
-    this.cleared.emit();
+    if(before&&this.current()==="")this.cleared.emit();
   }
   placeholder = input("Choose…");
   options = input.required<readonly VqOption[]>();
@@ -1103,7 +1133,7 @@ export class VqSelect
 @Component({
   selector: "vq-multi-select, vq-select[multiple]",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet,VqIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -1112,10 +1142,10 @@ export class VqSelect
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMultiSelect) },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} .vq-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .vq-option-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-option-group-label{padding-inline:.5rem;font-size:var(--_vq-detail-font,.8rem);font-weight:650;color:var(--vq-muted,inherit)} .vq-choice-option-copy{display:grid;text-align:start;min-width:0;overflow-wrap:anywhere;flex:1} .vq-choice-option-copy small{font-size:var(--_vq-detail-font,.8rem);opacity:.8} `],
   template: `<section
     #root
-    (focusout)="exitGroup($event, root)"
+    (focusout)="exitGroup($event, root)" (focusin)="rememberChoiceFocus($event)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     @if (label() || (clearable() && current()?.length)) {
@@ -1126,7 +1156,7 @@ export class VqSelect
           class="vq-clear"
           type="button"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading() || !canClear()"
+          [disabled]="blocked() || waiting() || !canClear()"
           (click)="trigger.focus(); clear()"
         >
           {{ clearText() }}
@@ -1159,7 +1189,7 @@ export class VqSelect
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [attr.id]="feedbackId('summary')" [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="selectionTemplate()?null:feedbackId('summary')" [class.vq-placeholder]="!current()?.length">@if(selectionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="summaryContext()"/>}@else{ {{ summary() }} }</span>@if(selectionTemplate()){<span class="vq-sr-only" [attr.id]="feedbackId('summary')">{{summary()}}</span>}
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {
@@ -1179,7 +1209,7 @@ export class VqSelect
           class="vq-chip"
           [class]="chipClass()"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading() || !removable(id)"
+          [disabled]="blocked() || waiting() || !removable(id)"
           [attr.aria-label]="removable(id) ? removeLabel() + ' ' + (lookup().get(id)?.label || id) : (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
         >
@@ -1214,21 +1244,21 @@ export class VqSelect
             type="button"
             class="vq-clear"
             [tabIndex]="effectiveTabIndex()"
-            [disabled]="loading()"
+            [disabled]="waiting()"
             (click)="all()"
           >
             {{ selectMatchesText() }}
           </button>
         }
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3" role="listbox" aria-multiselectable="true"
-          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
-          @if (!loading()) {
-            @for (x of matches(); track x.id; let i = $index) {
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="waiting() || null">
+          @if (!waiting()) {
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                role="option"
+                role="option" [attr.aria-label]="x.label+(x.description?', '+x.description:'')"
                 [attr.aria-selected]="selected().has(x.id)"
                 [attr.aria-disabled]="x.disabled || null"
                 [attr.data-choice-index]="i"
@@ -1237,15 +1267,17 @@ export class VqSelect
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
-                {{ x.label }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit:x, selected:selected().has(x.id), query:query() }"/>}@else{
+                  @if(x.icon){<vq-icon [name]="x.icon"/>}<span class="vq-choice-option-copy"><span>{{x.label}}</span>@if(x.description){<small>{{x.description}}</small>}</span>
+                }
                 @if (selected().has(x.id) && selectedIcon()) {
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            }
+            }</div>}
           }
         </div>
-        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @if (waiting()) { <small role="status">{{ loadingText() }}</small> }
         @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
@@ -1259,10 +1291,18 @@ export class VqMultiSelect
   inputId = input("");
   expanded = signal(false);
   activeChoice = signal<string | null | undefined>(null);
+  private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
+  rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
+  constructor(){super();afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
+    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
+    const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
+  });});}
+
   private typeAhead = "";
   private typedAt = 0;
   choiceTabIndex(index: number): number {
-    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    if (this.effectiveTabIndex() < 0 || this.waiting()) return -1;
     const options = this.matches();
     const active = this.activeChoice();
     const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
@@ -1290,7 +1330,7 @@ export class VqMultiSelect
     this.activeChoice.set(null);
     this.typeAhead = "";
   }
-  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
       ? this.summaryMode() === "labels"
@@ -1298,6 +1338,7 @@ export class VqMultiSelect
         : this.selected().size + " " + this.selectedText()
       : this.placeholder(),
   );
+  summaryContext():VqChoiceSummaryContext {const keys=[...this.selected()];return {$implicit:this.summary(),keys,options:keys.map(key=>this.lookup().get(key)).filter((x):x is VqOption=>!!x)};}
   show(root: HTMLElement, backwards = false) {
     if (this.blocked() || this.expanded()) return;
     this.activeChoice.set(null);
@@ -1318,10 +1359,15 @@ export class VqMultiSelect
     }
   }
   exitGroup(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.collapse();
-      this.blur();
+    if (root.contains(e.relatedTarget as Node | null))return;
+    const previous=e.target as HTMLElement;
+    if(!e.relatedTarget&&this.expanded()&&previous?.classList.contains('vq-option')){
+      queueMicrotask(()=>{const doc=root.ownerDocument;if(!root.isConnected||!this.expanded())return;
+        if(!previous.isConnected&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
+        if(!root.contains(doc.activeElement)){this.choiceOwnsFocus=false;this.collapse();this.blur();}
+      });return;
     }
+    this.choiceOwnsFocus=false;this.collapse();this.blur();
   }
   move(e: KeyboardEvent, root: HTMLElement) {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1345,7 +1391,7 @@ export class VqMultiSelect
     this.typedAt = now;
     const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
     const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
-    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    const found = ordered.find(row => (row.getAttribute('aria-label') ?? row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
     if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
@@ -1355,7 +1401,7 @@ export class VqMultiSelect
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.blocked() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.waiting() || x.disabled || !this.matches().includes(x)) return;
     if (this.selected().has(x.id)) this.remove(x.id);
     else this.commit([...this.selected(), x.id]);
   }
@@ -1376,7 +1422,7 @@ export class VqMultiSelect
     return before.length !== after.length || before.some((key, i) => key !== after[i]);
   }
   remove(id: string) {
-    if (!this.blocked() && !this.loading() && this.removable(id))
+    if (!this.blocked() && !this.waiting() && this.removable(id))
       this.updateSelection([...this.selected()].filter(k => k !== id));
   }
 
@@ -1392,6 +1438,15 @@ export class VqMultiSelect
   searchable = input(false);
   clearable = input(false);
   loading = input(false);
+  filterMode=input<'local'|'external'>('local');
+  /** Echo the query for the current external result; mismatched results cannot be selected. */
+  resultQuery=input<string>();
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
+  selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.query()));
+  readonly normalizedOptions=computed(()=>uniqueChoiceOptions(this.options()));
+  readonly optionGroups=computed(()=>groupChoiceOptions(this.matches()));
+
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
   loadingText = input("Loading…");
@@ -1411,11 +1466,11 @@ export class VqMultiSelect
   selected = computed(() => new Set<string>(this.current() || []));
   matches = computed(() => {
     const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
-    return this.options().filter(
+    return this.waiting()?[]:this.normalizedOptions().filter(
       (o) =>
-        !q ||
+        this.filterMode()==='external'||!q ||
         o.label.toLocaleLowerCase().includes(q) ||
-        o.id.toLocaleLowerCase().includes(q),
+        o.id.toLocaleLowerCase().includes(q)||o.description?.toLocaleLowerCase().includes(q)||o.group?.toLocaleLowerCase().includes(q),
     );
   });
   filter(event: Event) {
@@ -1431,7 +1486,7 @@ export class VqMultiSelect
     }
   }
   clear() {
-    if (this.blocked() || this.loading()) return;
+    if (this.blocked() || this.waiting()) return;
     if (!this.canClear()) return;
     const accepted = this.updateSelection([...this.selected()].filter(id => !this.removable(id)));
     this.resetSearch();
@@ -1447,7 +1502,7 @@ export class VqMultiSelect
   chipRemoveIcon = input("×");
   removeLabel = input("Remove");
   all() {
-    if (!this.blocked() && !this.loading())
+    if (!this.blocked() && !this.waiting())
       this.updateSelection([
         ...new Set([
           ...this.selected(),
@@ -1459,7 +1514,7 @@ export class VqMultiSelect
   }
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
-    if (this.blocked() || this.loading()) return;
+    if (this.blocked() || this.waiting()) return;
     // Native selectedOptions has no knowledge of selections on other result pages.
     const rendered = new Set(Array.from(e.options, (option) => option.value));
     const retained = [...this.selected()].filter(id => !rendered.has(id) || !this.removable(id));
