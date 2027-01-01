@@ -291,6 +291,23 @@
           }
         }
       }
+    },
+    "operations-tests": {
+      "root": "tests/operations",
+      "sourceRoot": "tests/operations",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/operations/main.ts",
+            "tsConfig": "tests/operations/tsconfig.json",
+            "index": "tests/operations/index.html",
+            "outputPath": "dist/operations-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

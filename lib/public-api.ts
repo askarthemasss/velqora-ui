@@ -4645,3 +4645,5 @@ export * from "./feedback-display";
 export * from "./bottom-sheet";
 
 export * from './tree-select';
+
+export * from './operations';
