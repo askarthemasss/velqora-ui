@@ -95,7 +95,7 @@ try{
   checks.push('editable/filter/keyboard/IME/focus/layout');
   // Caller-provided results not matching query must still display in external mode.
   await input('#external').focus();assert.equal(await panel('#external').count(),0);
-  await input('#external').fill('z');assert.equal(await panel('#external').count(),0);
+  await input('#external').fill('z');await waitText('#external-state','z|z|');assert.equal(await panel('#external').count(),0);
   await input('#external').fill('zz');await panel('#external').waitFor();
   assert.equal(await option('#external').count(),1);assert.match(await option('#external').textContent(),/External option/);
   await input('#external').press('ArrowDown');await waitActive('#external','External option');
@@ -113,11 +113,11 @@ try{
   await input('#external').fill('');await panel('#external').waitFor({state:'detached'});
   checks.push('external/minimum/async/empty/loading/error');
   // CVA rollback restores real input and emits neither rejected query nor selection.
-  await input('#cva').fill('bad');await waitText('#cva-state','safe|false|false|false||');
+  await input('#cva').fill('bad');await waitText('#cva-state','safe|false|false|false||');await waitValue('#cva','safe');
   assert.equal(await input('#cva').inputValue(),'safe');
   await input('#cva').fill('');await option('#cva').first().waitFor();
   await input('#cva').press('ArrowDown');await waitActive('#cva','Reject me');await input('#cva').press('Enter');
-  await waitText('#cva-state','safe|false|false|false||'); // clearing yields an empty query event, represented by join=''
+  await waitText('#cva-state','safe|false|false|false||');await waitValue('#cva','safe'); // clearing yields an empty query event, represented by join=''
   assert.equal(await input('#cva').inputValue(),'safe');
   await input('#cva').fill('fine');await input('#ngmodel').focus();
   await waitText('#cva-state','fine|false|true|false|,fine|');
@@ -133,13 +133,13 @@ try{
   assert.equal(await input('#sf').inputValue(),'Server');
   await pushButton('#readonly');
   await page.waitForFunction(()=>document.querySelector('#sf input').readOnly);
-  await input('#sf').click();assert.equal(await panel('#sf').count(),0);
+  await input('#sf').click();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await panel('#sf').count(),0);
   await input('#sf').press('X');assert.equal(await input('#sf').inputValue(),'Server');
   await pushButton('#readonly');await pushButton('#sf-disable');await page.waitForFunction(()=>document.querySelector('#sf input').disabled);
   await input('#strict').fill('known');await waitText('#strict-state','known|true|');await panel('#strict').waitFor();assert.equal(await option('#strict').count(),0);
-  await input('#strict').press('F2');await waitText('#strict-state','known|false|');assert.equal(await page.locator('#strict [role=group][aria-label="Group"]').count(),1);assert.equal(await option('#strict').count(),1);
+  await input('#strict').press('F2');await waitText('#strict-state','known|false|');await page.locator('#strict [role=group][aria-label="Group"]').waitFor();await option('#strict').first().waitFor();assert.equal(await page.locator('#strict [role=group][aria-label="Group"]').count(),1);assert.equal(await option('#strict').count(),1);
   await input('#strict').press('ArrowDown');await input('#strict').press('Enter');await waitText('#strict-state','known|false|known');await input('#strict').press('F3');await waitText('#strict-state','known|false|known');
-  await input('#strict').fill('arbitrary');await waitText('#strict-state','arbitrary|true|known');assert.equal(await page.locator('#strict [role=alert]').count(),1);
+  await input('#strict').fill('arbitrary');await waitText('#strict-state','arbitrary|true|known');await page.locator('#strict [role=alert]').waitFor();assert.equal(await page.locator('#strict [role=alert]').count(),1);
   const ids=await page.locator('input[role="combobox"]').evaluateAll(es=>es.map(e=>e.id));
   assert.equal(new Set(ids).size,ids.length);assert(ids.every(Boolean));
   assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=e.ownerDocument.documentElement.clientWidth),true);

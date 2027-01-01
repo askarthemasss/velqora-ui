@@ -812,7 +812,9 @@ try {
   assert.match(await code.innerText(), /\(pressed\)="lastEvent = \$event"/);
   await capture("Button");
   await goto("Password");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("valueChange");
   await stage.locator("input[type=password]").fill("not-for-copy");
+  await builder.getByRole("status").filter({hasText:"Last event: valueChange"}).waitFor();
   assert.doesNotMatch(await code.innerText(), /not-for-copy/);
   await capture("Password");
   await builder.getByRole("button", { name: "Reset customization" }).click();
@@ -833,6 +835,7 @@ try {
   await goto("MultiSelect");
   await findInput("value");
   await builder.locator("#custom-value").fill('["dev","prod"]');
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes("[value]=\"['dev', 'prod']\""));
   assert.match(await code.innerText(), /\[value\]="\['dev', 'prod'\]"/);
   await capture("MultiSelect");
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {

@@ -30,7 +30,7 @@ try{
   await target('toggle-force').click();
   await sf.getByRole('alert').filter({hasText:'Forced application error.'}).waitFor();
   await target('toggle-force').click();await sf.getByRole('alert').waitFor({state:'detached'});
-  await target('toggle-policy').click();assert.equal(await sf.getByRole('alert').count(),0);
+  await target('toggle-policy').click();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await sf.getByRole('alert').count(),0);
   await sfTrigger.focus();await target('after').focus();
   await sf.getByRole('alert').filter({hasText:'Schema policy error.'}).waitFor();
   await target('toggle-mode').click();await sf.getByRole('alert').waitFor({state:'detached'});
@@ -39,7 +39,7 @@ try{
   const row=(root,name)=>root.getByRole('treeitem',{name,exact:true});
   const search=panel.getByRole('searchbox');
   const initial=await target('below').boundingBox();
-  await trigger.click();await panel.waitFor();await search.waitFor();assert.equal(await search.evaluate(e=>e===document.activeElement),true);
+  await trigger.click();await panel.waitFor();await search.waitFor();await page.waitForFunction(e=>e===document.activeElement,await search.elementHandle());assert.equal(await search.evaluate(e=>e===document.activeElement),true);
   assert.equal(await trigger.getAttribute('aria-expanded'),'true');
   assert.equal((await target('below').boundingBox()).y,initial.y);
   let rect=await panel.boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=width&&rect.y>=0&&rect.y+rect.height<=844);
@@ -79,7 +79,7 @@ try{
   await row(panel,'Lazy').click();await text('loads','1');await row(panel,'Lazy').getByText('Loading…').waitFor();
   await page.keyboard.press('Escape');await target('finish').click();await trigger.click();await row(panel,'Loaded').click();await text('direct-value','beta|loaded');await text('loads','1');
   await page.keyboard.press('Escape');await target('lock').click();await direct.locator('.vq-trigger:disabled').waitFor();
-  await target('lock').click();await direct.locator('.vq-trigger:not(:disabled)').waitFor();await target('readonly').click();await direct.locator('.vq-trigger[aria-readonly=true]').waitFor();await trigger.click({force:true});assert.equal(await panel.count(),0);await target('readonly').click();await direct.locator('.vq-trigger:not([aria-readonly])').waitFor();
+  await target('lock').click();await direct.locator('.vq-trigger:not(:disabled)').waitFor();await target('readonly').click();await direct.locator('.vq-trigger[aria-readonly=true]').waitFor();await trigger.click({force:true});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await panel.count(),0);await target('readonly').click();await direct.locator('.vq-trigger:not([aria-readonly])').waitFor();
   await target('loading').click();await trigger.click();await panel.getByRole('status').filter({hasText:'Loading…'}).waitFor();await page.keyboard.press('Escape');await target('loading').click();
   await target('write').click();await text('direct-value','beta');assert.match(await trigger.innerText(),/Beta/);
   await target('reset').click();await text('direct-value','');
@@ -91,7 +91,7 @@ try{
   await target('reset-legacy').click();await text('legacy-value','');await text('valid','false');
   await target('disable-legacy').click();await target('reactive').locator('.vq-trigger:disabled').waitFor();
   await choose('model','Other');await text('template-value','other');
-  await choose('signal','Beta');await text('signal-value','beta');await text('signal-valid','true');await page.keyboard.press('Escape');assert.equal(await sf.getByRole('combobox',{name:'Signal folders Beta'}).count(),1);
+  await choose('signal','Beta');await text('signal-value','beta');await text('signal-valid','true');await page.keyboard.press('Escape');await sf.getByRole('dialog').waitFor({state:'detached'});await sf.getByRole('combobox',{name:'Signal folders Beta'}).waitFor();assert.equal(await sf.getByRole('combobox',{name:'Signal folders Beta'}).count(),1);
   await target('reset-signal').click();await text('signal-value','');await text('signal-valid','false');await sf.getByRole('alert').waitFor({state:'detached'});
   const retained=target('retained');
   const retainedClear=retained.getByRole('button',{name:'Clear selection'});
