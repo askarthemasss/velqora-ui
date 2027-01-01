@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 63);
+  assert.equal(components.length, 64);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -216,6 +216,17 @@ try {
   await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes('[compactSidebarOpen]="false"'));
   await stage.getByRole("button",{name:"Show sidebar"}).waitFor();
   assert.match(await capture("Layout"),/\[compactSidebarOpen\]="false"/);
+  await goto("TreeSelect");
+  await findInput("multiple");
+  await builder.locator("#custom-multiple").check();
+  const treeSelect=stage.locator("vq-tree-select");
+  await treeSelect.locator(".vq-trigger").click();
+  await treeSelect.getByRole("searchbox").fill("Assets");
+  await treeSelect.getByRole("treeitem",{name:"Assets",exact:true}).click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes("assets")&&document.querySelector(".builder-stage .vq-summary")?.textContent.includes("Assets"));
+  const treeMarkup=await capture("TreeSelect");
+  assert.match(treeMarkup,/\[multiple\]="true"/);assert.match(treeMarkup,/\[value\]="\['app', 'assets'\]"/);
   await goto("Calendar");
   const calendar=stage.locator("vq-calendar");
   const day=(key)=>calendar.locator('[data-key="'+key+'"]');
@@ -883,6 +894,16 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
       }
       if (name === "FormWorkflow")
         await verifyWorkflow(consumer.locator("app-example"));
+      if(name==="TreeSelect" && i===copiedNames.lastIndexOf("TreeSelect")){
+        const field=consumer.locator("app-example vq-tree-select");
+        await field.locator(".vq-summary").getByText("Application, Assets",{exact:true}).waitFor();
+        await field.locator(".vq-trigger").click();
+        await field.getByRole("searchbox").fill("Assets");
+        const row=field.getByRole("treeitem",{name:"Assets",exact:true});
+        assert.equal(await row.getAttribute("aria-selected"),"true");
+        await row.click();await consumer.keyboard.press("Escape");
+        await field.locator(".vq-summary").getByText("Application",{exact:true}).waitFor();
+      }
       if(name==="Calendar" && i===copiedNames.lastIndexOf("Calendar")){
         const root=consumer.locator("app-example vq-calendar");
         await root.locator('[data-key="2024-02-18"][data-selected=true]').waitFor();

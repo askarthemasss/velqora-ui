@@ -19,6 +19,7 @@ export const parts: Record<string, string> = {
   Descriptions: "dl dt dd .vq-description-item",
   List: "ul li .vq-list-row .vq-list-copy .vq-list-title .vq-list-description .vq-list-meta",
   Tree: ".vq-tree .vq-tree-row .vq-tree-toggle .vq-tree-icon .vq-tree-label .vq-tree-check .vq-tree-load .vq-tree-empty",
+  TreeSelect: ".vq-tree-select .vq-tree-select-frame .vq-trigger .vq-summary .vq-clear .vq-help .vq-feedback-icon .vq-tree-select-panel .vq-tree-select-search .vq-tree-select-status .vq-message .vq-warning",
 
   Menu: ".vq-menu-trigger .vq-menu-panel [role=menuitem]",
   Drawer: "dialog header section footer dialog::backdrop",
@@ -87,6 +88,7 @@ export const tokens: Record<string, string> = {
   Descriptions: "description-padding description-gap radius border",
   List: "list-padding radius border",
   Tree: "tree-row-height tree-indent tree-hover tree-selected-bg tree-selected-color focus radius",
+  TreeSelect: "control-width control-height surface text border accent focus radius error warning tree-row-height tree-indent tree-hover tree-selected-bg tree-selected-color",
 
   Menu: "accent radius border surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Drawer: "accent border radius surface text density-height density-font-size density-detail-size control-padding-inline control-padding-block",

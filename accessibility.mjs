@@ -9,7 +9,7 @@ try {
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,63);
+  assert.equal(names.length,64);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
@@ -117,6 +117,15 @@ try {
         await contrast(p.locator(".sample [role=menuitem]:enabled").first(),"menu command "+dark);
         await p.keyboard.press("Escape");
         contrastChecks++;
+      }
+      if (hash === "#TreeSelect") {
+        await p.locator(".recipes > nav button").getByText("Required selection and correction",{exact:true}).click();
+        await contrast(p.locator(".demo [role=alert]"),"tree select validation "+dark);
+        await contrast(p.locator(".demo .vq-feedback-icon"),"tree select inline error "+dark);
+        await p.locator(".recipes > nav button").getByText("Multiple independent choices",{exact:true}).click();
+        await p.locator(".demo .vq-trigger").click();
+        await contrast(p.locator(".demo [role=treeitem][aria-selected=true]").first(),"tree select chosen item "+dark);
+        await p.keyboard.press("Escape");contrastChecks+=3;
       }
       if (hash === "#Calendar") {
         await p.locator(".recipes > nav button").getByText("Range selection",{exact:true}).click();

@@ -274,6 +274,23 @@
           }
         }
       }
+    },
+    "tree-select-tests": {
+      "root": "tests/tree-select",
+      "sourceRoot": "tests/tree-select",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/tree-select/main.ts",
+            "tsConfig": "tests/tree-select/tsconfig.json",
+            "index": "tests/tree-select/index.html",
+            "outputPath": "dist/tree-select-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

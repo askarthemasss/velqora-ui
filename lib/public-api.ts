@@ -4643,3 +4643,5 @@ export class VqRate extends VqControl<number> implements FormValueControl<number
 
 export * from "./feedback-display";
 export * from "./bottom-sheet";
+
+export * from './tree-select';

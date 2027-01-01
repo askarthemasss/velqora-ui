@@ -5,8 +5,8 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(12000);
   const base=process.env.BASE||'http://localhost:4173';
-  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate'];
-  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',Rate:'Required rating'};
+  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate','TreeSelect'];
+  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',TreeSelect:'Required selection and correction',Rate:'Required rating'};
   let checks=0;
   for(const name of cases){
     await page.goto(base+'/#'+name);
@@ -21,9 +21,10 @@ try {
     if(name==='Segmented'){await page.locator('.demo input[type=radio]').first().check();await alert.waitFor({state:'detached'});}
     if(name==='Rate'){await page.locator('.demo [role=slider]').press('ArrowUp');await alert.waitFor({state:'detached'});}
     if(name==='Chips'){await page.locator('.demo input').fill('Angular');await page.locator('.demo input').press('Enter');await alert.waitFor({state:'detached'});}
+    if(name==='TreeSelect'){const field=page.locator('.demo vq-tree-select');await field.locator('.vq-trigger').click();await field.getByRole('treeitem',{name:'Documentation',exact:true}).click();await alert.waitFor({state:'detached'});}
     console.log(name+': '+message);
     checks++;
   }
-  assert.equal(checks,22);
+  assert.equal(checks,23);
   console.log(checks+' genuine validation recipes verified.');
 }finally{await browser.close();}

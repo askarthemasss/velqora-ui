@@ -37,6 +37,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Descriptions: {"inputs": {"title": "Deployment", "bordered": true, "items": [{"id": "env", "label": "Environment", "value": "Production"}, {"id": "ver", "label": "Version", "value": "0.3.8"}, {"id": "err", "label": "Errors", "value": 0}]}},
   List: {"inputs": {"mode": "plain", "bordered": true, "items": [{"id": "a", "title": "Deployment", "description": "Completed", "meta": "Today"}, {"id": "b", "title": "Review", "description": "Awaiting approval"}]}},
   Tree: {"inputs": {"ariaLabel": "Project folders", "nodes": [{"id": "src", "label": "Source", "children": [{"id": "app", "label": "App"}, {"id": "assets", "label": "Assets"}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "selectedKeys": ["app"]}},
+  TreeSelect: {"inputs": {"label": "Project folders", "nodes": [{"id": "src", "label": "Source", "selectable": false, "children": [{"id": "app", "label": "Application"}, {"id": "assets", "label": "Assets"}, {"id": "locked", "label": "Restricted", "disabled": true}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "value": ["app"]}},
   Calendar: {inputs:{ariaLabel:"Appointments",locale:"en-GB",activeMonth:"2024-02",value:"2024-02-29"}},
   BottomSheet:{inputs:{trigger:"Share report",title:"Share report"},content:"Choose which report to share."},
   Popover: {inputs:{trigger:"Project details",title:"Deployment",message:"The latest build passed",position:"bottom"}},
@@ -548,8 +549,9 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     const r=value as Record<string,unknown>;
     return keys(r,["start","end"])&&iso(r.start)&&iso(r.end)&&(!r.end||!!r.start);
   }
+  if (name === "TreeSelect" && ["value","expandedKeys"].includes(key)) return list && value.every(v=>typeof v==="string") && new Set(value).size===value.length;
   if (name === "Tree" && ["selectedKeys","expandedKeys"].includes(key)) return list && value.every(v=>typeof v==="string") && new Set(value).size===value.length;
-  if (name === "Tree" && key === "nodes") {
+  if (["Tree","TreeSelect"].includes(name) && key === "nodes") {
     const seen = new Set<string>();
     const nodes = (xs: unknown, depth: number): boolean => Array.isArray(xs) && depth <= 40 && xs.every(v => {
       if (!v || typeof v!=="object" || Array.isArray(v) ||
@@ -779,4 +781,5 @@ export const invalidExamples: Record<string, Inputs> = {
   Autocomplete: { required: true, value: "" },
   Segmented: {required:true,value:""},
   Chips: {required:true,value:[]},
+  TreeSelect: {required:true,value:[]},
 };
