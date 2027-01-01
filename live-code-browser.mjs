@@ -26,6 +26,7 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if(m.type()==="error" && !m.text().startsWith("Failed to load resource:")) errors.push(m.text()); });
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
@@ -459,7 +460,7 @@ try {
     } else if (name === "Chips") {
       const input=stage.locator("input");await input.fill("Angular");await input.press("Enter");
     } else if (["CheckboxGroup","SelectionList","MultiToggle"].includes(name)) {
-      await stage.getByRole("checkbox",{name:/^Development(?: environment)?$/}).check();
+      await stage.getByRole("checkbox",{name:/^Development(?: Development environment)?$/}).check();
     } else if(name==="RangeSlider"){
       await stage.getByRole("slider").first().press("Home");
     } else if(name==="DateRange"||name==="TimeRange"){
@@ -933,6 +934,7 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
   try {
     const consumer = await browser.newPage();
     consumer.on("pageerror", (e) => errors.push(e.message));
+    consumer.on("console", (m) => { if(m.type()==="error" && !m.text().startsWith("Failed to load resource:")) errors.push(m.text()); });
     for (let i = 0; i < files.length; i++) {
       await consumer.goto(
         "http://127.0.0.1:" +
