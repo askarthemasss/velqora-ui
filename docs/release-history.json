@@ -9,7 +9,10 @@
         "changes": [
           "Both tooltips share collision-aware physical top, bottom, left, right and logical start/end placement.",
           "A single trailing contextual status/help affordance sits inside each applicable field frame; error takes priority over warning and help. Descriptive messages remain visible below.",
-          "Malformed nonempty direct literals surface validation feedback by default, including the Studio Value editor and matching generated code. Explicit validation policies and form-managed state remain available."
+          "Malformed nonempty direct literals surface validation feedback by default, including the Studio Value editor and matching generated code. Explicit validation policies and form-managed state remain available.",
+          "TreeSelect now uses the same single contextual feedback affordance and preserves keyboard focus after clearing; the invalid border and focus ring remain distinct.",
+          "Studio-only modal controls let users finish a simulated pending operation and close a deliberately nondismissible preview; copied Angular code remains the consumer API. Closing guards stay enforced in the library, and pending closed triggers are genuinely disabled.",
+          "Rate with allowClear=false cannot be cleared by user keyboard or pointer interaction; programmatic zero/reset stays valid."
         ]
       },
       {

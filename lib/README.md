@@ -26,6 +26,8 @@ Version 0.3.8 is the latest verified published version; 0.3.5–0.3.7 remain arc
 
 The four new families are intentionally scoped: single-level command menus; modal, trigger-operated side sheets; exclusive segmented selection; and explicit tag entry rather than a separate autocomplete or pasted-token parser. Chromium regression coverage is not equivalent to full browser/assistive-technology or Material/NG-ZORRO parity.
 
+Other candidate additions: Calendar with ISO single/range values; Popover and Popconfirm with controlled contextual overlays; BottomSheet plus controlled Dialog/Drawer; TreeSelect with stable key arrays and five form-binding modes; Rate with whole/half selection and a non-clearable user minimum; Statistic, Tag, Timeline and Result. Studio simulates operation completion and provides a safe preview-only close that does not appear in copied Angular code. These APIs do not imply full parity with another library.
+
 ## Density and control sizing
 
 On a desktop at the usual 16px root font, single-line form fields, dropdown options and matching buttons use the following **minimum** heights:
