@@ -4638,7 +4638,10 @@ export class VqRate extends VqControl<number> implements FormValueControl<number
  // transition to zero through pointer, Home or repeated decrement keys.
  private accept(value:number){
    if(this.blocked())return;
-   const next=Math.max(this.allowClear()?0:this.step(),this.normalize(value));
+   const normalized=this.normalize(value);
+   // Decrementing an externally supplied zero is a no-op, not an increase.
+   if(!this.allowClear()&&normalized===0&&this.rendered()===0)return;
+   const next=Math.max(this.allowClear()?0:this.step(),normalized);
    if(!Object.is(next,this.current()))super.commit(next);
  }
  preview(event:PointerEvent,star:number){if(this.blocked()||event.pointerType==='touch')return;const next=this.fromPointer(event,star);if(this.hover()!==next){this.hover.set(next);this.hoverChange.emit(next)}}
