@@ -90,6 +90,14 @@ try {
   assert.equal(await named.locator('[role=treeitem][tabindex="0"]').count(),0);
   const noOverflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   assert.ok(noOverflow,'tree must not overflow viewport');
+  const checkedTree=page.getByRole('tree',{name:'Checked folders'}),checkedParent=checkedTree.getByRole('treeitem',{name:'Parent'}),checkedFirst=checkedTree.getByRole('treeitem',{name:'First'}),checkedSecond=checkedTree.getByRole('treeitem',{name:'Second'}),protectedChild=checkedTree.getByRole('treeitem',{name:'Protected child'}),lazyCheck=checkedTree.getByRole('treeitem',{name:'Lazy checkbox'});
+  assert.equal(await checkedParent.getAttribute('aria-checked'),'mixed');assert.equal(await checkedFirst.getAttribute('aria-checked'),'true');assert.equal(await protectedChild.getAttribute('aria-checked'),'true');
+  await checkedParent.focus();await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#checked-tree [data-key=parent]').getAttribute('aria-checked')==='true');assert.equal(await checkedSecond.getAttribute('aria-checked'),'true');
+  await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#checked-keys').textContent==='protected-child|unknown');assert.equal(await checkedParent.getAttribute('aria-checked'),'false');
+  await protectedChild.locator('.vq-tree-checkbox').click();assert.equal(await protectedChild.getAttribute('aria-checked'),'true');
+  await checkedFirst.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#check-selection').textContent==='a');assert.equal(await checkedFirst.getAttribute('aria-checked'),'false');
+  await lazyCheck.focus();await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#checked-keys').textContent.includes('lazy'));await page.locator('#load-checked').click();await checkedTree.getByRole('treeitem',{name:'Loaded check leaf'}).waitFor();assert.equal(await lazyCheck.getAttribute('aria-checked'),'false');
+  await page.locator('#independent').click();await page.waitForFunction(()=>document.querySelector('#checked-tree').getAttribute('data-check-mode')==='independent');await checkedParent.focus();await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#checked-tree [data-key=parent]').getAttribute('aria-checked')==='true');assert.equal(await checkedSecond.getAttribute('aria-checked'),'false');
   assert.deepEqual(errors,[]);
   scenarios++;
   await page.close();

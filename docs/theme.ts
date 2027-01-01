@@ -44,7 +44,7 @@ export const parts: Record<string, string> = {
   AvatarGroup: "ul li button vq-avatar",
   Descriptions: "dl dt dd .vq-description-item",
   List: "ul li .vq-list-row .vq-list-copy .vq-list-title .vq-list-description .vq-list-meta",
-  Tree: ".vq-tree .vq-tree-row .vq-tree-toggle .vq-tree-icon .vq-tree-label .vq-tree-check .vq-tree-load .vq-tree-empty",
+  Tree: ".vq-tree .vq-tree-row .vq-tree-toggle .vq-tree-icon .vq-tree-label .vq-tree-check .vq-tree-checkbox .vq-tree-load .vq-tree-empty",
   TreeSelect: ".vq-tree-select .vq-tree-select-frame .vq-trigger .vq-summary .vq-clear .vq-help .vq-tree-select-panel .vq-tree-select-search .vq-tree-select-status .vq-message .vq-warning .vq-feedback-icon .vq-field-help",
 
   Menu: ".vq-menu-trigger .vq-menu-panel [role=menuitem]",

@@ -314,6 +314,7 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       (literals.length >= 2 && !/number\s*\|/.test(generic)
         ? literals
         : undefined);
+    if(name==="Tree"&&key==="checkedKeys"){fields.push({name:key,kind:"json",initial:[],required,model});continue;}
     if(name==="Table"&&key==="columnDefinitions"){fields.push({name:key,kind:"json",initial:[],required,model});continue;}
     if (name==="Transfer" && ["targetKeys","selectedKeys"].includes(key)) {
       fields.push({name:key,kind:"json",initial:[],required,model});continue;
@@ -611,9 +612,9 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     const seen = new Set<string>();
     const nodes = (xs: unknown, depth: number): boolean => Array.isArray(xs) && depth <= 40 && xs.every(v => {
       if (!v || typeof v!=="object" || Array.isArray(v) ||
-        !keys(v,["id","label","icon","children","expandable","loading","disabled","selectable"]) ||
+        !keys(v,["id","label","icon","children","expandable","loading","disabled","selectable","checkable"]) ||
         !id(v) || typeof v.label!=="string" || seen.has(v.id) ||
-        !optionalString(v,"icon") || !["expandable","loading","disabled","selectable"].every(k=>optionalBool(v,k))) return false;
+        !optionalString(v,"icon") || !["expandable","loading","disabled","selectable","checkable"].every(k=>optionalBool(v,k))) return false;
       seen.add(v.id);
       return v.children===undefined || nodes(v.children,depth+1);
     });
@@ -622,6 +623,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
   if (key === "value" && (name === "MultiSelect" || name === "Chips" || name === "CheckboxGroup" || name === "SelectionList" || name === "MultiToggle"))
     return list && value.every((v) => typeof v === "string");
   if(name==="Table"&&key==="columnDefinitions")return objects&&value.every(v=>keys(v,["key","label","hidden","width","align","sortable","searchable","rowHeader"])&&typeof v.key==="string"&&!!v.key&&optionalString(v,"label")&&optionalString(v,"width")&&["hidden","sortable","searchable","rowHeader"].every(k=>optionalBool(v,k))&&(v.align===undefined||["start","center","end"].includes(String(v.align))))&&new Set(value.map(v=>v.key)).size===value.length;
+  if(name==="Tree"&&key==="checkedKeys")return list&&value.every(v=>typeof v==="string")&&new Set(value).size===value.length;
   if (key === "columns")
     return (
       list &&

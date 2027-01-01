@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  afterRenderEffect, booleanAttribute, ChangeDetectionStrategy as CD, Component,
+  APP_ID,afterRenderEffect, booleanAttribute, ChangeDetectionStrategy as CD, Component,
   computed, ElementRef, inject, input, model, numberAttribute, OnDestroy,
   output, signal, TemplateRef, untracked,
 } from '@angular/core';
@@ -19,6 +19,8 @@ export interface VqTreeNode {
   loading?: boolean;
   disabled?: boolean;
   selectable?: boolean;
+  /** Independent checkbox eligibility (does not affect selection). */
+  checkable?: boolean;
 }
 
 export interface VqTreeNodeEvent {
@@ -32,12 +34,18 @@ export interface VqTreeSelectionEvent extends VqTreeNodeEvent {
   selected: boolean;
   keys: readonly string[];
 }
+export interface VqTreeCheckedEvent extends VqTreeNodeEvent {
+  checked:boolean;keys:readonly string[];mixedKeys:readonly string[];
+}
 export interface VqTreeNodeContext {
   $implicit: VqTreeNode;
   depth: number;
   expanded: boolean;
   selected: boolean;
+  checked?:boolean|'mixed';
 }
+let treeInstructionsId=0;
+interface CheckNode {node:VqTreeNode;parent?:string;children:string[];blocked:boolean;}
 interface Row {
   node: VqTreeNode;
   depth: number;
@@ -77,7 +85,7 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
   selector:'vq-tree',
   imports:[NgTemplateOutlet],
   changeDetection:CD.OnPush,
-  host:{'[attr.data-density]':'density()', '[attr.tabindex]':'-1'},
+  host:{'[attr.data-density]':'density()', '[attr.data-check-mode]':'checkable()?checkMode():null','[attr.tabindex]':'-1'},
   styles:[controlDensity + `
     :host{display:block;min-width:0;max-width:100%;font:inherit;color:inherit}
     .vq-tree{box-sizing:border-box;min-width:0;max-width:100%;font-size:var(--_vq-font);padding:2px}
@@ -98,6 +106,12 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
     .vq-tree-icon{flex:none;text-align:center;min-width:1em}
     .vq-tree-label{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.4}
     .vq-tree-check{flex:none;font-weight:700}
+    .vq-tree-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .vq-tree-checkbox{display:grid;place-items:center;flex:none;width:max(1.25rem,var(--_vq-target));min-height:var(--_vq-target);cursor:pointer}
+    .vq-tree-checkbox>span{box-sizing:border-box;width:1rem;height:1rem;display:grid;place-items:center;border:1px solid var(--vq-border,#8d8aa1);border-radius:3px;font-size:.85rem;font-weight:700}
+    .vq-tree-checkbox[data-state=true]>span,.vq-tree-checkbox[data-state=mixed]>span{background:var(--vq-accent,#5344ce);color:var(--vq-on-accent,#fff);border-color:transparent}
+    .vq-tree-checkbox[data-disabled=true]{cursor:not-allowed;opacity:.55}
+    @media(forced-colors:active){.vq-tree-checkbox[data-state=true]>span,.vq-tree-checkbox[data-state=mixed]>span{background:Highlight;color:HighlightText;border-color:Highlight}}
     .vq-tree-load{flex:none;font-size:.85em;opacity:.85}
     .vq-tree-empty{padding:var(--_vq-block-pad) var(--_vq-inline-pad);opacity:.8}
     .vq-tree:focus-visible{outline:2px solid var(--vq-focus,var(--vq-accent,#5344ce));outline-offset:0}
@@ -107,9 +121,11 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
     }
   `],
   template:`
+    @if(checkable()){<span class="vq-tree-sr" [id]="instructionsId">{{checkInstructions()}}</span><span class="vq-tree-sr" [id]="instructionsId+'-locked'">{{checkDisabledText()}}</span>}
     <div #tree class="vq-tree" [class]="controlClass()" role="tree"
       [attr.aria-label]="ariaLabelledBy() ? null : (ariaLabel() || 'Tree')"
       [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-describedby]="checkable()?instructionsId:null"
       [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
       [attr.aria-disabled]="disabled() ? 'true' : null"
       [attr.tabindex]="!rows().length && !disabled() ? effectiveTabIndex() : null"
@@ -120,6 +136,8 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
           [attr.aria-level]="row.depth" [attr.aria-posinset]="row.pos" [attr.aria-setsize]="row.size"
           [attr.aria-expanded]="row.branch ? isExpanded(row) : null"
           [attr.aria-selected]="canSelect(row) ? isSelected(row) : null"
+          [attr.aria-checked]="checkable()&&row.node.checkable!==false?checkState(row.node.id):null"
+          [attr.aria-describedby]="checkable()&&row.node.checkable!==false&&!canCheck(row)?instructionsId+'-locked':null"
           [attr.aria-disabled]="isDisabled(row) ? 'true' : null"
           [attr.aria-busy]="row.node.loading ? 'true' : null"
           [attr.tabindex]="!disabled() && activeKey() === row.node.id ? effectiveTabIndex() : -1"
@@ -130,6 +148,7 @@ function visibleRows(nodes: readonly VqTreeNode[], expanded: ReadonlySet<string>
               {{isExpanded(row) ? expandedIcon() : (direction(tree) === 'rtl' ? collapsedRtlIcon() : collapsedIcon())}}
             </span>
           }@else{<span class="vq-tree-toggle vq-tree-spacer" aria-hidden="true"></span>}
+          @if(checkable()&&row.node.checkable!==false){<span class="vq-tree-checkbox" aria-hidden="true" [attr.data-state]="checkState(row.node.id)" [attr.data-disabled]="!canCheck(row)" (click)="clickCheck(row,$event)"><span>{{checkState(row.node.id)==='mixed'?'−':checkState(row.node.id)?'✓':''}}</span></span>}
           @if(showIcons() && (row.node.icon || (row.branch ? branchIcon() : leafIcon()))){
             <span class="vq-tree-icon" aria-hidden="true">{{row.node.icon || (row.branch ? branchIcon() : leafIcon())}}</span>
           }
@@ -150,6 +169,13 @@ export class VqTree implements OnDestroy {
   expandedKeys = model<readonly string[]>([]);
   selectedKeys = model<readonly string[]>([]);
   selectionMode = input<VqTreeSelectionMode>('single');
+  checkable=input(false);
+  checkMode=input<'independent'|'cascade'>('cascade');
+  checkInstructions=input("Use Space to change the check independently of activation. Protected checks cannot be changed.");
+  checkDisabledText=input("Check locked");
+  readonly instructionsId=inject(APP_ID)+"-vq-tree-check-"+treeInstructionsId++;
+  checkedKeys=model<readonly string[]>([]);
+  nodeChecked=output<VqTreeCheckedEvent>();
   disabled = input(false,{transform:booleanAttribute});
   ariaLabel = input('');
   ariaLabelledBy = input('');
@@ -174,6 +200,42 @@ export class VqTree implements OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly expandedSet = computed(() => new Set(this.expandedKeys()));
   private readonly selectedSet = computed(() => new Set(this.selectionMode() === 'single' ? this.selectedKeys().slice(0,1) : this.selectedKeys()));
+  private readonly checkedSet=computed(()=>new Set(this.checkedKeys()));
+  private readonly checkGraph=computed(()=>{
+    const graph=new Map<string,CheckNode>(),stack=this.nodes().map(node=>({node,parent:undefined as string|undefined,blocked:false})).reverse();
+    while(stack.length){const entry=stack.pop()!,id=entry.node.id;if(!id||graph.has(id))continue;const blocked=entry.blocked||entry.node.disabled===true;graph.set(id,{node:entry.node,parent:entry.parent,children:[],blocked});if(entry.parent)graph.get(entry.parent)?.children.push(id);for(const child of [...entry.node.children??[]].reverse())stack.push({node:child,parent:id,blocked});}
+    return graph;
+  });
+  private states(keys:ReadonlySet<string>){
+    const graph=this.checkGraph(),result=new Map<string,{state:boolean|'mixed';total:number;checked:number}>();
+    for(const [id,entry] of [...graph].reverse()){
+      if(entry.blocked){result.set(id,{state:keys.has(id),total:0,checked:0});continue;}
+      if(this.checkMode()==='independent'){result.set(id,{state:keys.has(id),total:entry.node.checkable===false?0:1,checked:keys.has(id)?1:0});continue;}
+      const descendants=entry.children.map(key=>result.get(key)!).filter(Boolean),total=descendants.reduce((sum,x)=>sum+x.total,0),checked=descendants.reduce((sum,x)=>sum+x.checked,0);
+      if(total){result.set(id,{state:checked===0?false:checked===total?true:'mixed',total,checked});}
+      else{const eligible=entry.node.checkable!==false;result.set(id,{state:keys.has(id),total:eligible?1:0,checked:eligible&&keys.has(id)?1:0});}
+    }
+    return result;
+  }
+  private readonly checkStates=computed(()=>this.states(this.checkedSet()));
+  checkState(key:string):boolean|'mixed'{return this.checkStates().get(key)?.state??false;}
+  canCheck(row:Row){return this.checkable()&&!this.disabled()&&row.node.checkable!==false&&!this.checkGraph().get(row.node.id)?.blocked;}
+  clickCheck(row:Row,event:MouseEvent){event.stopPropagation();if(this.disabled())return;this.focusRow(row);this.toggleCheck(row);}
+  private toggleCheck(row:Row){
+    if(!this.canCheck(row))return;
+    const graph=this.checkGraph(),id=row.node.id,checked=this.checkState(id)!==true,before=this.checkedKeys(),keys=new Set(before);
+    if(this.checkMode()==='independent'){if(checked)keys.add(id);else keys.delete(id);}
+    else{
+      const stack=[id];while(stack.length){const key=stack.pop()!,entry=graph.get(key);if(!entry||entry.blocked)continue;if(entry.node.checkable!==false){if(checked)keys.add(key);else keys.delete(key);}stack.push(...entry.children);}
+      // Ancestor keys are normalized only along this affected path, retaining
+      // disabled, unavailable and unrelated caller-owned selections.
+      const states=this.states(keys);let parent=graph.get(id)?.parent;
+      while(parent){const entry=graph.get(parent);if(!entry)break;if(!entry.blocked&&entry.node.checkable!==false){if(states.get(parent)?.state===true)keys.add(parent);else keys.delete(parent);}parent=entry.parent;}
+    }
+    this.checkedKeys.set([...keys]);
+    const actual=this.checkState(id),mixedKeys=[...this.checkStates()].filter(([,state])=>state.state==='mixed').map(([key])=>key);
+    const after=this.checkedKeys();if(before.length!==after.length||before.some((key,i)=>key!==after[i]))this.nodeChecked.emit({...this.detail(row),checked:actual===true,keys:after,mixedKeys});
+  }
   rows = computed(() => visibleRows(this.nodes(), this.expandedSet()));
   private readonly rowIndex = computed(() => new Map(this.rows().map((r,i)=>[r.node.id,i])));
   private readonly lastPath = signal<readonly string[]>([]);
@@ -206,7 +268,7 @@ export class VqTree implements OnDestroy {
   direction(el: HTMLElement): 'rtl'|'ltr' {
     return el.ownerDocument.defaultView?.getComputedStyle(el).direction==='rtl' ? 'rtl' : 'ltr';
   }
-  context(row: Row): VqTreeNodeContext {return {$implicit:row.node,depth:row.depth,expanded:this.isExpanded(row),selected:this.isSelected(row)};}
+  context(row: Row): VqTreeNodeContext {return {$implicit:row.node,depth:row.depth,expanded:this.isExpanded(row),selected:this.isSelected(row),checked:this.checkState(row.node.id)};}
   isExpanded(row: Row) { return this.expandedSet().has(row.node.id); }
   isSelected(row: Row) { return this.canSelect(row) && this.selectedSet().has(row.node.id); }
   isDisabled(row: Row) { return this.disabled() || row.node.disabled===true; }
@@ -285,7 +347,8 @@ export class VqTree implements OnDestroy {
         if(!this.isDisabled(row) && row.branch && this.isExpanded(row))this.toggle(row,false);
         else if(row.parent!==undefined)this.focusKey(row.parent);
         break;
-      case 'Enter':case ' ':this.activate(row);break;
+      case 'Enter':this.activate(row);break;
+      case ' ':if(this.checkable()&&row.node.checkable!==false)this.toggleCheck(row);else this.activate(row);break;
       case '*':
         // APG optional expand siblings; batch the model update so a lazy-load
         // event never clobbers another sibling's expansion.
