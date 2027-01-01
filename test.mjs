@@ -466,6 +466,7 @@ try {
     }
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();
+      await p.locator(".sample dialog[open]").waitFor();
       await p.keyboard.press("Escape");
       await p.locator(".sample dialog").waitFor({ state: "hidden" });
     }
