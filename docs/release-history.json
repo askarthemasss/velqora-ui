@@ -17,6 +17,13 @@
         "changes": [
           "Standalone Tree supports controlled expansion and selection, keyboard, RTL, disabled or nonselectable nodes and application-owned lazy expansion.",
           "Avatar and AvatarGroup support image fallback and expand/collapse; List offers plain, navigation and action modes; Descriptions displays responsive labelled details.",
+          "Responsive Grid and GridItem, Toolbar, PageHeader and persistent responsive Layout with application-owned navigation.",
+          "Calendar supports a standalone accessible ISO date grid with single/range selection and configurable date constraints.",
+          "Popover and Popconfirm provide anchored contextual content and confirmation with keyboard, pending-state and focus handling.",
+          "Rate supports whole/half values and Angular Forms; Statistic, Tag, Timeline and Result provide semantic data and feedback primitives.",
+          "TreeSelect offers hierarchical single/multiple selection, search, lazy children and Angular Forms; cascade and virtualization remain deferred.",
+          "Upload uses native file selection and caller-owned transport; Transfer provides controlled keys, filtering and accessible movement. No network transfer is implicit.",
+          "Dialog and Drawer gain controlled visibility and explicit confirmation/pending guards; BottomSheet provides a bottom-anchored modal with native focus lifecycle.",
           "Current candidate is unpublished. Full parity is a continuing engineering goal, not a completion claim."
         ]
       }

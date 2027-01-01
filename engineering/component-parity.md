@@ -78,3 +78,17 @@ This is a grouped backlog, not an exact one-to-one API ledger or proof of parity
 ## Acceptance rubric
 
 Record exact commit and browser version. Reproduce in the same actual interaction the user reported, add keyboard/pointer tests across 320/390/768/1024/1440/1920 where relevant, validate viewport edges, focus/RTL and native-vs-custom controls. For data controls test immutable state replacement, disabled/loading/empty/error, invalid/valid/reset, stale async and all supported binding modes. For overlay behavior test escape and focus restoration, top layer/scroll and geometry. Generated examples must be copied, compiled and mounted independently. Registry and archival integrity require existing release workflow; preserve older archives. Test Firefox/Safari/actual AT separately when available; Chromium and automated ARIA checks do not establish that coverage.
+
+## Candidate implementation ledger
+
+This unpublished candidate contains 66 generated public component/directive identities. The following additive families are implemented; broader feature variants listed above remain tracked.
+
+- Responsive Grid and GridItem, Toolbar, PageHeader and persistent responsive Layout with application-owned navigation.
+- Calendar supports a standalone accessible ISO date grid with single/range selection and configurable date constraints.
+- Popover and Popconfirm provide anchored contextual content and confirmation with keyboard, pending-state and focus handling.
+- Rate supports whole/half values and Angular Forms; Statistic, Tag, Timeline and Result provide semantic data and feedback primitives.
+- TreeSelect offers hierarchical single/multiple selection, search, lazy children and Angular Forms; cascade and virtualization remain deferred.
+- Upload uses native file selection and caller-owned transport; Transfer provides controlled keys, filtering and accessible movement. No network transfer is implicit.
+- Dialog and Drawer gain controlled visibility and explicit confirmation/pending guards; BottomSheet provides a bottom-anchored modal with native focus lifecycle.
+
+The user-reported inline error, duplicate affordance, direct email validation and six-direction tooltip cases have dedicated regression tests. This ledger is not a claim of 100% Material/NG-ZORRO API parity. Browser matrix currently uses Chromium; other engines and real assistive technology must be verified separately.
