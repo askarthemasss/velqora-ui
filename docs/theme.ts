@@ -23,7 +23,7 @@ export const parts: Record<string, string> = {
   Icon: "svg path",
   FormField: ".vq-public-field .vq-public-label .vq-public-frame .vq-field-affix .vq-public-help .vq-public-status .vq-public-message",
   Sort: "button .vq-sort-title .vq-sort-icon .vq-sort-unsorted .vq-sort-live",
-  RangeSlider: ".vq-range-track .vq-range-rail .vq-range-selected input[type=range] .vq-range-values .vq-field-help",
+  RangeSlider: ".vq-range-track .vq-range-mark .vq-range-rail .vq-range-selected input[type=range] .vq-range-values .vq-field-help",
   BottomSheet: ".vq-bottom-sheet header .vq-sheet-body footer .vq-sheet-confirm dialog::backdrop",
   Popover: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-close .vq-context-text",
   Popconfirm: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-actions .vq-confirm .vq-context-pending .vq-context-error",

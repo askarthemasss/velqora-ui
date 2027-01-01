@@ -93,6 +93,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
    <output id="sf-time-model">{{timeFields.entry().value().join(',')}}</output>
  </section>
  <section id="range-fixture">
+   <vq-range-slider id="range-vertical" label="Vertical budget" orientation="vertical" [marks]="[{value:0,label:'Zero'},{value:50,label:'Middle'},{value:100,label:'Top'}]" [displayWith]="rangeFormat" [step]="5" [(value)]="verticalRange"/><output id="range-vertical-model">{{verticalRange().join(',')}}</output>
    <vq-range-slider id="range-direct" label="Budget" [minimum]="0" [maximum]="100" [step]="5" [(value)]="range" (committed)="rangeCommits.update(v=>v+1)"/>
    <output id="range-model">{{range().join(',')}}|{{rangeCommits()}}</output>
    <vq-range-slider id="range-reactive" label="Reactive" [formControl]="rangeControl" (committed)="rangeReactiveCommits.update(v=>v+1)"/>
@@ -345,6 +346,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ verticalRange=signal<[number,number]>([20,80]);rangeFormat=(v:number)=>v+" dollars";
  sharedDates=signal<[string,string]>(['2026-12-28','2026-12-31']);policyDate=signal('2026-12-29');policyTime=signal('08:00');
  dateUnavailable=(date:string)=>date==='2026-12-30';rangeUnavailable=(range:{start:string;end:string})=>range.start==='2026-12-29'&&range.end==='2026-12-31';timeUnavailable=(time:string)=>time==='10:30';
 

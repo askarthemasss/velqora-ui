@@ -352,7 +352,7 @@
   "RangeSlider": {
     "example": "import {Component} from '@angular/core';\nimport {FormControl, ReactiveFormsModule} from '@angular/forms';\nimport {VqRangeSlider} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqRangeSlider,ReactiveFormsModule],template:`<vq-range-slider class=\"brand-control\" label=\"Budget\" lowerLabel=\"Minimum budget\" upperLabel=\"Maximum budget\" [minimum]=\"0\" [maximum]=\"500\" [step]=\"5\" unit=\" USD\" [formControl]=\"entry\" hint=\"Choose a budget range\"/>`})\nexport class Example { entry=new FormControl<[number,number]>([100,300],{nonNullable:true}); }",
     "css": "vq-range-slider.brand-control { display:block; width:min(100%,26rem); --vq-track-height:.5rem; --vq-accent:#6241ba; }",
-    "note": "Use a single typed range value. Both endpoints are validated; caller-owned Angular form constraints remain authoritative."
+    "note": "Use a single typed range value. Both endpoints are validated; caller-owned Angular form constraints remain authoritative. Optional vertical orientation, bounded ticks/custom marks, and displayWith provide formatted visible and accessible values."
   },
   "DateRange": {
     "example": "import {Component,signal} from '@angular/core';\nimport {VqDateRange} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqDateRange],template:\"<vq-date-range label=\\\"Stay\\\" [(value)]=\\\"dates\\\" [showRangeCalendar]=\\\"true\\\" [disabledDate]=\\\"unavailable\\\" [firstDayOfWeek]=\\\"1\\\"/>\"})\nexport class Example {dates=signal<[string,string]>(['2026-12-28','2026-12-31']);unavailable=(day:string)=>day==='2026-12-30';}",

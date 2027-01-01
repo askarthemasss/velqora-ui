@@ -362,6 +362,7 @@ export const recipes: Record<
     {title:"Bounds and increments",example:'<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>',desc:"Choose two ordered numeric endpoints on one track."},
     {title:"Disabled",example:'<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>',desc:"The form owner can disable the control."},
     {title:"Validation message",example:'<vq-range-slider label="Budget" [value]="[80,20]" validationMode="always"/>',desc:"Invalid caller values display an error without unsolicited model writes."},
+    {"title": "Vertical range with marks", "example": "<vq-range-slider label=\"Vertical budget\" [value]=\"[20,80]\" orientation=\"vertical\" [marks]=\"[{value:0,label:'0'},{value:50,label:'50'},{value:100,label:'100'}]\" [step]=\"5\"/>", "desc": "Native two-thumb vertical orientation, logical numeric model and explicit marks. Provide displayWith for custom visible and accessible values."},
   ],
   Slider: [
     {

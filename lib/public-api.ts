@@ -2093,6 +2093,7 @@ export class VqSlider
 }
 /** Ordered two-thumb value in the application's numeric units. */
 export type VqRangeValue = [number, number];
+export interface VqSliderMark {readonly value:number;readonly label?:string;}
 @Component({
   selector: "vq-range-slider", changeDetection: CD.OnPush,
   imports:[VqTooltipDirective],
@@ -2109,6 +2110,21 @@ export type VqRangeValue = [number, number];
     .vq-range-track input:focus-visible{z-index:3;outline:none}
     .vq-range-track input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
     .vq-range-track input:focus-visible::-moz-range-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+    .vq-range-mark{position:absolute;top:calc(50% + .5rem);transform:translateX(-50%);font-size:.7rem;white-space:normal;max-inline-size:5rem;overflow-wrap:anywhere;text-align:center;pointer-events:none}
+    .vq-range-mark:before{content:'';display:block;margin:auto;width:1px;height:.3rem;background:currentColor}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark{transform:translateX(50%)}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]{transform:none}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]{transform:translateX(-100%)}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]:before{margin-inline-start:0;margin-inline-end:auto}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]:before{margin-inline-end:0;margin-inline-start:auto}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]{transform:translateX(100%)}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]{transform:none}
+    .vq-range-track[data-orientation=vertical]{min-height:var(--vq-range-vertical-height,12rem);min-width:3rem;max-width:5rem;flex:none;touch-action:pan-x}
+    .vq-range-track[data-orientation=vertical] .vq-range-rail{inset:calc(var(--thumb)/2) auto;left:50%;transform:translateX(-50%);width:var(--vq-track-height,.375rem);height:auto}
+    .vq-range-track[data-orientation=vertical] .vq-range-selected{inset-inline:0;inset-block-start:auto}
+    .vq-range-track[data-orientation=vertical] input[type=range]{writing-mode:vertical-lr;direction:rtl}
+    .vq-range-track[data-orientation=vertical] .vq-range-mark{top:auto;left:calc(50% + .6rem);transform:translateY(50%)}
+    .vq-range-track[data-orientation=vertical] .vq-range-mark:before{display:inline-block;width:.3rem;height:1px;margin-inline-end:.2rem;vertical-align:middle}
     .vq-range-track input:disabled{opacity:.55}
     .vq-range-track[data-locked=true]{cursor:default}
     .vq-range-values{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}
@@ -2117,18 +2133,24 @@ export type VqRangeValue = [number, number];
   `],
   template:`<div>@if(label()){<span class="vq-field-label" [id]="feedbackId('range-label')">{{label()}}</span>}
     <div class="vq-inline-feedback">
-      <div class="vq-range-track" role="group" [attr.aria-label]="accessibleName()||'Range'" [attr.data-locked]="blocked()" (pointerdown)="trackPointer($event,lower,upper)">
-        <span class="vq-range-rail" aria-hidden="true"><span class="vq-range-selected" [style.inset-inline-start.%]="position(display()[0])" [style.width.%]="position(display()[1])-position(display()[0])"></span></span>
-        <input #lower type="range" [attr.aria-label]="lowerLabel()||((label()||'Range')+' minimum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[0]" [attr.aria-valuemax]="display()[1]" [attr.aria-valuetext]="display()[0]+unit()" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(0,lower)"/>
-        <input #upper type="range" [attr.aria-label]="upperLabel()||((label()||'Range')+' maximum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[1]" [attr.aria-valuemin]="display()[0]" [attr.aria-valuetext]="display()[1]+unit()" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(1,upper)"/>
+      <div class="vq-range-track" role="group" [attr.aria-label]="accessibleName()||'Range'" [attr.data-locked]="blocked()" [attr.data-orientation]="orientation()" (pointerdown)="trackPointer($event,lower,upper)">
+        <span class="vq-range-rail" aria-hidden="true"><span class="vq-range-selected" [style.inset-inline-start.%]="orientation()==='horizontal'?position(display()[0]):null" [style.width.%]="orientation()==='horizontal'?position(display()[1])-position(display()[0]):null" [style.inset-block-end.%]="orientation()==='vertical'?position(display()[0]):null" [style.height.%]="orientation()==='vertical'?position(display()[1])-position(display()[0]):null"></span>
+        @for(mark of visibleMarks();track mark.value){<span class="vq-range-mark" aria-hidden="true" [attr.data-edge]="mark.value===low()?'start':mark.value===high()?'end':null" [style.inset-inline-start.%]="orientation()==='horizontal'?position(mark.value):null" [style.bottom.%]="orientation()==='vertical'?position(mark.value):null">{{mark.label||''}}</span>}</span>
+        <input #lower type="range" [attr.aria-label]="lowerLabel()||((label()||'Range')+' minimum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[0]" [attr.aria-valuemax]="display()[1]" [attr.aria-orientation]="orientation()" [attr.aria-valuetext]="valueLabel(display()[0])" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(0,lower)"/>
+        <input #upper type="range" [attr.aria-label]="upperLabel()||((label()||'Range')+' maximum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[1]" [attr.aria-valuemin]="display()[0]" [attr.aria-orientation]="orientation()" [attr.aria-valuetext]="valueLabel(display()[1])" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(1,upper)"/>
       </div>${fieldAffixes}
-    </div>@if(showValue()){<output aria-hidden="true" class="vq-range-values"><span>{{display()[0]}}{{unit()}}</span><span>{{display()[1]}}{{unit()}}</span></output>}
+    </div>@if(showValue()){<output aria-hidden="true" class="vq-range-values"><span>{{valueLabel(display()[0])}}</span><span>{{valueLabel(display()[1])}}</span></output>}
   </div>${fieldMessages}`
 })
 export class VqRangeSlider extends VqControl<VqRangeValue> implements FormValueControl<VqRangeValue>{
   value=model<VqRangeValue>([0,100]);
   minimum=input(0);maximum=input(100);step=input(1);showValue=input(true);unit=input('');
   lowerLabel=input('');upperLabel=input('');
+  orientation=input<'horizontal'|'vertical'>('horizontal');marks=input<readonly VqSliderMark[]>([]);showTicks=input(false);tickInterval=input<number>();displayWith=input<(value:number)=>string>();
+  valueLabel(value:number){return this.displayWith()?.(value)??String(value)+this.unit();}
+  visibleMarks=computed(()=>{const lo=this.low(),hi=this.high(),custom=this.marks(),seen=new Set<number>();if(custom.length)return custom.filter(mark=>Number.isFinite(mark.value)&&mark.value>=lo&&mark.value<=hi&&!seen.has(mark.value)&&!!seen.add(mark.value)).slice(0,100);
+    if(!this.showTicks())return [];const requested=this.tickInterval(),step=requested&&Number.isFinite(requested)&&requested>0?requested:this.increment(),count=Math.floor((hi-lo)/step)+1, stride=Math.max(1,Math.ceil(count/100));return Array.from({length:Math.min(100,Math.ceil(count/stride))},(_,i)=>({value:Number((lo+i*step*stride).toPrecision(15))} as VqSliderMark));});
+
   readonly low=computed(()=>Number.isFinite(this.minimum())?this.minimum():0);
   readonly high=computed(()=>Number.isFinite(this.maximum())&&this.maximum()>=this.low()?this.maximum():Math.max(this.low(),100));
   readonly increment=computed(()=>Number.isFinite(this.step())&&this.step()>0?this.step():1);
@@ -2161,8 +2183,8 @@ export class VqRangeSlider extends VqControl<VqRangeValue> implements FormValueC
     if(this.blocked()||event.button!==0||event.target===lower||event.target===upper)return;
     const host=event.currentTarget as HTMLElement;
     const rail=host.querySelector('.vq-range-rail')!.getBoundingClientRect();
-    let fraction=rail.width?(event.clientX-rail.left)/rail.width:0;
-    if(getComputedStyle(host).direction==='rtl')fraction=1-fraction;
+    let fraction=this.orientation()==='vertical'?(rail.height?(rail.bottom-event.clientY)/rail.height:0):rail.width?(event.clientX-rail.left)/rail.width:0;
+    if(this.orientation()==='horizontal'&&getComputedStyle(host).direction==='rtl')fraction=1-fraction;
     const v=this.snap(this.low()+Math.max(0,Math.min(1,fraction))*(this.high()-this.low()));
     const [a,b]=this.display();const index:0|1=Math.abs(v-a)<Math.abs(v-b)||a===b&&v<a?0:1;
     const target=index===0?lower:upper;target.value=String(v);target.focus();this.edit(index,target);

@@ -852,7 +852,7 @@
 @case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
 @case('TimeRange2'){<vq-time-range label="Shift" [value]="['08:00','16:15']" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
 @case('TimeRange1'){<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>}
-@case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
+@case('RangeSlider3'){<vq-range-slider label="Vertical budget" [value]="[20,80]" orientation="vertical" [marks]="[{value:0,label:'0'},{value:50,label:'50'},{value:100,label:'100'}]" [step]="5"/>} @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
           @case('RangeSlider1'){<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>}
           @case('RangeSlider2'){<vq-range-slider label="Budget" [value]="[80,20]" validationMode="always"/>}
           @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider

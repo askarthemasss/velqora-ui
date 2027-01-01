@@ -32,6 +32,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('#range-signal-model').textContent==='25,25');
   const locked=page.locator('#range-locked').getByRole('slider',{name:'Locked minimum'});await locked.press('End');assert.equal(await locked.inputValue(),'20');
   await page.locator('#range-invalid').getByRole('alert').waitFor();
+  const vertical=page.locator('#range-vertical'),verticalLower=vertical.getByRole('slider',{name:'Vertical budget minimum'}),verticalUpper=vertical.getByRole('slider',{name:'Vertical budget maximum'});assert.equal(await verticalLower.getAttribute('aria-orientation'),'vertical');assert.equal(await verticalLower.getAttribute('aria-valuetext'),'20 dollars');assert.equal(await vertical.locator('.vq-range-mark').count(),3);
+  await verticalLower.focus();await verticalLower.press('ArrowUp');await page.waitForFunction(()=>document.querySelector('#range-vertical-model').textContent==='25,80');
+  await verticalUpper.press('ArrowDown');await page.waitForFunction(()=>document.querySelector('#range-vertical-model').textContent==='25,75');
+  const verticalRail=vertical.locator('.vq-range-rail'),vr=await verticalRail.boundingBox();assert.ok(vr.height>vr.width*8);await page.mouse.click(vr.x+vr.width/2,vr.y+vr.height*.6);await page.waitForFunction(()=>document.querySelector('#range-vertical-model').textContent==='40,75');
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log('Range slider: ordered values, native keyboard/track, rollback, Reactive/Signal, read-only, validation passed four viewport/direction cases.');
