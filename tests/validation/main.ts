@@ -1,7 +1,7 @@
 import { Component, signal, input, resource, ChangeDetectionStrategy } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators, type ValidationErrors } from '@angular/forms';
-import { FormField, form, email, required, submit, validateAsync } from '@angular/forms/signals';
+import { FormField, form, email, required, submit, validate, validateAsync } from '@angular/forms/signals';
 import { Subject } from 'rxjs';
 import { VqInput, VqEmail, VqNumber, VqTextarea, VqPassword, VqTel, VqUrl, VqMonth, VqCheckbox, VqSelect, VqMultiSelect, VqRadio, VqSwitch, VqSlider, VqDate, VqColor, VqTime } from 'velqora-ui';
 
@@ -169,6 +169,24 @@ class TestSilentOnPush {
  <button id="lock-pickers" (click)="pickersLocked.set(!pickersLocked())">Toggle picker input lock</button>
  <button id="disable-picker-forms" (click)="invalidDate.disable();invalidTime.disable()">Disable picker FormControls</button>
  <button id="enable-picker-forms" (click)="invalidDate.enable();invalidTime.enable()">Enable picker FormControls</button>
+ <vq-date id="signal-picker-date" label="Signal picker date" [formField]="pickerFields.date"/>
+ <vq-time id="signal-picker-time" label="Signal picker time" [formField]="pickerFields.time" [validationMessages]="{pattern:'Enter a local time.'}"/>
+ <output id="signal-picker-date-state">{{pickerData().date}}|{{pickerFields.date().invalid()}}</output>
+ <output id="signal-picker-time-state">{{pickerData().time}}|{{pickerFields.time().invalid()}}</output>
+ <output id="signal-picker-date-errors">{{pickerErrors('date')}}</output>
+ <output id="signal-picker-time-errors">{{pickerErrors('time')}}</output>
+ <button id="toggle-picker-policy" (click)="pickerPolicy.set(!pickerPolicy())">Toggle date policy</button>
+ <vq-date id="reactive-picker-date" label="Reactive picker date" [formControl]="reactivePickerDate"/>
+ <vq-time id="reactive-picker-time" label="Reactive picker time" [formControl]="reactivePickerTime" [validationMessages]="{pattern:'Enter a local time.'}"/>
+ <output id="reactive-picker-date-state">{{reactivePickerDate.value}}|{{reactivePickerDate.invalid}}</output>
+ <output id="reactive-picker-time-state">{{reactivePickerTime.value}}|{{reactivePickerTime.invalid}}</output>
+ <vq-date id="picker-none-date" label="Date none" value="2027-01-01" validationMode="none"/>
+ <vq-time id="picker-none-time" label="Time none" value="10:30" validationMode="none"/>
+ <vq-date id="picker-touched-date" label="Date touched" value="2027-01-01" validationMode="touched"/>
+ <vq-time id="picker-touched-time" label="Time touched" value="10:30" validationMode="touched"/>
+ <vq-date id="picker-submit-date" label="Date submit" value="2027-01-01" validationMode="submit" [submitted]="pickerSubmitted()"/>
+ <vq-time id="picker-submit-time" label="Time submit" value="10:30" validationMode="submit" [submitted]="pickerSubmitted()"/>
+ <button id="submit-pickers" (click)="pickerSubmitted.set(true)">Submit pickers</button>
  <vq-date id="date-disabled" label="Disabled invalid date" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidDate"/>
  <output id="date-disabled-state">{{invalidDate.value}}|{{invalidDate.invalid}}|{{invalidDate.errors?.['vqPickerValue']?.message}}</output>
  <vq-time id="time-disabled" label="Disabled invalid time" [disabled]="pickersLocked()" validationMode="always" [formControl]="invalidTime"/>
@@ -230,6 +248,15 @@ class TestValidation {
  ngmail='';
  checkName=(value:string)=>value==='taken'?'Name is already in use.':null;
  options=[{id:'a',label:'Alpha'}];
+ pickerPolicy=signal(false);pickerSubmitted=signal(false);
+ pickerData=signal({date:'2027-01-01',time:'10:30'});
+ pickerFields=form(this.pickerData,path=>{
+  required(path.date);required(path.time);
+  validate(path.date,()=>this.pickerPolicy()?{kind:'policy',message:'Application date policy.'}:null);
+ });
+ pickerErrors(key:'date'|'time'){return this.pickerFields[key]().errors().map(e=>e.kind+':'+(e.message??'')).join('|');}
+ reactivePickerDate=new FormControl('2027-01-01',{nonNullable:true,validators:[Validators.required]});
+ reactivePickerTime=new FormControl('10:30',{nonNullable:true,validators:[Validators.required]});
  invalidColor=new FormControl('nonsense',{nonNullable:true});
  invalidDate=new FormControl('invalid',{nonNullable:true});
  invalidTime=new FormControl('invalid',{nonNullable:true});

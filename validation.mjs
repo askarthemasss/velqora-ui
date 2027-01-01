@@ -71,6 +71,51 @@ try {
  await noError('color-empty');
  await assertError('color-required','This field is required.');
 
+ // A malformed picker draft must preserve the committed value and report
+ // its precise localized validator message in Signal Forms and classic CVA.
+ for (const [kind,value,message,committed] of [
+   ['date','not-a-date','Enter a valid date (YYYY-MM-DD).','2027-01-01'],
+   ['time','99:99','Enter a local time.','10:30'],
+ ]) {
+   for(const adapter of ['signal','reactive']){
+     const id=adapter+'-picker-'+kind;
+     await field(id).fill(value);await blur();
+     await waitText('#'+id+'-state',committed+'|true');
+     await assertError(id,message);
+     assert.equal(await field(id).inputValue(),value);
+     const ids=await field(id).getAttribute('aria-describedby');
+     assert.ok(ids && await field(id).evaluate((input,{ids,message})=>ids.split(/\s+/).some(id=>document.getElementById(id)?.textContent===message), {ids,message}),'precise error has actual accessible association');
+   }
+ }
+ await p.locator('#toggle-picker-policy').click();
+ await assertError('signal-picker-date','Application date policy.');
+ await p.locator('#toggle-picker-policy').click();
+ await assertError('signal-picker-date','Enter a valid date (YYYY-MM-DD).');
+ for(const [kind,valid] of [['date','2027-01-02'],['time','11:30']]){
+   for(const adapter of ['signal','reactive']){
+     const id=adapter+'-picker-'+kind;
+     await field(id).fill(valid);await blur();
+     await waitText('#'+id+'-state',valid+'|false');await noError(id);
+   }
+ }
+ for(const [kind,bad,error] of [
+   ['date','not-a-date','Enter a valid date (YYYY-MM-DD).'],
+   ['time','99:99','Enter a valid time (HH:mm or HH:mm:ss).']
+ ]){
+   for(const mode of ['none','touched','submit']){
+     const id='picker-'+mode+'-'+kind;
+     await field(id).fill(bad);
+     await p.waitForFunction(id=>document.querySelector('#'+id+' input')?.getAttribute('aria-invalid')==='true',id);
+     assert.equal(await p.locator('#'+id+' [role=alert]').count(),0,mode+' hides draft feedback before allowed interaction');
+     assert.equal(await p.locator('#'+id+' .vq-error-icon').count(),0);
+     await blur();
+     if(mode==='touched')await assertError(id,error);
+     else assert.equal(await p.locator('#'+id+' [role=alert]').count(),0);
+   }
+ }
+ await p.locator('#submit-pickers').click();
+ await assertError('picker-submit-date','Enter a valid date (YYYY-MM-DD).');
+ await assertError('picker-submit-time','Enter a valid time (HH:mm or HH:mm:ss).');
  // Disabled pickers share the intrinsic-validation contract of other fields.
  // Explicit disabled input and CVA disable suppress draft errors, while
  // re-enabling still validates the stored value before the CVA unlocks.

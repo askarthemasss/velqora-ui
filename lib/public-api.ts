@@ -261,11 +261,16 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private localizedIssue(fault: VqValidationIssue): string {
     return this.validationMessages()[fault.kind] ?? fault.message;
   }
+  /** Pickers retain the draft message even when the Signal Forms CVA
+   * compatibility bridge forwards only the custom validator's error kind. */
+  protected pickerDraftMessage(): string { return ""; }
   private formErrorMessage(): string {
+    const picker = this.pickerDraftMessage();
+    const external = (key: string) => key !== "vqValidation" && !(picker && key === "vqPickerValue");
     const angular = this.formState()?.errors;
     if (angular) {
       // Prefer application-provided errors over the component's own validator.
-      for (const key of Object.keys(angular).filter(key => key !== "vqValidation")) {
+      for (const key of Object.keys(angular).filter(external)) {
         const data = angular[key];
         const message = typeof data?.message === "string" ? data.message : errorDefaults[key];
         if (message) return this.validationMessages()[key as VqValidationKind] ?? message;
@@ -273,20 +278,21 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     }
     // The public FormField state is reactive even through the legacy CVA
     // bridge, which can deliver an older errors input on the first update.
-    const errors = (this.signalField()?.errors() ?? this.errors()).filter(e => e.kind !== "vqValidation");
+    const errors = (this.signalField()?.errors() ?? this.errors()).filter(e => external(e.kind));
     for (const e of errors) {
       const message = e.message || errorDefaults[e.kind];
       if (message) return this.validationMessages()[e.kind as VqValidationKind] ?? message;
     }
-    return angular && Object.keys(angular).some(key => key !== "vqValidation") || errors.length ? "Check the entered value." : "";
+    return angular && Object.keys(angular).some(external) || errors.length ? "Check the entered value." : picker;
   }
   displayError = computed(() => {
-    const invalid = this.externalInvalid(), sf = this.signalField()?.state();
-    if (invalid && this.errorText()) return this.errorText();
+    const invalid = this.externalInvalid(), sf = this.signalField()?.state(), pickerDraft = this.pickerDraftMessage();
+    if (invalid && this.errorText() && (!pickerDraft || this.forceInvalid() || !sf)) return this.errorText();
     const mode = this.validationMode(), form = this.formState();
     if (this.off() || mode === "none") return "";
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
-    const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
+    const dirty = (sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty()) ||
+      (!!pickerDraft && this.localDirty());
     const submitted = this.submitted() || this.legacySubmitted();
     const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode === "input" && !form && !sf && this.showPristineIssue()) || (mode !== "submit" && (touched || (mode === "input" && dirty)));
     if (!show) return "";
@@ -1949,7 +1955,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-describedby]="descriptionIds()"
           [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
@@ -2016,11 +2022,11 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
-  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
+  protected override pickerDraftMessage(): string { return this.draftError(); }
+  protected override showPristineIssue(): boolean { return !!this.draftError(); }
   pickerMode = input<"custom" | "native">("custom");
   placeholder = input("YYYY-MM-DD");
   panelClass = input("");
@@ -2049,7 +2055,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
   draftError = computed(() => this.off() ? "" : this.pickerError());
-  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
+  description = computed(() => this.statusDescription());
   private validatorChanged = () => {};
   override validate(control: AbstractControl) {
     if (control.disabled || this.disabled()) return null;
@@ -2080,10 +2086,14 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
     }
-    this.validatorChanged();
+    // The base handles common constraints; only revalidate additional
+    // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
+    // touched state. Revalidating those outputs creates a refresh loop.
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]) this.validatorChanged();
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
+    this.markEdited();
     if (this.nativePicker()) {
       // A partially edited segmented native control reports value="" with
       // badInput=true. This is not an intentional clear. Preserve the model
@@ -2313,7 +2323,7 @@ const millisToLocalTime = (millis: number) => {
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-describedby]="descriptionIds()"
           [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
@@ -2419,11 +2429,11 @@ const millisToLocalTime = (millis: number) => {
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
-  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
+  protected override pickerDraftMessage(): string { return this.draftError(); }
+  protected override showPristineIssue(): boolean { return !!this.draftError(); }
   pickerMode = input<"custom" | "native">("custom");
   pickerVariant = input<"slider" | "list" | "wheel">("list");
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
@@ -2470,7 +2480,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
   draftError = computed(() => this.off() ? "" : this.pickerError());
-  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
+  description = computed(() => this.statusDescription());
   private validatorChanged = () => {};
   override validate(control: AbstractControl) {
     if (control.disabled || this.disabled()) return null;
@@ -2510,10 +2520,14 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
     }
-    this.validatorChanged();
+    // The base handles common constraints; only revalidate additional
+    // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
+    // touched state. Revalidating those outputs creates a refresh loop.
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]) this.validatorChanged();
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
+    this.markEdited();
     if (this.nativePicker()) {
       // A partially edited segmented native control reports value="" with
       // badInput=true. This is not an intentional clear. Preserve the model
