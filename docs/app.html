@@ -328,7 +328,23 @@
         >}@case(4){<vq-slider
           label="Volume"
           [(ngModel)]="vSliderPlain"
-        /><output>{{vSliderPlain | json}}</output>}}} @case('Date'){
+        /><output>{{vSliderPlain | json}}</output>}}} @case('RangeSlider'){ @switch(mode()){@case(0){<vq-range-slider
+          label="Budget"
+          [(value)]="vRangeSlider"
+        /><output>{{vRangeSlider() | json}}</output>}@case(1){<vq-range-slider
+          label="Budget"
+          [(value)]="vRangeSliderPlain"
+        /><output>{{vRangeSliderPlain | json}}</output>}@case(2){<vq-range-slider
+          label="Budget"
+          [formControl]="vRangeSliderControl"
+        /><output>{{vRangeSliderControl.value | json}}</output>}@case(3){<vq-range-slider
+          label="Budget"
+          [formField]="vRangeSliderForm.entry"
+        /><output>{{vRangeSliderForm.entry().value() | json}}</output
+        >}@case(4){<vq-range-slider
+          label="Budget"
+          [(ngModel)]="vRangeSliderPlain"
+        /><output>{{vRangeSliderPlain | json}}</output>}}} @case('Date'){
         @switch(mode()){@case(0){<vq-date
           label="Start date"
           [(value)]="vDate"
@@ -783,7 +799,10 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider
+          />} @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
+          @case('RangeSlider1'){<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>}
+          @case('RangeSlider2'){<vq-range-slider label="Budget" [value]="[80,20]" validationMode="always"/>}
+          @case('Slider4'){<vq-slider label="Capacity" [minimum]="10" [maximum]="100" [value]="0" validationMode="always" />} @case('Slider0'){<vq-slider
             label="Volume"
             [minimum]="0"
             [maximum]="50"

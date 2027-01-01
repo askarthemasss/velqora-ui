@@ -69,6 +69,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Checkbox: { inputs: { label: "Send receipt", checked: true } },
   Textarea: { inputs: { label: "Notes", value: "New release" } },
   Number: { inputs: { label: "Seats", value: 4 } },
+  RangeSlider: { inputs: { label: "Budget", value: [20,80] } },
   Slider: { inputs: { label: "Volume", value: 65 } },
   Date: { inputs: { label: "Start date", value: "2026-12-28" } },
   Time: { inputs: { label: "Start time", value: "09:30" } },
@@ -188,6 +189,7 @@ const fieldHelp: Record<string, string> = {
   Textarea: "Add release context for the team.",
   Number: "Enter the number of seats.",
   Rate: "Choose a rating from the stars or use the arrow keys.",
+  RangeSlider: "Choose an ordered numeric range.",
   Slider: "Adjust the volume within its permitted range.",
   Date: "Choose the local calendar date; no timezone conversion.",
   Time: "Choose a local time in hours and minutes.",
@@ -510,6 +512,7 @@ export function validJson(
       )
     );
   }
+  if(name==="RangeSlider"&&key==="value")return Array.isArray(value)&&value.length===2&&value.every(v=>typeof v==="number"&&Number.isFinite(v));
   if(name==="Sort" && key==="state")return value===null ||
     (!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).every(k=>["column","direction"].includes(k))&&
     "column" in value&&typeof value.column==="string"&&!!value.column&&"direction" in value&&["ascending","descending"].includes(String(value.direction)));
@@ -801,6 +804,7 @@ export const invalidExamples: Record<string, Inputs> = {
   Number: { maximum: 10, value: 11 },
   Rate: {required:true,value:0},
   Slider: { maximum: 100, value: 101 },
+  RangeSlider: { maximum:100,value:[80,20] },
   Date: { required: true, value: "" },
   Time: { required: true, value: "" },
   Color: { value: "not a color" },

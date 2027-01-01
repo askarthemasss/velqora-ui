@@ -2,11 +2,23 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="range-fixture">
+   <vq-range-slider id="range-direct" label="Budget" [minimum]="0" [maximum]="100" [step]="5" [(value)]="range" (committed)="rangeCommits.update(v=>v+1)"/>
+   <output id="range-model">{{range().join(',')}}|{{rangeCommits()}}</output>
+   <vq-range-slider id="range-reactive" label="Reactive" [formControl]="rangeControl" (committed)="rangeReactiveCommits.update(v=>v+1)"/>
+   <output id="range-reactive-model">{{rangeControl.value.join(',')}}|{{rangeReactiveCommits()}}</output>
+   <button id="range-reject" (click)="rejectRange=!rejectRange">Toggle reject</button>
+   <button id="range-reset" (click)="rangeControl.reset([25,75])">Reset</button>
+   <vq-range-slider id="range-signal" label="Signal" [formField]="rangeFields.entry"/>
+   <output id="range-signal-model">{{rangeFields.entry().value().join(',')}}</output>
+   <vq-range-slider id="range-locked" label="Locked" [value]="[20,80]" [readOnly]="true"/>
+   <vq-range-slider id="range-invalid" label="Invalid" [value]="[80,20]" validationMode="always"/>
+ </section>
  <button id="toggle-lock" (click)="locked.update(v=>!v)">Toggle readonly</button>
  <button id="toggle-disable" (click)="disabled.update(v=>!v)">Toggle disabled</button>
  <button id="model-update" (click)="data.update(d=>({...d,name:'Server',check:true,toggle:true,pick:'b',multi:['b'],radio:'b',area:'Server textarea',number:9,slider:7,tel:'+44777'}))">Update models</button>
@@ -237,6 +249,11 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ range=signal<[number,number]>([20,80]);rangeCommits=signal(0);
+ rangeControl=new FormControl<[number,number]>([25,75],{nonNullable:true});rangeReactiveCommits=signal(0);rejectRange=false;
+ rangeFields=form(signal({entry:[25,75] as [number,number]}));
+ private rangeSubscription=this.rangeControl.valueChanges.subscribe(v=>{if(this.rejectRange)this.rangeControl.setValue([25,75],{emitEvent:false})});
+
  locked=signal(true);disabled=signal(false);
  data=signal({name:'Keep',check:false,toggle:false,pick:'a',multi:['a'],radio:'a',area:'Keep textarea',number:3,slider:3,tel:'+91123',date:'2026-02-01',time:'09:00'});
  fields=form(this.data,p=>{

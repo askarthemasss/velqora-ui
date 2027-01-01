@@ -344,6 +344,11 @@ export const recipes: Record<
     { title: "Percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"42.5\" [precision]=\"2\" [step]=\"0.01\" [minimum]=\"0\" [maximum]=\"100\" percentSymbol=\"%\" percentUnitLabel=\"percent\" validationMode=\"input\" />", desc: "The numeric model stores percentage points: 42.5 represents 42.5%, not 0.425. Defaults are 0\u2013100 in percent mode; precision validates decimal places without silently rounding. Change min/max for other percentage ranges." },
     { title: "Out-of-range percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"120\" [precision]=\"2\" [step]=\"0.01\" validationMode=\"always\" [validationMessages]=\"{maximum:'Completion must not exceed 100%.'}\" />", desc: "This real constraint error is visible immediately. Enter a value between 0 and 100 to remove the message. Angular forms still own submission policy." },
   ],
+  RangeSlider: [
+    {title:"Bounds and increments",example:'<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>',desc:"Choose two ordered numeric endpoints on one track."},
+    {title:"Disabled",example:'<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>',desc:"The form owner can disable the control."},
+    {title:"Validation message",example:'<vq-range-slider label="Budget" [value]="[80,20]" validationMode="always"/>',desc:"Invalid caller values display an error without unsolicited model writes."},
+  ],
   Slider: [
     {
       title: "Bounds and increments",

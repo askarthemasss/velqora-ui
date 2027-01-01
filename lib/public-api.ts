@@ -2005,6 +2005,83 @@ export class VqSlider
     return this.value;
   }
 }
+/** Ordered two-thumb value in the application's numeric units. */
+export type VqRangeValue = [number, number];
+@Component({
+  selector: "vq-range-slider", changeDetection: CD.OnPush,
+  imports:[VqTooltipDirective],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqRangeSlider)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqRangeSlider)}],
+  styles:[field,`
+    .vq-range-track{position:relative;min-width:0;flex:1;min-height:max(2.25rem,var(--_vq-target));--thumb:1.125rem;--range-track:var(--vq-track,color-mix(in srgb,currentColor 21%,transparent));--range-selected:var(--vq-fill,var(--a));touch-action:pan-y}
+    .vq-range-rail{position:absolute;inset-inline:calc(var(--thumb)/2);top:50%;transform:translateY(-50%);height:var(--vq-track-height,.375rem);border-radius:99px;background:var(--range-track)}
+    .vq-range-selected{position:absolute;inset-block:0;background:var(--range-selected);border-radius:99px}
+    .vq-range-track input[type=range]{position:absolute;inset:0;appearance:none;background:transparent;pointer-events:none;margin:0;width:100%;height:100%;min-height:0;box-shadow:none;outline:none}
+    .vq-range-track input::-webkit-slider-runnable-track{background:transparent;border:0}
+    .vq-range-track input::-moz-range-track{background:transparent;border:0}
+    .vq-range-track input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:var(--thumb);height:var(--thumb);border-radius:50%;border:2px solid var(--vq-surface,Canvas);background:var(--range-selected);box-shadow:0 0 0 1px var(--range-selected)}
+    .vq-range-track input::-moz-range-thumb{pointer-events:auto;width:var(--thumb);height:var(--thumb);border-radius:50%;border:2px solid var(--vq-surface,Canvas);background:var(--range-selected);box-shadow:0 0 0 1px var(--range-selected)}
+    .vq-range-track input:focus-visible{z-index:3;outline:none}
+    .vq-range-track input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+    .vq-range-track input:focus-visible::-moz-range-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+    .vq-range-track input:disabled{opacity:.55}
+    .vq-range-track[data-locked=true]{cursor:default}
+    .vq-range-values{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}
+    @media(pointer:coarse){.vq-range-track{--thumb:1.75rem;min-height:44px}}
+    @media(forced-colors:active){.vq-range-rail{border:1px solid GrayText}.vq-range-selected{forced-color-adjust:none;background:Highlight}.vq-range-track input::-webkit-slider-thumb{forced-color-adjust:none;background:Highlight;border-color:Canvas}.vq-range-track input::-moz-range-thumb{forced-color-adjust:none;background:Highlight;border-color:Canvas}}
+  `],
+  template:`<div>@if(label()){<span class="vq-field-label" [id]="feedbackId('range-label')">{{label()}}</span>}
+    <div class="vq-inline-feedback">
+      <div class="vq-range-track" role="group" [attr.aria-label]="accessibleName()||'Range'" [attr.data-locked]="blocked()" (pointerdown)="trackPointer($event,lower,upper)">
+        <span class="vq-range-rail" aria-hidden="true"><span class="vq-range-selected" [style.inset-inline-start.%]="position(display()[0])" [style.width.%]="position(display()[1])-position(display()[0])"></span></span>
+        <input #lower type="range" [attr.aria-label]="lowerLabel()||((label()||'Range')+' minimum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[0]" [attr.aria-valuemax]="display()[1]" [attr.aria-valuetext]="display()[0]+unit()" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(0,lower)"/>
+        <input #upper type="range" [attr.aria-label]="upperLabel()||((label()||'Range')+' maximum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[1]" [attr.aria-valuemin]="display()[0]" [attr.aria-valuetext]="display()[1]+unit()" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(1,upper)"/>
+      </div>${fieldAffixes}
+    </div>@if(showValue()){<output aria-hidden="true" class="vq-range-values"><span>{{display()[0]}}{{unit()}}</span><span>{{display()[1]}}{{unit()}}</span></output>}
+  </div>${fieldMessages}`
+})
+export class VqRangeSlider extends VqControl<VqRangeValue> implements FormValueControl<VqRangeValue>{
+  value=model<VqRangeValue>([0,100]);
+  minimum=input(0);maximum=input(100);step=input(1);showValue=input(true);unit=input('');
+  lowerLabel=input('');upperLabel=input('');
+  readonly low=computed(()=>Number.isFinite(this.minimum())?this.minimum():0);
+  readonly high=computed(()=>Number.isFinite(this.maximum())&&this.maximum()>=this.low()?this.maximum():Math.max(this.low(),100));
+  readonly increment=computed(()=>Number.isFinite(this.step())&&this.step()>0?this.step():1);
+  readonly display=computed<VqRangeValue>(()=>{const v=this.current();const a=this.snap(v?.[0]??this.low()),b=this.snap(v?.[1]??this.high());return a<=b?[a,b]:[b,a]});
+  protected binding(){return this.value;}
+  protected override committedValuesEqual(a:VqRangeValue,b:VqRangeValue){return a===b||!!a&&!!b&&Object.is(a[0],b[0])&&Object.is(a[1],b[1]);}
+  protected override validationIssue(value:VqRangeValue):VqValidationIssue|null{
+    const parent=super.validationIssue(value);if(parent)return parent;
+    if(!Array.isArray(value)||value.length!==2||!value.every(Number.isFinite))return issue("number","Enter two valid numbers.");
+    if(value[0]>value[1])return issue("custom","Minimum must not exceed maximum.");
+    return numericConstraint(value[0],this.low(),this.high(),this.increment())??numericConstraint(value[1],this.low(),this.high(),this.increment());
+  }
+  private snap(value:number):number{
+    const lo=this.low(),hi=this.high(),step=this.increment();
+    const v=Number.isFinite(value)?value:lo;
+    const maxIndex=Math.floor((hi-lo)/step+1e-10);
+    const index=Math.max(0,Math.min(maxIndex,Math.round((v-lo)/step)));
+    return Math.min(hi,Math.max(lo,Number((lo+index*step).toPrecision(15))));
+  }
+  position(value:number){return this.high()===this.low()?0:(value-this.low())/(this.high()-this.low())*100;}
+  edit(index:0|1,element:HTMLInputElement){
+    if(!this.blocked()){
+      const [a,b]=this.display(),v=this.snap(element.valueAsNumber);
+      const next:VqRangeValue=index===0?[Math.min(v,b),b]:[a,Math.max(v,a)];
+      if(!this.committedValuesEqual(next,this.current()))this.commit(next);
+    }
+    element.value=String(this.display()[index]);
+  }
+  trackPointer(event:PointerEvent,lower:HTMLInputElement,upper:HTMLInputElement){
+    if(this.blocked()||event.button!==0||event.target===lower||event.target===upper)return;
+    const host=event.currentTarget as HTMLElement;
+    const rail=host.querySelector('.vq-range-rail')!.getBoundingClientRect();
+    let fraction=rail.width?(event.clientX-rail.left)/rail.width:0;
+    if(getComputedStyle(host).direction==='rtl')fraction=1-fraction;
+    const v=this.snap(this.low()+Math.max(0,Math.min(1,fraction))*(this.high()-this.low()));
+    const [a,b]=this.display();const index:0|1=Math.abs(v-a)<Math.abs(v-b)||a===b&&v<a?0:1;
+    const target=index===0?lower:upper;target.value=String(v);target.focus();this.edit(index,target);
+  }
+}
 // Custom pickers always use a text editor. A native date/time input may open
 // its OS picker even with its indicator hidden (notably WebKit). Selecting
 // native mode instead renders only that native editor, never a custom panel.

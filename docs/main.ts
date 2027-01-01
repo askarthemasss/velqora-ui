@@ -21,7 +21,7 @@ import {
   VqCheckbox, VqCheckboxGroup,
   VqTextarea,
   VqNumber,
-  VqSlider,
+  VqSlider, VqRangeSlider,
   VqDate,
   VqTime,
   VqColor,
@@ -219,6 +219,24 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqSlider } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSlider, ReactiveFormsModule],\n  template: `<vq-slider label=\"Volume\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<number>(65, {nonNullable:true});\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqSlider } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSlider, FormField],\n  template: `<vq-slider label=\"Volume\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: 65 as number}));\n}",
       "import { Component, signal } from '@angular/core';\nimport { VqSlider } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqSlider, FormsModule],\n  template: `<vq-slider label=\"Volume\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: number = 65;\n}",
+    ],
+  },
+  {
+    name: "RangeSlider",
+    tag: "vq-range-slider",
+    label: "Budget",
+    init: [20, 80],
+    note: "Ordered two-thumb range with distinct accessible labels, keyboard and form ownership.",
+    key: "value",
+    type: "[number, number]",
+    options: false,
+    attr: 'label="Budget"',
+    examples: [
+      "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider],\n  template: `<vq-range-slider label=\"Budget\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry = signal<[number, number]>([20,80]);\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider],\n  template: `<vq-range-slider label=\"Budget\"\n    [(value)]=\"entry\" />`\n})\nexport class Example {\n  entry: [number, number] = [20,80];\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, ReactiveFormsModule],\n  template: `<vq-range-slider label=\"Budget\"\n    [formControl]=\"entry\" />`\n})\nexport class Example {\n  entry = new FormControl<[number, number]>([20,80], {nonNullable:true});\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, FormField],\n  template: `<vq-range-slider label=\"Budget\"\n    [formField]=\"fields.entry\" />`\n})\nexport class Example {\n  fields = form(signal({entry: [20,80] as [number, number]}));\n}",
+      "import { Component, signal } from '@angular/core';\nimport { VqRangeSlider } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n\n@Component({\n  selector: 'app-example',\n  imports: [VqRangeSlider, FormsModule],\n  template: `<vq-range-slider label=\"Budget\"\n    [(ngModel)]=\"entry\" />`\n})\nexport class Example {\n  entry: [number, number] = [20,80];\n}",
     ],
   },
   {
@@ -690,7 +708,7 @@ const items = [
     VqCheckbox, VqCheckboxGroup,
     VqTextarea,
     VqNumber,
-    VqSlider,
+    VqSlider, VqRangeSlider,
     VqDate,
     VqTime,
     VqColor,
@@ -788,6 +806,10 @@ class Docs {
   vRatePlain = 2.5;
   vRateControl = new FormControl(2.5,{nonNullable:true});
   vRateForm = form(signal({entry:2.5}));
+  vRangeSlider=signal<[number,number]>([20,80]);
+  vRangeSliderPlain:[number,number]=[20,80];
+  vRangeSliderControl=new FormControl<[number,number]>([20,80],{nonNullable:true});
+  vRangeSliderForm=form(signal({entry:[20,80] as [number,number]}));
   vSlider = signal<number>(65);
   vSliderPlain: number = 65;
   vSliderControl = new FormControl<number>(65, { nonNullable: true });
