@@ -1036,7 +1036,7 @@
             [columns]="['Order']"
             [rows]="[]"
             emptyText="No open orders"
-          />} @case('Upload0'){<vq-upload accept=".txt,image/*" [multiple]="true" [maxCount]="3" [maxSizeBytes]="1048576" />}
+          />} @case('Table3'){<vq-table caption="Server result" dataMode="external" [totalRows]="55" [pageSize]="10" [page]="3" [columns]="['City','Seats']" [rows]="[{id:'b',City:'Dubai',Seats:3},{id:'a',City:'Chennai',Seats:12}]" [searchable]="true" [selectable]="true" [selectedIds]="['a','off-page']"/>} @case('Upload0'){<vq-upload accept=".txt,image/*" [multiple]="true" [maxCount]="3" [maxSizeBytes]="1048576" />}
 @case('Upload1'){<vq-upload [files]="[{id:'report',name:'report.txt',size:1024,status:'success'},{id:'photo',name:'photo.png',size:4096,status:'uploading',progress:45}]" />}
 @case('Upload2'){<vq-upload [readonly]="true" [files]="[{id:'a',name:'contract.pdf',size:2048,status:'success',removable:false}]" />}
 @case('Transfer0'){<vq-transfer [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Gamma'}]" [targetKeys]="['c']" />}

@@ -732,6 +732,11 @@ export const recipes: Record<
         '<vq-table caption="Orders" [columns]="[\'Order\']" [rows]="[]" emptyText="No open orders"  />',
       desc: "Customize the empty row for the current filter.",
     },
+    {
+      title: "Externally paged rows",
+      example: "<vq-table caption=\"Server result\" dataMode=\"external\" [totalRows]=\"55\" [pageSize]=\"10\" [page]=\"3\" [columns]=\"['City','Seats']\" [rows]=\"[{id:'b',City:'Dubai',Seats:3},{id:'a',City:'Chennai',Seats:12}]\" [searchable]=\"true\" [selectable]=\"true\" [selectedIds]=\"['a','off-page']\" />",
+      desc: "The application owns requests and supplies the already-filtered, sorted and paged response. The selection header changes eligible keys on the current page only.",
+    },
   ],
   Dialog: [
     {

@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { form, FormField, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, type VqTableRow, type VqTableQuery } from 'velqora-ui';
 
 @Component({
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqDate,VqDialog,VqTabs,VqStepper,VqSearch],
@@ -108,6 +108,16 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  <button id="reorder-cols" (click)="sortColumns.set(['name','city'])">Reorder columns</button>
  <button id="hide-city" (click)="sortColumns.set(['name'])">Hide city</button>
  <button id="restore-city" (click)="sortColumns.set(['city','name'])">Restore city</button>
+ <section id="external-table-fixture">
+ <vq-table id="external-table" caption="External page" [columns]="['name']" [rows]="externalRows()" dataMode="external" [totalRows]="externalTotal()" [loading]="externalBusy()" [(page)]="externalPage" [(pageSize)]="externalSize" [(filterText)]="externalFilter" [sortColumn]="externalSort()" [sortDirection]="externalDirection()" [searchable]="true" [selectable]="true" [(selectedIds)]="externalSelection" [rowSelectable]="eligible" (queryChanged)="recordQuery($event)" />
+ <button id="external-next-response" (click)="externalRows.set([{id:'d',name:'Delta'},{id:'e',name:'Epsilon',locked:true}])">Apply next page</button>
+ <button id="external-shrink" (click)="externalTotal.set(1)">Shrink total</button>
+ <button id="external-loading" (click)="externalBusy.set(!externalBusy())">Toggle loading</button>
+ <button id="external-reset" (click)="externalPage.set(9); externalSelection.set(['z'])">Set external page and selection</button>
+ <output id="external-selection">{{externalSelection().join(',')}}</output>
+ <output id="external-query">{{externalRequests()}}|{{lastExternalQuery()}}</output>
+ <output id="external-page-model">{{externalPage()}}</output>
+ </section>
  <vq-password id="skip-password" label="Skip password" tabindex="-1"/>
  <vq-select id="skip-select" label="Skip select" tabindex="-1" [options]="options" value="a" [clearable]="true" [searchable]="true"/>
  <vq-password id="bound-password" label="Bound password" [tabIndex]="passwordTab()"/>
@@ -224,6 +234,16 @@ class Consumer {
  intl=signal('');
  sortColumns=signal<readonly string[]>(['city','name']);
  sortRows=[{id:'a',city:'B',name:'First'},{id:'b',city:'A',name:'Second'}];
+ externalRows=signal<VqTableRow[]>([{id:'c',name:'Charlie',locked:true},{id:'b',name:'Beta'},{id:'a',name:'Alpha'}]);
+ externalTotal=signal(15);externalPage=signal(3);externalSize=signal(3);externalFilter=signal('');
+ externalSort=signal('name');externalDirection=signal<'ascending'|'descending'>('ascending');
+ externalSelection=signal<string[]>(['a','c','z']);externalBusy=signal(false);
+ externalRequests=signal(0);lastExternalQuery=signal('');
+ eligible=(row:VqTableRow)=>row['locked']!==true;
+ recordQuery(q:VqTableQuery){
+  this.externalRequests.update(n=>n+1);this.lastExternalQuery.set([q.filter,q.page,q.pageSize,q.sort?.column??'',q.sort?.direction??''].join('|'));
+  this.externalSort.set(q.sort?.column??'');this.externalDirection.set(q.sort?.direction??'ascending');
+ }
  passwordTab=signal(-1);dialogEscape=signal(true);
  panels=signal<readonly {label:string;content:string;disabled?:boolean}[]>([{label:'One',content:'First'},{label:'Two',content:'Second'}]);
  tab=signal(0);step=signal(0);tabEvents=signal(0);stepEvents=signal(0);finishEvents=signal(0);

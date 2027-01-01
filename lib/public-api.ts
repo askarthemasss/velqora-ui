@@ -3498,7 +3498,10 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 
 
 .vq-table{border:var(--b);border-radius:var(--r);background-color:var(--vq-surface,Canvas);font-size:.93em}
-.vq-table input{margin:8px;width:calc(100% - 16px)}
+.vq-table input[type=search]{margin:8px;width:calc(100% - 16px)}
+.vq-table .vq-row-select{display:inline-grid;place-items:center;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+.vq-table input[type=checkbox]{width:1.15em;height:1.15em;min-height:0;margin:0;padding:0;accent-color:var(--a);cursor:pointer}
+.vq-table input[type=checkbox]:disabled{cursor:default}
 .vq-table caption{padding:1em;font-size:1.05em}
 .vq-table th{background:var(--vq-table-header-bg,var(--wash));font-size:.9em}.vq-table th button{min-height:var(--_vq-target);min-width:var(--_vq-target);box-shadow:none}
 .vq-table tbody tr:hover{background:var(--wash)}
@@ -3629,13 +3632,15 @@ export class VqAccordion {
 }
 export type VqTableRow = { id: string } & Record<string, unknown>;
 export interface VqTableCellContext { $implicit: VqTableRow; column: string; value: unknown; }
+export interface VqTableSort { column: string; direction: "ascending" | "descending"; }
+export interface VqTableQuery { filter: string; page: number; pageSize: number; sort: VqTableSort | null; }
 
 @Component({
   selector: "vq-table",
   changeDetection: CD.OnPush,
   styles: [surface],
   imports: [forwardRef(() => VqPagination), NgTemplateOutlet],
-  template: `<div class="vq-table">
+  template: `<div class="vq-table" [attr.aria-busy]="loading() || null">
     @if (searchable()) {
       <input
         type="search"
@@ -3643,22 +3648,25 @@ export interface VqTableCellContext { $implicit: VqTableRow; column: string; val
         [attr.aria-label]="searchLabel() || (caption() ? 'Filter ' + caption() : 'Filter rows')"
         [value]="filterText()"
         #q
-        (input)="filterText.set(q.value); page.set(1)"
+        (input)="changeFilter(q.value)"
       />
     }
     <div class="vq-table-scroll"><table [attr.aria-label]="ariaLabel() || null">
       @if (caption()) { <caption>{{ caption() }}</caption> }
       <thead>
         <tr>
+          @if(selectable()){
+            <th scope="col"><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="selectPageLabel()" [checked]="pageSelected()" [indeterminate]="pageMixed()" [disabled]="loading() || !selectablePage().length" (change)="togglePage($event)" /></label></th>
+          }
           @for (c of columns(); track c) {
             <th
               scope="col"
               [attr.aria-sort]="
-                canSort(c) && key() === c ? (desc() ? 'descending' : 'ascending') : null
+                effectiveKey() === c ? (effectiveDesc() ? 'descending' : 'ascending') : null
               "
             >
               @if (canSort(c)) {
-                <button type="button" (click)="sort(c)">{{ headings()[c] ?? c }} {{ key() === c ? (desc() ? "↓" : "↑") : "↕" }}</button>
+                <button type="button" (click)="sort(c)">{{ headings()[c] ?? c }} {{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</button>
               } @else { {{ headings()[c] ?? c }} }
             </th>
           }
@@ -3667,6 +3675,9 @@ export interface VqTableCellContext { $implicit: VqTableRow; column: string; val
       <tbody>
         @for (row of displayed(); track row.id) {
           <tr>
+            @if(selectable()){
+              <td><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="rowSelectionLabel() + ' ' + row.id" [checked]="selectedSet().has(row.id)" [disabled]="loading() || !canSelectRow(row)" (change)="toggleRow(row,$event)" /></label></td>
+            }
             @for (c of columns(); track c) {
               <td>@if (cellTemplates()[c]; as cell) {
                 <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: row[c] }" />
@@ -3675,21 +3686,22 @@ export interface VqTableCellContext { $implicit: VqTableRow; column: string; val
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="columns().length">{{ emptyText() }}</td>
+            <td [attr.colspan]="columns().length + (selectable() ? 1 : 0)">{{ loading() ? loadingText() : emptyText() }}</td>
           </tr>
         }
       </tbody>
     </table></div>
+    @if(loading()){<small role="status">{{ loadingText() }}</small>}
     @if (effectivePageSize() > 0) {
       <footer>
-        @if (showRowCount()) { <small>{{ sorted().length }} {{ rowCountLabel() }}</small> }
+        @if (showRowCount()) { <small>{{ rowCount() }} {{ rowCountLabel() }}</small> }
         <vq-pagination
           [pages]="pageCount()"
           [page]="activePage()"
-          (pageChange)="page.set($event)"
+          (pageChange)="changePage($event)"
           [pageSize]="effectivePageSize()"
           [pageSizes]="pageSizes()"
-          (pageSizeChange)="pageSize.set($event); page.set(1)"
+          (pageSizeChange)="changePageSize($event)"
         />
       </footer>
     }
@@ -3705,7 +3717,48 @@ export class VqTable {
   sortableColumns = input<readonly string[]>();
   cellText = input<(value: unknown, row: VqTableRow, column: string) => string>();
   cellTemplates = input<Readonly<Record<string, TemplateRef<VqTableCellContext>>>>({});
-  sortChanged = output<{ column: string; direction: "ascending" | "descending" }>();
+  sortChanged = output<VqTableSort>();
+  /** External mode renders the already-paged caller rows in their supplied order. */
+  dataMode = input<"local" | "external">("local");
+  totalRows = input<number>();
+  loading = input(false);
+  loadingText = input("Loading rows…");
+  /** Optional inputs make the displayed sort state caller-controlled. */
+  sortColumn = input<string>();
+  sortDirection = input<"ascending" | "descending">();
+  queryChanged = output<VqTableQuery>();
+  selectable = input(false);
+  selectedIds = model<string[]>([]);
+  rowSelectable = input<(row: VqTableRow) => boolean>();
+  rowSelectionLabel = input("Select row");
+  selectPageLabel = input("Select rows on this page");
+  selectedSet = computed(() => new Set(this.selectedIds()));
+  selectablePage = computed(() => this.displayed().filter(row => this.canSelectRow(row)));
+  pageSelected = computed(() => this.selectablePage().length > 0 && this.selectablePage().every(row => this.selectedSet().has(row.id)));
+  pageMixed = computed(() => !this.pageSelected() && this.selectablePage().some(row => this.selectedSet().has(row.id)));
+  canSelectRow(row: VqTableRow): boolean { return this.rowSelectable()?.(row) ?? true; }
+  toggleRow(row: VqTableRow, event: Event) {
+    const control = event.target as HTMLInputElement;
+    if (!this.selectable() || this.loading() || !this.canSelectRow(row)) {
+      control.checked = this.selectedSet().has(row.id); return;
+    }
+    const keys = new Set(this.selectedIds());
+    if (control.checked) keys.add(row.id); else keys.delete(row.id);
+    this.selectedIds.set([...keys]);
+    control.checked = this.selectedSet().has(row.id);
+  }
+  togglePage(event: Event) {
+    const control = event.target as HTMLInputElement;
+    if (this.selectable() && !this.loading()) {
+      const keys = new Set(this.selectedIds());
+      for (const row of this.selectablePage()) {
+        if (control.checked) keys.add(row.id); else keys.delete(row.id);
+      }
+      this.selectedIds.set([...keys]);
+    }
+    control.checked = this.pageSelected();
+    control.indeterminate = this.pageMixed();
+  }
   showRowCount = input(true);
   rowCountLabel = input("rows");
   ariaLabel = input("");
@@ -3716,15 +3769,21 @@ export class VqTable {
   effectivePageSize = computed(() =>
     Number.isFinite(this.pageSize()) ? Math.max(0, Math.floor(this.pageSize())) : 0,
   );
+  rowCount = computed(() => {
+    if (this.dataMode() === "local") return this.sorted().length;
+    const count = this.totalRows();
+    return count !== undefined && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : this.rows().length;
+  });
   pageCount = computed(() =>
     this.effectivePageSize() > 0
-      ? Math.max(1, Math.ceil(this.sorted().length / this.effectivePageSize()))
+      ? Math.max(1, Math.ceil(this.rowCount() / this.effectivePageSize()))
       : 1,
   );
   activePage = computed(() =>
     Number.isFinite(this.page()) ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page()))) : 1,
   );
   displayed = computed(() => {
+    if (this.dataMode() === "external") return this.rows();
     const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
     return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
@@ -3738,18 +3797,48 @@ export class VqTable {
       columns.includes(previous?.value ?? "") ? (previous?.value ?? "") : "",
   });
   desc = signal(false);
+  effectiveKey = computed(() => {
+    const key = this.sortColumn() ?? this.key();
+    return this.columns().includes(key) && this.canSort(key) ? key : "";
+  });
+  effectiveDesc = computed(() => this.sortDirection() === undefined ? this.desc() : this.sortDirection() === "descending");
+  private emitQuery(sort?: VqTableSort | null) {
+    this.queryChanged.emit({
+      filter: this.filterText(),
+      page: this.activePage(),
+      pageSize: this.effectivePageSize(),
+      sort: sort === undefined ? (this.effectiveKey() ? {column:this.effectiveKey(),direction:this.effectiveDesc()?"descending":"ascending"} : null) : sort,
+    });
+  }
+  changeFilter(value: string) {
+    this.filterText.set(value);
+    this.page.set(1);
+    this.emitQuery();
+  }
+  changePage(value: number) {
+    this.page.set(value);
+    this.emitQuery();
+  }
+  changePageSize(value: number) {
+    this.pageSize.set(value); this.page.set(1); this.emitQuery();
+  }
   canSort(c: string): boolean {
     return this.sortable() && (this.sortableColumns()?.includes(c) ?? true);
   }
   sort(c: string) {
     if (!this.canSort(c) || !this.columns().includes(c)) return;
-    this.desc.set(this.key() === c && !this.desc());
+    const descending = this.effectiveKey() === c && !this.effectiveDesc();
+    this.desc.set(descending);
     this.key.set(c);
-    this.sortChanged.emit({ column: c, direction: this.desc() ? "descending" : "ascending" });
+    const sort: VqTableSort = { column: c, direction: descending ? "descending" : "ascending" };
+    if(this.dataMode() === "external") this.page.set(1);
+    this.sortChanged.emit(sort);
+    this.emitQuery(sort);
   }
   sorted = computed(() => {
-    const k = this.key(),
-      dir = this.desc() ? -1 : 1;
+    if (this.dataMode() === "external") return this.rows();
+    const k = this.effectiveKey(),
+      dir = this.effectiveDesc() ? -1 : 1;
     const q = this.searchable() ? this.filterText().toLowerCase().trim() : "";
     const data = q
       ? this.rows().filter((r) =>
