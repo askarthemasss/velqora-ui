@@ -375,3 +375,5 @@ Candidate additions: [Upload](https://velqora-docs.pages.dev/components/upload/)
 ### Server-controlled table data
 
 Set `dataMode="external"`, `[totalRows]="total"`, `[(page)]="page"` and `[(pageSize)]="size"`; bind `[rows]` to only the returned page. No local filtering, sorting or slicing is performed. Handle `(queryChanged)` to fetch a page (cancel outdated requests), `[loading]` while fetching, and optional `[sortColumn]` / `[sortDirection]` to reflect the applied sort. `[selectable]="true"` and `[(selectedIds)]="selected"` keep stable keys as pages change. Header selection affects only the visible eligible page. Set `[rowSelectable]` to protect rows. A smaller total clamps displayed page controls without echoing a programmatic write; the table suppresses stale page rows and emits pageInvalidated once per invalid request/valid target pair after loading settles. Use that event to request the replacement page and update the owner model.
+
+Further: [Driver-neutral component test harness](engineering/testing-harness.md).
