@@ -154,6 +154,15 @@ try {
       assert.deepEqual((await host.locator('.vq-chip').allTextContents()).map(x=>x.trim()),['Disabled','x']);
     }
     await p.waitForFunction(()=>document.querySelector('#retained-state')?.textContent==='c,x|c,x|c,x|c,x|1');
+    // A rejecting CVA subscriber writes a fresh, logically equal array.
+    // It must not emit accepted committed/cleared events.
+    const rollback=p.locator('#retained-rollback');
+    await rollback.getByRole('button',{name:'Clear',exact:true}).click();
+    await p.waitForFunction(()=>document.querySelector('#retained-rollback .vq-trigger')?.innerText.includes('3 selected'));
+    await p.waitForFunction(()=>document.querySelector('#rollback-clear-state')?.textContent==='a,c,x|0|0');
+    await p.locator('#allow-rollback-clear').click();
+    await rollback.getByRole('button',{name:'Clear',exact:true}).click();
+    await p.waitForFunction(()=>document.querySelector('#rollback-clear-state')?.textContent==='c,x|1|1');
     const retained=p.locator('#retained-direct');
     await retained.locator('.vq-trigger').click();
     await retained.getByRole('button',{name:'Select matches'}).click();

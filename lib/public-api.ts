@@ -1372,6 +1372,10 @@ export class VqMultiSelect
       this.updateSelection([...this.selected()].filter(k => k !== id));
   }
 
+  protected override committedValuesEqual(before: string[], after: string[]): boolean {
+    return Object.is(before, after) || (Array.isArray(before) && Array.isArray(after) &&
+      before.length === after.length && before.every((key, i) => key === after[i]));
+  }
   value = model<string[]>([]);
   protected binding() {
     return this.value;

@@ -192,6 +192,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
    <vq-multi-select id="retained-reactive" label="Reactive protected selections" [options]="remoteOptions()" [formControl]="retainedReactive" [clearable]="true"/>
    <vq-multi-select id="retained-template" label="Template protected selections" [options]="remoteOptions()" [(ngModel)]="retainedTemplate" [clearable]="true"/>
    <vq-multi-select id="retained-signal" label="Signal protected selections" [options]="remoteOptions()" [formField]="retainedField.keys" [clearable]="true"/>
+   <vq-multi-select id="retained-rollback" label="Rejected protected selections" [options]="remoteOptions()" [formControl]="retainedRollback" [clearable]="true" (committed)="rollbackCommits.update(n=>n+1)" (cleared)="rollbackClears.update(n=>n+1)"/>
+   <button id="allow-rollback-clear" (click)="rejectClear.set(false)">Allow clear</button>
+   <output id="rollback-clear-state">{{retainedRollback.value.join(',')}}|{{rollbackCommits()}}|{{rollbackClears()}}</output>
    <button id="allow-unavailable" (click)="allowUnavailable.set(true)">Allow unavailable removal</button>
    <button id="remote-page" (click)="remoteOptions.set([{id:'x',label:'Previously unavailable'},{id:'c',label:'Disabled',disabled:true}])">Replace remote page</button>
    <button id="retained-reset" (click)="retainedReactive.reset([]); retainedData.set({keys:[]}); retainedTemplate=[]; retainedDirect.set([])">Reset all models</button>
@@ -218,6 +221,7 @@ class Consumer {
   this.check.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.check.setValue(false,{emitEvent:false});});
   this.toggle.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.toggle.setValue(false,{emitEvent:false});});
   this.area.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.area.setValue('safe-area',{emitEvent:false});});
+  this.retainedRollback.valueChanges.subscribe(()=>{if(this.rejectClear())this.retainedRollback.setValue(['a','c','x'],{emitEvent:false});});
   this.radio.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.radio.setValue('a',{emitEvent:false});});
  }
  direct=signal('direct');ngmodel='classic';
@@ -258,6 +262,7 @@ class Consumer {
  choiceValues=signal<string[]>(["a","b"]);choiceChips=signal(true);
  remoteOptions=signal(this.options);allowUnavailable=signal(false);retainedDirect=signal(['a','c','x']);
  retainedReactive=new FormControl(['a','c','x'],{nonNullable:true});retainedTemplate=['a','c','x'];
+ retainedRollback=new FormControl(['a','c','x'],{nonNullable:true});rejectClear=signal(true);rollbackCommits=signal(0);rollbackClears=signal(0);
  retainedData=signal({keys:['a','c','x']});retainedField=form(this.retainedData);retainedClears=signal(0);
 }
 bootstrapApplication(Consumer);
