@@ -1698,7 +1698,7 @@ export const api: Record<string,string[]> = {
     "variant: import(\"@angular/core\").InputSignal<VqTabVariant> = input<VqTabVariant>(\"line\");"
   ],
   "Stepper": [
-    "items = input.required<readonly VqPanel[]>();",
+    "items = input.required<readonly VqStep[]>();",
     "step = model(0);",
     "linear = input(true);",
     "blocked = input(false);",
@@ -1708,7 +1708,12 @@ export const api: Record<string,string[]> = {
     "backLabel = input(\"Back\");",
     "finishLabel = input(\"Finish\");",
     "showNumbers = input(true);",
-    "showNavigation = input(true);"
+    "showNavigation = input(true);",
+    "orientation=input<'horizontal'|'vertical'>('horizontal');",
+    "optionalLabel=input('Optional');",
+    "completedLabel=input('Completed');",
+    "pendingLabel=input('Checking…');",
+    "invalidLabel=input('Needs attention');"
   ],
   "SnackBar": [
     "open = model(false);",

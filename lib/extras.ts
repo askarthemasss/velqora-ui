@@ -274,6 +274,15 @@ export class VqTabs {
   }
 }
 
+/** Individual step metadata is owned by the caller; optional state defaults remain compatible. */
+export interface VqStep extends VqPanel {
+  id?:string;
+  completed?:boolean;
+  optional?:boolean;
+  valid?:boolean;
+  pending?:boolean;
+  editable?:boolean;
+}
 @Component({
   selector: "vq-stepper",
   changeDetection: CD.OnPush,
@@ -308,6 +317,12 @@ export class VqTabs {
         color: var(--vq-on-accent, white);
         background: var(--accent);
       }
+      .vq-steps.vertical{flex-direction:column;align-items:stretch}
+      .vq-steps.vertical button{width:100%;text-align:start}
+      .vq-step-label{display:grid;text-align:start;min-width:0;overflow-wrap:anywhere}
+      .vq-step-status{font-size:.75em;font-weight:450;opacity:.85}
+      .vq-steps [data-completed=true] b{background:var(--wash);color:var(--vq-accent-text,var(--accent))}
+      .vq-step-message{font-size:.85em}
       footer {
         display: flex;
         justify-content: space-between;
@@ -318,17 +333,17 @@ export class VqTabs {
     `,
   ],
   template:
-    `<ol class="vq-steps" [attr.aria-label]="label()">
-@for(item of items();track $index){<li><button type="button" [disabled]="item.disabled||($index>active()&&(linear()||blocked()))" [attr.aria-current]="active()===$index?'step':null" (click)="step.set($index)" [attr.title]="item.tooltip || null">@if(item.icon || showNumbers()){<b aria-hidden="true">{{item.icon || ($index+1)}}</b>}{{item.label}}</button></li>}
-</ol>@if(active()>=0){<section class="vq-content" aria-live="polite">` +
+    `<ol #header class="vq-steps" [class.vertical]="orientation()==='vertical'" [attr.aria-label]="label()" (keydown)="move($event,header)">
+@for(item of items();track item.id||$index){<li><button type="button" [disabled]="!canNavigate($index)" [attr.aria-current]="active()===$index?'step':null" [attr.data-completed]="completed($index)" [attr.aria-label]="headerLabel($index)" (click)="navigate($index)" [attr.title]="item.tooltip || null">@if(item.icon || showNumbers()){<b aria-hidden="true">{{item.icon || (completed($index)?'✓':$index+1)}}</b>}<span class="vq-step-label">{{item.label}}@if(item.optional){<span class="vq-step-status">{{optionalLabel()}}</span>}@if(item.pending){<span class="vq-step-status">{{pendingLabel()}}</span>}</span></button></li>}
+</ol>@if(active()>=0){<section class="vq-content" aria-live="polite" [attr.aria-busy]="items()[active()].pending||null">` +
     panel +
     `</section>
-@if(showNavigation()){<footer><button type="button" [disabled]="before()<0" (click)="step.set(before())">{{backLabel()}}</button>
-<button type="button" class="vq-primary" [disabled]="blocked()" (click)="advance()">{{after()<0?finishLabel():nextLabel()}}</button></footer>}}`,
+@if(showNavigation()){<footer><button type="button" [disabled]="before()<0" (click)="navigate(before())">{{backLabel()}}</button>
+<button type="button" class="vq-primary" [disabled]="!canAdvance()" (click)="advance()">{{after()<0?finishLabel():nextLabel()}}</button></footer>}}`,
 })
 export class VqStepper {
   asTemplate = asTemplate;
-  items = input.required<readonly VqPanel[]>();
+  items = input.required<readonly VqStep[]>();
   step = model(0);
   linear = input(true);
   blocked = input(false);
@@ -339,6 +354,32 @@ export class VqStepper {
   finishLabel = input("Finish");
   showNumbers = input(true);
   showNavigation = input(true);
+  orientation=input<'horizontal'|'vertical'>('horizontal');
+  optionalLabel=input('Optional');
+  completedLabel=input('Completed');
+  pendingLabel=input('Checking…');
+  invalidLabel=input('Needs attention');
+  private visited=signal<ReadonlySet<string|number>>(new Set());
+  private key(i:number){return this.items()[i]?.id||i;}
+  completed(i:number){return this.items()[i]?.completed??this.visited().has(this.key(i));}
+  headerLabel(i:number){const item=this.items()[i];return [item.label,item.optional?this.optionalLabel():'',this.completed(i)?this.completedLabel():'',item.pending?this.pendingLabel():item.valid===false?this.invalidLabel():''].filter(Boolean).join(', ');}
+  canAdvance(){const item=this.items()[this.active()];return !!item&&!this.blocked()&&!item.pending&&(item.valid!==false||item.optional===true);}
+  canNavigate(i:number){
+    const item=this.items()[i];if(!item||item.disabled)return false;
+    const active=this.active();if(i===active)return true;
+    if(i<active)return item.editable!==false;
+    if(!this.canAdvance())return false;
+    return !this.linear()||this.items().slice(0,i).every((step,index)=>step.disabled||step.optional||this.completed(index));
+  }
+  navigate(i:number){if(this.canNavigate(i))this.step.set(i);}
+  move(event:KeyboardEvent,root:HTMLElement){
+    const buttons=Array.from(root.querySelectorAll<HTMLButtonElement>('button:enabled'));
+    const vertical=this.orientation()==='vertical';const rtl=getComputedStyle(root).direction==='rtl';
+    const prev=vertical?'ArrowUp':rtl?'ArrowRight':'ArrowLeft';const next=vertical?'ArrowDown':rtl?'ArrowLeft':'ArrowRight';
+    if(!buttons.length||![prev,next,'Home','End'].includes(event.key))return;
+    const index=buttons.indexOf(event.target as HTMLButtonElement);if(index<0)return;
+    event.preventDefault();buttons[event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key===prev?-1:1)+buttons.length)%buttons.length].focus();
+  }
   active = computed(() => activeIndex(this.items(), this.step()));
   // Report the same effective index to the bound model as the visible panel.
   private readonly reconcile = effect(() => {
@@ -348,14 +389,16 @@ export class VqStepper {
   before = computed(() =>
     this.items()
       .slice(0, this.active())
-      .map((x) => !x.disabled)
+      .map((x) => !x.disabled&&x.editable!==false)
       .lastIndexOf(true),
   );
   after = computed(() =>
     this.items().findIndex((x, i) => !x.disabled && i > this.active()),
   );
   advance() {
-    if (this.blocked() || this.active() < 0) return;
+    if (!this.canAdvance()) return;
+    const active=this.active();
+    if(this.items()[active].valid!==false){this.visited.update(values=>new Set([...values,this.key(active)]));}
     if (this.after() < 0) this.finished.emit();
     else this.step.set(this.after());
   }

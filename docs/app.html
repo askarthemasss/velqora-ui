@@ -1239,6 +1239,8 @@
 @case('Stepper0'){<vq-stepper [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper1'){<vq-stepper [linear]="false" finishLabel="Publish" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
 @case('Stepper2'){<vq-stepper [blocked]="true" [items]="[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]" />}
+@case('Stepper3'){<vq-stepper [items]="[{id:'account',label:'Account',content:'Enter account details',valid:false},{id:'optional',label:'Preferences',content:'Optional preferences',optional:true},{id:'review',label:'Review',content:'Check details'}]" />}
+@case('Stepper4'){<vq-stepper orientation="vertical" [items]="[{id:'a',label:'Profile',content:'Ready',completed:true},{id:'b',label:'Preferences',content:'Optional',optional:true},{id:'c',label:'Review',content:'Check details'}]" />}
 @case('Skeleton0'){<vq-skeleton shape="text" [lines]="4" width="320px" height="1rem" />}
 @case('Skeleton1'){<vq-skeleton shape="circle" width="48px" [animated]="false" [decorative]="true" />}
 @case('Skeleton2'){<vq-skeleton shape="rect" width="260px" height="100px" radius="16px" tone="#94a3b8" controlClass="brand-placeholder" />}

@@ -634,6 +634,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       )
     );
   if (key === "items" && name === "Menu") return objects && value.every(v=>keys(v,["id","label","disabled","icon"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalBool(v,"disabled") && optionalString(v,"icon")) && new Set(value.map(v=>v.id)).size===value.length;
+  if(key==="items"&&name==="Stepper")return objects&&value.every(v=>keys(v,["id","label","content","disabled","icon","tooltip","completed","optional","valid","pending","editable"])&&typeof v.label==="string"&&typeof v.content==="string"&&["id","icon","tooltip"].every(k=>optionalString(v,k))&&["disabled","completed","optional","valid","pending","editable"].every(k=>optionalBool(v,k)))&&new Set(value.filter(v=>v.id!==undefined).map(v=>v.id)).size===value.filter(v=>v.id!==undefined).length;
   if (key === "items")
     return (
       objects &&

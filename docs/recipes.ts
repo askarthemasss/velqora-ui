@@ -1067,6 +1067,8 @@ export const recipes: Record<
         "<vq-stepper [blocked]=\"true\" [items]=\"[{label:'Profile',content:'Edit your personal details.'},{label:'Team',content:'Invite a teammate.'},{label:'Review',content:'Check your settings.'}]\" />",
       desc: "A blocked step prevents forward movement.",
     },
+    {title:"Per-step validation",example:`<vq-stepper [items]="[{id:'account',label:'Account',content:'Enter account details',valid:false},{id:'optional',label:'Preferences',content:'Optional preferences',optional:true},{id:'review',label:'Review',content:'Check details'}]" />`,desc:"Caller owns each step validity, pending and completion state. Invalid required steps cannot advance."},
+    {title:"Vertical steps",example:`<vq-stepper orientation="vertical" [items]="[{id:'a',label:'Profile',content:'Ready',completed:true},{id:'b',label:'Preferences',content:'Optional',optional:true},{id:'c',label:'Review',content:'Check details'}]" />`,desc:"Keyboard navigation follows logical orientation; Enter activates an available step."},
   ],
   SnackBar: [
     {

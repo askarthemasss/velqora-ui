@@ -4,7 +4,7 @@ import {
   VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon, VqSort,
   VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
   VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
-  type VqTableRow, type VqSortState,
+  type VqTableRow, type VqSortState, type VqStep,
   VqIconRegistry,
 } from 'velqora-ui';
 
@@ -98,6 +98,10 @@ import {
     <vq-tabs id="rtl-tabs" dir="rtl" [items]="rtlPanels" [(selected)]="rtlTab"/>
     <output id="rtl-tab">{{rtlTab()}}</output>
     <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
+    <vq-stepper id="validated-stepper" orientation="vertical" [items]="validatedSteps()" [(step)]="validatedStep" (finished)="stepFinishes.update(n=>n+1)"/>
+    <button id="validate-step" (click)="validateStep()">Validate</button>
+    <button id="pend-step" (click)="pendStep()">Toggle pending</button>
+    <output id="validated-step">{{validatedStep()}}|{{stepFinishes()}}</output>
     <output id="step">{{step()}}</output>
     <button id="snack-open" (click)="snack.set(true)">Open notification</button>
     <vq-snack-bar id="snack" [(open)]="snack" message="Saved" [duration]="0" dismissLabel="Close notice" dismissIcon="✕" (dismissed)="snackEvents.update(v=>v+1)"/>
@@ -137,6 +141,10 @@ class SurfaceTest {
   tab = signal(0);
   rtlPanels = [{label:'First',content:'First'},{label:'Unavailable',content:'Disabled',disabled:true},{label:'Second',content:'Second'},{label:'Third',content:'Third'}];
   rtlTab = signal(0);
+  validatedSteps=signal<VqStep[]>([{id:'a',label:'Account',content:'Required details',valid:false,pending:false},{id:'b',label:'Optional preferences',content:'May skip',optional:true,valid:false},{id:'c',label:'Review',content:'Final review',valid:true}]);
+  validatedStep=signal(0);stepFinishes=signal(0);
+  validateStep(){this.validatedSteps.update(items=>items.map((item,i)=>i===0?{...item,valid:true}:item));}
+  pendStep(){this.validatedSteps.update(items=>items.map((item,i)=>i===0?{...item,pending:!item.pending}:item));}
   step = signal(0);
   snack = signal(false);
   snackEvents = signal(0);
