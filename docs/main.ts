@@ -55,6 +55,7 @@ import {
   VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
+  VqUpload, VqTransfer,
 } from "velqora-ui";
 const items = [
   {
@@ -633,6 +634,8 @@ const items = [
       "import { Component, signal } from '@angular/core';\nimport { VqChips } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({\n  selector: 'app-example',\n  imports: [VqChips, FormsModule],\n  template: `<vq-chips\n    label=\"Topics\"\n    [maxTags]=\"5\"\n    [maxTagLength]=\"24\"\n    [(ngModel)]=\"entry\"\n  />`,\n})\nexport class Example {\n  entry: string[] = ['Angular'];\n}\n"
     ]
   },
+  {"name": "Upload", "tag": "vq-upload", "note": "Choose or drop files locally, with accept/size/count checks, removal and caller-owned progress/status. No request is made by the library; use the typed accepted event and a controlled files model to integrate your own transfer adapter.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqUpload, type VqUploadFile } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqUpload],template:`<vq-upload [(files)]=\"files\" accept=\".txt,image/*\" [multiple]=\"true\" [maxCount]=\"3\" [maxSizeBytes]=\"1048576\" (accepted)=\"onAccepted($event)\" />`})\nexport class Example { files=signal<readonly VqUploadFile[]>([]); onAccepted(entries:readonly VqUploadFile[]) { /* Pass entry.file to your explicitly chosen upload adapter; no network action in this example. */ } }"]},
+  {"name": "Transfer", "tag": "vq-transfer", "note": "Two searchable panes with native checkbox selection, filtered select-all, disabled items and controlled target/selection keys. Hidden selected items remain selected; the count shows all movable selections.", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqTransfer, type VqTransferItem, type VqTransferMove } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqTransfer],template:`<vq-transfer [items]=\"items\" [(targetKeys)]=\"target\" [(selectedKeys)]=\"selected\" (moved)=\"lastMove=$event\" />`})\nexport class Example {items:VqTransferItem[]=[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Blocked',disabled:true}]; target=signal<readonly string[]>(['b']); selected=signal<readonly string[]>([]); lastMove?:VqTransferMove;}"]},
   {"name": "Grid", "tag": "vq-grid", "note": "Responsive native grid using projected VqGridItem or data tiles. Six container-width breakpoints, spans and gap without DOM reorder.", "examples": ["import { Component } from '@angular/core';\nimport { VqGrid } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid],template:`<vq-grid [columns]=\"12\" [tiles]=\"[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]\" />`})\nexport class Example {}"]},
   {"name": "GridItem", "tag": "vq-grid-item", "note": "A child of VqGrid: responsive column spans, row spans, projected content. No standalone layout outside a parent grid.", "examples": ["import { Component } from '@angular/core';\nimport { VqGrid, VqGridItem } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqGrid, VqGridItem],template:`<vq-grid [columns]=\"12\"><vq-grid-item [responsive]=\"{xs:12,md:6}\">Main content</vq-grid-item><vq-grid-item [responsive]=\"{xs:12,md:6}\">Summary</vq-grid-item></vq-grid>`})\nexport class Example {}"]},
   {"name": "Toolbar", "tag": "vq-toolbar", "note": "Structured commands use arrow-key roving focus, RTL, disabled skip and native activation; projected actions retain their original keyboard semantics.", "examples": ["import { Component } from '@angular/core';\nimport { VqToolbar } from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqToolbar],template:`<vq-toolbar title=\"Editor\" ariaLabel=\"Edit commands\" appearance=\"bordered\" [commands]=\"[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]\" />`})\nexport class Example {}"]},
@@ -717,6 +720,7 @@ const items = [
     VqAutocomplete,
   VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
+  VqUpload, VqTransfer,
   ],
   templateUrl: "./app.html",
 })

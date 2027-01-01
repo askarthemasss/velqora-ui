@@ -489,7 +489,9 @@
           confirmLabel="Continue" title="Release notes"
           trigger="View release"
           >Your build is ready.</vq-dialog
-        >} @case('Grid'){<vq-grid [columns]="12" [tiles]="[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]" />}
+        >} @case('Upload'){<vq-upload accept=".txt,image/*" [multiple]="true" [maxCount]="3" [maxSizeBytes]="1048576" />}
+@case('Transfer'){<vq-transfer [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Blocked',disabled:true}]" [targetKeys]="['b']" />}
+@case('Grid'){<vq-grid [columns]="12" [tiles]="[{id:'a',label:'Overview',span:6},{id:'b',label:'Activity',span:6}]" />}
 @case('GridItem'){<vq-grid [columns]="12"><vq-grid-item [responsive]="{xs:12,md:6}">Main content</vq-grid-item><vq-grid-item [responsive]="{xs:12,md:6}">Summary</vq-grid-item></vq-grid>}
 @case('Toolbar'){<vq-toolbar title="Editor" ariaLabel="Edit commands" appearance="bordered" [commands]="[{id:'undo',label:'Undo',icon:'↶',iconOnly:true},{id:'bold',label:'Bold',pressed:true},{id:'save',label:'Save'}]" />}
 @case('PageHeader'){<vq-page-header title="Deployment" subtitle="Settings and policy" [headingLevel]="2" [bordered]="true" [showBack]="true" />}
@@ -1034,7 +1036,13 @@
             [columns]="['Order']"
             [rows]="[]"
             emptyText="No open orders"
-          />} @case('Grid0'){<vq-grid [tiles]="[{id:'a',label:'Overview',responsive:{xs:24,md:12}},{id:'b',label:'Activity',responsive:{xs:24,md:12}}]" />}
+          />} @case('Upload0'){<vq-upload accept=".txt,image/*" [multiple]="true" [maxCount]="3" [maxSizeBytes]="1048576" />}
+@case('Upload1'){<vq-upload [files]="[{id:'report',name:'report.txt',size:1024,status:'success'},{id:'photo',name:'photo.png',size:4096,status:'uploading',progress:45}]" />}
+@case('Upload2'){<vq-upload [readonly]="true" [files]="[{id:'a',name:'contract.pdf',size:2048,status:'success',removable:false}]" />}
+@case('Transfer0'){<vq-transfer [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Gamma'}]" [targetKeys]="['c']" />}
+@case('Transfer1'){<vq-transfer [items]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" [targetKeys]="['b']" [targetDisabled]="true" />}
+@case('Transfer2'){<vq-transfer density="compact" [searchable]="false" emptySourceText="No available projects" emptyTargetText="No assigned projects" />}
+@case('Grid0'){<vq-grid [tiles]="[{id:'a',label:'Overview',responsive:{xs:24,md:12}},{id:'b',label:'Activity',responsive:{xs:24,md:12}}]" />}
 @case('Grid1'){<vq-grid [columns]="12"><vq-grid-item [span]="8">Main content</vq-grid-item><vq-grid-item [span]="4">Summary</vq-grid-item></vq-grid>}
 @case('Grid2'){<vq-grid [columns]="2" [rowHeight]="56" [tiles]="[{id:'a',label:'Tall',span:1,rowSpan:2},{id:'b',label:'Upper',span:1},{id:'c',label:'Lower',span:1}]" />}
 @case('GridItem0'){<vq-grid [columns]="12"><vq-grid-item [responsive]="{xs:12,md:6}">Overview</vq-grid-item><vq-grid-item [responsive]="{xs:12,md:6}">Activity</vq-grid-item></vq-grid>}

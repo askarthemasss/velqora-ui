@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 64);
+  assert.equal(components.length, 66);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -161,6 +161,52 @@ try {
     if (["Input", "Number", "Time", "Select"].includes(name))
       assert.equal(await page.locator(".tabs button").count(), 5);
   }
+  await goto("Upload");
+  // Selection uses a real File and never embeds bytes in copied metadata.
+  // Duplicate comparison after both an unrelated edit and descriptor edit
+  // proves the current preview retains File identity instead of a JSON clone.
+  await findInput("files");
+  await builder.locator("#custom-files").fill("[]");
+  await stage.locator(".vq-upload-row").waitFor({state:"detached"});
+  const dropLocalFile=async()=>stage.locator(".vq-upload-drop").evaluate(e=>{
+    const dataTransfer=new DataTransfer();dataTransfer.items.add(new File(["DO-NOT-COPY-SECRET-CONTENTS"],"local.txt",{type:"text/plain",lastModified:42}));
+    e.dispatchEvent(new DragEvent("drop",{dataTransfer,bubbles:true,cancelable:true}));
+  });
+  await dropLocalFile();
+  await stage.getByText("local.txt",{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes("local.txt"));
+  const fileMeta=JSON.parse(await builder.locator("#custom-files").inputValue());
+  assert.equal(fileMeta.length,1);
+  assert.equal(fileMeta[0].name,"local.txt");
+  assert.equal(Object.hasOwn(fileMeta[0],"file"),false);
+  assert.doesNotMatch(await code.innerText(),/DO-NOT-COPY-SECRET-CONTENTS|lastModified/);
+  await findInput("chooseLabel");await builder.locator("#custom-chooseLabel").fill("Attach documents");
+  await stage.getByRole("button",{name:"Attach documents"}).waitFor();
+  await findInput("files");
+  fileMeta[0].status="uploading";fileMeta[0].progress=42;
+  await builder.locator("#custom-files").fill(JSON.stringify(fileMeta));
+  await stage.locator("progress[value='42']").waitFor();
+  await dropLocalFile();
+  await stage.getByText("This file is already selected.",{exact:false}).waitFor();
+  assert.equal(await stage.locator(".vq-upload-row").count(),1);
+  assert.match(await capture("Upload"),/local.txt/);
+  // A File-shaped JSON object is not a File and must not be accepted.
+  await builder.locator("#custom-files").fill(JSON.stringify([{...fileMeta[0],file:{name:"spoofed"}}]));
+  await builder.getByRole("alert").filter({hasText:"Enter valid JSON"}).waitFor();
+  assert.equal(await stage.locator(".vq-upload-row").count(),1);
+  await stage.getByRole("button",{name:"Remove local.txt"}).click();
+  await stage.locator(".vq-upload-row").waitFor({state:"detached"});
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes('[files]="[]"'));
+  await goto("Transfer");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("moved");
+  const sourcePane=stage.locator("fieldset").first();
+  await sourcePane.getByRole("checkbox",{name:"Alpha Project owner"}).check();
+  await stage.getByRole("button",{name:"Move selected to target"}).click();
+  await builder.getByRole("status").filter({hasText:"Last event: moved"}).waitFor();
+  await page.waitForFunction(()=>document.querySelector(".builder-code pre")?.textContent.includes("targetKeys")&&document.querySelector(".builder-code pre")?.textContent.includes("d"));
+  assert.equal(await stage.locator("fieldset").last().getByRole("checkbox",{name:"Alpha Project owner"}).count(),1);
+  assert.match(await capture("Transfer"),/\(moved\)=/);
+
   await goto("GridItem");
   const child = stage.locator("vq-grid > vq-grid-item");
   await child.waitFor();
@@ -887,6 +933,19 @@ bootstrapApplication(TestApp).catch(e=>console.error(e));`,
         .locator("app-example " + expected)
         .first()
         .waitFor({ state: "attached" });
+      if(name==="Upload" && i===copiedNames.lastIndexOf("Upload")){
+        const root=consumer.locator("app-example");
+        await root.getByText("local.txt",{exact:true}).waitFor();
+        assert.equal(await root.locator("progress[value='42']").count(),1);
+        // Standalone code is a metadata example, with no automatic request.
+        // Independently selecting a new file must still create a real row.
+        await root.locator("input[type=file]").setInputFiles({name:"second.txt",mimeType:"text/plain",buffer:Buffer.from("test")});
+        await root.getByText("second.txt",{exact:true}).waitFor();
+      }
+      if(name==="Transfer" && i===copiedNames.lastIndexOf("Transfer")){
+        await consumer.locator("app-example fieldset").last().getByRole("checkbox",{name:"Alpha Project owner"}).waitFor();
+      }
+
       if (name === "GridItem") {
         const grid=consumer.locator("app-example vq-grid > vq-grid-item");
         assert.equal(await grid.count(),1,"Copied GridItem must retain its grid parent");

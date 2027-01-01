@@ -56,6 +56,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
+  VqUpload, VqTransfer,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -78,6 +79,7 @@ import {
 const components: Record<string, Type<unknown>> = {
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
+  Upload:VqUpload,Transfer:VqTransfer,
   Grid:VqGrid,GridItem:VqGridItem,Toolbar:VqToolbar,PageHeader:VqPageHeader,Layout:VqLayout,
   Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree, TreeSelect:VqTreeSelect, Rate:VqRate, Statistic:VqStatistic, Tag:VqTag, Timeline:VqTimeline, Result:VqResult, Calendar:VqCalendar,
   Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
@@ -376,6 +378,7 @@ const components: Record<string, Type<unknown>> = {
       <p class="builder-foot">
         Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>.
         @if(invalidExample()) { For reactive, signal and template-driven form binding, see the separate examples below. }
+        @if(name()==="Upload"){ Selected file contents stay local; copied code contains metadata, not File objects. Use the accepted event in your application to handle real File objects. }
         Functions and Angular templates are covered in the API reference and advanced examples.
       </p>
     </section>
@@ -806,6 +809,7 @@ export class StudioCustomizer implements OnInit {
   private doc = inject(DOCUMENT);
   private ref?: ComponentRef<unknown>;
   private applied: Inputs = {};
+  private uploadFiles = new Map<string,File>();
   constructor() {
     effect(() => {
       const anchor = this.anchor(),
@@ -824,6 +828,7 @@ export class StudioCustomizer implements OnInit {
     this.anchor()?.clear();
     this.ref = undefined;
     this.applied = {};
+    this.uploadFiles.clear();
     const config = structuredClone(seeds[this.name()].inputs);
     this.config.set(config);
     this.query.set("");
@@ -862,7 +867,20 @@ export class StudioCustomizer implements OnInit {
           const field = this.fields().find(
             (f) => f.model && f.name + "Change" === out.templateName,
           );
-          if (field && this.name() !== "Password" && isLiteral(value)) {
+          if (field?.name==="files" && this.name()==="Upload" && Array.isArray(value)) {
+            // Never serialize native File objects to the clipboard/editor. Keep
+            // the original model for the actual preview and cache, and strip
+            // precisely the private file reference from code metadata.
+            const metadata=value.map(({file,...entry})=>entry);
+            if (isLiteral(metadata) && validJson("Upload","files",metadata)) {
+              this.uploadFiles.clear();
+              for (const entry of value) if (typeof File!=="undefined" && entry?.file instanceof File) this.uploadFiles.set(entry.id,entry.file);
+              this.ref?.setInput("files",value);
+              this.applied={...this.applied,files:metadata};
+              this.config.update(previous=>({...previous,files:metadata}));
+              this.drafts.update(previous=>{const next={...previous};delete next.files;return next;});
+            }
+          } else if (field && this.name() !== "Password" && isLiteral(value)) {
             // Synchronize Angular's ComponentRef input cache as well as the
             // editor. Otherwise restoring an earlier input can be skipped.
             this.ref?.setInput(field.name, value);
@@ -890,8 +908,18 @@ export class StudioCustomizer implements OnInit {
         inputs.has(key) &&
         (!Object.hasOwn(this.applied, key) || this.applied[key] !== val)
       )
-        this.ref.setInput(key, val);
+        if (this.name()==="Upload" && key==="files" && Array.isArray(val)) {
+          const matching=new Map<string,File>();
+          const descriptors=val.map(entry=>{
+            if(!entry || typeof entry!=="object" || Array.isArray(entry))return entry;
+            const file=typeof entry.id==="string"?this.uploadFiles.get(entry.id):undefined;
+            if(file && file.name===entry.name && file.size===entry.size && file.type===(entry.type??"")){matching.set(entry.id as string,file);return {...entry,file};}
+            return entry;
+          });
+          this.uploadFiles=matching;this.ref.setInput(key,descriptors);
+        } else this.ref.setInput(key, val);
     }
+    if(this.name()==="Upload" && !Object.hasOwn(config,"files"))this.uploadFiles.clear();
     this.applied = { ...config };
   }
   explicit(key: string) {
@@ -947,6 +975,8 @@ export class StudioCustomizer implements OnInit {
     });
   }
   number(field: Field, value: string) {
+    if(!value.trim() && this.name()==="Upload" && ["maxCount","maxSizeBytes"].includes(field.name)){this.remove(field.name);return;}
+    if(this.name()==="Upload" && ["maxCount","maxSizeBytes"].includes(field.name) && (!Number.isInteger(Number(value))||Number(value)<0)){this.invalid(field.name,"Enter a non-negative whole number.");return;}
     if (!value.trim() && field.name === "value" && this.name() === "Number") {
       this.set(field.name, null);
       return;

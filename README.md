@@ -80,7 +80,7 @@ In the search field, Enter chooses the first enabled match. Escape closes the pa
 
 ### Current quality candidate (not yet published)
 
-The interactive studio customizer uses the actual component API for all 54 component/directive pages. Change inputs, test the live preview, and copy the matching Angular markup or standalone TypeScript. Complete binding-mode and advanced examples, scoped CSS, validation and event handling are kept separately. Published npm install and the current candidate archive are deliberately distinguished.
+The interactive studio customizer uses the actual component API for all 66 component/directive pages. Change inputs, test the live preview, and copy the matching Angular markup or standalone TypeScript. Complete binding-mode and advanced examples, scoped CSS, validation and event handling are kept separately. Published npm install and the current candidate archive are deliberately distinguished.
 
 Desktop controls follow a coherent compact/regular/large density scale of 32/40/48 CSS px at a 16px root, respectively. Coarse-pointer controls use 48px by default; smaller icon actions remain accessible. Set density or scoped sizing tokens deliberately instead of shrinking text. See [quality and compatibility policy](QUALITY.md#density-and-responsive-review) for measurement, touch targets and release checks. Test application-specific field/button alignment and custom height overrides when upgrading.
 
@@ -365,3 +365,5 @@ The [Email Studio](https://velqora-docs.pages.dev/#Email) includes a complete co
 Both tooltip APIs support top, bottom, left, right, start and end. Left/right are physical; start/end follow reading direction. They try the preferred side, then alternative sides when the viewport is too small. Field help uses the same behavior via helpPosition.
 
 A trailing inline error glyph replaces the warning glyph when invalid; help remains available inside the field where there is a field surface (or beside a compact check/radio/range group). Set errorIcon, warningIcon or helpIcon to an empty string to hide individual glyphs without suppressing accessible messages. Required labels have a visual mark; error and warning text remain below and linked by aria-describedby. Nonempty malformed email literals show immediately in the default input validation mode; touched/submit/none, untouched empty and form-managed fields retain their own display policies. Email validity follows Angular Validators.email, not mail-server deliverability.
+
+Candidate additions: [Upload](https://velqora-docs.pages.dev/components/upload/) uses caller-owned File/status and no automatic network requests; [Transfer](https://velqora-docs.pages.dev/components/transfer/) keeps explicit checked and target IDs with accessible keyboard controls.

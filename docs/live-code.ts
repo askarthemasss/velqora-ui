@@ -22,6 +22,8 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Upload: {"inputs": {"multiple": true, "maxCount": 3, "accept": ".txt,image/*", "maxSizeBytes": 1048576, "files": [{"id": "report", "name": "report.txt", "size": 1024, "status": "success"}, {"id": "photo", "name": "photo.png", "size": 4096, "status": "uploading", "progress": 45}]}},
+  Transfer: {"inputs": {"items": [{"id": "a", "label": "Alpha", "description": "Project owner"}, {"id": "b", "label": "Beta"}, {"id": "c", "label": "Blocked", "disabled": true}, {"id": "d", "label": "Delta"}], "targetKeys": ["d"]}},
   Grid: {"inputs": {"columns": 12, "tiles": [{"id": "a", "label": "Overview", "span": 6}, {"id": "b", "label": "Activity", "span": 6}], "gapX": 12, "gapY": 12}},
   GridItem: {"inputs": {"span": 12, "responsive": {"xs": 12, "md": 6}, "rowSpan": 1}, "content": "Projected child content"},
   Toolbar: {"inputs": {"title": "Editor", "ariaLabel": "Edit commands", "appearance": "bordered", "commands": [{"id": "undo", "label": "Undo", "icon": "↶", "iconOnly": true}, {"id": "bold", "label": "Bold", "pressed": true}, {"id": "save", "label": "Save"}]}},
@@ -209,6 +211,7 @@ const enums: Record<string, string[]> = {
   VqCalendarView: ["month","year","multi-year"],
   VqCalendarSelectionMode: ["single","range"],
   VqTreeSelectionMode: ["none","single","multiple"],
+  VqOperationsDensity: ["compact","regular","large"],
   VqLayoutAlign: ["start","center","end","stretch"],
   VqToolbarDensity: ["compact","regular","large"],
   VqAvatarSize: ["small","regular","large"],
@@ -279,6 +282,9 @@ export function describeFields(name: string, declarations: string[]): Field[] {
       (literals.length >= 2 && !/number\s*\|/.test(generic)
         ? literals
         : undefined);
+    if (name==="Transfer" && ["targetKeys","selectedKeys"].includes(key)) {
+      fields.push({name:key,kind:"json",initial:[],required,model});continue;
+    }
     if (name === "Calendar" && key === "range") {
       fields.push({name:key,kind:"json",initial:{start:"",end:""},required,model});
       continue;
@@ -526,6 +532,9 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
   if (name === "Rate" && key === "tooltips") return list && value.every(v=>typeof v==="string");
   if (name === "Result" && key === "actions") return objects && unique(value) && value.every(v=>keys(v,["id","label","disabled","primary"]) && id(v) && typeof v.label==="string" && optionalBool(v,"disabled") && optionalBool(v,"primary"));
   if (name === "Timeline" && key === "items") return objects && unique(value) && value.every(v=>keys(v,["id","title","description","time","dateTime","tone","statusLabel","marker","position"]) && id(v) && typeof v.title==="string" && ["description","time","dateTime","statusLabel","marker"].every(k=>optionalString(v,k)) && (v.tone===undefined||["neutral","info","success","warning","error"].includes(String(v.tone))) && (v.position===undefined||["start","end"].includes(String(v.position))));
+  if(name==="Upload" && key==="files") return objects && unique(value) && value.every(v=>keys(v,["id","name","size","type","status","progress","message","removable"]) && id(v) && typeof v.name==="string" && typeof v.size==="number" && Number.isFinite(v.size) && v.size>=0 && optionalString(v,"type") && optionalString(v,"message") && optionalBool(v,"removable") && (v.status===undefined || ["pending","uploading","success","error"].includes(v.status)) && (v.progress===undefined || typeof v.progress==="number" && Number.isFinite(v.progress) && v.progress>=0 && v.progress<=100));
+  if(name==="Transfer" && key==="items")return objects && unique(value) && value.every(v=>keys(v,["id","label","description","disabled"]) && id(v) && typeof v.label==="string" && optionalString(v,"description") && optionalBool(v,"disabled"));
+  if(name==="Transfer" && ["targetKeys","selectedKeys"].includes(key))return list && value.every(v=>typeof v==="string") && new Set(value).size===value.length;
   if (name === "AvatarGroup" && key === "items") return objects && value.every(avatar) && unique(value);
   if (name === "Descriptions" && key === "items") return objects && unique(value) && value.every(v =>
     keys(v,["id","label","value","span"]) && id(v) && typeof v.label === "string" &&
@@ -714,6 +723,11 @@ export const friendlyName = (key: string) =>
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/^./, (c) => c.toUpperCase());
 const fieldDescriptions: Record<string, string> = {
+  files:"File metadata only. Actual files selected in the preview remain local and are never embedded in generated code. Editing matching metadata preserves the native File.",
+  maxSizeBytes:"Maximum bytes per file. Reset for no limit.",
+  maxCount:"Maximum file count. Reset for no limit.",
+  targetKeys:"IDs in the target pane. Unknown IDs are retained for asynchronously supplied items.",
+  selectedKeys:"Checked item IDs in either pane, including items hidden by filtering.",
   closeOnOutside: "Dismiss when the pointer is pressed outside the layer.",
   closeOnFocusOut: "Dismiss when keyboard focus leaves the trigger and panel.",
   closeOnConfirm: "Close after confirmation. Turn off for caller-managed asynchronous work and bind visible and pending.",
