@@ -1,17 +1,17 @@
 import { inject, Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
-  VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon,
+  VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon, VqSort,
   VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
   VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
-  type VqTableRow,
+  type VqTableRow, type VqSortState,
   VqIconRegistry,
 } from 'velqora-ui';
 
 @Component({
   selector: 'test-surface',
   imports: [
-    VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon,
+    VqButton, VqAccordion, VqTable, VqDialog, VqPagination, VqCard, VqBadge, VqIcon, VqSort,
     VqAlert, VqProgress, VqMeter, VqSpinner, VqDivider, VqKbd, VqBreadcrumb,
     VqTooltip,VqTooltipDirective, VqTabs, VqStepper, VqSnackBar,
   ],
@@ -40,6 +40,13 @@ import {
     <output id="page">{{page()}}</output>
     <vq-pagination id="rtl-pagination" dir="rtl" [pages]="10" [(page)]="rtlPage" [showPageSize]="false"/>
     <output id="rtl-page">{{rtlPage()}}</output>
+    <table id="sort-headers"><thead><tr>
+      <th scope="col" id="first-header"><vq-sort column="name" label="Name" [(state)]="sharedSort"/></th>
+      <th scope="col" id="second-header"><vq-sort column="amount" label="Amount" start="descending" [disableClear]="true" [(state)]="sharedSort"/></th>
+      <th scope="col" id="disabled-header"><vq-sort column="status" label="Status" [disabled]="true" [(state)]="sharedSort"/></th>
+    </tr></thead></table>
+    <output id="shared-sort">{{sharedSort()?.column}}|{{sharedSort()?.direction}}</output>
+    <button id="set-sort" (click)="sharedSort.set({column:'name',direction:'descending'})">Write sort state</button>
     <vq-icon id="named-icon" name="check" label="Completion" size="24px" color="#6241ba" [strokeWidth]="2.5"/>
     <vq-icon id="mirrored-icon" name="back" label="Go back" dir="rtl"/>
     <vq-icon id="custom-icon" name="app-diamond" label="Premium"/>
@@ -93,6 +100,7 @@ import {
   `,
 })
 class SurfaceTest {
+  sharedSort=signal<VqSortState|null>(null);
   private registry=inject(VqIconRegistry);
   rejectedIcon=signal(false);
   register(){

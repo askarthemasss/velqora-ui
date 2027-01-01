@@ -2,6 +2,8 @@ export const recipes: Record<
   string,
   { title: string; example: string; desc: string }[]
 > = {
+  Sort: [{title:"Three-state sort",example:'<vq-sort column="name" label="Name"/>',desc:'Activate to cycle ascending, descending and unsorted.'},{title:"Descending start",example:'<vq-sort column="amount" label="Amount" start="descending" [disableClear]="true"/>',desc:'Start descending and alternate without clearing.'}],
+
   FormField: [{title:"Native validation",example:'<vq-form-field label="Work email" hint="Use a valid address"><input #vqField type="email" required/></vq-form-field>',desc:'The projected native field exposes its validity. Edit or blur to see the error and correct it.'},{title:"Prefix and suffix",example:'<vq-form-field label="Budget" hint="Monthly amount"><span vqPrefix>$</span><input #vqField type="number" min="0"/><span vqSuffix>USD</span></vq-form-field>',desc:'Project affixes around a real native editor.'}],
 
   Icon: [{title:"Accessible status icon",example:'<vq-icon name="check" label="Completed" size="1.5rem" />',desc:'Supply a label for a meaningful standalone icon.'},{title:"RTL-aware navigation",example:'<div dir="rtl"><vq-icon name="back" label="Go back" /></div>',desc:'Directional built-in icons mirror in RTL unless explicitly disabled.'},{title:"Decorative icon",example:'<vq-button><vq-icon name="download" [decorative]="true"/>Download report</vq-button>',desc:'Keep the button accessible name on the button; the projected icon is decorative.'}],

@@ -22,6 +22,7 @@ const panels = [
   { label: "Review", content: "Check your settings." },
 ];
 export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
+  Sort: {inputs:{column:"name",label:"Name",state:{column:"name",direction:"ascending"}}},
   FormField: {inputs:{label:"Project name",hint:"Use a short name",controlId:"sample-field"}},
   Icon: {inputs:{name:"check",label:"Completed",size:"1.5rem",color:"#6241ba"}},
   Upload: {"inputs": {"multiple": true, "maxCount": 3, "accept": ".txt,image/*", "maxSizeBytes": 1048576, "files": [{"id": "report", "name": "report.txt", "size": 1024, "status": "success"}, {"id": "photo", "name": "photo.png", "size": 4096, "status": "uploading", "progress": 45}]}},
@@ -509,6 +510,9 @@ export function validJson(
       )
     );
   }
+  if(name==="Sort" && key==="state")return value===null ||
+    (!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).every(k=>["column","direction"].includes(k))&&
+    "column" in value&&typeof value.column==="string"&&!!value.column&&"direction" in value&&["ascending","descending"].includes(String(value.direction)));
   const list = Array.isArray(value);
   const objects =
     list &&

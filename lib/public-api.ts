@@ -15,6 +15,7 @@ import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
+import { nextVqSort } from "./sort";
 import { controlDensity } from "./density";
 import { ModalLayer } from "./modal-layer";
 import { VqTooltipDirective } from "./enterprise";
@@ -3543,6 +3544,7 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-trail .vq-icon,.vq-alert .vq-icon{background:none;padding:0;color:inherit;display:inline-block}
 .vq-card-footer{margin-top:var(--vq-card-footer-gap,.8em)}.vq-card-footer:empty{display:none}
 .vq-table td{overflow-wrap:anywhere}.vq-table .vq-table-scroll{overflow:auto}
+.vq-table-sort-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 `;
 @Component({
@@ -3705,6 +3707,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
         }
       </tbody>
     </table></div>
+    <small class="vq-table-sort-live" aria-live="polite">{{sortAnnouncement()}}</small>
     @if(loading()){<small role="status">{{ loadingText() }}</small>}@else if(externalPageInvalid()){<small role="status">{{ pageOutOfRangeText() }}</small>}
     @if (effectivePageSize() > 0) {
       <footer>
@@ -3732,6 +3735,7 @@ export class VqTable {
   cellText = input<(value: unknown, row: VqTableRow, column: string) => string>();
   cellTemplates = input<Readonly<Record<string, TemplateRef<VqTableCellContext>>>>({});
   sortChanged = output<VqTableSort>();
+  sortAnnouncement=signal("");
   /** External mode renders the already-paged caller rows in their supplied order. */
   dataMode = input<"local" | "external">("local");
   totalRows = input<number>();
@@ -3857,12 +3861,14 @@ export class VqTable {
   }
   sort(c: string) {
     if (!this.canSort(c) || !this.columns().includes(c)) return;
-    const descending = this.effectiveKey() === c && !this.effectiveDesc();
+    const next = nextVqSort(this.effectiveKey()?{column:this.effectiveKey(),direction:this.effectiveDesc()?"descending":"ascending"}:null,c,"ascending",true)!;
+    const descending=next.direction==="descending";
     this.desc.set(descending);
     this.key.set(c);
     const sort: VqTableSort = { column: c, direction: descending ? "descending" : "ascending" };
     if(this.dataMode() === "external") this.page.set(1);
     this.sortChanged.emit(sort);
+    this.sortAnnouncement.set((this.headings()[c]??c)+", "+sort.direction);
     this.emitQuery(sort);
   }
   sorted = computed(() => {
@@ -4929,3 +4935,5 @@ export * from './operations';
 export * from "./icon";
 
 export * from "./form-field";
+
+export * from "./sort";
