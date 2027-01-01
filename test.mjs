@@ -374,7 +374,7 @@ try {
       await p.waitForTimeout(25);
       const el = p
         .locator(
-          ".sample input,.sample textarea,.sample select,.sample .vq-trigger",
+          ".sample input,.sample textarea,.sample select,.sample .vq-trigger,.sample [role=slider]",
         )
         .first();
       await el.waitFor();
@@ -432,6 +432,12 @@ try {
       if (hash === "#Chips") {
         await el.fill("Topic "+j);await el.press("Enter");
         await p.waitForFunction(n=>document.querySelector(".sample output")?.textContent.includes("Topic "+n),j);
+      }
+      if (hash === "#Rate") {
+        const slider=p.locator(".sample [role=slider]");
+        await slider.press("Home");await slider.press("ArrowUp");
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.trim()==="0.5");
+        assert.equal(await slider.getAttribute("aria-valuenow"),"0.5");
       }
       if (hash === "#TreeSelect") {
         await el.click();const tree=p.locator(".sample vq-tree-select");const popup=tree.getByRole("dialog");
