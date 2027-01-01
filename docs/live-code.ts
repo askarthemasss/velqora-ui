@@ -880,4 +880,11 @@ export const invalidExamples: Record<string, Inputs> = {
   Segmented: {required:true,value:""},
   Chips: {required:true,value:[]},
   TreeSelect: {required:true,value:[]},
+  DateRange:{required:true,value:["",""]},
+  TimeRange:{required:true,value:["",""]},
+  SelectionList:{required:true,value:[]},
+  MultiToggle:{required:true,value:[]},
+  Mention:{required:true,value:""},
+  Cascader:{required:true,value:[]},
+  FormField:{required:true},
 };

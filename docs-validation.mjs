@@ -5,8 +5,8 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(12000);
   const base=process.env.BASE||'http://localhost:4173';
-  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','CheckboxGroup','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate','TreeSelect'];
-  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',TreeSelect:'Required selection and correction',Rate:'Required rating',CheckboxGroup:'Required and correction'};
+  const cases=['Input','Select','MultiSelect','Radio','Switch','Checkbox','CheckboxGroup','Textarea','Number','Slider','Date','Time','Color','Password','Email','Search','Tel','Url','Month','Autocomplete','Segmented','Chips','Rate','TreeSelect','DateRange','TimeRange','RangeSlider','SelectionList','MultiToggle','Mention','Cascader','Otp','FormField'];
+  const exceptions={Number:'Out-of-range percentage',Email:'Invalid email and correction',Color:'Actual custom brand validation',Autocomplete:'Required and correction',Segmented:'Required choice',Chips:'Required tags and limit',TreeSelect:'Required selection and correction',Rate:'Required rating',CheckboxGroup:'Required and correction',DateRange:'Reversed dates',TimeRange:'Required and correction',RangeSlider:'Validation message',SelectionList:'Required and correction',MultiToggle:'Required and correction',Mention:'Required and correction',Cascader:'Required and correction',Otp:'Required and correction',FormField:'Required and correction'};
   let checks=0;
   for(const name of cases){
     await page.goto(base+'/#'+name);
@@ -26,6 +26,6 @@ try {
     console.log(name+': '+message);
     checks++;
   }
-  assert.equal(checks,24);
+  assert.equal(checks,cases.length);
   console.log(checks+' genuine validation recipes verified.');
 }finally{await browser.close();}

@@ -850,7 +850,7 @@
             errorText="Review this field"
           />} @case('DateRange2'){<vq-date-range label="Stay" [value]="['2026-12-28','2026-12-31']" [showRangeCalendar]="true" [firstDayOfWeek]="1"/>} @case('DateRange0'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
 @case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
-@case('TimeRange2'){<vq-time-range label="Shift" [value]="['08:00','16:15']" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
+@case('TimeRange2'){<vq-time-range label="Shift" [value]="['08:00','16:15']" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('TimeRange3'){<vq-time-range label="Shift" [required]="true" validationMode="always"/>} @case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
 @case('TimeRange1'){<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>}
 @case('RangeSlider3'){<vq-range-slider label="Vertical budget" [value]="[20,80]" orientation="vertical" [marks]="[{value:0,label:'0'},{value:50,label:'50'},{value:100,label:'100'}]" [step]="5"/>} @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
           @case('RangeSlider1'){<vq-range-slider label="Budget" [value]="[20,80]" [disabled]="true"/>}
@@ -1248,12 +1248,12 @@
 @case('VirtualList0'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="220" [overscan]="3"/>}
 @case('ReorderList2'){<vq-reorder-list [dragEnabled]="true" [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>} @case('ReorderList0'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>}
 @case('ReorderList1'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Locked boundary',disabled:true},{id:'c',label:'Third'}]"/>}
-@case('Cascader0'){<vq-cascader label="Location" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India'}]},{id:'eu',label:'Europe',children:[{id:'de',label:'Germany'}]}]" [value]="['asia','india']"/>}
+@case('Cascader2'){<vq-cascader label="Location" [required]="true" validationMode="always" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India'}]}]"/>} @case('Cascader0'){<vq-cascader label="Location" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India'}]},{id:'eu',label:'Europe',children:[{id:'de',label:'Germany'}]}]" [value]="['asia','india']"/>}
 @case('Cascader1'){<vq-cascader label="Location" [options]="[{id:'asia',label:'Asia',children:[{id:'india',label:'India',disabled:true}]}]" [required]="true" validationMode="always"/>}
-@case('Otp0'){<vq-otp label="Six digits" [length]="6" [required]="true"/>}
+@case('Otp3'){<vq-otp label="Code" [required]="true" validationMode="always"/>} @case('Otp0'){<vq-otp label="Six digits" [length]="6" [required]="true"/>}
 @case('Otp1'){<vq-otp label="Masked code" [length]="4" [mask]="true"/>}
 @case('Otp2'){<vq-otp label="Recovery code" [length]="8" [digitsOnly]="false" [uppercase]="true"/>}
-@case('NoticeHost0'){<button type="button" (click)="queueNotices()">Queue notifications</button><vq-notice-host/>} @case('Sort0'){<vq-sort column="name" label="Name"/>} @case('Sort1'){<vq-sort column="amount" label="Amount" start="descending" [disableClear]="true"/>} @case('FormField0'){<vq-form-field label="Work email" hint="Use a valid address"><input #vqField type="email" required/></vq-form-field>} @case('FormField1'){<vq-form-field label="Budget" hint="Monthly amount"><span vqPrefix>$</span><input #vqField type="number" min="0"/><span vqSuffix>USD</span></vq-form-field>} @case('Icon0'){<vq-icon name="check" label="Completed" size="1.5rem"/>} @case('Icon1'){<div dir="rtl"><vq-icon name="back" label="Go back"/></div>} @case('Icon2'){<vq-button><vq-icon name="download" [decorative]="true"/>Download report</vq-button>} @case('Badge0'){<vq-badge
+@case('NoticeHost0'){<button type="button" (click)="queueNotices()">Queue notifications</button><vq-notice-host/>} @case('Sort0'){<vq-sort column="name" label="Name"/>} @case('Sort1'){<vq-sort column="amount" label="Amount" start="descending" [disableClear]="true"/>} @case('FormField2'){<vq-form-field label="Email" [required]="true" validationMode="always"><input #vqField type="email" required/></vq-form-field>} @case('FormField0'){<vq-form-field label="Work email" hint="Use a valid address"><input #vqField type="email" required/></vq-form-field>} @case('FormField1'){<vq-form-field label="Budget" hint="Monthly amount"><span vqPrefix>$</span><input #vqField type="number" min="0"/><span vqSuffix>USD</span></vq-form-field>} @case('Icon0'){<vq-icon name="check" label="Completed" size="1.5rem"/>} @case('Icon1'){<div dir="rtl"><vq-icon name="back" label="Go back"/></div>} @case('Icon2'){<vq-button><vq-icon name="download" [decorative]="true"/>Download report</vq-button>} @case('Badge0'){<vq-badge
             style="--vq-accent: #14805b"
             [square]="true"
             tone="#147551"
@@ -1344,7 +1344,7 @@
 @case('TooltipDirective3'){<button type="button" vqTooltip="Previous page" vqTooltipPosition="left">Back</button>}
 @case('TooltipDirective4'){<button type="button" vqTooltip="Next page" vqTooltipPosition="right">Next</button>}
 @case('TooltipDirective5'){<button type="button" vqTooltip="Default top" vqTooltipPosition="top">Help</button>}
-@case('Mention0'){<vq-mention label="Message" [suggestions]="mentionSuggestions" [triggers]="['@','#']" placeholder="Type @ or #"/>}
+@case('Mention1'){<vq-mention label="Message" [required]="true" validationMode="always" [suggestions]="[{value:'alex',label:'Alex'}]"/>} @case('Mention0'){<vq-mention label="Message" [suggestions]="mentionSuggestions" [triggers]="['@','#']" placeholder="Type @ or #"/>}
 @case('Autocomplete5'){<vq-autocomplete label="Fruit" [requireSelection]="true" [suggestions]="[{value:'Apple',group:'Fruit',description:'Red'},{value:'Carrot',group:'Vegetable'}]" selectionErrorText="Choose an available item"/>}
 @case('Autocomplete0'){<vq-autocomplete label="Fruit" [suggestions]="[{value:'Apple'},{value:'Banana'},{value:'Cherry',disabled:true}]" placeholder="Search or enter a fruit" />}
 @case('Autocomplete1'){<vq-autocomplete label="Search customer" filterMode="external" [loading]="true" loadingText="Searching…" [suggestions]="[]" />}

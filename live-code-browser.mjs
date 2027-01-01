@@ -175,7 +175,7 @@ try {
     await goto(name);
     const markup = await capture(name);
     assert.ok(
-      markup.startsWith(name === "TooltipDirective" ? "<button" : "<vq-"),
+      markup.includes(name === "TooltipDirective" ? "<button" : "<vq-"+name.replace(/([a-z0-9])([A-Z])/g,"$1-$2").toLowerCase()),
       name + " missing markup",
     );
     if (["Input", "Number", "Time", "Select"].includes(name))
@@ -420,11 +420,12 @@ try {
     "Segmented",
     "Chips",
     "Rate",
+    "RangeSlider", "DateRange", "TimeRange", "Otp", "SelectionList", "MultiToggle", "Mention", "Cascader", "TreeSelect", "FormField",
   ];
   for (const name of fieldNames) {
     await goto(name);
     await builder.getByRole("button", { name: "Try invalid example" }).click();
-    const error = stage.locator(".vq-error").first();
+    const error = stage.locator("[role=alert]").first();
     await error.waitFor();
     assert.ok((await error.innerText()).trim(), name + " real error");
     assert.ok(
@@ -457,8 +458,23 @@ try {
       await stage.getByRole("slider").press("ArrowUp");
     } else if (name === "Chips") {
       const input=stage.locator("input");await input.fill("Angular");await input.press("Enter");
-    } else if (name === "CheckboxGroup") {
-      await stage.getByRole("checkbox",{name:"Development",exact:true}).check();
+    } else if (["CheckboxGroup","SelectionList","MultiToggle"].includes(name)) {
+      await stage.getByRole("checkbox",{name:/^Development(?: environment)?$/}).check();
+    } else if(name==="RangeSlider"){
+      await stage.getByRole("slider").first().press("Home");
+    } else if(name==="DateRange"||name==="TimeRange"){
+      const values=name==="DateRange"?["2026-12-29","2026-12-31"]:["08:00","17:00"];
+      const editors=stage.getByRole("textbox");await editors.nth(0).fill(values[0]);await editors.nth(0).press("Tab");await editors.nth(1).fill(values[1]);await editors.nth(1).press("Tab");
+    } else if(name==="Otp"){
+      await stage.locator("input").fill("123456");
+    } else if(name==="Mention"){
+      await stage.locator("textarea").fill("Hello");
+    } else if(name==="Cascader"){
+      await stage.getByRole("combobox").click();await stage.getByRole("option",{name:/Asia/}).click();await stage.getByRole("option",{name:/India/}).click();
+    } else if(name==="TreeSelect"){
+      await stage.getByRole("combobox").click();await stage.getByRole("treeitem",{name:"Documentation",exact:true}).click();
+    } else if(name==="FormField"){
+      await stage.locator("input").fill("Project");
     } else if (name === "Switch" || name === "Checkbox") {
       await stage.locator("input[type=checkbox]").check();
     } else {
@@ -497,7 +513,7 @@ try {
     await builder
       .getByRole("button", { name: "Valid example", exact: true })
       .click();
-    await stage.locator(".vq-error").waitFor({ state: "detached" });
+    await stage.locator("[role=alert]").waitFor({ state: "detached" });
   }
   await goto("Email");
   const email = stage.locator("input[type=email]");
