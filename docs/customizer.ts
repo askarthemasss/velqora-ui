@@ -166,7 +166,7 @@ const components: Record<string, Type<unknown>> = {
               </button>
             </div>
           }
-          <div class="builder-stage">
+          <div class="builder-stage" (click)="guardPreviewLink($event)">
             @if (name() === "TooltipDirective") {
               <button
                 type="button"
@@ -211,6 +211,7 @@ const components: Record<string, Type<unknown>> = {
                 }
               </select></label
             >
+            @if(previewNavigation()){<span role="status">{{previewNavigation()}}</span>}
             @if (latestEvent()) {
               <p role="status" class="event-message">
                 Last event: {{ latestEvent() }}
@@ -720,6 +721,8 @@ export class StudioCustomizer implements OnInit {
   fieldErrors = signal<Record<string, string>>({});
   event = signal("");
   latestEvent = signal("");
+  previewNavigation=signal("");
+  guardPreviewLink(event:MouseEvent){if(this.name()!=="Button"||!(event.target instanceof HTMLElement||event.target instanceof SVGElement))return;const link=(event.target as Element).closest("a[href]");if(link){event.preventDefault();this.previewNavigation.set("Would navigate to "+link.getAttribute("href"));}}
   feedback = signal("");
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
   groups = computed(() =>
@@ -865,6 +868,7 @@ export class StudioCustomizer implements OnInit {
     this.fieldErrors.set({});
     this.event.set("");
     this.latestEvent.set("");
+    this.previewNavigation.set("");
   }
   private apply(anchor: ViewContainerRef, type: Type<unknown>, config: Inputs) {
     // Removing an explicit input restores its real default (not undefined).
