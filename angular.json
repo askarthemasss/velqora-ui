@@ -71,6 +71,23 @@
         }
       }
     },
+    "checkbox-group-tests": {
+      "root": "tests/checkbox-group",
+      "sourceRoot": "tests/checkbox-group",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/checkbox-group/main.ts",
+            "tsConfig": "tests/checkbox-group/tsconfig.json",
+            "index": "tests/checkbox-group/index.html",
+            "outputPath": "dist/checkbox-group-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
     "surface-tests": {
       "root": "tests/surface",
       "sourceRoot": "tests/surface",
