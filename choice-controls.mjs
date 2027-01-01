@@ -140,6 +140,63 @@ try {
     await p.locator("#choice-toggle-chips").click();
     await multi.getByRole("button",{name:"Unselect Beta"}).click();
     await p.waitForFunction(()=>document.querySelector("#choice-multi-model").textContent==="");
+    // Closed selection trigger exposes its required/invalid/readonly state
+    // in the accessibility tree (not only on the temporary popup listbox).
+    const ax=await p.context().newCDPSession(p);
+    await ax.send("DOM.enable");await ax.send("Accessibility.enable");
+    const tree=await ax.send("DOM.getDocument");
+    async function nodeFor(selector){
+      const {nodeId}=await ax.send("DOM.querySelector",{nodeId:tree.root.nodeId,selector});
+      const {nodes}=await ax.send("Accessibility.getPartialAXTree",{nodeId,fetchRelatives:false});
+      return nodes[0];
+    }
+    const getProp=(node,name)=>node.properties?.find(prop=>prop.name===name)?.value?.value;
+    for(const [id,label,placeholder] of [["choice-required-select","Deployment environment","Choose…"],["choice-required-multi","Deployment regions","Choose options…"]]){
+      const trigger=p.locator("#"+id+" .vq-trigger");
+      await p.waitForFunction(id=>document.querySelector("#"+id+" .vq-trigger").getAttribute("aria-labelledby")?.split(" ").length===2,id);
+      let node=await nodeFor("#"+id+" .vq-trigger");
+      assert.equal(node.role.value,"combobox");
+      assert.equal(getProp(node,"required"),true);
+      assert.equal(getProp(node,"expanded"),false);
+      assert.equal(getProp(node,"invalid"),"true");
+      assert.equal(node.name.value,label+" "+placeholder);
+      await trigger.focus();await trigger.press("ArrowDown");
+      const list=p.locator("#"+id).getByRole("listbox");await list.waitFor();
+      assert.equal(await trigger.getAttribute("aria-controls"),await list.getAttribute("id"));
+      const option=list.getByRole("option",{name:"Alpha",exact:true});await option.focus();await option.press("Enter");
+      if(id.endsWith("multi"))await p.keyboard.press("Escape");
+      await list.waitFor({state:"detached"});
+      await p.waitForFunction(([id,label])=>document.querySelector("#"+id+" .vq-trigger").textContent.includes("Alpha"),[id,label]);
+      node=await nodeFor("#"+id+" .vq-trigger");
+      assert.equal(node.name.value,label+" Alpha");
+      assert.equal(node.value?.value,"Alpha");
+      assert.equal(getProp(node,"required"),true);
+      assert.notEqual(getProp(node,"invalid"),"true");
+      assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+    }
+    await p.locator("#choice-readonly").click();
+    for(const id of ["choice-required-select","choice-required-multi"]){
+      const trigger=p.locator("#"+id+" .vq-trigger");
+      await trigger.waitFor();
+      await p.waitForFunction(id=>document.querySelector("#"+id+" .vq-trigger").getAttribute("aria-readonly")==="true",id);
+      const node=await nodeFor("#"+id+" .vq-trigger");
+      // Chromium exposes focusable/required/value here, but does not surface
+      // a readonly AX property for its non-editable button combobox role.
+      assert.equal(await trigger.getAttribute("aria-readonly"),"true");
+      assert.equal(getProp(node,"focusable"),true);assert.notEqual(getProp(node,"disabled"),true);
+      await trigger.focus();await trigger.press("ArrowDown");await trigger.press("Space");
+      assert.equal(await p.locator("#"+id+" [role=listbox]").count(),0);
+      assert.equal(await trigger.evaluate(e=>e===document.activeElement),true);
+    }
+    await p.locator("#choice-readonly").click();await p.locator("#choice-disabled").click();
+    for(const id of ["choice-required-select","choice-required-multi"]){
+      const trigger=p.locator("#"+id+" .vq-trigger");
+      await p.waitForFunction(id=>document.querySelector("#"+id+" .vq-trigger").disabled,id);
+      const node=await nodeFor("#"+id+" .vq-trigger");assert.equal(getProp(node,"disabled"),true);
+      assert.equal(await trigger.isDisabled(),true);
+    }
+    assert.equal(await p.locator("#choice-required-model").innerText(),"a|a");
+    await ax.detach();
     assert.deepEqual(errors,[]);
     await p.close();
     console.log("Choice customization and visual regressions passed at "+width+"px");

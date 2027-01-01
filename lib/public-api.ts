@@ -154,7 +154,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments","input"].some(kind =>
+    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments","input","summary"].some(kind =>
       document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -823,7 +823,9 @@ export class VqInput
     <button
       class="vq-trigger"
       [class]="controlClass()"
-      [attr.aria-disabled]="isReadonly() || null"
+      role="combobox"
+      [attr.aria-readonly]="isReadonly() || null"
+      [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
         [attr.aria-busy]="fieldPending() || null"
@@ -831,7 +833,7 @@ export class VqInput
       type="button"
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
-      [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-labelledby]="ariaLabelledBy().trim() ? ariaLabelledBy().trim() + (feedbackId('summary') ? ' ' + feedbackId('summary') : '') : null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       aria-haspopup="listbox"
@@ -841,7 +843,7 @@ export class VqInput
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="feedbackId('summary')" [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {
@@ -1123,7 +1125,9 @@ export class VqSelect
     <button
       class="vq-trigger"
       [class]="controlClass()"
-      [attr.aria-disabled]="isReadonly() || null"
+      role="combobox"
+      [attr.aria-readonly]="isReadonly() || null"
+      [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
         [attr.aria-busy]="fieldPending() || null"
@@ -1131,7 +1135,7 @@ export class VqSelect
       type="button"
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
-      [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-labelledby]="ariaLabelledBy().trim() ? ariaLabelledBy().trim() + (feedbackId('summary') ? ' ' + feedbackId('summary') : '') : null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       aria-haspopup="listbox"
@@ -1141,7 +1145,7 @@ export class VqSelect
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="feedbackId('summary')" [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {

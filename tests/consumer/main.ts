@@ -170,6 +170,12 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
    <output id="choice-expanded">{{choiceExpansions()}}</output>
    <vq-multi-select id="choice-multi-default" ariaLabel="Several choices" [options]="options" [value]="['a','b']"/>
    <vq-multi-select id="choice-multi" ariaLabel="Custom choices" [options]="options" [(value)]="choiceValues" summaryMode="labels" [showChips]="choiceChips()" chipClass="choice-chip" chipRemoveIcon="−" removeLabel="Unselect" [bulk]="true" selectMatchesText="Select visible" [showCaret]="false" [searchable]="true" [clearable]="true" clearText="Reset all" [panelWidth]="260" optionGap="8px"/>
+   <span id="external-select-label">Deployment environment</span><span id="external-multi-label">Deployment regions</span>
+   <vq-select id="choice-required-select" ariaLabelledBy="external-select-label" [options]="options" [required]="true" validationMode="always" [(value)]="requiredSelect" [readonly]="choiceReadOnly()" [disabled]="choiceDisabled()"/>
+   <vq-multi-select id="choice-required-multi" ariaLabelledBy="external-multi-label" [options]="options" [required]="true" validationMode="always" [(value)]="requiredMulti" summaryMode="labels" [readonly]="choiceReadOnly()" [disabled]="choiceDisabled()"/>
+   <button id="choice-readonly" (click)="choiceReadOnly.set(!choiceReadOnly())">Toggle choice readonly</button>
+   <button id="choice-disabled" (click)="choiceDisabled.set(!choiceDisabled())">Toggle choice disabled</button>
+   <output id="choice-required-model">{{requiredSelect()}}|{{requiredMulti().join(',')}}</output>
    <button id="choice-toggle-chips" (click)="choiceChips.update(v=>!v)">Toggle chips</button>
    <output id="choice-multi-model">{{choiceValues().join(',')}}</output>
  </section>
@@ -220,7 +226,7 @@ class Consumer {
  customSignalData=signal({value:'Initial'});customSignalForm=form(this.customSignalData);
  visibilityEvent=signal(false);clearedEvents=signal(0);
  page=signal(3);size=signal(1);pageEvents=signal(0);nan=NaN;inf=Infinity;
- choiceChecked=signal(false);choiceMixed=signal(true);choiceLoading=signal(false);choiceExpansions=signal("");
+ requiredSelect=signal('');requiredMulti=signal<string[]>([]);choiceReadOnly=signal(false);choiceDisabled=signal(false);choiceChecked=signal(false);choiceMixed=signal(true);choiceLoading=signal(false);choiceExpansions=signal("");
  choiceValues=signal<string[]>(["a","b"]);choiceChips=signal(true);
 }
 bootstrapApplication(Consumer);
