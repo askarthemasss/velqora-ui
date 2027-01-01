@@ -1,8 +1,40 @@
 [
   {
-    "version": "0.3.9",
+    "version": "0.3.10",
     "status": "candidate",
-    "title": "Field status, tooltip placement and enterprise component expansion",
+    "title": "Enterprise interaction and component parity expansion",
+    "groups": [
+      {
+        "title": "Verified interaction foundations",
+        "changes": [
+          "Native labels and semantic feedback, protected MultiSelect/TreeSelect keys, stable remote result guards and grouped choice templates. Strict Autocomplete validates known or accepted values when requested.",
+          "RTL pagination, reversible modal pending guards, real tooltip/field feedback behavior, responsive customizer validation and copied-code regressions.",
+          "Typed external/local Table columns and fixed-row virtualization; tree cascade and virtual Tree/TreeSelect. Owner data changes preserve focus and off-window keys.",
+          "Keyed tabpanel content persistence and scrollable labels, optional and revalidated stepper steps, native safe anchor buttons and nested menu keyboard behavior."
+        ]
+      },
+      {
+        "title": "Additive form and navigation components",
+        "changes": [
+          "Public projected FormField, Icon registry, standalone Sort, anchored Badge, SelectionList, MultiToggle, OTP, Mention, DateRange/TimeRange, and dual-thumb RangeSlider with vertical orientation and ticks.",
+          "DateRange optionally adds a transactional shared calendar; Date and Time accept explicit date/time availability policies, locale week start and independent hour/minute increments.",
+          "Public anchored Overlay and FocusScope, VirtualList, ReorderList, notice queue/host, Splitter, responsive side/over/push Layout, Anchor/Affix and FloatButton."
+        ]
+      },
+      {
+        "title": "Additional display components",
+        "changes": [
+          "Caller-owned ImagePreview and Carousel, native Comment, controlled CheckList, HashCode clipboard display, and decorative Watermark. No hidden backend or implicit network data service.",
+          "93 runnable component/directive guide and Studio entries; exact independent Chromium browser and copied example evidence is tracked in engineering/component-parity.md. Browser coverage does not establish full Material/CDK/NG-ZORRO API parity, native assistive technology or SSR certification."
+        ]
+      }
+    ],
+    "migration": "0.3.8 remains published; 0.3.9 remains an immutable unpublished archive. 0.3.10 is a separate candidate. Stable string IDs, existing default paired range controls, classic Time dropdown, tab content lifecycle and side/stack Layout remain compatible by default. New behavior is opt-in; use documented fixed-height, caller-owned and accessibility contracts."
+  },
+  {
+    "version": "0.3.9",
+    "status": "archive",
+    "title": "Archived field status, tooltip placement and enterprise expansion",
     "groups": [
       {
         "title": "User-reported regression fixes",
@@ -32,7 +64,7 @@
           "Upload uses native file selection and caller-owned transport; Transfer provides controlled keys, filtering and accessible movement. No network transfer is implicit.",
           "Dialog and Drawer gain controlled visibility and explicit confirmation/pending guards; BottomSheet provides a bottom-anchored modal with native focus lifecycle.",
           "CheckboxGroup adds native mixed/select-all semantics, per-option disabled selection preservation, caller-owned values, required and min/max constraints, all five Angular binding modes, and responsive RTL keyboard selection.",
-          "Current candidate is unpublished. Full parity is a continuing engineering goal, not a completion claim."
+          "This 0.3.9 snapshot was not published. Full parity is a continuing engineering goal, not a completion claim."
         ]
       }
     ],
