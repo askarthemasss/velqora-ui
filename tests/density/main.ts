@@ -25,6 +25,9 @@ import {
       <vq-number label="Percent" [density]="size.density" format="percent" [value]="10"/>
       <vq-select label="Select" [density]="size.density" [options]="options" value="a" [searchable]="true"/>
       <vq-multi-select label="Multi" [density]="size.density" [options]="options" [value]="['a']"/>
+      <vq-select class="feedback-density" label="Required select" [density]="size.density" [options]="options" [required]="true" [invalid]="true" error="Choose one" tooltip="Select help"/>
+      <vq-multi-select class="feedback-density" label="Required multi" [density]="size.density" [options]="options" [required]="true" [invalid]="true" error="Choose one" tooltip="Multi help"/>
+      <vq-color class="feedback-density" label="Color" [density]="size.density" [invalid]="true" error="Choose one" tooltip="Color help"/>
       <vq-radio [group]="size.density" label="Radio" [density]="size.density" [options]="options" value="a"/>
       <vq-checkbox ariaLabel="Checkbox" [density]="size.density"/>
       <vq-switch label="Switch" [density]="size.density"/>

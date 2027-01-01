@@ -658,13 +658,13 @@ small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacit
 .vq-field-help{flex:none;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
 .vq-trigger-shell.vq-frame{gap:.25rem;padding-inline-end:calc(var(--_vq-inline-pad) / 2)}
-.vq-trigger-shell.vq-frame>.vq-trigger{margin:0;padding-inline-start:0;padding-inline-end:.25rem;min-width:0;flex:1;border:0;background:transparent;box-shadow:none}
+.vq-trigger-shell.vq-frame>.vq-trigger{margin:0;padding-inline-start:0;padding-inline-end:.25rem;min-width:0;min-height:calc(var(--vq-control-height,var(--_vq-size)) - 2px);flex:1;border:0;background:transparent;box-shadow:none}
 .vq-trigger-shell.vq-frame>.vq-trigger:focus{outline:none;box-shadow:none}
 .vq-trigger-shell:not(.vq-frame){display:flow-root}
 .vq-textarea-frame.vq-frame{align-items:flex-start}
 .vq-textarea-frame.vq-frame>textarea{flex:1;border:0;margin:0;padding:var(--_vq-block-pad) 0;background:transparent;box-shadow:none;outline:0;min-width:0}
 .vq-textarea-frame.vq-frame>.vq-feedback-affixes{padding-block-start:var(--_vq-block-pad)}
-.vq-native-frame.vq-frame>input[type=color]{padding:4px;min-height:var(--_vq-size)}
+.vq-native-frame.vq-frame>input[type=color]{padding:4px;min-height:calc(var(--vq-control-height,var(--_vq-size)) - 2px)}
 .vq-inline-feedback{display:flex;align-items:center;gap:.5rem;max-width:100%;min-width:0}
 .vq-inline-feedback>.vq-feedback-affixes{margin-inline-start:auto}
 .vq-inline-feedback>.vq-radio-options,.vq-inline-feedback>input[type=range]{flex:1;min-width:0}
@@ -3780,7 +3780,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
     .vq-tag-field button:hover{background:var(--wash)}
   `],
   template:`<div #group (focusout)="leave($event,group)">
-      @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}</label>}
+      @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
       <div class="vq-tag-field" [class]="controlClass()">
         <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
@@ -4339,7 +4339,7 @@ function nextAutocompleteId(): string {
     @media(forced-colors:active){.vq-autocomplete-options .vq-option[data-active=true]{outline-color:Highlight}}
   `],
   template: `<section #root (focusout)="exitGroup($event,root)">
-    <label [attr.for]="comboboxId()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>
+    @if(label()){<label [attr.for]="comboboxId()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
     <div class="vq-frame" #anchor>
       @if(prefixIcon()){<span class="vq-affix" aria-hidden="true">{{prefixIcon()}}</span>}
       <input #e type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
