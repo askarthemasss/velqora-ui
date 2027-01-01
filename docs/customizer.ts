@@ -1,6 +1,8 @@
 import {
   Component,
   ComponentRef,
+  afterNextRender,
+  Injector,
   effect,
   input,
   signal,
@@ -807,6 +809,8 @@ export class StudioCustomizer implements OnInit {
   );
   private anchor = viewChild("mount", { read: ViewContainerRef });
   private doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private modalDemoAction?: HTMLButtonElement;
   private ref?: ComponentRef<unknown>;
   private applied: Inputs = {};
   private uploadFiles = new Map<string,File>();
@@ -827,6 +831,7 @@ export class StudioCustomizer implements OnInit {
     // transient internal state is reset as well as the configured inputs.
     this.anchor()?.clear();
     this.ref = undefined;
+    this.modalDemoAction = undefined;
     this.applied = {};
     this.uploadFiles.clear();
     const config = structuredClone(seeds[this.name()].inputs);
@@ -847,11 +852,38 @@ export class StudioCustomizer implements OnInit {
       anchor.clear();
       const mirror = reflectComponentType(type)!;
       const content = seeds[this.name()].content;
-      const projected = mirror.ngContentSelectors.map((selector) =>
-        selector === "*" && content !== undefined
-          ? [this.doc.createTextNode(content)]
-          : [],
-      );
+      const nodes: Node[] = content !== undefined ? [this.doc.createTextNode(content)] : [];
+      this.modalDemoAction = undefined;
+      if (["Dialog","Drawer","BottomSheet"].includes(this.name())) {
+        // An app owns asynchronous completion and visibility. Studio has no
+        // request or application controls; outside editors/Reset are inert.
+        // Project a preview-only escape route regardless of configured
+        // dismissal flags, without bypassing an actual pending guard.
+        const finish = this.doc.createElement("button");
+        finish.type = "button";
+        finish.textContent = "Close preview (Studio only)";
+        finish.title = "Preview control, not included in copied Angular code.";
+        finish.style.display = "block";
+        finish.style.marginBlockStart = ".75rem";
+        finish.addEventListener("click", () => {
+          const dialog = finish.closest("dialog");
+          if (this.config().pending === true) {
+            this.set("pending", false);
+            afterNextRender(() => {
+              if (dialog?.open && finish.isConnected) {
+                // Keep the preview action reachable even when all normal
+                // close controls are deliberately disabled or hidden.
+                finish.focus({preventScroll:true});
+              }
+            }, { injector: this.injector });
+          } else {
+            this.set("visible", false);
+          }
+        });
+        this.modalDemoAction = finish;
+        nodes.push(finish);
+      }
+      const projected = mirror.ngContentSelectors.map(selector => selector === "*" ? nodes : []);
       this.ref = anchor.createComponent(type, { projectableNodes: projected });
       if (this.name() === "GridItem") {
         const grid = anchor.createComponent(VqGrid,{projectableNodes:[[this.ref.location.nativeElement],[]]});
@@ -920,6 +952,9 @@ export class StudioCustomizer implements OnInit {
         } else this.ref.setInput(key, val);
     }
     if(this.name()==="Upload" && !Object.hasOwn(config,"files"))this.uploadFiles.clear();
+    if (this.modalDemoAction) {
+      this.modalDemoAction.textContent = config.pending === true ? "Finish simulated operation" : "Close preview (Studio only)";
+    }
     this.applied = { ...config };
   }
   explicit(key: string) {
