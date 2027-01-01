@@ -361,15 +361,21 @@ export class VqStepper {
   invalidLabel=input('Needs attention');
   private visited=signal<ReadonlySet<string|number>>(new Set());
   private key(i:number){return this.items()[i]?.id||i;}
-  completed(i:number){return this.items()[i]?.completed??this.visited().has(this.key(i));}
+  completed(i:number){
+    const item=this.items()[i];
+    return !!item&&!item.pending&&item.valid!==false&&(item.completed??this.visited().has(this.key(i)));
+  }
+  private priorEligible(index:number){
+    return this.items().slice(0,index).every((step,i)=>step.disabled||step.optional||(!step.pending&&step.valid!==false&&(this.completed(i)||(step.completed===undefined&&step.valid===undefined&&i<this.active()))));
+  }
   headerLabel(i:number){const item=this.items()[i];return [item.label,item.optional?this.optionalLabel():'',this.completed(i)?this.completedLabel():'',item.pending?this.pendingLabel():item.valid===false?this.invalidLabel():''].filter(Boolean).join(', ');}
-  canAdvance(){const item=this.items()[this.active()];return !!item&&!this.blocked()&&!item.pending&&(item.valid!==false||item.optional===true);}
+  canAdvance(){const item=this.items()[this.active()];return !!item&&!this.blocked()&&!item.pending&&(item.valid!==false||item.optional===true)&&(!this.linear()||this.priorEligible(this.active()));}
   canNavigate(i:number){
     const item=this.items()[i];if(!item||item.disabled)return false;
     const active=this.active();if(i===active)return true;
     if(i<active)return item.editable!==false;
     if(!this.canAdvance())return false;
-    return !this.linear()||this.items().slice(0,i).every((step,index)=>step.disabled||step.optional||this.completed(index));
+    return !this.linear()||this.priorEligible(i);
   }
   navigate(i:number){if(this.canNavigate(i))this.step.set(i);}
   move(event:KeyboardEvent,root:HTMLElement){
@@ -395,6 +401,7 @@ export class VqStepper {
   after = computed(() =>
     this.items().findIndex((x, i) => !x.disabled && i > this.active()),
   );
+  reset(){this.visited.set(new Set());this.step.set(this.items().findIndex(item=>!item.disabled));}
   advance() {
     if (!this.canAdvance()) return;
     const active=this.active();

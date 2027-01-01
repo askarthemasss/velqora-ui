@@ -98,8 +98,9 @@ import {
     <vq-tabs id="rtl-tabs" dir="rtl" [items]="rtlPanels" [(selected)]="rtlTab"/>
     <output id="rtl-tab">{{rtlTab()}}</output>
     <vq-stepper id="stepper" [items]="panels" [showNumbers]="false" [showNavigation]="false" [linear]="false" [(step)]="step"/>
-    <vq-stepper id="validated-stepper" orientation="vertical" [items]="validatedSteps()" [(step)]="validatedStep" (finished)="stepFinishes.update(n=>n+1)"/>
+    <vq-stepper #validatedStepper id="validated-stepper" orientation="vertical" [items]="validatedSteps()" [(step)]="validatedStep" (finished)="stepFinishes.update(n=>n+1)"/>
     <button id="validate-step" (click)="validateStep()">Validate</button>
+    <button id="invalidate-prior" (click)="invalidatePrior()">Invalidate prior</button><button id="reset-stepper" (click)="validatedStepper.reset()">Reset stepper</button>
     <button id="pend-step" (click)="pendStep()">Toggle pending</button>
     <output id="validated-step">{{validatedStep()}}|{{stepFinishes()}}</output>
     <output id="step">{{step()}}</output>
@@ -144,6 +145,7 @@ class SurfaceTest {
   validatedSteps=signal<VqStep[]>([{id:'a',label:'Account',content:'Required details',valid:false,pending:false},{id:'b',label:'Optional preferences',content:'May skip',optional:true,valid:false},{id:'c',label:'Review',content:'Final review',valid:true}]);
   validatedStep=signal(0);stepFinishes=signal(0);
   validateStep(){this.validatedSteps.update(items=>items.map((item,i)=>i===0?{...item,valid:true}:item));}
+  invalidatePrior(){this.validatedSteps.update(items=>items.map((item,i)=>i===0?{...item,valid:false}:item));}
   pendStep(){this.validatedSteps.update(items=>items.map((item,i)=>i===0?{...item,pending:!item.pending}:item));}
   step = signal(0);
   snack = signal(false);

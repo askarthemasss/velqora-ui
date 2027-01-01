@@ -206,9 +206,14 @@ try {
     await loc('#pend-step').click();await page.waitForFunction(()=>document.querySelector('#validated-stepper .vq-primary')?.disabled);await loc('#pend-step').click();await stepNext.click();
     await expectText('#validated-step','1|0');assert.equal(await validStepper.locator('li button').first().getAttribute('data-completed'),'true');
     assert.match(await validStepper.locator('li button').nth(1).getAttribute('aria-label'),/Optional/);
-    await stepNext.click();await expectText('#validated-step','2|0');await validStepper.getByRole('button',{name:'Finish',exact:true}).click();await expectText('#validated-step','2|1');
+    await stepNext.click();await expectText('#validated-step','2|0');
+    const finish=validStepper.getByRole('button',{name:'Finish',exact:true});
+    await loc('#invalidate-prior').click();await page.waitForFunction(()=>document.querySelector('#validated-stepper .vq-primary')?.disabled);
+    assert.equal(await validStepper.locator('li button').first().getAttribute('data-completed'),'false');
+    await loc('#validate-step').click();await page.waitForFunction(()=>!document.querySelector('#validated-stepper .vq-primary')?.disabled);
+    await loc('#pend-step').click();await page.waitForFunction(()=>document.querySelector('#validated-stepper .vq-primary')?.disabled);await loc('#pend-step').click();await finish.click();await expectText('#validated-step','2|1');
     await validStepper.locator('li button').nth(2).focus();await page.keyboard.press('ArrowUp');assert.equal(await validStepper.locator('li button').nth(1).evaluate(e=>e===document.activeElement),true);
-    await page.keyboard.press('Enter');await expectText('#validated-step','1|1');
+    await page.keyboard.press('Enter');await expectText('#validated-step','1|1');await loc('#reset-stepper').click();await expectText('#validated-step','0|1');assert.equal(await validStepper.locator('li button').first().getAttribute('data-completed'),'false');
     assert.equal(await loc('#stepper footer').count(),0);
     await loc('#stepper li button').nth(1).click();await expectText('#step','1');
     await loc('#snack-open').click();await page.getByRole('button',{name:'Close notice'}).click();await expectText('#snack-events','1');
