@@ -643,7 +643,10 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
           optionalBool(v, "disabled"),
       )
     );
-  if (key === "items" && name === "Menu") return objects && value.every(v=>keys(v,["id","label","disabled","icon"]) && typeof v.id==="string" && !!v.id && typeof v.label==="string" && optionalBool(v,"disabled") && optionalString(v,"icon")) && new Set(value.map(v=>v.id)).size===value.length;
+  if(key==="items"&&name==="Menu"){
+    const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<12&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","disabled","icon","children","kind","checked","group"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled")&&optionalBool(v,"checked")&&optionalString(v,"icon")&&optionalString(v,"group")&&(v.kind===undefined||["command","checkbox","radio","separator"].includes(v.kind as string))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;
+    return branch(value,0);
+  }
   if(key==="items"&&name==="Tabs")return objects&&value.every(v=>keys(v,["id","label","content","disabled","icon","tooltip","closable"])&&typeof v.label==="string"&&typeof v.content==="string"&&["id","icon","tooltip"].every(k=>optionalString(v,k))&&["disabled","closable"].every(k=>optionalBool(v,k)))&&new Set(value.filter(v=>v.id!==undefined).map(v=>v.id)).size===value.filter(v=>v.id!==undefined).length;
   if(key==="items"&&name==="Stepper")return objects&&value.every(v=>keys(v,["id","label","content","disabled","icon","tooltip","completed","optional","valid","pending","editable"])&&typeof v.label==="string"&&typeof v.content==="string"&&["id","icon","tooltip"].every(k=>optionalString(v,k))&&["disabled","completed","optional","valid","pending","editable"].every(k=>optionalBool(v,k)))&&new Set(value.filter(v=>v.id!==undefined).map(v=>v.id)).size===value.filter(v=>v.id!==undefined).length;
   if (key === "items")

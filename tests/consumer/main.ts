@@ -2,11 +2,15 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
+import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="menu-fixture">
+   <vq-menu id="nested-menu" label="Actions" [items]="menuItems()" [closeOnSelect]="false" (actionPath)="menuPath.set($event)" (checkedChanged)="menuChecked($event.path,$event.checked)"/>
+   <output id="menu-path">{{menuPath().join('/')}}</output>
+ </section>
  <section id="otp-fixture">
    <vq-otp id="otp-direct" label="Sample code" [length]="6" [(value)]="otpValue" (completed)="otpComplete.update(v=>v+1)" />
    <output id="otp-model">{{otpValue()}}|{{otpComplete()}}</output>
@@ -289,6 +293,9 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqMultiSelect,VqRadio,VqTextarea,V
  </section>
  `})
 class Consumer {
+ menuItems=signal<VqMenuItem[]>([{id:'export',label:'Export',children:[{id:'csv',label:'CSV'},{id:'pdf',label:'PDF',disabled:true}]},{id:'sep',label:'',kind:'separator'},{id:'notifications',label:'Notifications',kind:'checkbox',checked:false}]);
+ menuPath=signal<string[]>([]);
+ menuChecked(path:string[],checked:boolean){this.menuPath.set(path);this.menuItems.update(items=>items.map(item=>item.id===path[0]?{...item,checked}:item));}
  otpValue=signal('');otpComplete=signal(0);otpControl=new FormControl('',{nonNullable:true});otpFields=form(signal({entry:''}));
  noticeService=inject(VqNoticeService);firstHost=signal(true);firstNotice?:VqNoticeRef;noticeResults=signal<string[]>([]);
  queueNotices(){this.firstNotice=this.noticeService.enqueue('First',{action:'Undo'});this.firstNotice.result.then(r=>this.noticeResults.update(v=>[...v,r]));this.noticeService.enqueue('Second',{duration:0}).result.then(r=>this.noticeResults.update(v=>[...v,r]));}

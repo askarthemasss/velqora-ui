@@ -4493,7 +4493,12 @@ export interface VqMenuItem {
   label: string;
   disabled?: boolean;
   icon?: string;
+  children?:readonly VqMenuItem[];
+  kind?:'command'|'checkbox'|'radio'|'separator';
+  checked?:boolean;
+  group?:string;
 }
+export interface VqMenuCheckedChange{readonly path:string[];readonly checked:boolean;readonly group?:string;}
 let menuSequence = 0;
 @Component({
   selector: 'vq-menu',
@@ -4508,6 +4513,9 @@ let menuSequence = 0;
     .vq-menu-panel{box-sizing:border-box;position:absolute;inset-block-start:100%;inset-inline-start:0;margin-block-start:6px;z-index:20;min-width:0;width:var(--menu-width,12rem);max-width:calc(100vw - 12px);max-height:16rem;overflow:auto;padding:4px;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);box-shadow:0 8px 24px #0003}
     .vq-menu-panel[popover]{position:fixed;inset:auto;margin:0}
     .vq-menu-panel button{display:flex;width:100%;align-items:center;gap:.5em;text-align:start;padding:.4em .6em;overflow-wrap:anywhere}
+    .vq-menu-panel .vq-menu-mark{margin-inline-start:auto;flex:none}
+    .vq-menu-panel .vq-menu-back{border-bottom:1px solid var(--vq-border,#9598ad);border-radius:0;font-weight:600}
+    .vq-menu-panel hr{border:0;border-top:1px solid var(--vq-border,#9598ad);margin:.25em 0}
     .vq-menu-panel button:not(:disabled):is(:hover,:focus-visible){background:color-mix(in srgb,var(--a) 12%,var(--vq-surface,Canvas));outline-offset:-2px}
   `],
   host: {'[attr.data-density]':'density()','[style.--menu-width]':'panelWidth()+"px"'},
@@ -4518,11 +4526,15 @@ let menuSequence = 0;
       {{label()}} <span aria-hidden="true">{{triggerIcon()}}</span>
     </button>
     @if(expanded()){
-      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label().trim() || 'Actions'"
+      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="currentLabel()"
         [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
-        @for(item of items(); track item.id){
-          <button type="button" role="menuitem" tabindex="-1" [attr.data-label]="item.label" [disabled]="!!item.disabled || disabled()"
-            (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}</button>
+        @if(path().length){<button type="button" role="menuitem" class="vq-menu-back" tabindex="-1" [attr.aria-label]="'Back to '+parentLabel()" (click)="back()"><span aria-hidden="true">{{rtl()?'›':'‹'}}</span>{{backLabel()}}</button>}
+        @for(item of currentItems();track item.id){
+          @if(item.kind==='separator'){<hr role="separator"/>}
+          @else{<button type="button" [attr.role]="item.kind==='checkbox'?'menuitemcheckbox':item.kind==='radio'?'menuitemradio':'menuitem'" tabindex="-1"
+            [attr.data-label]="item.label" [attr.data-menu-id]="item.id" [disabled]="!!item.disabled || disabled()" [attr.aria-haspopup]="item.children?.length?'menu':null"
+            [attr.aria-expanded]="item.children?.length?'false':null" [attr.aria-checked]="item.kind==='checkbox'||item.kind==='radio'?!!item.checked:null"
+            (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}@if(item.children?.length){<span class="vq-menu-mark" aria-hidden="true">{{rtl()?'‹':'›'}}</span>}@else if((item.kind==='checkbox'||item.kind==='radio')&&item.checked){<span class="vq-menu-mark" aria-hidden="true">✓</span>}</button>}
         }
       </div>
     }`,
@@ -4536,11 +4548,30 @@ export class VqMenu {
   density = input<'compact'|'regular'|'large'>('regular');
   panelWidth = input(192, {transform: numberAttribute});
   action = output<string>();
+  actionPath=output<string[]>();
+  checkedChanged=output<VqMenuCheckedChange>();
+  closeOnSelect=input(true);
+  backLabel=input('Back');
+  path=signal<readonly string[]>([]);
+  private readonly branch=computed(()=>{
+    let items=this.items(),currentLabel=this.ariaLabel()||this.label()||'Actions',parentLabel=currentLabel;const valid:string[]=[];
+    for(const id of this.path()){
+      const match=items.find(item=>item.id===id&&!item.disabled&&item.children?.length);if(!match)break;
+      parentLabel=currentLabel;currentLabel=match.label;items=match.children!;valid.push(id);
+    }
+    return {items,currentLabel,parentLabel,valid};
+  });
+  currentItems=computed(()=>this.branch().items);
+  currentLabel=computed(()=>this.branch().currentLabel);
+  parentLabel=computed(()=>this.branch().parentLabel);
+  private transitioning=false;
+  private readonly reconcileBranch=effect(()=>{const next=this.branch().valid;if(next.length!==this.path().length)this.path.set(next);});
+  rtl(){return this.host.ownerDocument.defaultView?.getComputedStyle(this.host).direction==='rtl';}
   opened = output<void>();
   closed = output<void>();
   expanded = signal(false);
   panelId = signal('');
-  hasActions = computed(() => this.items().some(item => !item.disabled));
+  hasActions = computed(() => this.items().some(item => !item.disabled&&item.kind!=='separator'));
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private injector = inject(Injector);
   private destroy = inject(DestroyRef);
@@ -4556,15 +4587,15 @@ export class VqMenu {
     });
   }
   ngOnChanges(){if(this.disabled()||!this.hasActions())this.close();}
-  private choices(){return [...this.host.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not(:disabled)')];}
+  private choices(){return [...this.host.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)')];}
   private open(last=false){
     if(this.disabled()||!this.hasActions())return;
-    this.expanded.set(true);this.opened.emit();
+    this.path.set([]);this.expanded.set(true);this.opened.emit();
     afterNextRender(()=>{const choices=this.choices(); if(this.expanded())choices[last?choices.length-1:0]?.focus();},{injector:this.injector});
   }
   close(trigger?:HTMLButtonElement){
     if(!this.expanded())return;
-    this.expanded.set(false);this.closed.emit();trigger?.focus();
+    this.transitioning=false;this.path.set([]);this.expanded.set(false);this.closed.emit();trigger?.focus();
   }
   toggle(trigger:HTMLButtonElement){if(this.expanded())this.close(trigger);else this.open();}
   triggerKey(event:KeyboardEvent,trigger:HTMLButtonElement){
@@ -4573,10 +4604,14 @@ export class VqMenu {
   }
   menuKey(event:KeyboardEvent,trigger:HTMLButtonElement){
     const choices=this.choices();
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.close(trigger);return;}
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(this.path().length)this.back();else this.close(trigger);return;}
     // Let native Tab move out from the trigger's place in the document.
     if(event.key==='Tab'){this.close(trigger);return;}
     const current=choices.indexOf(this.host.ownerDocument.activeElement as HTMLButtonElement);
+    if(!choices.length)return;
+    const forward=this.rtl()?'ArrowLeft':'ArrowRight',backward=this.rtl()?'ArrowRight':'ArrowLeft';
+    if(event.key===backward&&this.path().length){event.preventDefault();this.back();return;}
+    if(event.key===forward){const id=choices[current]?.dataset['menuId'],item=this.currentItems().find(x=>x.id===id);if(item?.children?.length&&!item.disabled){event.preventDefault();this.enter(item);}return;}
     let next=-1;
     switch(event.key){
       case 'ArrowDown':next=(current+1)%choices.length;break;
@@ -4589,10 +4624,24 @@ export class VqMenu {
     }
     if(next>=0){event.preventDefault();choices[next]?.focus();}
   }
-  leave(event:FocusEvent){if(!this.host.contains(event.relatedTarget as Node|null))this.close();}
+  leave(event:FocusEvent){if(!this.transitioning&&!this.host.contains(event.relatedTarget as Node|null))this.close();}
+  private focusLevel(id?:string){
+    this.transitioning=true;
+    afterNextRender(()=>{
+      this.transitioning=false;if(!this.expanded())return;
+      const choices=this.choices(),target=id?choices.find(button=>button.dataset['menuId']===id):choices.find(button=>!!button.dataset['menuId'])??choices[0];
+      if(target&&(this.host.ownerDocument.activeElement===this.host.ownerDocument.body||this.host.contains(this.host.ownerDocument.activeElement)))target.focus({preventScroll:true});
+    },{injector:this.injector});
+  }
+  private enter(item:VqMenuItem){if(item.disabled||!item.children?.length)return;this.path.update(path=>[...path,item.id]);this.focusLevel();}
+  back(){const path=this.path();if(!path.length)return;this.path.set(path.slice(0,-1));this.focusLevel(path[path.length-1]);}
   choose(item:VqMenuItem,trigger:HTMLButtonElement){
-    if(item.disabled||this.disabled())return;
-    this.close(trigger);this.action.emit(item.id);
+    if(item.disabled||this.disabled()||item.kind==='separator')return;
+    if(item.children?.length){this.enter(item);return;}
+    const path=[...this.path(),item.id];
+    if(this.closeOnSelect())this.close(trigger);
+    if(item.kind==='checkbox'||item.kind==='radio')this.checkedChanged.emit({path,checked:item.kind==='radio'?true:!item.checked,group:item.group});
+    else{this.action.emit(item.id);this.actionPath.emit(path);}
   }
 }
 @Component({

@@ -1732,6 +1732,10 @@ export const api: Record<string,string[]> = {
     "density = input<'compact'|'regular'|'large'>('regular');",
     "panelWidth = input(192, {transform: numberAttribute});",
     "action = output<string>();",
+    "actionPath=output<string[]>();",
+    "checkedChanged=output<VqMenuCheckedChange>();",
+    "closeOnSelect=input(true);",
+    "backLabel=input('Back');",
     "opened = output<void>();",
     "closed = output<void>();"
   ],
