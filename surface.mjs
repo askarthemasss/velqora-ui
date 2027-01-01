@@ -118,6 +118,10 @@ try {
     assert.ok(badgeDescription.includes('existing-badge-description')&&badgeDescription.includes(await loc('#count-badge .vq-badge-sr').getAttribute('id')));
     const badgeBounds=await loc('#count-badge').boundingBox(),anchorBounds=await loc('#count-badge button').boundingBox();
     assert.ok(Math.abs(badgeBounds.width-anchorBounds.width)<=2,'anchored badge does not expand layout');
+    const ownBadgeId=await loc('#count-badge .vq-badge-sr').getAttribute('id');
+    await loc('#change-badge-desc').click();await page.waitForFunction(id=>{const tokens=document.querySelector('#count-badge button')?.getAttribute('aria-describedby')||'';return tokens.includes(id)&&tokens.includes('next-badge-description')&&!tokens.includes('existing-badge-description')},ownBadgeId);
+    await loc('#hide-badge').click();await page.waitForFunction(id=>{const el=document.querySelector('#count-badge button');return el?.getAttribute('aria-describedby')==='next-badge-description'&&!document.getElementById(id)},ownBadgeId);
+
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuenow'),'36');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuemax'),'60');
     assert.equal(await loc('#circular [role=progressbar]').getAttribute('aria-valuetext'),'Thirty-six');

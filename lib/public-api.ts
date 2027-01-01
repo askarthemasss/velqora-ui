@@ -4665,7 +4665,9 @@ export class VqBadge {
   private readonly target=contentChild<unknown,ElementRef<HTMLElement>>('vqBadgeTarget',{read:ElementRef});
   private attached:HTMLElement|null=null;
   private added=false;
+  private descriptionObserver?:MutationObserver;
   private clearDescription(){
+    this.descriptionObserver?.disconnect();this.descriptionObserver=undefined;
     if(this.attached&&this.added){
       const tokens=(this.attached.getAttribute('aria-describedby')||'').split(/\s+/).filter(token=>token&&token!==this.badgeId());
       if(tokens.length)this.attached.setAttribute('aria-describedby',tokens.join(' '));else this.attached.removeAttribute('aria-describedby');
@@ -4680,8 +4682,12 @@ export class VqBadge {
         if(!this.badgeId())this.badgeId.set('vq-badge-'+app+'-'+(++badgeSequence));
         if(target!==this.attached||!needed){this.clearDescription();this.attached=target??null;}
         if(!target||!needed)return;
-        const tokens=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
-        if(!tokens.includes(this.badgeId())){tokens.push(this.badgeId());this.added=true;target.setAttribute('aria-describedby',tokens.join(' '));}
+        const ensure=()=>{
+          const tokens=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+          if(!tokens.includes(this.badgeId())){tokens.push(this.badgeId());this.added=true;target.setAttribute('aria-describedby',tokens.join(' '));}
+        };
+        ensure();
+        if(!this.descriptionObserver){this.descriptionObserver=new MutationObserver(ensure);this.descriptionObserver.observe(target,{attributes:true,attributeFilter:['aria-describedby']});}
       });
     });
   }
