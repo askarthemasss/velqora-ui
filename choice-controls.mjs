@@ -33,7 +33,10 @@ try {
     assert.equal(await checkbox.evaluate(e=>e.classList.contains("choice-native")),true);
     assert.equal(await p.locator("#choice-checkbox label").innerText(),"");
     assert.equal(await p.locator("#choice-checkbox [role=alert]").innerText(),"Required choice");
-    assert.equal(await p.locator("#choice-checkbox [role=status]").innerText(),"!Double check");
+    // Error status takes visual precedence; warning text stays available.
+    assert.equal(await p.locator("#choice-checkbox [role=status]").innerText(),"Double check");
+    assert.equal(await p.locator("#choice-checkbox .vq-inline-feedback .vq-error-icon").count(),1);
+    assert.equal(await p.locator("#choice-checkbox .vq-warning-icon").count(),0);
     assert.match(await checkbox.getAttribute("aria-description"),/Required choice.*Double check.*Choice help/);
     await checkbox.click();
     await p.waitForFunction(()=>document.querySelector("#choice-checkbox-model").textContent==="true|false");
