@@ -263,8 +263,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  <button id="no-dialog-escape" (click)="dialogEscape.set(false)">Keep dialog on Escape</button>
  <div style="width:min(100%,320px)" [attr.dir]="persistDir()">
  <ng-template #persistFirst><label>Persistent first<input aria-label="Persistent first input"/></label></ng-template><ng-template #persistSecond><label>Persistent second<input aria-label="Persistent second input"/></label></ng-template>
- <vq-tabs id="persistent-tabs" [items]="[{id:'a',label:'Overview with long label',content:persistFirst},{id:'b',label:'Settings with long label',content:persistSecond},{id:'c',label:'History and auditing',content:'Third panel'},{id:'d',label:'Final and delivery information',content:'Last panel'}]" selectionMode="id" [(selectedId)]="persistSelected" [preserveContent]="true" overflowMode="scroll" (keydown.f2)="persistSelected.set('b')"/>
- </div><button id="persist-rtl" (click)="persistDir.set(persistDir()==='ltr'?'rtl':'ltr')">Toggle tabs direction</button><button id="persist-last" (click)="persistSelected.set('d')">Select last tab</button>
+ <vq-tabs id="persistent-tabs" [items]="persistOrder(persistFirst,persistSecond)" selectionMode="id" [(selectedId)]="persistSelected" [preserveContent]="true" overflowMode="scroll" (keydown.f2)="persistSelected.set('b')"/>
+ </div><button id="persist-rtl" (click)="persistDir.set(persistDir()==='ltr'?'rtl':'ltr')">Toggle tabs direction</button><button id="persist-reorder" (click)="persistReverse.set(!persistReverse())">Reorder tabs</button><button id="persist-last" (click)="persistSelected.set('d')">Select last tab</button>
  <vq-tabs id="fallback-tabs" [items]="panels()" [(selected)]="tab" (selectedChange)="tabEvents.update(n=>n+1)"/>
  <vq-stepper id="fallback-stepper" [items]="panels()" [(step)]="step" (stepChange)="stepEvents.update(n=>n+1)" (finished)="finishEvents.update(n=>n+1)"/>
  <button id="disable-panel" (click)="panels.set([{label:'One',content:'First',disabled:true},{label:'Two',content:'Second'}])">Disable first panel</button>
@@ -342,6 +342,7 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ persistReverse=signal(false);persistOrder(first:any,second:any){const items=[{id:"a",label:"Overview with long label",content:first},{id:"b",label:"Settings with long label",content:second},{id:"c",label:"History and auditing",content:"Third panel"},{id:"d",label:"Final and delivery information",content:"Last panel"}];return this.persistReverse()?[...items].reverse():items;}
  persistDir=signal<"ltr"|"rtl">("ltr");persistSelected=signal<string|null>("a");
  groupedOptions:readonly VqOption[]=[{id:"a",label:"Alpha",group:"First group",description:"Primary",icon:"check"},{id:"b",label:"Beta",group:"First group"},{id:"c",label:"Charlie",group:"Second group"},{id:"a",label:"Duplicate",group:"Second group"}];
  groupedValue=signal("a");groupedMulti=signal<string[]>(["a"]);

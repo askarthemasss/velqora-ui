@@ -238,11 +238,11 @@ function asTemplate(value: VqPanel["content"]) {
   ],
   template:
     `<div role="tablist" #list class="vq-tabs" [class.pill]="variant()==='pill'" [class.scroll]="overflowMode()==='scroll'" [class.vertical]="orientation()==='vertical'" [attr.aria-orientation]="orientation()" [attr.aria-label]="label()" (keydown)="move($event,list)" (focusout)="leaveTabs($event,list)">
-@for(item of items();track itemKey($index)){<span class="vq-tab-item" role="presentation"><button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="tabIndex($index)" [id]="tabId($index)" [attr.aria-controls]="preserveContent()?panelId($index):(active()===$index?id:null)" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (focus)="focused.set(itemKey($index))" (click)="select($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>
+@for(item of items();track trackItem(item,$index)){<span class="vq-tab-item" role="presentation"><button class="vq-tab" type="button" role="tab" [attr.aria-selected]="active()===$index" [tabIndex]="tabIndex($index)" [id]="tabId($index)" [attr.aria-controls]="preserveContent()?panelId($index):(active()===$index?id:null)" [disabled]="item.disabled" [attr.title]="item.tooltip || null" (focus)="focused.set(itemKey($index))" (click)="select($index)">@if(item.icon){<b aria-hidden="true">{{item.icon}} </b>}{{item.label}}</button>
 @if(item.closable&&!item.disabled){<button type="button" class="vq-tab-close" tabindex="-1" [attr.aria-label]="'Close '+item.label" (click)="close($index,list)">×</button>}</span>}
 
 </div>
-@if(preserveContent()){@for(item of items();track itemKey($index)){<section role="tabpanel" class="vq-content" [hidden]="active()!==$index" [attr.inert]="active()!==$index?'':null" [attr.tabindex]="active()===$index?0:-1" [id]="panelId($index)" [attr.aria-labelledby]="tabId($index)" (focusin)="panelFocusIn($event)" (focusout)="panelFocusOut($event)">@if(asTemplate(item.content);as tpl){<ng-container [ngTemplateOutlet]="tpl"/>}@else{ {{item.content}} }</section>}}
+@if(preserveContent()){@for(item of items();track trackItem(item,$index)){<section role="tabpanel" class="vq-content" [hidden]="active()!==$index" [attr.inert]="active()!==$index?'':null" [attr.tabindex]="active()===$index?0:-1" [id]="panelId($index)" [attr.aria-labelledby]="tabId($index)" (focusin)="panelFocusIn($event)" (focusout)="panelFocusOut($event)">@if(asTemplate(item.content);as tpl){<ng-container [ngTemplateOutlet]="tpl"/>}@else{ {{item.content}} }</section>}}
 @else if(active()>=0){<section role="tabpanel" class="vq-content" tabindex="0" [id]="id" [attr.aria-labelledby]="tabId(active())" (focusin)="panelFocusIn($event)" (focusout)="panelFocusOut($event)">` +
     panel +
     `</section>}`,
@@ -272,7 +272,8 @@ export class VqTabs {
       this.previousOrder=order;
     }
   }
-  itemKey(index:number){const item=this.items()[index];return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
+  trackItem(item:VqPanel|undefined,index:number){return item?.id&&this.items().filter(x=>x.id===item.id).length===1?'key:'+item.id:'index:'+index;}
+  itemKey(index:number){return this.trackItem(this.items()[index],index);}
   tabId(index:number){return this.id+'-'+domKey(this.itemKey(index));}
   panelId(index:number){return this.tabId(index)+'-panel';}
   preserveContent=input(false);overflowMode=input<'wrap'|'scroll'>('wrap');
