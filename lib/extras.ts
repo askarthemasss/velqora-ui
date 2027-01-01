@@ -413,7 +413,7 @@ export class VqStepper {
       (mouseleave)="hover.set(false)"
       (focusin)="remember($event)"
       (focusout)="focus.set(false)"
-      (keydown.escape)="dismiss()"
+      (keydown.escape)="escape($event)"
     >
       <span aria-hidden="true">{{ message() }}</span>
       @if (action()) {
@@ -462,6 +462,15 @@ export class VqSnackBar {
     const target=event.relatedTarget;
     if(target instanceof HTMLElement && !(event.currentTarget as HTMLElement).contains(target)) this.previous=target;
     this.focus.set(true);
+  }
+  escape(event: Event) {
+    const panel=event.currentTarget as HTMLElement|null;
+    if(!this.open()||event.defaultPrevented||!panel?.contains(panel.ownerDocument.activeElement))return;
+    // Consume only an Escape originating in the focused snackbar. Without
+    // this, the native modal's cancel event also dismisses its parent dialog.
+    event.preventDefault();
+    event.stopPropagation();
+    this.dismiss();
   }
   dismiss() {
     if (this.open()) {

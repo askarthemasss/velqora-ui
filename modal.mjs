@@ -83,6 +83,19 @@ for(const [width,touch] of [[320,false],[390,true],[1280,false]]){
   await page.keyboard.press('Escape');await legacyDrawer.waitFor({state:'hidden'});await expectEvent('legacy-drawer-close',1);
   await page.locator('#legacy-sheet').getByRole('button',{name:'Sheet trigger'}).click();const legacySheet=page.locator('#legacy-sheet dialog');await legacySheet.waitFor();
   await page.mouse.click(2,2);await legacySheet.waitFor({state:'hidden'});await expectEvent('legacy-sheet-close',1);
+  // A focused timed/untimed snackbar is the innermost dismissible layer
+  // in a native modal. First Escape dismisses only the notice and restores
+  // the internal opener; second Escape dismisses the actual modal.
+  const noticeHost=page.locator('#notice-dialog'),noticeDialog=noticeHost.getByRole('dialog',{name:'Notice dialog'});
+  await noticeHost.getByRole('button',{name:'Open notice dialog'}).click();await noticeDialog.waitFor();
+  const notify=noticeDialog.getByRole('button',{name:'Notify',exact:true});
+  await notify.click();const undo=noticeDialog.getByRole('button',{name:'Undo',exact:true});
+  await undo.focus();await undo.press('Escape');
+  await noticeDialog.locator('.vq-snack').waitFor({state:'detached'});
+  assert.equal(await noticeDialog.evaluate(e=>e.open),true,'first Escape leaves modal visible');
+  assert.equal(await notify.evaluate(e=>e===document.activeElement),true,'snackbar restores internal opener focus');
+  await page.keyboard.press('Escape');await noticeDialog.waitFor({state:'hidden'});
+  assert.equal(await noticeHost.getByRole('button',{name:'Open notice dialog'}).evaluate(e=>e===document.activeElement),true);
   assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   contexts++;await context.close();

@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { VqDialog,VqDrawer,VqBottomSheet,VqPopover } from 'velqora-ui';
+import { VqDialog,VqDrawer,VqBottomSheet,VqPopover,VqSnackBar } from 'velqora-ui';
 @Component({
-  selector:'test-modal',imports:[VqDialog,VqDrawer,VqBottomSheet,VqPopover],
+  selector:'test-modal',imports:[VqDialog,VqDrawer,VqBottomSheet,VqPopover,VqSnackBar],
   template:`<main [attr.dir]="rtl()?'rtl':'ltr'">
     <button id="rtl" type="button" (click)="rtl.set(!rtl())">Toggle direction</button>
     <button id="dialog-open" type="button" (click)="dialog.set(true)">External dialog</button>
@@ -32,13 +32,17 @@ import { VqDialog,VqDrawer,VqBottomSheet,VqPopover } from 'velqora-ui';
     <vq-dialog id="legacy" [pending]="pendingLegacy()" trigger="Legacy trigger" title="Legacy dialog" confirmLabel="Legacy confirm" (opened)="opened('legacy')" (closed)="closed('legacy')" (confirmed)="increment('legacy-confirm')">Legacy content</vq-dialog>
     <vq-drawer id="legacy-drawer" [pending]="pendingLegacy()" trigger="Legacy drawer" title="Legacy drawer" (opened)="opened('legacy-drawer')" (closed)="closed('legacy-drawer')">Legacy drawer content</vq-drawer>
     <vq-bottom-sheet id="legacy-sheet" [pending]="pendingLegacy()" trigger="Sheet trigger" title="Uncontrolled bottom sheet" (opened)="opened('legacy-sheet')" (closed)="closed('legacy-sheet')">Sheet content</vq-bottom-sheet>
+    <vq-dialog id="notice-dialog" trigger="Open notice dialog" title="Notice dialog">
+      <button id="notice-open" type="button" (click)="notice.set(true)">Notify</button>
+      <vq-snack-bar id="modal-snack" action="Undo" message="Saved" [duration]="0" [(open)]="notice"/>
+    </vq-dialog>
     <button id="outside" type="button">Outside</button>
     <output id="events">{{read()}}</output>
     <output id="states">{{dialog()}}/{{drawer()}}/{{sheet()}}</output>
   </main>`
 })
 class Fixture {
-  pendingLegacy=signal(true);rtl=signal(false);side=signal<'start'|'end'>('end');
+  pendingLegacy=signal(true);notice=signal(false);rtl=signal(false);side=signal<'start'|'end'>('end');
   dialog=signal(false);drawer=signal(false);sheet=signal(false);
   pendingDialog=signal(false);pendingDrawer=signal(false);pendingSheet=signal(false);
   events=signal<Record<string,number>>({});
