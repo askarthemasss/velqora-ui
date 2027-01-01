@@ -1,0 +1,49 @@
+import {Component,signal} from '@angular/core';
+import {bootstrapApplication} from '@angular/platform-browser';
+import {FormControl, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {form, FormField, required} from '@angular/forms/signals';
+import {VqTreeSelect} from '../../lib/tree-select';
+import {VqTreeNode} from '../../lib/tree';
+@Component({
+ selector:'test-tree-select', imports:[VqTreeSelect,FormsModule,ReactiveFormsModule,FormField],
+ styles:[`:host{display:block;color:CanvasText;background:Canvas;color-scheme:light dark;padding:8px;font:16px system-ui;max-width:100%;box-sizing:border-box} vq-tree-select{max-width:400px;margin:10px 0} .clip{overflow:hidden;transform:translateZ(0)} output{display:block} .container{height:120px;overflow:auto} .spacer{height:110px}`],
+ template:`
+  <button id="before">Before tree</button>
+  <div class="clip"><vq-tree-select id="direct" label="Folder" [(value)]="direct" [nodes]="nodes()" [(expandedKeys)]="open"
+    [required]="true" [multiple]="multi()" [disabled]="locked()" [readonly]="readonly()" [loading]="loading()"
+    (loadChildren)="load($event.node.id)" (committed)="commits.update(n=>n+1)" (searchChange)="query.set($event)"
+    (expandedChange)="state.set($event)" helpText="Pick a folder" helpPosition="left"/></div>
+  <div id="below">Below field</div><button id="after">After tree</button>
+  <output id="direct-value">{{direct().join('|')}}</output><output id="open-value">{{open().join('|')}}</output>
+  <output id="commits">{{commits()}}</output><output id="query">{{query()}}</output><output id="state">{{state()}}</output>
+  <button id="multiple" (click)="multi.set(!multi())">Multiple</button>
+  <button id="lock" (click)="locked.set(!locked())">Disable</button>
+  <button id="readonly" (click)="readonly.set(!readonly())">Readonly</button>
+  <button id="loading" (click)="loading.set(!loading())">Loading</button>
+  <button id="finish" (click)="finish()">Finish lazy</button>
+  <button id="write" (click)="direct.set(['beta'])">Write beta</button>
+  <button id="reset" (click)="direct.set([])">Reset direct</button>
+  <output id="loads">{{loads()}}</output>
+  <vq-tree-select id="reactive" label="Reactive" [nodes]="nodes()" [formControl]="legacy" [required]="true"/>
+  <output id="legacy-value">{{legacy.value.join('|')}}</output><output id="valid">{{legacy.valid}}</output><output id="legacy-touched">{{legacy.touched}}</output>
+  <button id="reset-legacy" (click)="legacy.reset()">Reset reactive</button>
+  <button id="disable-legacy" (click)="legacy.disable()">Disable reactive</button>
+  <vq-tree-select id="model" label="Template" [nodes]="nodes()" [(ngModel)]="template"/>
+  <output id="template-value">{{template.join('|')}}</output>
+  <vq-tree-select id="signal" label="Signal" [formField]="fields.tags" [nodes]="nodes()" [multiple]="true"/>
+  <output id="signal-value">{{data().tags.join('|')}}</output><output id="signal-valid">{{fields.tags().valid()}}</output>
+  <button id="reset-signal" (click)="fields().reset({tags:[]})">Reset signal</button>
+  <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false"/></div>
+  <div class="container"><div class="spacer"></div><vq-tree-select id="scroll" label="Scrollable" [nodes]="nodes()"/></div>
+ `
+})
+class App {
+ nodes=signal<readonly VqTreeNode[]>([{id:'project',label:'Project',selectable:false,children:[{id:'alpha',label:'Alpha'},{id:'beta',label:'Beta'},{id:'disabled',label:'Disabled',disabled:true}]},{id:'lazy',label:'Lazy',selectable:false,expandable:true},{id:'other',label:'Other'}]);
+ direct=signal<string[]>([]);open=signal<readonly string[]>([]);multi=signal(false);locked=signal(false);readonly=signal(false);loading=signal(false);
+ commits=signal(0);query=signal('');state=signal(false);loads=signal(0);
+ legacy=new FormControl<string[]>([],{nonNullable:true});
+ template:string[]=[];data=signal({tags:[] as string[]});fields=form(this.data,p=>required(p.tags));
+ load(key:string){this.loads.update(x=>x+1);this.nodes.update(ns=>ns.map(n=>n.id===key?{...n,loading:true}:n));}
+ finish(){this.nodes.update(ns=>ns.map(n=>n.id==='lazy'?{...n,loading:false,children:[{id:'loaded',label:'Loaded'}]}:n));}
+}
+bootstrapApplication(App).catch(console.error);
