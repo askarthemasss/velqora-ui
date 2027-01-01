@@ -1,7 +1,7 @@
 import {Component,signal} from '@angular/core';
 import {bootstrapApplication} from '@angular/platform-browser';
 import {FormControl, FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {form, FormField, required} from '@angular/forms/signals';
+import {form, FormField, required, validate} from '@angular/forms/signals';
 import {VqTreeSelect} from '../../lib/tree-select';
 import {VqTreeNode} from '../../lib/tree';
 @Component({
@@ -30,7 +30,11 @@ import {VqTreeNode} from '../../lib/tree';
   <button id="disable-legacy" (click)="legacy.disable()">Disable reactive</button>
   <vq-tree-select id="model" label="Template" [nodes]="nodes()" [(ngModel)]="template"/>
   <output id="template-value">{{template.join('|')}}</output>
-  <vq-tree-select id="signal" label="Signal" [formField]="fields.tags" [nodes]="nodes()" [multiple]="true"/>
+  <span id="signal-external-label">Signal folders</span>
+  <vq-tree-select id="signal" label="Signal" ariaLabelledBy="signal-external-label" [formField]="fields.tags" [nodes]="nodes()" [multiple]="true" [forceInvalid]="forced()" [errorText]="forced()?'Forced application error.':''" [validationMode]="signalMode()"/>
+  <button id="toggle-force" (click)="forced.set(!forced())">Toggle explicit error</button>
+  <button id="toggle-policy" (click)="policy.set(!policy())">Toggle schema error</button>
+  <button id="toggle-mode" (click)="signalMode.set(signalMode()==='none'?'input':'none')">Toggle validation mode</button>
   <output id="signal-value">{{data().tags.join('|')}}</output><output id="signal-valid">{{fields.tags().valid()}}</output>
   <button id="reset-signal" (click)="fields().reset({tags:[]})">Reset signal</button>
   <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false" [required]="true" validationMode="always" helpText="RTL folder help" helpPosition="right"/></div>
@@ -42,7 +46,7 @@ class App {
  direct=signal<string[]>([]);open=signal<readonly string[]>([]);multi=signal(false);locked=signal(false);readonly=signal(false);loading=signal(false);
  commits=signal(0);query=signal('');state=signal(false);loads=signal(0);
  legacy=new FormControl<string[]>([],{nonNullable:true});
- template:string[]=[];data=signal({tags:[] as string[]});fields=form(this.data,p=>required(p.tags));
+ template:string[]=[];data=signal({tags:[] as string[]});forced=signal(false);policy=signal(false);signalMode=signal<'input'|'none'>('input');fields=form(this.data,p=>{required(p.tags);validate(p.tags,()=>this.policy()?{kind:'policy',message:'Schema policy error.'}:null);});
  load(key:string){this.loads.update(x=>x+1);this.nodes.update(ns=>ns.map(n=>n.id===key?{...n,loading:true}:n));}
  finish(){this.nodes.update(ns=>ns.map(n=>n.id==='lazy'?{...n,loading:false,children:[{id:'loaded',label:'Loaded'}]}:n));}
 }

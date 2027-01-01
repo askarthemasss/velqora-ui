@@ -68,7 +68,7 @@ let instanceSequence=0;
     .vq-tree-select-frame[data-disabled=true]{opacity:.55}
     .vq-trigger,.vq-clear,.vq-help{border:0;background:none;color:inherit;min-height:var(--_vq-target);font:inherit}
     .vq-trigger{display:flex;flex:1;align-items:center;justify-content:space-between;gap:.25rem;min-width:0;text-align:start;cursor:pointer;padding:var(--_vq-block-pad) var(--_vq-inline-pad)}
-    .vq-trigger:disabled,.vq-trigger[aria-disabled=true]{cursor:not-allowed}
+    .vq-trigger:disabled,.vq-trigger[aria-readonly=true]{cursor:not-allowed}
     .vq-summary{overflow-wrap:anywhere;min-width:0}
     .vq-clear,.vq-help{padding:0 .3rem;min-width:var(--_vq-target);cursor:pointer;flex:none}
     .vq-tree-select-frame>.vq-feedback-icon{margin-inline:.25rem}
@@ -89,12 +89,12 @@ let instanceSequence=0;
     <div class="vq-tree-select" (focusout)="focusLeft($event)" (keydown.escape)="escape($event)">
       @if(label()){<label [attr.id]="ids()?ids()+'-label':null" [attr.for]="ids()?ids()+'-trigger':null">{{label()}} @if(required()){<span aria-hidden="true">*</span>}</label>}
       <div class="vq-tree-select-frame" #frame [attr.data-invalid]="showError()!==''" [attr.data-disabled]="off()">
-        <button #trigger type="button" [attr.id]="ids()?ids()+'-trigger':null" class="vq-trigger" [class]="controlClass()" [disabled]="off()" [attr.aria-disabled]="readonly()||readOnly() ? 'true':null"
-          [attr.aria-label]="(ariaLabel()||label()||'Tree selection')+': '+summary()" [attr.aria-labelledby]="ariaLabelledBy()||null"
+        <button #trigger type="button" [attr.id]="ids()?ids()+'-trigger':null" class="vq-trigger" [class]="controlClass()" [disabled]="off()" role="combobox" [attr.aria-readonly]="readonly()||readOnly() ? 'true':null" [attr.aria-required]="required() || null"
+          [attr.aria-label]="(ariaLabel()||label()||'Tree selection')+': '+summary()" [attr.aria-labelledby]="ariaLabelledBy().trim() ? ariaLabelledBy().trim()+(ids()?' '+ids()+'-summary':'') : null"
           [attr.aria-expanded]="expanded()&&!blocked()" aria-haspopup="dialog" [attr.aria-controls]="expanded()&&!blocked()?ids()+'-panel':null"
-          [attr.aria-invalid]="showError()!==''" [attr.aria-busy]="fieldPending()||null" [attr.aria-describedby]="descriptionIds()" [tabIndex]="tabIndex()"
+          [attr.aria-invalid]="effectiveInvalid()" [attr.aria-busy]="fieldPending()||null" [attr.aria-describedby]="descriptionIds()" [tabIndex]="tabIndex()"
           (click)="expanded()?close(true):open()" (keydown.arrowdown)="$event.preventDefault();open()" (keydown.arrowup)="$event.preventDefault();open()">
-          <span class="vq-summary" [class.vq-placeholder]="!selection().length">{{summary()}}</span><span aria-hidden="true">{{caretIcon()}}</span>
+          <span class="vq-summary" [attr.id]="ids()?ids()+'-summary':null" [class.vq-placeholder]="!selection().length">{{summary()}}</span><span aria-hidden="true">{{caretIcon()}}</span>
         </button>
         @if(clearable()&&selection().length){<button type="button" class="vq-clear" [attr.aria-label]="clearText()" [disabled]="blocked()" (click)="clear()">{{clearIcon()}}</button>}
         @if(helpDescription()&&helpIcon()){
@@ -153,7 +153,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   ids=signal('');
   private localTouched=signal(false);private localDirty=signal(false);private locked=signal(false);private external=signal<{value:string[]}|null>(null);
   private onChange=(value:string[])=>{};private onTouched=()=>{};private onValidatorChange=()=>{};
-  private injector=inject(Injector);private legacyControl?:AbstractControl|null;private legacySubscription?:Subscription;private legacyState=signal<{dirty:boolean,touched:boolean,errors:ValidationErrors|null,pending:boolean}|null>(null);
+  private injector=inject(Injector);private signalField=signal<FormField<unknown>|null>(null);private legacyControl?:AbstractControl|null;private legacySubscription?:Subscription;private legacyState=signal<{dirty:boolean,touched:boolean,errors:ValidationErrors|null,pending:boolean}|null>(null);
   private host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;private doc=inject(DOCUMENT);private destroy=inject(DestroyRef);
   private panel=viewChild<ElementRef<HTMLElement>>('panel');private frame=viewChild<ElementRef<HTMLElement>>('frame');private trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');private search=viewChild<ElementRef<HTMLInputElement>>('search');private tree=viewChild<VqTree>('tree');
   off=computed(()=>this.disabled()||this.locked());blocked=computed(()=>this.off()||this.readonly()||this.readOnly());
@@ -165,8 +165,38 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   private searchExpanded=signal<readonly string[]|null>(null);
   visibleExpanded=computed(()=>this.query().trim()?(this.searchExpanded()??this.filtered().expanded):this.expandedKeys());
   private error(value:string[]){if(this.required()&&!value.length)return this.requiredText();return this.validateValue()?.(value)||'';}
-  fieldPending=computed(()=>!this.off()&&(this.pending()||!!this.legacyState()?.pending));
-  showError=computed(()=>{const legacy=this.legacyState();if(this.off()||this.validationMode()==='none')return '';if(this.forceInvalid()||this.invalid())return this.errorText()||this.errors().find(e=>e.message)?.message||this.error(this.selection())||'Check the selected value.';if(this.validationMode()==='always'||(legacy?legacy.touched:this.localTouched()||this.touched())||(this.validationMode()==='input'&&(legacy?legacy.dirty:this.localDirty()||this.dirty()))){const external=legacy?.errors;const message=external&&Object.keys(external).length?Object.values(external).find(v=>typeof v?.message==='string')?.message??(external['required']?this.requiredText():'Check the selected value.'):''; const fault=message||this.error(this.selection());return fault?this.errorText()||fault:'';}return '';});
+  fieldPending=computed(()=>!this.off()&&(this.pending()||!!this.legacyState()?.pending||!!this.signalField()?.state().pending()));
+  private externalInvalid=computed(()=>this.forceInvalid()||this.invalid()||!!this.signalField()?.state().invalid());
+  effectiveInvalid=computed(()=>this.externalInvalid()||!!this.showError());
+  private externalMessage():string {
+    const angular=this.legacyState()?.errors;
+    const externalKeys=Object.keys(angular??{}).filter(key=>key!=='vqValidation');
+    for(const key of externalKeys){
+      const data=angular?.[key];
+      const message=typeof data?.message==='string'?data.message:key==='required'?this.requiredText():'';
+      if(message)return message;
+    }
+    const errors=(this.signalField()?.errors()??this.errors()).filter(e=>e.kind!=='vqValidation');
+    for(const e of errors){
+      if(e.message)return e.message;
+      if(e.kind==='required')return this.requiredText();
+    }
+    return externalKeys.length||errors.length?'Check the selected value.':'';
+  }
+  showError=computed(()=>{
+    const sf=this.signalField()?.state(),legacy=this.legacyState(),invalid=this.externalInvalid(),mode=this.validationMode();
+    // FormField supplies invalid even before interaction; only forceInvalid is
+    // explicitly application-owned in Signal Forms. Direct invalid remains an
+    // immediate external override in existing consumers.
+    if((this.forceInvalid()||(!sf&&invalid))&&this.errorText())return this.errorText();
+    if(this.off()||mode==='none')return '';
+    const touched=sf?sf.touched():legacy?legacy.touched:this.localTouched()||this.touched();
+    const dirty=sf?sf.dirty():legacy?legacy.dirty:this.localDirty()||this.dirty();
+    const show=this.forceInvalid()||(!sf&&invalid)||mode==='always'||touched||(mode==='input'&&dirty);
+    if(!show)return '';
+    const fault=this.externalMessage()||this.error(this.selection());
+    return fault?this.errorText()||fault:invalid?this.errorText()||'Check the selected value.':'';
+  });
   descriptionIds=computed(()=>[this.ariaDescribedBy(),this.ids()&&(this.showError()||this.hint())?this.ids()+'-message':'',this.ids()&&this.warningText()?this.ids()+'-warning':'',this.ids()&&this.fieldPending()?this.ids()+'-pending':'',this.ids()&&this.helpDescription()?this.ids()+'-help':''].filter(Boolean).join(' ')||null);
   constructor(){
     const window=this.doc.defaultView;let activePanel:HTMLElement|undefined;let observer:ResizeObserver|undefined;
@@ -192,7 +222,9 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
     });
   }
   ngDoCheck(){
-    if(this.injector.get(FormField,null,{self:true}))return;
+    const sf=this.injector.get(FormField,null,{self:true});
+    if(this.signalField()!==sf)this.signalField.set(sf);
+    if(sf)return;
     const control=this.injector.get(NgControl,null,{self:true})?.control??null;
     if(control!==this.legacyControl){this.legacySubscription?.unsubscribe();this.legacyControl=control;this.legacySubscription=control?.events.subscribe(()=>this.syncLegacy());}
     if(control)this.syncLegacy();
@@ -200,6 +232,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   private syncLegacy(){const c=this.legacyControl;if(!c)return;const prev=this.legacyState();if(!prev||prev.dirty!==c.dirty||prev.touched!==c.touched||prev.errors!==c.errors||prev.pending!==c.pending)this.legacyState.set({dirty:c.dirty,touched:c.touched,errors:c.errors,pending:c.pending});}
   ngOnChanges(changes:SimpleChanges){if(changes["required"]||changes["validateValue"]||changes["requiredText"]||changes["disabled"])this.onValidatorChange();}
   writeValue(value:string[]|null){this.external.set({value:Array.isArray(value)?value:[]});this.localDirty.set(false);this.localTouched.set(false);queueMicrotask(()=>{if(!this.destroy.destroyed)this.syncLegacy();});}
+  reset(){if(this.expanded())this.close(true);this.localDirty.set(false);this.localTouched.set(false);}
   registerOnChange(fn:(value:string[])=>void){this.onChange=fn;}
   registerOnTouched(fn:()=>void){this.onTouched=fn;}
   registerOnValidatorChange(fn:()=>void){this.onValidatorChange=fn;}
