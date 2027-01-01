@@ -13,7 +13,9 @@
           "TreeSelect now uses the same single contextual feedback affordance and preserves keyboard focus after clearing; the invalid border and focus ring remain distinct.",
           "Studio-only modal controls let users finish a simulated pending operation and close a deliberately nondismissible preview; copied Angular code remains the consumer API. Closing guards stay enforced in the library, and pending closed triggers are genuinely disabled.",
           "Rate with allowClear=false cannot be cleared by user keyboard or pointer interaction; programmatic zero/reset stays valid.",
-          "Default error, warning and help now use a consistent set of 18px inline SVG icons with configurable size and color. A single contextual affordance is preserved; alternate literal strings and empty suppression still work."
+          "Default error, warning and help now use a consistent set of 18px inline SVG icons with configurable size and color. A single contextual affordance is preserved; alternate literal strings and empty suppression still work.",
+          "Select, MultiSelect and TreeSelect publish closed combobox semantics and required state, with stable accessible selection names.",
+          "Date and Time preserve precise draft validation in Signal Forms while respecting input, touched, submit, and none policies; TreeSelect distinguishes pristine schema validity from immediate explicitly forced feedback."
         ]
       },
       {
