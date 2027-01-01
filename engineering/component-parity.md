@@ -184,3 +184,55 @@ Current remaining work includes layout mode/resizing and sticky navigation,
 complex data/choice/tree behavior, virtual/drag integration, rich overlay
 templates, missing NG-ZORRO families and explicit browser/AT/SSR verification.
 This ledger is deliberately not a claim of complete official API parity.
+
+## January 1 third-pass implementation and remaining scope
+
+**Candidate branch only; no GitHub issue closure, merge, publication or deployment.**
+Independent reviewer verified exact snapshots listed below in real browser
+consumers, rather than treating green compilation alone as interaction proof.
+The final candidate is a separate 0.3.10 archive; the existing 0.3.9 bytes
+are intentionally preserved. Read-only npm metadata verified 0.3.8 as latest,
+with 0.3.9 and 0.3.10 absent.
+
+| Issue | Completed and independently exercised at exact heads | Still partial / prerequisites |
+|---|---|---|
+| #83 | Six-direction physical/logical Tooltip/TooltipDirective placement and collision geometry; current final feedback suite reruns this. | Real native screen-reader/Safari/Firefox testing remains separate, not a defect closure claim. |
+| #84 | Single trailing in-field error/warning/help affordance, visible descriptive message and vector geometry, including RTL. | Native AT/other engine certification remains separate. |
+| #85 | Actual direct and configured malformed email, correction, generated literals and independently mounted copied examples; expanded genuine invalid/correction cases for new controls. | Exhaustive arbitrary application validation policy testing is caller-specific. |
+| #86 | Programmatic required state on composite closed combobox/listbox, real native label and accessible selected summaries, Reactive/Signal/template-driven paths. | Native AT and more external application schemas separately. |
+| #87 | Catalog-derived guide count, all generated identities and README directory links kept consistent. | The public deployed website changes only after separate approval. |
+| #95 | Registry read-only verified latest 0.3.8; historical 0.3.9 archive remains unpublished; candidate 0.3.10 separate. | Staged publication, environment approval and npm 2FA are owner-controlled, not run. |
+| #96 | Dedicated real focused Tooltip scroll-away/return, remains focused and exactly one visible tooltip on return; Escape regression verified. | Other browser/AT combinations not certified. |
+| #88 | 0236cde Cascader ordered path/lazy RTL; 52308e2 Tree independent/cascade mixed state and protected keys; 4bd6e18 Tree fixed 10k virtualization; b4f540e TreeSelect full-source cascade across filtered display, virtual popup, protected ancestor/nonselectable/unknown IDs, CVA rollback. | Simultaneous desktop Cascader columns/remote search; variable-height tree and nested/cross-container tree drag remain separate. |
+| #89 | Native Avatar/AvatarGroup, List, Descriptions from 0.3.9; public VirtualList fixed row foundation separately verified at 5c46483. | Rich projected/infinite variable-height List integration and complex display templates. |
+| #90 | 352f70f recursive nested Menu drill-down with logical keyboard; existing Popover/Popconfirm/Dialog/Drawer/BottomSheet, pending modal bypass fixed 8fbd852. | Simultaneous desktop side-by-side cascading menus and richer item templates; full portal/adapter API not claimed. |
+| #91 | 57b7dae grouped Select/MultiSelect, description/icon and noninteractive typed templates, external result query guards, duplicate-first and focused replacement; e19b6c5 strict optionally validated Autocomplete with accepted selection retained across remote eviction; 8430446 Mention with exact caret, async/loading, rollback and simulated IME; CheckboxGroup/Chips/Rate/selection variants verified separately. | Stable string IDs remain intentional. Arbitrary object comparator/typed value migration, complex tag editing/paste and application-owned same-query race handling are distinct design scope. |
+| #92 | 2acacd4 paired local DateRange/TimeRange; f343056 shared optional transactional range calendar with endpoint predicate, explicit range predicate, locale week start, stale owner draft guard, exact rollback, Date disabledDate and Time hourStep/minuteStep/disabledTime and 12-hour dropdown labels. | Simultaneous dual-month range grid; week/quarter/comparison and arbitrary locale date-format adapters. Date predicate controls endpoints; caller supplies range predicate for interior restrictions. Subminute custom policies use truthful precise text entry, not an unfiltered slider. |
+| #93 | 04c64a5 external page invalidation; 6b058b8 typed Table columns, value/comparator/template, hidden/searchable policy and sticky header; d88f239 fixed 10k row virtualization, page-local native ARIA, eligible full-page select-all and real focus on recycle/owner replacement. Existing Upload/Transfer caller-owned transport. | Variable-height/expanded row virtualization, multi-column sort, resize/reorder/sticky columns, and application-specific upload adapters. |
+| #94 | 27ce355 safe Icon; c87b6a2 accessible button/link; e3dde8c FocusScope; 643548b Splitter; baca3b9 responsive side/over/push Layout; 764210f + 9f7aaec Anchor/Affix; aadb5cc FloatButton; 5171880 Carousel; ccd9d88 ImagePreview; 66d3dd0 Comment/CheckList/HashCode/Watermark; all independently exercised, including copy/scroll/touch where applicable. | QR encoding, cron expression editor, graph layout, code editor and experimental-image need vetted implementation/dependency design and explicit approval before downloading/installing. Current dependency set has Angular/RxJS, TypeScript and test/build tools, not vetted QR error correction, graph layout, cron-timezone parser or code editor. No fake placeholder or unsupported algorithm added; Flex/Space/Typography/Pipes map to semantic CSS/Angular built-ins until meaningful wrapper requirements. |
+| #98 | 41dc0b1 RTL default pagination icons, custom glyphs preserved. | Scoped defect independently verified; no issue closure before merge. |
+| #99 | d19d4bf anchored Badge count/dot, caller/owned dynamic ARIA tokens, intrinsic and logical geometry. | Full Material-specific registry/API compatibility not claimed. |
+| #100 | e19c31a optional/required/completed/pending current step revalidation and keyboard/Finish guards. | Caller binds actual form status; no implicit FormGroup builder. |
+| #101 | d698663 range slider ordered real thumbs; a50328d vertical real two-thumb mouse/touch, accessible formatter, custom marks and bounded ticks. | General arbitrary rich slider label template and variable precision/custom rendering remain separate. |
+| #102 | 4595cd6 native SelectionList/MultiToggle with mixed/protected selection and native semantic descriptions. | Rich projected row templates and alternate single-selection list API. |
+| #103 | 077412a linear/circular determinate, buffer/query and reduced-motion progress, honest ARIA. | No Material exact API claim. |
+| #104 | 4aeea6f public Sort shared Table algorithm, keyboard/announcement and exclusive aria-sort. | Multi-key sorting remains separate. |
+| #105 | 949eb87 projected native FormField, submitted validity, ownership and dynamic ARIA descriptions. | App-specific projected controls still own disabled/readonly semantics. |
+| #106 | efd74ed driver-neutral Field/Choice/Picker/Dialog/Button harnesses and DOM adapter. | Per-component harnesses for remaining identities and CDK-specific fixture adapters. |
+| #107 | 2fd5c35 scoped FIFO notification queue, host ownership, exact results, focus and provider isolation. | Rich notification templates, deduplication, grouping and priority/replacement policies. |
+| #108 | 1292f81 + 06ddbe4 keyed persistent/inert panel native draft retention through actual reorder, scroll overflow and dynamic RTL, owner focus restoration. | Rich tab panel transitions and separate async-close policies. |
+| #109 | 5c9bca5 MultiSelect semantic array rollback does not falsely commit. | Scoped defect verified. |
+| #110 | 3114955 seven actual native labels/IDs and closed selection accessible name. | Scoped defect verified. |
+| #111 | a50769d native OTP, leading zero, actual middle-cell caret, paste, dynamic length, rollback, visual mask and clipboard-safe Studio. | Real OS one-time-code autofill and native IME/AT verification. |
+| #112 | 28cdf09 anchored nonmodal Overlay, top-layer, external anchor and stable ID, scroll-follow and nested Escape; e3dde8c FocusScope contains keyboard and restores focus. | Full public portal/adapters, global modal focus scope and SSR/native AT certification. |
+| #113 | 5c46483 fixed 10k VirtualList and keyboard ReorderList; 3199c6c same-list captured pointer/touch, disabled barriers, cancellation including rendered owner replacement and actual proposal status. | Variable-height/nested/cross-container drag and automatic edge scrolling. |
+| #114 | Complete official tagged family inventory (35 Material / 24 CDK / 77 NG-ZORRO) against actual exported components with scoped issue evidence. | Full upstream API/behavior parity is not established by family inventory or this candidate. |
+| #115/#116 | 9ce3ec6 TreeSelect actual untouched form submit/reset plus protected disabled/unknown and single/multiple. | Scoped defects independently verified. |
+| #117 | 6618aea real coarse-pointer docs target sizing and 8406b09 complete catalog metadata/console-aware route gate; later 93-route sweep measured 1,669 scoped targets without undersize. | Final candidate exact sweep repeated separately. |
+| #118 | 8fbd852 actual native dialog-form pending guard across Dialog, Drawer and BottomSheet. | Scoped defect independently verified. |
+
+The reference families are compared by useful public behaviors, not copied
+implementation. All broad issues intentionally remain open until their exact
+acceptance criteria are met and reviewed/merged. Firefox/Safari/iOS native date
+pickers, VoiceOver/NVDA, real OS IME and SSR/hydration require environment and
+manual testing; only available Chromium contexts are certified here.
