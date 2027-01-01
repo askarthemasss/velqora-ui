@@ -93,9 +93,9 @@ try {
     // At the wide viewport, all physical placements must use their exact
     // side. Also prove logical directions reverse under RTL for both APIs.
     if(width===1280){
-      for(const [trigger,panel] of [['#direction-component button','#direction-component .vq-tip'],['#direction-directive','.vq-tooltip-overlay:visible']]){
+      for(const [trigger,panel] of [['#direction-component button','#direction-component .vq-tip'],['#direction-directive','.vq-tooltip-overlay:not([hidden])']]){
         for(const direction of ['ltr','rtl']){
-          await loc(trigger).evaluate(el=>el.parentElement.setAttribute('dir',direction));
+          await loc(trigger).evaluate((el,dir)=>el.parentElement.setAttribute('dir',dir),direction);
           for(const requested of ['top','bottom','left','right','start','end']){
             const physical=requested==='start'?(direction==='rtl'?'right':'left'):requested==='end'?(direction==='rtl'?'left':'right'):requested;
             await loc('#tooltip-'+requested).click();

@@ -150,9 +150,9 @@ try {
      await blur();const invalidBlur=await focusStyle(target());
      assert.equal(invalidBlur.border,invalidFocused.border,theme+'/'+id+' invalid blur border');
      assert.notEqual(invalidBlur.shadow,invalidFocused.shadow,theme+'/'+id+' blur clears focus ring');
-     await element.focus();assert.deepEqual(await focusStyle(target),invalidFocused);
+     await element.focus();assert.deepEqual(await focusStyle(target()),invalidFocused);
      await element.fill('valid@example.com');await noError(id);
-     assert.deepEqual(await focusStyle(target),validFocused);
+     assert.deepEqual(await focusStyle(target()),validFocused);
      await p.locator('#toggle-focus-submit').dispatchEvent('click');
    }
  }
