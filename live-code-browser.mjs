@@ -48,6 +48,25 @@ try {
     // must be mounted in the actual configured preview.
     await stage.locator(expected).first().waitFor({ state: "attached" });
   };
+  // Angular zoneless rendering may complete after Playwright click resolves.
+  // Use the stable header toggle, then await both shell and its accessible
+  // label before sampling contrast or moving to the next viewport.
+  const setTheme = async (dark) => {
+    const toggle = page.locator(".shell > header > button").last();
+    await toggle.waitFor();
+    await page.waitForFunction(() => {
+      const shell=document.querySelector(".shell");
+      const button=shell?.querySelector("header > button:last-child");
+      return !!shell&&button?.textContent?.trim()===(shell.classList.contains("dark")?"Light mode":"Dark mode");
+    });
+    if (await page.locator(".shell").evaluate(e=>e.classList.contains("dark")) !== dark)
+      await toggle.click();
+    await page.waitForFunction(dark=>{
+      const shell=document.querySelector(".shell");
+      const button=shell?.querySelector("header > button:last-child");
+      return shell?.classList.contains("dark")===dark&&button?.textContent?.trim()===(dark?"Light mode":"Dark mode");
+    },dark);
+  };
   const findInput = async (key) => {
     await builder.getByLabel("Find an input").fill(key);
     await builder.locator("#custom-" + key).waitFor();
@@ -702,17 +721,7 @@ try {
   await builder.locator(".invalid").waitFor();
   assert.equal(await code.innerText(), good);
   for (const dark of [false, true]) {
-    if (
-      (await page
-        .locator(".shell")
-        .evaluate((e) => e.classList.contains("dark"))) !== dark
-    )
-      await page
-        .getByRole("button", {
-          name: dark ? "Dark mode" : "Light mode",
-          exact: true,
-        })
-        .click();
+    await setTheme(dark);
     const ratio = await builder.locator(".invalid").evaluate((el) => {
       const rgb = (s) =>
         s
@@ -804,16 +813,7 @@ try {
   for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     for (const dark of [false, true]) {
-      const isDark = await page
-        .locator(".shell")
-        .evaluate((e) => e.classList.contains("dark"));
-      if (dark !== isDark)
-        await page
-          .getByRole("button", {
-            name: dark ? "Dark mode" : "Light mode",
-            exact: true,
-          })
-          .click();
+      await setTheme(dark);
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
