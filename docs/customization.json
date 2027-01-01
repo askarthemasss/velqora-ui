@@ -383,5 +383,10 @@
     "example": "import {Component} from '@angular/core';\nimport {VqOtp} from 'velqora-ui';\nimport {ReactiveFormsModule,FormControl} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqOtp,ReactiveFormsModule],template:`<vq-otp label=\"Verification code\" [length]=\"6\" [formControl]=\"code\"/>`})\nexport class Example { code=new FormControl('',{nonNullable:true}); }",
     "css": "vq-otp { --vq-otp-gap:.5rem; --vq-radius:8px; --vq-accent:#6241ba; }",
     "note": "Never log or copy real verification codes. Bind the actual model in your secure caller; completed emits no secret payload and does not submit the form."
+  },
+  "Cascader": {
+    "example": "import {Component} from '@angular/core';\nimport {VqCascader} from 'velqora-ui';\nimport {ReactiveFormsModule,FormControl} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqCascader,ReactiveFormsModule],template:`<vq-cascader label=\"Location\" [options]=\"options\" [formControl]=\"value\"/>`})\nexport class Example { value=new FormControl<string[]>(['asia','india','chennai'],{nonNullable:true}); options=[{id:'asia',label:'Asia',children:[{id:'india',label:'India',children:[{id:'chennai',label:'Chennai'},{id:'mumbai',label:'Mumbai'}]},{id:'japan',label:'Japan'}]},{id:'eu',label:'Europe',children:[{id:'de',label:'Germany'}]}]; }",
+    "css": "vq-cascader { --vq-accent:#6241ba; --vq-radius:8px; }",
+    "note": "Caller-owned lazy loading uses stable path IDs and immutable option-tree replacement. A path is never a flat multiselect array."
   }
 }

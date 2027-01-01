@@ -18,7 +18,7 @@ import { DOCUMENT } from "@angular/common";
 import { inject } from "@angular/core";
 import {
   VqInput,
-  VqSelect,
+  VqSelect, VqCascader,
   VqMultiSelect,
   VqRadio,
   VqSwitch,
@@ -89,6 +89,7 @@ const components: Record<string, Type<unknown>> = {
   Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
   Select: VqSelect,
+  Cascader:VqCascader,
   MultiSelect: VqMultiSelect,
   Radio: VqRadio,
   Switch: VqSwitch,

@@ -4644,6 +4644,100 @@ export class VqMenu {
     else{this.action.emit(item.id);this.actionPath.emit(path);}
   }
 }
+/** Stable IDs within each sibling branch; the form stores one ordered path. */
+export interface VqCascaderOption {id:string;label:string;children?:readonly VqCascaderOption[];hasChildren?:boolean;disabled?:boolean;loading?:boolean;}
+@Component({
+ selector:'vq-cascader',changeDetection:CD.OnPush,imports:[VqTooltipDirective,PickerPanelOverlay,VqIcon],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqCascader)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqCascader)}],
+ styles:[field,`
+ .vq-cascade-frame{position:relative;display:flex;align-items:center;min-width:0;border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas)}
+ .vq-cascade-frame:focus-within{outline:2px solid var(--vq-focus,var(--a));outline-offset:1px}
+ .vq-cascade-trigger{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex:1;min-width:0;text-align:start;border:0;background:transparent;padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size)}
+ .vq-cascade-summary{overflow-wrap:anywhere;min-width:0}
+ .vq-cascade-clear{flex:none;background:none;border:0;color:inherit;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+ .vq-cascade-panel{position:absolute;inset-inline:0;top:100%;z-index:20;padding:.35rem;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 8px 24px #0003;max-height:16rem;overflow:auto}
+ .vq-cascade-panel[popover]{position:fixed;inset:auto}
+ .vq-cascade-option,.vq-cascade-back{display:flex;align-items:center;justify-content:space-between;width:100%;gap:.5rem;padding:.4rem .6rem;min-height:var(--_vq-target);border:0;background:transparent;border-radius:calc(var(--r) * .66);text-align:start;color:inherit;cursor:pointer;font:inherit}
+ .vq-cascade-option[aria-selected=true],.vq-cascade-option:not(:disabled):is(:hover,:focus-visible){background:var(--wash)}
+ .vq-cascade-option:disabled,.vq-cascade-trigger:disabled{opacity:.55;cursor:default}
+ .vq-cascade-back{border-bottom:1px solid var(--edge);font-weight:600}
+ .vq-cascade-status{padding:.4rem .6rem;overflow-wrap:anywhere}
+ .vq-cascade-icon{flex:none}
+ `],
+ template:`<div #root (focusout)="leave($event,root)">@if(label()){<label [attr.for]="inputId()||feedbackId('input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div #frame class="vq-cascade-frame" [class]="controlClass()">
+ <button #trigger type="button" class="vq-cascade-trigger" role="combobox" [attr.id]="inputId()||feedbackId('input')" [attr.aria-label]="(accessibleName()||'Choose path')+(summary()?': '+summary():'')" [attr.aria-labelledby]="ariaLabelledBy()?(ariaLabelledBy()+' '+(feedbackId('summary')||'')):null" [attr.aria-expanded]="expanded()" aria-haspopup="listbox" [attr.aria-controls]="expanded()?feedbackId('options'):null" [attr.aria-required]="required()||null" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-disabled]="isReadonly()||null" [disabled]="off()" [tabIndex]="effectiveTabIndex()" (click)="toggle(trigger)" (keydown)="triggerKey($event,trigger)">
+ <span class="vq-cascade-summary" [attr.id]="feedbackId('summary')">{{summary()||placeholder()}}</span><vq-icon [name]="expanded()?'up':'down'" [decorative]="true" class="vq-cascade-icon"/>
+ </button>
+ @if(clearable()&&current()?.length){<button type="button" class="vq-cascade-clear" [attr.aria-label]="clearLabel()" [disabled]="blocked()" (click)="clear(trigger)"><vq-icon name="close" [decorative]="true"/></button>}
+ ${fieldAffixes}</div>
+ @if(expanded()&&!blocked()){
+ <div class="vq-cascade-panel" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="panelKey($event,trigger)">
+ @if(browsePath().length){<button type="button" class="vq-cascade-back" (click)="back()"><span>{{backLabel()}}</span><small>{{browseLabels().join(separator())}}</small></button>}
+ @if(levelLoading()){<p class="vq-cascade-status" role="status">{{loadingText()}}</p>}
+ @else if(!level().length){<p class="vq-cascade-status" role="status">{{emptyText()}}</p>}
+ <div role="listbox" [attr.id]="feedbackId('options')" [attr.aria-label]="browseLabels().at(-1)||accessibleName()||'Options'" [attr.aria-busy]="levelLoading()||null">
+ @for(item of level();track item.id){<button type="button" role="option" tabindex="-1" class="vq-cascade-option" [attr.data-path-id]="item.id" [attr.aria-haspopup]="branch(item)?'listbox':null" [attr.aria-selected]="selectedAtLevel(item)" [disabled]="!!item.disabled||levelLoading()" (click)="choose(item,trigger)"><span>{{item.label}}</span>@if(branch(item)){<vq-icon name="forward" [decorative]="true" class="vq-cascade-icon"/>}</button>}
+ </div></div>}
+ </div>${fieldMessages}`
+})
+export class VqCascader extends VqControl<string[]> implements FormValueControl<string[]>{
+ value=model<string[]>([]);options=input.required<readonly VqCascaderOption[]>();placeholder=input('Choose path');inputId=input('');
+ separator=input(' / ');clearable=input(true);clearLabel=input('Clear selection');backLabel=input('Back');emptyText=input('No options');loadingText=input('Loading options…');panelWidth=input<number>();selectIntermediate=input(false);allowUnavailable=input(false);
+ loadRequested=output<string[]>();
+ expanded=signal(false);browsePath=signal<string[]>([]);
+ private readonly cascadeHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+ private readonly cascadeInjector=inject(Injector);private readonly cascadeDestroy=inject(DestroyRef);
+ private transitioning=false;
+ constructor(){super();afterNextRender(()=>{const doc=this.cascadeHost.ownerDocument;const outside=(event:PointerEvent)=>{if(!event.composedPath().includes(this.cascadeHost)){if(this.expanded())this.blur();this.close();}};doc.addEventListener('pointerdown',outside,true);this.cascadeDestroy.onDestroy(()=>doc.removeEventListener('pointerdown',outside,true));});effect(()=>{if(this.blocked())this.close();});effect(()=>{const valid=this.validBrowse();if(valid.length!==this.browsePath().length){this.browsePath.set(valid);if(this.expanded())this.focusLevel();}});}
+ protected binding(){return this.value;}
+ protected override committedValuesEqual(a:string[],b:string[]){return a===b||!!a&&!!b&&a.length===b.length&&a.every((id,index)=>id===b[index]);}
+ private children= (nodes:readonly VqCascaderOption[])=>{const seen=new Set<string>();return nodes.filter(node=>!!node.id&&!seen.has(node.id)&&!!seen.add(node.id));};
+ private resolve(path:readonly string[]){let level=this.children(this.options());const resolved:VqCascaderOption[]=[];for(const id of path){const found=level.find(item=>item.id===id);if(!found)break;resolved.push(found);level=this.children(found.children??[]);}return{level,resolved};}
+ validBrowse=computed(()=>{const resolved=this.resolve(this.browsePath()).resolved;const disabled=resolved.findIndex(item=>item.disabled);return resolved.slice(0,disabled>=0?disabled:resolved.length).map(item=>item.id);});
+ level=computed(()=>this.resolve(this.validBrowse()).level);
+ levelLoading=computed(()=>!!this.resolve(this.validBrowse()).resolved.at(-1)?.loading);
+ browseLabels=computed(()=>this.resolve(this.validBrowse()).resolved.map(item=>item.label));
+ summary=computed(()=>{const path=this.current()??[],resolved=this.resolve(path).resolved;return path.map((id,i)=>resolved[i]?.label??id).join(this.separator());});
+ branch(item:VqCascaderOption){return !!item.hasChildren||!!item.children?.length;}
+ selectedAtLevel(item:VqCascaderOption){const path=this.current()??[],browse=this.validBrowse();return browse.every((id,i)=>id===path[i])&&path[browse.length]===item.id;}
+ protected override validationIssue(path:string[]):VqValidationIssue|null{
+   const parent=super.validationIssue(path);if(parent)return parent;if(!Array.isArray(path)||path.some(id=>typeof id!=='string'))return issue('pattern','Choose a valid path.');
+   if(!path.length)return null;
+   const resolved=this.resolve(path).resolved;if(resolved.length!==path.length&&!this.allowUnavailable())return issue('custom','The selected path is not available.');
+   const leaf=resolved.at(-1);if(resolved.length===path.length&&leaf&&this.branch(leaf)&&!this.selectIntermediate())return issue('custom','Choose a complete path.');
+   return null;
+ }
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['options']||changes['selectIntermediate']||changes['allowUnavailable'])this.refreshValidation();}
+ private choices(){return Array.from(this.cascadeHost.querySelectorAll<HTMLButtonElement>('[role=option]:not(:disabled)'));}
+ private focusLevel(id?:string){
+   this.transitioning=true;afterNextRender(()=>{this.transitioning=false;if(!this.expanded())return;const active=this.cascadeHost.ownerDocument.activeElement;if(active!==this.cascadeHost.ownerDocument.body&&!this.cascadeHost.contains(active))return;const rows=this.choices();const target=id?rows.find(row=>row.dataset['pathId']===id):rows[0];(target??rows[0]??this.cascadeHost.querySelector<HTMLButtonElement>('.vq-cascade-back'))?.focus({preventScroll:true});},{injector:this.cascadeInjector});
+ }
+ open(){if(this.blocked()||this.expanded())return;const path=this.current()??[];this.browsePath.set(path.slice(0,-1));this.expanded.set(true);this.focusLevel(path.at(-1));}
+ close(trigger?:HTMLButtonElement){if(this.expanded()){this.transitioning=false;this.expanded.set(false);}trigger?.focus({preventScroll:true});}
+ toggle(trigger:HTMLButtonElement){if(this.expanded())this.close(trigger);else this.open();}
+ clear(trigger:HTMLButtonElement){if(!this.blocked()){this.commit([]);this.browsePath.set([]);this.close(trigger);trigger.focus();}}
+ choose(item:VqCascaderOption,trigger:HTMLButtonElement){
+   if(this.blocked()||item.disabled||this.levelLoading())return;
+   const path=[...this.validBrowse(),item.id];if(this.branch(item)){if(this.selectIntermediate())this.commit(path);this.browsePath.set(path);if(item.hasChildren&&item.children===undefined&&!item.loading)this.loadRequested.emit(path);this.focusLevel();}else{this.commit(path);this.close(trigger);}
+ }
+ back(){const path=this.validBrowse();if(!path.length)return;this.browsePath.set(path.slice(0,-1));this.focusLevel(path.at(-1));}
+ triggerKey(event:KeyboardEvent,trigger:HTMLButtonElement){if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();this.open();}else if(event.key==='Escape'&&this.expanded()){event.preventDefault();event.stopPropagation();this.close(trigger);}}
+ panelKey(event:KeyboardEvent,trigger:HTMLButtonElement){
+   const rows=this.choices(),index=rows.indexOf(this.cascadeHost.ownerDocument.activeElement as HTMLButtonElement),rtl=this.cascadeHost.ownerDocument.defaultView?.getComputedStyle(this.cascadeHost).direction==='rtl';
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.close(trigger);return;}
+   if(event.key==='Tab'){this.close(trigger);return;}
+   if(event.key===(rtl?'ArrowRight':'ArrowLeft')&&this.browsePath().length){event.preventDefault();this.back();return;}
+   if(event.key===(rtl?'ArrowLeft':'ArrowRight')){const id=rows[index]?.dataset['pathId'],item=this.level().find(row=>row.id===id);if(item&&this.branch(item)){event.preventDefault();this.choose(item,trigger);}return;}
+   if(!rows.length)return;
+   const next=event.key==='Home'?0:event.key==='End'?rows.length-1:event.key==='ArrowDown'?(index+1)%rows.length:event.key==='ArrowUp'?(index<=0?rows.length-1:index-1):-1;
+   if(next>=0){event.preventDefault();rows[next]?.focus();}
+ }
+ leave(event:FocusEvent,root:HTMLElement){if(!this.transitioning&&event.relatedTarget instanceof Node&&!root.contains(event.relatedTarget)){this.close();this.blur();}}
+ override reset(){super.reset();this.close();}
+ override writeValue(value:string[]){super.writeValue(value);this.close();}
+}
+
 @Component({
   selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,

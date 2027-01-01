@@ -79,6 +79,7 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Date: { inputs: { label: "Start date", value: "2026-12-28" } },
   Time: { inputs: { label: "Start time", value: "09:30" } },
   Color: { inputs: { label: "Accent", value: "#6554ec" } },
+  Cascader:{inputs:{label:"Location",options:[{id:"asia",label:"Asia",children:[{id:"india",label:"India"}]},{id:"eu",label:"Europe",children:[{id:"de",label:"Germany"}]}],value:["asia","india"]}},
   Otp:{inputs:{label:"Verification code"}},
   Password: { inputs: { label: "Password" } },
   Email: { inputs: { label: "Work email", value: "team@example.com" } },
@@ -618,6 +619,11 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
       ) &&
       new Set(value.map((v) => v.id)).size === value.length
     );
+  if(name==="Cascader"&&key==="value")return Array.isArray(value)&&value.every(v=>typeof v==="string");
+  if(name==="Cascader"&&key==="options"){
+    const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<20&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","children","disabled","loading","hasChildren"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&["disabled","loading","hasChildren"].every(k=>optionalBool(v,k))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;
+    return branch(value,0);
+  }
   if(key==="options"&&["CheckboxGroup","SelectionList","MultiToggle"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","description","icon"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled")&&optionalString(v,"description")&&optionalString(v,"icon"))&&new Set(value.map(v=>v.id)).size===value.length;
   if (key === "options")
     return (

@@ -1,5 +1,6 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  Cascader: ".vq-cascade-frame .vq-cascade-trigger .vq-cascade-summary .vq-cascade-panel .vq-cascade-option .vq-cascade-back .vq-cascade-clear",
   Otp: ".vq-otp-frame .vq-otp-cell .vq-otp-native .vq-feedback-icon .vq-field-help",
   NoticeHost: "vq-snack-bar .vq-snack .vq-live button",
   DateRange: ".vq-local-range legend vq-date .vq-feedback-icon .vq-field-help",
@@ -82,6 +83,7 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Cascader: "control-height accent border radius surface text focus error-text warning-text",
   Otp:"otp-gap otp-native-spacing control-height accent border radius focus surface error-icon-color",
   NoticeHost: "snack-bg snack-text snack-action snack-width snack-padding snack-z radius",
   DateRange:"range-gap control-width control-height accent radius border surface focus error-text warning-text",
