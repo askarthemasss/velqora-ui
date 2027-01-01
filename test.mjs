@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { readFileSync } from "node:fs";
 import {transformSync} from "esbuild";
+import ts from "typescript";
+const expectedBindings=new Map();
+const mainSource=ts.createSourceFile("main.ts",readFileSync("docs/main.ts","utf8"),ts.ScriptTarget.Latest,true);
+function visit(node){if(ts.isObjectLiteralExpression(node)){const property=key=>node.properties.find(p=>ts.isPropertyAssignment(p)&&p.name&&p.name.text===key)?.initializer;const name=property("name"),examples=property("examples");if(name&&ts.isStringLiteral(name)&&examples&&ts.isArrayLiteralExpression(examples)){assert.ok([1,5].includes(examples.elements.length),name.text+" example modes");expectedBindings.set(name.text,examples.elements.length===5?5:0);}}ts.forEachChild(node,visit);}
+visit(mainSource);
 const {recipes}=await import("data:text/javascript;base64,"+Buffer.from(transformSync(readFileSync("docs/recipes.ts","utf8"),{loader:"ts",format:"esm"}).code).toString("base64"));
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -77,6 +82,7 @@ try {
     assert.equal(await p.locator("main").evaluate(e=>e.textContent.includes("@defer")), false, hash + " duplicates loading guide");
     assert.ok(await p.locator(".parts code").count());
     const buttons = p.locator(".tabs button");
+    assert.equal(await buttons.count(),expectedBindings.get(hash.slice(1)),hash+" expected complete binding views");
     if (hash === "#Progress" || hash === "#Meter") {
       const scale = p.locator(".sample .vq-scale");
       assert.equal(await scale.locator("header").evaluate(e => getComputedStyle(e).position), "static");
