@@ -59,7 +59,7 @@ try{
   await id('reset-signal').click();await text('signal-state','/true');await signal.getByRole('alert').waitFor({state:'detached'});
   const rtl=id('rtl'),rtlMaster=check(rtl,'Select all');await rtl.getByRole('alert').waitFor();
   const label=rtl.locator('.vq-check-master');const box=await label.boundingBox();assert.ok(box.width>=24&&box.height>=(touch?44:24),'native label target');
-  const option=rtl.locator('.vq-check-options .vq-check-option').first(),input=await option.locator('input').boundingBox(),span=await option.locator('span').boundingBox();
+  const option=rtl.locator('.vq-check-options .vq-check-option').first(),input=await option.locator('input').boundingBox(),span=await option.locator('.vq-option-copy > span').first().boundingBox();
   assert.ok(input.x>span.x,'RTL native option appears on logical leading edge');
   if(screenshots){await rtl.scrollIntoViewIfNeeded();await rtl.screenshot({path:screenshots+'/rtl-'+width+'-'+colorScheme+'.png'});}
   await rtlMaster.focus();await rtlMaster.press('Space');assert.equal(await rtlMaster.isChecked(),true);
