@@ -1340,7 +1340,7 @@ export const api: Record<string,string[]> = {
     "ariaLabel = input(\"\");",
     "icon = input(\"\");",
     "disabled = input(false);",
-    "position = input<\"top\" | \"bottom\">(\"top\");"
+    "position = input<VqTooltipPosition>(\"top\");"
   ],
   "Tabs": [
     "items = input.required<readonly VqPanel[]>();",

@@ -17,6 +17,7 @@ import {
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
 import { controlDensity } from "./density";
+import { placeTooltip, type VqTooltipPosition } from "./tooltip-position";
 
 const common = controlDensity + `
 :host{display:block;--accent:var(--vq-accent,#5848d4);--paper:var(--vq-surface,Canvas);--edge:var(--vq-border,#cdd1e0);--wash:color-mix(in srgb,var(--accent) 10%,var(--paper));--radius:var(--vq-radius,10px);color:inherit;line-height:1.55}
@@ -107,7 +108,7 @@ export class VqTooltip {
   ariaLabel = input("");
   icon = input("");
   disabled = input(false);
-  position = input<"top" | "bottom">("top");
+  position = input<VqTooltipPosition>("top");
   hover = signal(false);
   focus = signal(false);
   dismissed = signal(false);
@@ -129,26 +130,7 @@ export class VqTooltip {
       }
       let frame = 0;
       const align = () => {
-        const viewport = win.visualViewport;
-        const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
-        const right = left + (viewport?.width ?? trigger.ownerDocument.documentElement.clientWidth);
-        const bottom = top + (viewport?.height ?? trigger.ownerDocument.documentElement.clientHeight);
-        const edge = 6, anchor = trigger.getBoundingClientRect();
-        tip.style.visibility = anchor.bottom < top || anchor.top > bottom || anchor.right < left || anchor.left > right
-          ? "hidden" : "";
-        tip.style.width = "max-content";
-        if (tip.getBoundingClientRect().width > right - left - 2 * edge)
-          tip.style.width = Math.max(0, right - left - 2 * edge) + "px";
-        tip.style.maxHeight = Math.max(0, bottom - top - 2 * edge) + "px";
-        const bounds = tip.getBoundingClientRect();
-        const above = anchor.top - top, below = bottom - anchor.bottom;
-        const preferTop = side === "top";
-        const onTop = preferTop ? above >= bounds.height + edge || above >= below
-          : below < bounds.height + edge && above > below;
-        const x = anchor.left + (anchor.width - bounds.width) / 2;
-        const y = onTop ? anchor.top - bounds.height : anchor.bottom;
-        tip.style.left = Math.max(left + edge, Math.min(x, right - bounds.width - edge)) + "px";
-        tip.style.top = Math.max(top + edge, Math.min(y, bottom - bounds.height - edge)) + "px";
+        tip.style.visibility = placeTooltip(trigger, tip, side) ? "" : "hidden";
         frame = win.requestAnimationFrame(align);
       };
       this.zone.runOutsideAngular(align);

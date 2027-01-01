@@ -908,7 +908,7 @@ export class StudioCustomizer implements OnInit {
   }
   tooltipPosition() {
     const value = this.text("vqTooltipPosition");
-    return value === "bottom" || value === "start" || value === "end"
+    return value === "bottom" || value === "left" || value === "right" || value === "start" || value === "end"
       ? value
       : "top";
   }

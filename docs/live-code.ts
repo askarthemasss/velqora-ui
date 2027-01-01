@@ -188,7 +188,7 @@ const enums: Record<string, string[]> = {
   VqButtonSize: ["small", "medium", "large"],
   VqTabVariant: ["line", "pill"],
   VqSkeletonShape: ["text", "rect", "circle"],
-  VqTooltipPosition: ["top", "bottom", "start", "end"],
+  VqTooltipPosition: ["top", "bottom", "left", "right", "start", "end"],
   "keyof typeof this.palette": [
     "info",
     "success",
