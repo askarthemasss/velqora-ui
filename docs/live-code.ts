@@ -455,7 +455,7 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   ];
   const text =
     "<" + tag + (attributes.length ? "\n  " + attributes.join("\n  ") : "");
-  if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\" required" + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";
+  if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\"" + (inputs.required===true ? " required" : "") + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";
   return content !== undefined
     ? text + ">" + escapedAttribute(content) + "</" + tag + ">"
     : text + " />";
