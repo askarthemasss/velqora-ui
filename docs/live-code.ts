@@ -33,6 +33,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   List: {"inputs": {"mode": "plain", "bordered": true, "items": [{"id": "a", "title": "Deployment", "description": "Completed", "meta": "Today"}, {"id": "b", "title": "Review", "description": "Awaiting approval"}]}},
   Tree: {"inputs": {"ariaLabel": "Project folders", "nodes": [{"id": "src", "label": "Source", "children": [{"id": "app", "label": "App"}, {"id": "assets", "label": "Assets"}]}, {"id": "docs", "label": "Documentation"}], "expandedKeys": ["src"], "selectedKeys": ["app"]}},
   Calendar: {inputs:{ariaLabel:"Appointments",locale:"en-GB",activeMonth:"2024-02",value:"2024-02-29"}},
+  Popover: {inputs:{trigger:"Project details",title:"Deployment",message:"The latest build passed",position:"bottom"}},
+  Popconfirm: {inputs:{trigger:"Delete draft",title:"Delete draft?",message:"This action cannot be undone.",danger:true}},
   Menu: {inputs:{label:"Project actions",items:[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"},{id:"delete",label:"Delete",disabled:true}]}},
   Drawer:{inputs:{trigger:"View details",title:"Project details"},content:"Build completed. Review deployment details."},
   Segmented:{inputs:{label:"Environment",value:"dev",options}},
@@ -661,7 +663,7 @@ const labels: Record<string, string> = {
   helpIcon: "Help icon",
   helpPosition: "Help tooltip placement",
   errorIcon: "Error icon",
-  position: "Tooltip placement",
+  position: "Preferred placement",
   hint: "Hint below field",
   required: "Required",
   maxTags: "Maximum number of tags",
@@ -671,7 +673,7 @@ const labels: Record<string, string> = {
   fullWidth: "Stretch to full width",
   validationMode: "When to show errors",
   submitted: "Form submitted (external)",
-  pending: "Validation in progress",
+  pending: "Pending operation",
   pendingText: "Pending message",
   validationMessages: "Per-error messages",
   errorText: "Error message override",
@@ -697,6 +699,9 @@ export const friendlyName = (key: string) =>
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/^./, (c) => c.toUpperCase());
 const fieldDescriptions: Record<string, string> = {
+  closeOnOutside: "Dismiss when the pointer is pressed outside the layer.",
+  closeOnFocusOut: "Dismiss when keyboard focus leaves the trigger and panel.",
+  closeOnConfirm: "Close after confirmation. Turn off for caller-managed asynchronous work and bind visible and pending.",
   label: "Visible text. Optional if the control has an accessible name.",
   value:
     "Starting model value. It also updates when you interact with the preview.",
@@ -712,7 +717,7 @@ const fieldDescriptions: Record<string, string> = {
   submitted:
     "Explicit submit state for app-managed forms; classic form directives are observed automatically.",
   pending:
-    "External validation activity. Angular reactive and Signal Forms also report pending automatically; editing stays enabled.",
+    "External pending activity. Form controls stay editable; Popconfirm prevents repeat confirmation or accidental dismissal.",
   pendingText:
     "Announced while validation is in progress. Leave blank to hide the text, while retaining the busy state.",
   validationMessages:

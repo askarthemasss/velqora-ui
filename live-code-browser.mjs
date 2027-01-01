@@ -28,7 +28,7 @@ try {
   const components = Object.keys(
     JSON.parse(readFileSync("docs/customization.json", "utf8")),
   );
-  assert.equal(components.length, 55);
+  assert.equal(components.length, 57);
   const builder = page.locator("studio-customizer");
   const code = builder.getByLabel("Customized Angular markup");
   const stage = builder.locator(".builder-stage");
@@ -248,6 +248,24 @@ try {
   await stage.getByRole("dialog",{name:"Project details"}).waitFor();
   await page.keyboard.press("Escape");await stage.locator("dialog").waitFor({state:"hidden"});
   assert.match(await capture("Drawer"),/\(opened\)=/);
+  await goto("Popover");
+  await findInput("position");
+  await builder.locator("#custom-position").selectOption("left");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("dismissed");
+  await stage.getByRole("button",{name:"Project details",exact:true}).click();
+  await stage.getByRole("dialog",{name:"Deployment"}).waitFor();
+  await page.keyboard.press("Escape");
+  await stage.getByRole("dialog",{name:"Deployment"}).waitFor({state:"detached"});
+  await builder.getByRole("status").filter({hasText:"Last event: dismissed"}).waitFor();
+  assert.match(await capture("Popover"),/position="left"/);
+  await goto("Popconfirm");
+  await builder.getByLabel("Add an event binding (optional)").selectOption("confirmed");
+  await stage.getByRole("button",{name:"Delete draft",exact:true}).click();
+  const confirmation=stage.getByRole("dialog",{name:"Delete draft?"});
+  await confirmation.getByRole("button",{name:"Confirm",exact:true}).click();
+  await confirmation.waitFor({state:"detached"});
+  await builder.getByRole("status").filter({hasText:"Last event: confirmed"}).waitFor();
+  assert.match(await capture("Popconfirm"),/\(confirmed\)=/);
   await goto("Chips");
   await findInput("maxTags");
   await builder.locator("#custom-maxTags").fill("1");

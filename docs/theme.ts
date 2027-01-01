@@ -1,5 +1,7 @@
 const field = "input label small";
 export const parts: Record<string, string> = {
+  Popover: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-close .vq-context-text",
+  Popconfirm: ".vq-context-trigger .vq-context-panel .vq-context-heading .vq-context-actions .vq-confirm .vq-context-pending .vq-context-error",
   Calendar: ".vq-calendar .vq-calendar-header .vq-calendar-nav .vq-calendar-period .vq-calendar-grid .vq-calendar-day .vq-calendar-actions .vq-calendar-status",
   Grid: "vq-grid-item .vq-grid-tile",
   GridItem: "vq-grid-item",
@@ -60,6 +62,8 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Popover: "accent border radius surface text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
+  Popconfirm: "accent on-accent danger on-danger border radius surface text error-text focus contextual-width contextual-padding contextual-z shadow density-height density-font-size density-detail-size control-padding-inline control-padding-block",
   Calendar: "calendar-padding calendar-cell-height calendar-cell-padding calendar-hover calendar-preview calendar-range-bg calendar-range-color surface radius border accent on-accent focus",
   Grid: "grid-tile-padding grid-tile-bg border radius",
   GridItem: "",

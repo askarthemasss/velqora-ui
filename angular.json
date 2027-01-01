@@ -223,6 +223,23 @@
           }
         }
       }
+    },
+    "contextual-tests": {
+      "root": "tests/contextual",
+      "sourceRoot": "tests/contextual",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/contextual/main.ts",
+            "tsConfig": "tests/contextual/tsconfig.json",
+            "index": "tests/contextual/index.html",
+            "outputPath": "dist/contextual-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
     }
   }
 }

@@ -9,7 +9,7 @@ try {
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,55);
+  assert.equal(names.length,57);
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
