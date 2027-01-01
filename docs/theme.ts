@@ -1,5 +1,6 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  Overlay: ".vq-overlay-trigger .vq-overlay-panel",
   Cascader: ".vq-cascade-frame .vq-cascade-trigger .vq-cascade-summary .vq-cascade-panel .vq-cascade-option .vq-cascade-back .vq-cascade-clear",
   Otp: ".vq-otp-frame .vq-otp-cell .vq-otp-native .vq-feedback-icon .vq-field-help",
   NoticeHost: "vq-snack-bar .vq-snack .vq-live button",
@@ -83,6 +84,7 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Overlay:"overlay-accent overlay-z overlay-width overlay-padding surface border radius focus text",
   Cascader: "control-height accent border radius surface text focus error-text warning-text",
   Otp:"otp-gap otp-native-spacing control-height accent border radius focus surface error-icon-color",
   NoticeHost: "snack-bg snack-text snack-action snack-width snack-padding snack-z radius",

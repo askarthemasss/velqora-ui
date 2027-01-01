@@ -5467,3 +5467,5 @@ export * from "./sort";
 export * from "./notice";
 
 export * from "./harness";
+
+export * from "./overlay";

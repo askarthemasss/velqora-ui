@@ -388,5 +388,10 @@
     "example": "import {Component} from '@angular/core';\nimport {VqCascader} from 'velqora-ui';\nimport {ReactiveFormsModule,FormControl} from '@angular/forms';\n@Component({selector:'app-example',imports:[VqCascader,ReactiveFormsModule],template:`<vq-cascader label=\"Location\" [options]=\"options\" [formControl]=\"value\"/>`})\nexport class Example { value=new FormControl<string[]>(['asia','india','chennai'],{nonNullable:true}); options=[{id:'asia',label:'Asia',children:[{id:'india',label:'India',children:[{id:'chennai',label:'Chennai'},{id:'mumbai',label:'Mumbai'}]},{id:'japan',label:'Japan'}]},{id:'eu',label:'Europe',children:[{id:'de',label:'Germany'}]}]; }",
     "css": "vq-cascader { --vq-accent:#6241ba; --vq-radius:8px; }",
     "note": "Caller-owned lazy loading uses stable path IDs and immutable option-tree replacement. A path is never a flat multiselect array."
+  },
+  "Overlay": {
+    "example": "import {Component,signal} from '@angular/core';\nimport {VqOverlay} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqOverlay],template:`<vq-overlay triggerLabel=\"Details\" placement=\"end\" [(open)]=\"open\"><p>Project details</p><button type=\"button\" (click)=\"open.set(false)\">Close</button></vq-overlay>`})\nexport class Example {open=signal(false); }",
+    "css": "vq-overlay { --vq-accent:#6241ba; --vq-radius:8px; }",
+    "note": "Reusable non-modal anchored popup with controlled open state, projected or lazy TemplateRef content, viewport-aware logical positions and focus restoration. No modal focus/inert promise."
   }
 }

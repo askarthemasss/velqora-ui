@@ -1,0 +1,74 @@
+import {ChangeDetectionStrategy,Component,ElementRef,TemplateRef,afterRenderEffect,afterNextRender,computed,inject,input,model,output,signal,untracked,viewChild,effect} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
+import {placeTooltip,type VqTooltipPosition} from './tooltip-position';
+
+let overlaySequence=0;
+/** A non-modal caller-controlled popup. Project content or provide a lazy
+ * TemplateRef. Native top layer is preferred; a fixed fallback never pushes layout. */
+@Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],
+ styles:[`
+ :host{display:inline-block;max-width:100%;position:relative;--vq-overlay-accent:var(--vq-accent,#5344ce)}
+ .vq-overlay-trigger{border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:inherit;font:inherit;min-height:2.5rem;padding:.35rem .75rem;cursor:pointer}
+ .vq-overlay-trigger:disabled{opacity:.55;cursor:default}
+ .vq-overlay-trigger:focus-visible,.vq-overlay-panel:focus-visible{outline:2px solid var(--vq-focus,var(--vq-overlay-accent));outline-offset:2px}
+ .vq-overlay-panel{position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:var(--vq-overlay-z,1000);width:max-content;max-width:min(var(--vq-overlay-width,24rem),calc(100vw - 12px));padding:var(--vq-overlay-padding,.75rem);border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);box-shadow:0 8px 24px #0003;overflow:auto}
+ @media(pointer:coarse){.vq-overlay-trigger{min-height:44px;min-width:44px}}
+ `],
+ template:`@if(!anchor()){<button #trigger type="button" class="vq-overlay-trigger" [disabled]="disabled()" [attr.aria-expanded]="open()&&!disabled()" [attr.aria-controls]="open()&&!disabled()?panelId()||null:null" [attr.aria-haspopup]="role()==='dialog'?'dialog':null" (click)="toggle()" (keydown.escape)="escape($event)">{{triggerLabel()}}</button>}
+ @if(open()&&!disabled()){
+   <section #panel class="vq-overlay-panel" [attr.id]="panelId()||null" [attr.role]="role()" [attr.aria-label]="ariaLabel()||triggerLabel()||'Popup'" tabindex="-1" (keydown.escape)="escape($event)">
+   @if(content();as template){<ng-container [ngTemplateOutlet]="template"/>}@else{<ng-content/>}
+   </section>
+ }`})
+export class VqOverlay {
+ open=model(false);anchor=input<HTMLElement|null>(null);content=input<TemplateRef<unknown>|null>(null);
+ triggerLabel=input('Open popup');ariaLabel=input('');role=input<'dialog'|'group'>('group');placement=input<VqTooltipPosition>('bottom');disabled=input(false);autoFocus=input(false);restoreFocus=input(true);closeOnOutside=input(true);closeOnEscape=input(true);
+ opened=output<void>();closed=output<void>();
+ readonly panelId=signal("");
+ private trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');private panel=viewChild<ElementRef<HTMLElement>>('panel');
+ private readonly anchorElement=computed(()=>this.anchor()??this.trigger()?.nativeElement??null);
+ private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
+ private wasOpen=false;private previous:HTMLElement|null=null;private previousInternal=false;
+ constructor(){
+  afterNextRender(()=>{let id:string;const doc=this.host.nativeElement.ownerDocument;do{id="vq-overlay-"+(++overlaySequence);}while(doc.getElementById(id));this.panelId.set(id);});
+  effect(()=>{if(this.disabled()&&this.open())this.open.set(false);});
+  afterRenderEffect(cleanup=>{
+    const open=this.open(),disabled=this.disabled(),panel=this.panel()?.nativeElement,anchor=this.anchorElement();
+    if(!open||disabled||!panel||!anchor)return;
+    untracked(()=>{
+      if(!anchor.isConnected||!panel.isConnected){this.open.set(false);return;}
+      const doc=panel.ownerDocument,win=doc.defaultView;if(!win)return;
+      this.previous=doc.activeElement instanceof win.HTMLElement?doc.activeElement as HTMLElement:anchor;
+      if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}}
+      const focusInside=()=>panel.contains(doc.activeElement);
+      const onFocus=()=>{this.previousInternal=true;};
+      const offFocus=(event:FocusEvent)=>{if(event.relatedTarget instanceof win.Node&&!panel.contains(event.relatedTarget))this.previousInternal=false;};
+      panel.addEventListener('focusin',onFocus);panel.addEventListener('focusout',offFocus);
+      const outside=(event:PointerEvent)=>{if(this.closeOnOutside()&&!event.composedPath().includes(panel)&&!event.composedPath().includes(anchor)&&!event.composedPath().includes(this.host.nativeElement)){this.previousInternal=false;this.close(false);}};
+      const anchorEscape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented)this.escape(event);};
+      doc.addEventListener('pointerdown',outside,true);if(this.anchor())anchor.addEventListener('keydown',anchorEscape);
+      let frame=0,geometry='';
+      const follow=()=>{
+        if(!panel.isConnected||!this.open())return;
+        if(!anchor.isConnected){this.close(false);return;}
+        const r=anchor.getBoundingClientRect(),v=win.visualViewport;const key=[r.x,r.y,r.width,r.height,panel.scrollWidth,panel.scrollHeight,v?.width,v?.height,v?.offsetTop,v?.offsetLeft,doc.documentElement.clientWidth,doc.documentElement.clientHeight,this.placement(),win.getComputedStyle(anchor).direction].join('|');
+        if(key!==geometry){geometry=key;panel.hidden=false;panel.hidden=!placeTooltip(anchor,panel,this.placement());}
+        frame=win.requestAnimationFrame(follow);
+      };
+      follow();if(this.autoFocus())(panel.querySelector<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')??panel).focus({preventScroll:true});
+      this.wasOpen=true;this.opened.emit();
+      cleanup(()=>{
+        win.cancelAnimationFrame(frame);doc.removeEventListener('pointerdown',outside,true);anchor.removeEventListener('keydown',anchorEscape);panel.removeEventListener('focusin',onFocus);panel.removeEventListener('focusout',offFocus);
+        if(panel.hasAttribute('popover')&&typeof panel.hidePopover==='function')try{panel.hidePopover();}catch{}
+        const restore=this.restoreFocus()&&(this.previousInternal||focusInside())&&(doc.activeElement===doc.body||focusInside());
+        const target=this.previous??anchor;if(restore&&target.isConnected)target.focus({preventScroll:true});
+        this.previousInternal=false;this.previous=null;
+        if(this.wasOpen){this.wasOpen=false;this.closed.emit();}
+      });
+    });
+  });
+ }
+ toggle(){if(this.disabled())return;this.open()?this.close():this.open.set(true);}
+ close(restore=true){if(!this.open())return;const panel=this.panel()?.nativeElement,anchor=this.anchorElement();if(restore&&this.restoreFocus()&&panel?.contains(panel.ownerDocument.activeElement)){this.previousInternal=false;(this.previous??anchor)?.focus({preventScroll:true});}else if(!restore)this.previousInternal=false;this.open.set(false);}
+ escape(event:Event){if(!this.open()||!this.closeOnEscape()||event.defaultPrevented)return;event.preventDefault();event.stopPropagation();this.close();}
+}
