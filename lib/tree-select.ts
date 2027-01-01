@@ -61,7 +61,7 @@ let instanceSequence=0;
     label{font-weight:600;color:var(--_text)}
     .vq-tree-select-frame{display:flex;align-items:center;border:1px solid var(--_border);border-radius:var(--vq-radius,7px);background:var(--_surface);min-height:var(--vq-control-height,var(--_vq-size));min-width:0;gap:.125rem}
     :host([data-appearance=filled]) .vq-tree-select-frame{background:color-mix(in srgb,var(--_surface) 93%,currentColor)}
-    .vq-tree-select-frame:focus-within{outline:2px solid var(--vq-focus,var(--_accent));outline-offset:1px}
+    .vq-tree-select-frame:focus-within{outline:2px solid var(--vq-focus,var(--_accent));outline-offset:2px}
     .vq-tree-select-frame[data-invalid=true]{border-color:var(--vq-error,light-dark(#a32125,#ff9b9b))}
     .vq-tree-select-frame[data-invalid=true]:focus-within{outline-color:var(--vq-error,light-dark(#a32125,#ff9b9b))}
     .vq-tree-select-frame[data-disabled=true]{opacity:.55}
@@ -70,10 +70,12 @@ let instanceSequence=0;
     .vq-trigger:disabled,.vq-trigger[aria-disabled=true]{cursor:not-allowed}
     .vq-summary{overflow-wrap:anywhere;min-width:0}
     .vq-clear,.vq-help{padding:0 .3rem;min-width:var(--_vq-target);cursor:pointer;flex:none}
+    .vq-help-icon,.vq-feedback-icon{display:inline-flex;align-items:center;justify-content:center;flex:none}
     .vq-feedback-icon{flex:none;color:var(--vq-error,light-dark(#a32125,#ff9b9b));font-weight:bold;padding-inline:.25rem}
     .vq-warning-icon{color:var(--vq-warning,light-dark(#8c5300,#ffcc89))}
     .vq-placeholder{opacity:.8}
-    .vq-trigger:focus-visible,.vq-clear:focus-visible,.vq-help:focus-visible,.vq-tree-select-search:focus-visible{outline:2px solid var(--vq-focus,var(--_accent));outline-offset:-2px}
+    .vq-trigger:focus-visible{outline:none}
+    .vq-clear:focus-visible,.vq-help:focus-visible,.vq-tree-select-search:focus-visible{outline:2px solid var(--vq-focus,var(--_accent));outline-offset:-2px}
     .vq-tree-select-panel{position:fixed;inset:auto;margin:0;padding:.5rem;box-sizing:border-box;width:var(--vq-tree-select-panel-width,280px);max-width:calc(100vw - 16px);overflow:auto;overscroll-behavior:contain;min-height:0;background:var(--_surface);color:var(--_text);border:1px solid var(--_border);border-radius:var(--vq-radius,7px);box-shadow:0 6px 24px #0002;z-index:10000;font-size:var(--_vq-font)}
     .vq-tree-select-search{font:inherit;width:100%;box-sizing:border-box;min-height:var(--_vq-size);padding:var(--_vq-block-pad) var(--_vq-inline-pad);margin-bottom:.25rem;border:1px solid var(--_border);border-radius:var(--vq-radius,7px);color:inherit;background:var(--_surface)}
     .vq-tree-select-status{padding:.25rem;color:inherit}
@@ -94,9 +96,14 @@ let instanceSequence=0;
           <span class="vq-summary" [class.vq-placeholder]="!selection().length">{{summary()}}</span><span aria-hidden="true">{{caretIcon()}}</span>
         </button>
         @if(clearable()&&selection().length){<button type="button" class="vq-clear" [attr.aria-label]="clearText()" [disabled]="blocked()" (click)="clear()">{{clearIcon()}}</button>}
-        @if(showError()&&errorIcon()){<span class="vq-feedback-icon" aria-hidden="true">{{errorIcon()}}</span>}
-        @else if(warningText()&&warningIcon()){<span class="vq-feedback-icon vq-warning-icon" aria-hidden="true">{{warningIcon()}}</span>}
-        @if(helpText()&&helpIcon()){<button type="button" class="vq-help" [attr.aria-label]="helpText()" [disabled]="off()" [vqTooltip]="helpText()" [vqTooltipPosition]="helpPosition()">{{helpIcon()}}</button>}
+        @if(helpDescription()&&helpIcon()){
+          <button type="button" class="vq-help vq-field-help" [attr.aria-label]="'Help for '+(ariaLabel()||label()||'tree selection')" [disabled]="off()" [tabIndex]="tabIndex()" [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
+            @if(showError()&&errorIcon()){<span class="vq-feedback-icon vq-error-icon" aria-hidden="true">{{errorIcon()}}</span>}
+            @else if(!showError()&&warningText()&&warningIcon()){<span class="vq-feedback-icon vq-warning-icon" aria-hidden="true">{{warningIcon()}}</span>}
+            @else {<span class="vq-help-icon" aria-hidden="true">{{helpIcon()}}</span>}
+          </button>
+        } @else if(showError()&&errorIcon()){<span class="vq-feedback-icon vq-error-icon" aria-hidden="true">{{errorIcon()}}</span>}
+        @else if(!showError()&&warningText()&&warningIcon()){<span class="vq-feedback-icon vq-warning-icon" aria-hidden="true">{{warningIcon()}}</span>}
       </div>
       @if(expanded()&&!blocked()){
         <div #panel class="vq-tree-select-panel" [class]="panelClass()" [attr.id]="ids()+'-panel'" role="dialog" [attr.aria-label]="(ariaLabel()||label()||'Tree selection')+' options'" popover="manual" [attr.aria-busy]="loading()||null">
@@ -110,6 +117,7 @@ let instanceSequence=0;
           }
         </div>
       }
+      @if(helpDescription()){<span class="vq-visually-hidden" [attr.id]="ids()?ids()+'-help':null">{{helpDescription()}}</span>}
       @if(showError()||hint()){<p class="vq-message" [class.vq-error]="!!showError()" [attr.id]="ids()+'-message'" [attr.role]="showError()?'alert':null">{{showError()||hint()}}</p>}
       @if(warningText()){<p class="vq-warning" [attr.id]="ids()+'-warning'">{{warningText()}}</p>}
       @if(fieldPending()){<p class="vq-message" [attr.id]="ids()+'-pending'" role="status">{{pendingText()}}</p>}
@@ -129,7 +137,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   clearable=input(true);clearText=input('Clear selection');clearIcon=input('×');caretIcon=input('▾');
   disabled=input(false);readonly=input(false);readOnly=input(false);required=input(false);
   invalid=input(false);forceInvalid=input(false);errorText=input('');requiredText=input('This field is required.');errorIcon=input('!');
-  hint=input('');warningText=input('');warningIcon=input('⚠');helpText=input('');helpIcon=input('ⓘ');helpPosition=input<VqTooltipPosition>('top');
+  hint=input('');warningText=input('');warningIcon=input('⚠');helpText=input('');tooltip=input('');helpDescription=computed(()=>this.helpText()||this.tooltip());helpIcon=input('ⓘ');helpPosition=input<VqTooltipPosition>('top');
   pending=input(false);pendingText=input('Checking…');errors=input<readonly ValidationError.WithOptionalFieldTree[]>([]);
   dirty=input(false);touched=input(false);touch=output<void>();validationMode=input<'input'|'touched'|'always'|'none'>('input');
   validateValue=input<((value:string[])=>string|null)>();
@@ -158,7 +166,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   private error(value:string[]){if(this.required()&&!value.length)return this.requiredText();return this.validateValue()?.(value)||'';}
   fieldPending=computed(()=>!this.off()&&(this.pending()||!!this.legacyState()?.pending));
   showError=computed(()=>{const legacy=this.legacyState();if(this.off()||this.validationMode()==='none')return '';if(this.forceInvalid()||this.invalid())return this.errorText()||this.errors().find(e=>e.message)?.message||this.error(this.selection())||'Check the selected value.';if(this.validationMode()==='always'||(legacy?legacy.touched:this.localTouched()||this.touched())||(this.validationMode()==='input'&&(legacy?legacy.dirty:this.localDirty()||this.dirty()))){const external=legacy?.errors;const message=external&&Object.keys(external).length?Object.values(external).find(v=>typeof v?.message==='string')?.message??(external['required']?this.requiredText():'Check the selected value.'):''; const fault=message||this.error(this.selection());return fault?this.errorText()||fault:'';}return '';});
-  descriptionIds=computed(()=>[this.ariaDescribedBy(),this.ids()&&(this.showError()||this.hint())?this.ids()+'-message':'',this.ids()&&this.warningText()?this.ids()+'-warning':'',this.ids()&&this.fieldPending()?this.ids()+'-pending':''].filter(Boolean).join(' ')||null);
+  descriptionIds=computed(()=>[this.ariaDescribedBy(),this.ids()&&(this.showError()||this.hint())?this.ids()+'-message':'',this.ids()&&this.warningText()?this.ids()+'-warning':'',this.ids()&&this.fieldPending()?this.ids()+'-pending':'',this.ids()&&this.helpDescription()?this.ids()+'-help':''].filter(Boolean).join(' ')||null);
   constructor(){
     const window=this.doc.defaultView;let activePanel:HTMLElement|undefined;let observer:ResizeObserver|undefined;
     const outside=(e:Event)=>{if(this.expanded()&&!e.composedPath().includes(this.host))this.close(false,true);};
@@ -204,7 +212,7 @@ export class VqTreeSelect implements ControlValueAccessor,Validator,FormValueCon
   updateExpansion(keys:readonly string[]){if(this.query().trim())this.searchExpanded.set(keys);else this.expandedKeys.set(keys);}
   filter(event:Event){this.query.set((event.target as HTMLInputElement).value);this.searchExpanded.set(null);this.searchChange.emit(this.query());}
   open(){if(this.blocked()||this.expanded())return;this.expanded.set(true);this.expandedChange.emit(true);}
-  close(restore=false,touch=false){if(!this.expanded()){if(touch)this.markTouched();return;}if(restore)this.trigger()?.nativeElement.focus({preventScroll:true});this.expanded.set(false);this.query.set('');this.searchExpanded.set(null);this.expandedChange.emit(false);if(touch)this.markTouched();}
+  close(restore=false,touch=false){if(restore)this.trigger()?.nativeElement.focus({preventScroll:true});if(!this.expanded()){if(touch)this.markTouched();return;}this.expanded.set(false);this.query.set('');this.searchExpanded.set(null);this.expandedChange.emit(false);if(touch)this.markTouched();}
   escape(e:Event){if(this.expanded()){e.preventDefault();e.stopPropagation();this.close(true);}}
   focus(options?:FocusOptions){if(!this.off())this.trigger()?.nativeElement.focus(options);}
   forwardFocus(e:FocusEvent){if(e.target===this.host)this.focus({preventScroll:true});}

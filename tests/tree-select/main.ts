@@ -33,7 +33,7 @@ import {VqTreeNode} from '../../lib/tree';
   <vq-tree-select id="signal" label="Signal" [formField]="fields.tags" [nodes]="nodes()" [multiple]="true"/>
   <output id="signal-value">{{data().tags.join('|')}}</output><output id="signal-valid">{{fields.tags().valid()}}</output>
   <button id="reset-signal" (click)="fields().reset({tags:[]})">Reset signal</button>
-  <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false"/></div>
+  <div dir="rtl"><vq-tree-select id="rtl" label="RTL" [nodes]="nodes()" [searchable]="false" [required]="true" validationMode="always" helpText="RTL folder help" helpPosition="right"/></div>
   <div class="container"><div class="spacer"></div><vq-tree-select id="scroll" label="Scrollable" [nodes]="nodes()"/></div>
  `
 })
