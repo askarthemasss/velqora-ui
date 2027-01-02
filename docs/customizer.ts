@@ -19,7 +19,7 @@ import { inject } from "@angular/core";
 import {
   VqInput,
   VqSelect, VqCascader,
-  VqMultiSelect,
+  VqMultiSelect,VqValueSelect,VqValueMultiSelect,
   VqRadio,
   VqSwitch,
   VqCheckbox, VqCheckboxGroup, VqSelectionList, VqMultiToggle,
@@ -91,7 +91,7 @@ const components: Record<string, Type<unknown>> = {
   Input: VqInput,
   Select: VqSelect,
   Cascader:VqCascader,
-  MultiSelect: VqMultiSelect,
+  MultiSelect: VqMultiSelect, ValueSelect:VqValueSelect, ValueMultiSelect:VqValueMultiSelect,
   Radio: VqRadio,
   Switch: VqSwitch,
   Checkbox: VqCheckbox, CheckboxGroup: VqCheckboxGroup,

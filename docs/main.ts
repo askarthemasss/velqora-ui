@@ -15,7 +15,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import {
   VqInput,
   VqSelect, VqCascader,
-  VqMultiSelect,
+  VqMultiSelect, VqValueSelect, VqValueMultiSelect,
   VqRadio,
   VqSwitch,
   VqCheckbox, VqCheckboxGroup, VqSelectionList, VqMultiToggle,
@@ -58,6 +58,9 @@ import {
   VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,VqVirtualList,VqReorderList,VqNoticeService,
 } from "velqora-ui";
 const items = [
+{"name": "ValueSelect", "tag": "vq-value-select", "label": "Object choice", "init": {"id": 1, "name": "Alpha"}, "note": "Original typed objects remain the model; compareProperty or caller compareWith controls equality across refreshed options.", "key": "value", "type": "{id:number;name:string}|null", "options": false, "attr": "label=\"Object choice\"", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqValueSelect } from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqValueSelect],template:`<vq-value-select label=\"Object choice\" [options]=\"options\" compareProperty=\"id\" [(value)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry=signal<{id:number;name:string}|null>({id:1,name:'Alpha'});}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueSelect } from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqValueSelect],template:`<vq-value-select label=\"Object choice\" [options]=\"options\" compareProperty=\"id\" [(value)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry:{id:number;name:string}|null={id:1,name:'Alpha'};}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueSelect } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqValueSelect, ReactiveFormsModule],template:`<vq-value-select label=\"Object choice\" [options]=\"options\" compareProperty=\"id\" [formControl]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry=new FormControl<{id:number;name:string}|null>({id:1,name:'Alpha'},{nonNullable:true});}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueSelect } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n@Component({selector:'app-example',imports:[VqValueSelect, FormField],template:`<vq-value-select label=\"Object choice\" [options]=\"options\" compareProperty=\"id\" [formField]=\"fields.entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];fields=form(signal({entry:{id:1,name:'Alpha'} as {id:number;name:string}|null}));}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueSelect } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqValueSelect, FormsModule],template:`<vq-value-select label=\"Object choice\" [options]=\"options\" compareProperty=\"id\" [(ngModel)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry:{id:number;name:string}|null={id:1,name:'Alpha'};}\n"]},
+{"name": "ValueMultiSelect", "tag": "vq-value-multi-select", "label": "Object choices", "init": [{"id": 1, "name": "Alpha"}], "note": "Original typed objects remain the model; compareProperty or caller compareWith controls equality across refreshed options.", "key": "value", "type": "{id:number;name:string}[]", "options": false, "attr": "label=\"Object choices\"", "examples": ["import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqValueMultiSelect],template:`<vq-value-multi-select label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [(value)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry=signal<{id:number;name:string}[]>([{id:1,name:'Alpha'}]);}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\n\n@Component({selector:'app-example',imports:[VqValueMultiSelect],template:`<vq-value-multi-select label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [(value)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry:{id:number;name:string}[]=[{id:1,name:'Alpha'}];}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqValueMultiSelect, ReactiveFormsModule],template:`<vq-value-multi-select label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [formControl]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry=new FormControl<{id:number;name:string}[]>([{id:1,name:'Alpha'}],{nonNullable:true});}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\nimport { FormField, form } from '@angular/forms/signals';\n@Component({selector:'app-example',imports:[VqValueMultiSelect, FormField],template:`<vq-value-multi-select label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [formField]=\"fields.entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];fields=form(signal({entry:[{id:1,name:'Alpha'}] as {id:number;name:string}[]}));}\n", "import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\nimport { FormsModule } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqValueMultiSelect, FormsModule],template:`<vq-value-multi-select label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [(ngModel)]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry:{id:number;name:string}[]=[{id:1,name:'Alpha'}];}\n"]},
+
   {
     name: "Input",
     tag: "vq-input",
@@ -758,7 +761,7 @@ const items = [
     FormField,
     VqInput,
     VqSelect, VqCascader,
-    VqMultiSelect,
+    VqMultiSelect, VqValueSelect, VqValueMultiSelect,
     VqRadio,
     VqSwitch,
     VqCheckbox, VqCheckboxGroup, VqSelectionList, VqMultiToggle,
@@ -884,6 +887,15 @@ class Docs {
   vRatePlain = 2.5;
   vRateControl = new FormControl(2.5,{nonNullable:true});
   vRateForm = form(signal({entry:2.5}));
+  typedChoiceOptions=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];
+  vValueSelect=signal<{id:number;name:string}|null>({id:1,name:'Alpha'});
+  vValueSelectPlain:{id:number;name:string}|null={id:1,name:'Alpha'};
+  vValueSelectControl=new FormControl<{id:number;name:string}|null>({id:1,name:'Alpha'},{nonNullable:true});
+  vValueSelectForm=form(signal({entry:{id:1,name:'Alpha'} as {id:number;name:string}|null}));
+  vValueMultiSelect=signal<{id:number;name:string}[]>([{id:1,name:'Alpha'}]);
+  vValueMultiSelectPlain:{id:number;name:string}[]=[{id:1,name:'Alpha'}];
+  vValueMultiSelectControl=new FormControl<{id:number;name:string}[]>([{id:1,name:'Alpha'}],{nonNullable:true});
+  vValueMultiSelectForm=form(signal({entry:[{id:1,name:'Alpha'}] as {id:number;name:string}[]}));
   vDateRange=signal<[string,string]>(['2026-12-28', '2026-12-31']);
   vDateRangePlain:[string,string]=['2026-12-28', '2026-12-31'];
   vDateRangeControl=new FormControl<[string,string]>(['2026-12-28', '2026-12-31'],{nonNullable:true});

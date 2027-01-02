@@ -33,6 +33,8 @@ for (const Component of Object.values(ui)) {
   c.registerOnTouched(() => touched++);
   const sample = c.checked
     ? true
+    : Component===ui.VqValueSelect ? {id:1,name:"Example"}
+    : Component===ui.VqValueMultiSelect ? [{id:1,name:"Example"}]
     : [ui.VqMultiSelect,ui.VqChips,ui.VqCheckboxGroup,ui.VqSelectionList,ui.VqMultiToggle,ui.VqCascader].includes(Component)
       ? ["dev"]
       : Component===ui.VqDateRange ? ["2026-12-01","2026-12-31"]
@@ -135,5 +137,5 @@ for (const cva of [false, true]) {
 }
 autocompleteInjector.destroy();
 injector.destroy();
-assert.equal(count, 28);
+assert.equal(count, 30);
 console.log(count, "CVA contracts passed");

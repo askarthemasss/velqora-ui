@@ -69,6 +69,8 @@ export const parts: Record<string, string> = {
   Switch: "input[role=switch] label small .vq-feedback-icon .vq-field-help",
   Radio: "fieldset legend label input[type=radio] .vq-feedback-icon .vq-field-help",
   Textarea: ".vq-textarea label small .vq-character-count .vq-feedback-icon .vq-field-help",
+  ValueSelect: ".vq-trigger .vq-label .vq-caret .vq-panel .vq-list .vq-option .vq-feedback-icon .vq-field-help",
+  ValueMultiSelect: ".vq-trigger .vq-chip .vq-chips .vq-panel .vq-list .vq-option .vq-feedback-icon .vq-field-help",
   Select:
     ".vq-trigger .vq-label .vq-caret .vq-panel .vq-list .vq-option-group .vq-option-group-label .vq-choice-option-copy .vq-option .vq-empty .vq-clear .vq-feedback-icon .vq-field-help",
   MultiSelect:
@@ -98,6 +100,8 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  ValueSelect:"control-width control-height surface text border accent focus radius error warning option-gap",
+  ValueMultiSelect:"control-width control-height surface text border accent focus radius error warning option-gap",
   FocusScope:"accent focus",
   Mention:"accent focus border radius density-height field-icon-size",
   Comment:"muted border",

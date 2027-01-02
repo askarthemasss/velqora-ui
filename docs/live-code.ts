@@ -69,6 +69,8 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   Segmented:{inputs:{label:"Environment",value:"dev",options}},
   Chips:{inputs:{label:"Topics",value:["Angular"]}},
   Input: { inputs: { label: "Project name", value: "Orbit" } },
+  ValueSelect:{inputs:{label:"Object choice",options:[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}],compareProperty:"id",value:{id:1,name:"Alpha"}}},
+  ValueMultiSelect:{inputs:{label:"Object choices",options:[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}],compareProperty:"id",value:[{id:1,name:"Alpha"}]}},
   Select: { inputs: { label: "Environment", value: "prod", options } },
   MultiSelect: {
     inputs: { label: "Environments", value: ["prod", "dev"], options },
@@ -662,6 +664,9 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
     const branch=(nodes:unknown,depth:number):boolean=>Array.isArray(nodes)&&depth<20&&nodes.every(v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&keys(v,["id","label","children","disabled","loading","hasChildren"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&["disabled","loading","hasChildren"].every(k=>optionalBool(v,k))&&(v.children===undefined||branch(v.children,depth+1)))&&new Set(nodes.map(v=>v.id)).size===nodes.length;
     return branch(value,0);
   }
+  if(["ValueSelect","ValueMultiSelect"].includes(name)&&key==="options")return objects&&value.every(v=>keys(v,["id","label","value","disabled","group","description","icon"])&&id(v)&&typeof v.label==="string"&&!!v.value&&typeof v.value==="object"&&!Array.isArray(v.value)&&optionalBool(v,"disabled")&&["group","description","icon"].every(k=>optionalString(v,k)))&&unique(value);
+  if(name==="ValueSelect"&&key==="value")return value===null||!!value&&typeof value==="object"&&!Array.isArray(value);
+  if(name==="ValueMultiSelect"&&key==="value")return objects;
   if(key==="options"&&["Select","MultiSelect"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","group","description","icon"])&&id(v)&&typeof v.label==="string"&&optionalBool(v,"disabled")&&["group","description","icon"].every(k=>optionalString(v,k)))&&new Set(value.map(v=>v.id)).size===value.length;
   if(key==="options"&&["CheckboxGroup","SelectionList","MultiToggle"].includes(name))return objects&&value.every(v=>keys(v,["id","label","disabled","description","icon"])&&typeof v.id==="string"&&!!v.id&&typeof v.label==="string"&&optionalBool(v,"disabled")&&optionalString(v,"description")&&optionalString(v,"icon"))&&new Set(value.map(v=>v.id)).size===value.length;
   if (key === "options")
@@ -856,6 +861,7 @@ export const fieldDescription = (key: string) => fieldDescriptions[key] ?? "";
 export const invalidExamples: Record<string, Inputs> = {
   Input: { required: true, value: "" },
   Select: { required: true, value: "" },
+  ValueSelect:{required:true,value:null},ValueMultiSelect:{required:true,value:[]},
   MultiSelect: { required: true, value: [] },
   Radio: { required: true, value: "" },
   Switch: { required: true, checked: false },

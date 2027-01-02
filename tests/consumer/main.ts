@@ -2,11 +2,17 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
+import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqValueSelect,VqValueMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqValueSelect,VqValueMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="typed-choice-fixture" style="width:min(100%,420px)">
+   <vq-value-select id="typed-single" label="Typed single" [options]="typedOptions()" [compareWith]="typedCompare" [displayWith]="typedDisplay" [formControl]="typedSingle" [clearable]="true" [searchable]="true" (committed)="typedSingleCommits.update(n=>n+1)"/>
+   <vq-value-multi-select id="typed-multi" label="Typed multiple" [options]="typedOptions()" compareProperty="id" [displayWith]="typedDisplay" [formControl]="typedMulti" [clearable]="true" [bulk]="true" (committed)="typedMultiCommits.update(n=>n+1)"/>
+   <button id="typed-refresh" (click)="refreshTyped()">Refresh options</button><button id="typed-remote" (click)="typedOptions.set([{id:'c',label:'Charlie',value:{id:3,name:'Charlie'}}])">Remote page</button><button id="typed-reject" (click)="typedReject.update(v=>!v)">Reject typed</button><button id="typed-reset" (click)="typedSingle.reset(null);typedMulti.reset([])">Reset typed</button>
+   <output id="typed-single-model">{{typedSingle.value?.id}}|{{typedSingle.value?.name}}|{{typedSingleCommits()}}</output><output id="typed-multi-model">{{typedMulti.value[0]?.id}}|{{typedMulti.value[0]?.name}}|{{typedMulti.value[1]?.id}}|{{typedMultiCommits()}}</output>
+ </section>
  <section id="advanced-chips-fixture" style="width:min(100%,420px)">
   <vq-chips id="advanced-chips" label="Advanced tags" [suggestions]="['angular','angle','alpha','one','alpha','tool,long']" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
   <button id="tag-reject" (click)="tagReject.update(x=>!x)">Toggle rejection</button><button id="tag-reset" (click)="advancedTags.reset(['one'])">Reset tags</button>
@@ -439,6 +445,8 @@ class Consumer {
 
  detailRows=signal<VqTableRow[]>([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]);detailPage=signal(1);detailsExpanded=signal<string[]>([]);detailLoading=signal(false);detailError=signal('');detailVirtual=signal(false);detailActions=signal(0);detailEligible=(row:VqTableRow)=>row.id!=='b';
 
+ typedOptions=signal<{id:string;label:string;disabled?:boolean;value:{id:number;name:string}}[]>([{id:'a',label:'Alpha',value:{id:1,name:'Option Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Option Beta'}},{id:'duplicate',label:'Duplicate Alpha',value:{id:1,name:'Duplicate'}}]);typedCompare=(a:{id:number},b:{id:number})=>a.id===b.id;typedDisplay=(value:{name:string})=>value.name;typedSingle=new FormControl<{id:number;name:string}|null>({id:1,name:'Owner Alpha'});typedMulti=new FormControl<{id:number;name:string}[]>([{id:1,name:'Owner Alpha'}],{nonNullable:true});typedSingleCommits=signal(0);typedMultiCommits=signal(0);typedReject=signal(false);
+ refreshTyped(){this.typedOptions.set([{id:'a',label:'Refreshed Alpha',value:{id:1,name:'Refreshed option Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Option Beta'}}]);}
  freeTags=new FormControl<string[]>(['d','unknown'],{nonNullable:true});tagMultiCreated=signal(0);tagMultiCommitted=signal(0);tagMultiReject=signal(false);
  limitedMulti=new FormControl<string[]>(['c','missing'],{nonNullable:true});limitedCap=signal(3);limitedCommits=signal(0);
 
@@ -510,7 +518,7 @@ class Consumer {
  explicit='Explicit';required=new FormControl('initial',{nonNullable:true,validators:[Validators.required]});text=new FormControl('safe',{nonNullable:true});check=new FormControl(false,{nonNullable:true});toggle=new FormControl(false,{nonNullable:true});
  area=new FormControl('safe-area',{nonNullable:true});radio=new FormControl('a',{nonNullable:true});
  changes=signal(0);
- constructor(){this.freeTags.valueChanges.subscribe(value=>{if(this.tagMultiReject()&&value.length>2)this.freeTags.setValue(['d','unknown'],{emitEvent:false});});
+ constructor(){this.typedSingle.valueChanges.subscribe(value=>{if(this.typedReject()&&value?.id===2)this.typedSingle.setValue({id:1,name:"Owner Alpha"},{emitEvent:false});});this.typedMulti.valueChanges.subscribe(value=>{if(this.typedReject()&&value.some(entry=>entry.id===2))this.typedMulti.setValue([{id:1,name:"Owner Alpha"}],{emitEvent:false});});this.freeTags.valueChanges.subscribe(value=>{if(this.tagMultiReject()&&value.length>2)this.freeTags.setValue(['d','unknown'],{emitEvent:false});});
   this.text.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.text.setValue('safe',{emitEvent:false});});
   this.check.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.check.setValue(false,{emitEvent:false});});
   this.toggle.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.toggle.setValue(false,{emitEvent:false});});

@@ -1520,6 +1520,42 @@ export class VqMultiSelect
     const keys=[...retained];for(const id of selected){if(keys.length>=this.maximumSelection())break;if(!keys.includes(id))keys.push(id);}this.updateSelection(keys);
   }
 }
+
+/** A typed option has an explicit stable transport ID, and the original caller-owned value. */
+export interface VqValueOption<T extends object> extends VqOption {value:T;}
+function typedChoices<T extends object>(options:readonly VqValueOption<T>[],selected:readonly T[],compare:(a:T,b:T)=>boolean,display:(value:T)=>string){
+ const entries:VqValueOption<T>[]=[],ids=new Set<string>();for(const option of options){if(!option.id||ids.has(option.id)||entries.some(existing=>compare(existing.value,option.value)))continue;ids.add(option.id);entries.push(option);}
+ const keys:string[]=[];const effective=[...entries];const selectedValues=new Map<string,T>();
+ for(const value of selected){if(value==null)continue;let option=effective.find(entry=>compare(entry.value,value));if(!option){let id='vq-unavailable-'+keys.length;while(ids.has(id))id+='-';ids.add(id);option={id,label:display(value),value};effective.push(option);}if(!selectedValues.has(option.id)){keys.push(option.id);selectedValues.set(option.id,value);}}
+ const catalog=new Map(effective.map(entry=>[entry.id,entry.value]));return {entries,keys,selectedValues,catalog,unavailable:new Set(keys.filter(key=>!entries.some(entry=>entry.id===key))),effective};
+}
+const typedChoiceShared=`[label]="label()" [ariaLabel]="ariaLabel()" [ariaLabelledBy]="ariaLabelledBy()" [ariaDescribedBy]="ariaDescribedBy()" [inputId]="inputId()" [disabled]="off()" [readonly]="isReadonly()" [required]="required()" [invalid]="effectiveInvalid()" [errorText]="displayError()" validationMode="none" [warningText]="warningText()" [warningIcon]="warningIcon()" [errorIcon]="errorIcon()" [helpText]="helpText()" [helpIcon]="helpIcon()" [helpPosition]="helpPosition()" [tooltip]="tooltip()" [hint]="hint()" [pending]="fieldPending()" [pendingText]="pendingText()" [density]="density()" [appearance]="appearance()" [tabIndex]="effectiveTabIndex()" [width]="width()" [height]="height()" [radius]="radius()" [accentColor]="accentColor()" [borderColor]="borderColor()" [backgroundColor]="backgroundColor()" [textColor]="textColor()" [focusColor]="focusColor()" [controlClass]="controlClass()" [placeholder]="placeholder()" [searchable]="searchable()" [loading]="loading()" [filterMode]="filterMode()" [resultQuery]="resultQuery()" [open]="open()" [optionTemplate]="optionTemplate()" [selectionTemplate]="selectionTemplate()" (searchChange)="searchChange.emit($event)" (openChange)="openChange.emit($event)" (expandedChange)="expandedChange.emit($event)" (touch)="blur()"`;
+@Component({selector:'vq-value-select',changeDetection:CD.OnPush,imports:[VqSelect],providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqValueSelect)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqValueSelect)}],styles:[`:host{display:block;min-width:0}`],template:`<vq-select #child ${typedChoiceShared} [clearable]="canClear()" [options]="visibleOptions()" [value]="mapping().keys[0]||''" (committed)="selectKeys($event)"/>`})
+export class VqValueSelect<T extends object=object> extends VqControl<T|null> implements FormValueControl<T|null> {
+ value=model<T|null>(null);protected binding(){return this.value;}
+ options=input.required<readonly VqValueOption<T>[]>();compareWith=input<(a:NoInfer<T>,b:NoInfer<T>)=>boolean>();compareProperty=input('');private equals=computed(()=>(this.compareWith()??((a:T,b:T)=>{const key=this.compareProperty();return key&&Object.hasOwn(a,key)&&Object.hasOwn(b,key)?Object.is((a as Record<string,unknown>)[key],(b as Record<string,unknown>)[key]):Object.is(a,b);})));displayWith=input<(value:NoInfer<T>)=>string>(()=>'Unavailable selection');
+ inputId=input('');placeholder=input('Choose…');searchable=input(false);clearable=input(false);allowRemoveUnavailable=input(false);loading=input(false);filterMode=input<'local'|'external'>('local');resultQuery=input<string>();open=input<boolean>();optionTemplate=input<TemplateRef<VqOptionContext>>();selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+ searchChange=output<string>();openChange=output<boolean>();expandedChange=output<boolean>();private child=viewChild<VqSelect>('child');
+ mapping=computed(()=>typedChoices(this.options(),this.current()==null?[]:[this.current()!],this.equals(),this.displayWith()));
+ visibleOptions=computed(()=>this.mapping().effective.map(option=>this.mapping().unavailable.has(option.id)?{...option,disabled:!this.allowRemoveUnavailable()}:option));
+ canClear=computed(()=>this.clearable()&&(!this.mapping().unavailable.size||this.allowRemoveUnavailable()));
+ protected override committedValuesEqual(before:T|null,after:T|null):boolean{return Object.is(before,after)||before!=null&&after!=null&&this.equals()(before,after);}
+ selectKeys(key:string){const mapping=this.mapping(),next=key?mapping.selectedValues.get(key)??mapping.catalog.get(key)??null:null;if(!this.committedValuesEqual(this.current(),next))this.commit(next);this.child()?.value.set(this.mapping().keys[0]||'');}
+}
+@Component({selector:'vq-value-multi-select',changeDetection:CD.OnPush,imports:[VqMultiSelect],providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqValueMultiSelect)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqValueMultiSelect)}],styles:[`:host{display:block;min-width:0}`],template:`<vq-multi-select #child ${typedChoiceShared} [maxSelected]="maxSelected()" [bulk]="bulk()" [maxVisibleChips]="maxVisibleChips()" [allowRemoveUnavailable]="allowRemoveUnavailable()" [clearable]="clearable()" [options]="visibleOptions()" [value]="mapping().keys" (committed)="selectKeys($event)"/>`})
+export class VqValueMultiSelect<T extends object=object> extends VqControl<T[]> implements FormValueControl<T[]> {
+ value=model<T[]>([]);protected binding(){return this.value;}
+ options=input.required<readonly VqValueOption<T>[]>();compareWith=input<(a:NoInfer<T>,b:NoInfer<T>)=>boolean>();compareProperty=input('');private equals=computed(()=>(this.compareWith()??((a:T,b:T)=>{const key=this.compareProperty();return key&&Object.hasOwn(a,key)&&Object.hasOwn(b,key)?Object.is((a as Record<string,unknown>)[key],(b as Record<string,unknown>)[key]):Object.is(a,b);})));displayWith=input<(value:NoInfer<T>)=>string>(()=>'Unavailable selection');
+ inputId=input('');placeholder=input('Choose…');searchable=input(false);clearable=input(false);allowRemoveUnavailable=input(false);loading=input(false);filterMode=input<'local'|'external'>('local');resultQuery=input<string>();open=input<boolean>();optionTemplate=input<TemplateRef<VqOptionContext>>();selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+ searchChange=output<string>();openChange=output<boolean>();expandedChange=output<boolean>();private child=viewChild<VqMultiSelect>('child');
+ mapping=computed(()=>typedChoices(this.options(),this.current()??[],this.equals(),this.displayWith()));
+ visibleOptions=computed(()=>this.mapping().effective.map(option=>this.mapping().unavailable.has(option.id)?{...option,disabled:!this.allowRemoveUnavailable()}:option));
+ maxSelected=input<number>();maxVisibleChips=input<number>();bulk=input(false);
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['maxSelected']||changes['compareWith']||changes['compareProperty'])this.refreshValidation();}
+ protected override validationIssue(value:T[]):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;const count=(value??[]).filter((entry,i,all)=>all.findIndex(other=>this.equals()(entry,other))===i).length,max=this.maxSelected();return Number.isFinite(max)&&count>Math.max(0,Math.floor(max!))?issue('maximum','Selection limit reached. Remove a selection to add another.'):null;}
+ protected override committedValuesEqual(before:T[],after:T[]):boolean{return Object.is(before,after)||Array.isArray(before)&&Array.isArray(after)&&before.length===after.length&&before.every((value,i)=>this.equals()(value,after[i]));}
+ selectKeys(keys:string[]){const mapping=this.mapping(),next=keys.map(key=>mapping.selectedValues.get(key)??mapping.catalog.get(key)).filter((value):value is T=>value!==undefined);if(!this.committedValuesEqual(this.current()??[],next))this.commit(next);this.child()?.value.set(this.mapping().keys);}
+}
 @Component({
   imports: [VqTooltipDirective],
   selector: "vq-radio",
