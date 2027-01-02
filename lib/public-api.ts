@@ -4215,6 +4215,8 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
  .vq-table-column-spacer{padding:0!important;border:0!important;line-height:0!important;font-size:0!important}
  .vq-table-scroll[data-virtual-columns=true] td:not(.vq-table-column-spacer){overflow:hidden;overflow-wrap:anywhere}
  .vq-table-scroll[data-sticky-columns=true] table{border-collapse:separate;border-spacing:0}
+ .vq-table th button{gap:.25em}
+ .vq-table-sort-glyph{display:inline;padding:0;background:none;color:inherit;border-radius:0;line-height:inherit;font-weight:inherit;flex:none}
  .vq-table [data-sticky-column]{position:sticky;background:var(--vq-table-sticky-bg,var(--vq-surface,Canvas));z-index:2}
  .vq-table th[data-sticky-column]{z-index:3;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
  .vq-table th[data-sticky=true][data-sticky-column]{z-index:4}
@@ -4259,7 +4261,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
               "
             >
               @if (canSort(c)) {
-                <button type="button" [attr.aria-label]="columnLabel(c)" (click)="sort(c)">{{ columnLabel(c) }} <span aria-hidden="true">{{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</span></button>
+                <button type="button" [attr.aria-label]="columnLabel(c)" (click)="sort(c)">{{ columnLabel(c) }} <span class="vq-table-sort-glyph" aria-hidden="true">{{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</span></button>
               } @else { {{ columnLabel(c) }} }
             </th>
           }

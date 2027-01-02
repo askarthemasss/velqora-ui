@@ -344,3 +344,17 @@ recipes and 170 binding views. This was a test-only correction, not a package
 change. The workspace advisory query reported zero known vulnerabilities for
 396 locked entries at check time; consumer fresh installation/audit remains
 subject to the later approved hosted release workflow.
+
+The subsequent full serial gate found a genuine follow-up regression in the
+new accessible sort decoration: a generic surface `span` badge rule padded
+the direction glyph, growing three mobile pinned columns to 311.19px within a
+302px viewport and incorrectly forcing the responsive non-pinned fallback.
+The initial disposable 0.3.11 build was rejected (not released). The scoped
+sort glyph style correction preserves explicit column accessible names and
+hidden decoration, removes badge padding/background, and restored actual pinned
+widths to 228.91px at 320/390 and 221.30px at 1280 in both LTR and RTL. Glyph
+width is 8px coarse / 7px desktop. All six actual sticky contexts, physical
+scroll, genuine narrow fallback, four combined virtual-column contexts,
+semantic harness and external-table tests passed. The previous source test
+also now asserts semantic sort state and physical alignment instead of relying
+on an incidental browser innerText newline. All historical archives are intact.
