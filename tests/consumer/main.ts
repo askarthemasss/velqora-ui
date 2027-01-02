@@ -276,6 +276,11 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  <vq-input id="label-optional" ariaLabel="Optional accessible name"/>
  <button id="label-native" (click)="labelPickerMode.set('native')">Switch to native time picker</button>
  </section>
+ <section id="virtual-columns-fixture" style="width:min(100%,480px)">
+  <ng-template #virtualColumnDetail let-row>{{row.id}}</ng-template>
+  <vq-table id="virtual-columns-table" [rows]="manyColumnRows" [columns]="manyColumnKeys()" [virtualColumnWidth]="80" [virtualRowHeight]="56" [virtualViewportHeight]="260" [selectable]="true" [(selectedIds)]="manyColumnSelected" [detailTemplate]="manyColumnConflict()?virtualColumnDetail:undefined" />
+  <button id="virtual-column-shrink" (click)="manyColumnKeys.set(manyColumnKeys().slice(0,10))">Shrink columns</button><button id="virtual-column-conflict" (click)="manyColumnConflict.update(v=>!v)">Toggle details</button><output id="virtual-column-state">{{manyColumnSelected().join(',')}}</output>
+ </section>
  <section id="sticky-table-fixture" [style.width]="stickyNarrow()?'160px':'min(100%, 480px)'">
   <vq-table id="sticky-table" [rows]="stickyRows" [columnDefinitions]="stickyColumns" [stickyHeader]="true" maxHeight="180px"/>
   <button id="sticky-narrow" (click)="stickyNarrow.update(n=>!n)">Toggle width</button>
@@ -399,6 +404,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ manyColumnKeys=signal(Array.from({length:1000},(_,i)=>'c'+i));manyColumnRows:Array<VqTableRow>=Array.from({length:10000},(_,i)=>({id:'r'+i,c0:'First '+i,c500:'Middle '+i,c999:'Last '+i}));manyColumnSelected=signal<string[]>([]);manyColumnConflict=signal(false);
+
  stickyNarrow=signal(false);stickyColumns:VqTableColumn[]=[{key:'first',label:'First',width:'72px',sticky:'start'},{key:'second',label:'Second',width:'76px',sticky:'start'},{key:'middle',label:'Middle',width:'260px'},{key:'more',label:'More',width:'260px'},{key:'last',label:'Last',width:'72px',sticky:'end'}];stickyRows:Array<VqTableRow>=Array.from({length:8},(_,i)=>({id:String(i),first:'A'+i,second:'B'+i,middle:'Long middle '+i,more:'Long more '+i,last:'Z'+i}));
 
  detailRows=signal<VqTableRow[]>([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]);detailPage=signal(1);detailsExpanded=signal<string[]>([]);detailLoading=signal(false);detailError=signal('');detailVirtual=signal(false);detailActions=signal(0);detailEligible=(row:VqTableRow)=>row.id!=='b';
