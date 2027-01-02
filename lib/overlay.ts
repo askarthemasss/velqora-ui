@@ -3,6 +3,28 @@ import {NgTemplateOutlet} from '@angular/common';
 import {placeTooltip,visibleAnchorRect,type VqTooltipPosition} from './tooltip-position';
 
 let overlaySequence=0;
+/** A fixed-position element is viewport relative unless an ancestor establishes
+ * its containing block. When native top layer is unavailable, move only this
+ * owned public panel outside that block; Angular still owns the view/content. */
+function fallbackPanelPortal(panel:HTMLElement,win:Window):()=>void{
+ const doc=panel.ownerDocument,original=panel.parentNode;if(!original)return()=>{};
+ const createsBlock=(node:Element)=>{const css=win.getComputedStyle(node);return css.transform!=='none'||css.perspective!=='none'||css.filter!=='none'||(css.backdropFilter&&css.backdropFilter!=='none')||/\b(layout|paint|strict|content)\b/.test(css.contain)||/\b(transform|perspective|filter|backdrop-filter|contain)\b/.test(css.willChange);};
+ let block:Element|null=null;for(let node=panel.parentElement;node&&node!==doc.body;node=node.parentElement)if(createsBlock(node))block=node;
+ if(!block)return()=>{};
+ // Retain logical nesting and modal top-layer ownership where possible.
+ const destination=block.parentElement?.closest('dialog[open],.vq-overlay-panel')??doc.body;
+ if(!destination)return()=>{};
+ const css=win.getComputedStyle(panel),names=new Set(['direction','font-family','font-size','font-weight','line-height','color-scheme']);for(let i=0;i<css.length;i++)if(css.item(i).startsWith('--vq-'))names.add(css.item(i));
+ // Computed custom properties are enumerable in modern browsers. Include the
+ // styling contract explicitly for engines which omit them from enumeration.
+ for(const name of ['--vq-accent','--vq-overlay-accent','--vq-border','--vq-radius','--vq-surface','--vq-text','--vq-focus','--vq-overlay-z','--vq-overlay-width','--vq-overlay-padding'])names.add(name);
+ const saved=Array.from(names,name=>({name,before:panel.style.getPropertyValue(name),priority:panel.style.getPropertyPriority(name),computed:css.getPropertyValue(name)}));
+ const marker=doc.createComment('vq-overlay-fallback');original.insertBefore(marker,panel);
+ for(const item of saved)if(item.computed)panel.style.setProperty(item.name,item.computed);
+ destination.appendChild(panel);panel.setAttribute('data-vq-overlay-portal','');
+ return()=>{if(panel.parentNode===destination){if(marker.parentNode&&marker.isConnected)marker.parentNode.insertBefore(panel,marker);else panel.remove();}marker.remove();panel.removeAttribute('data-vq-overlay-portal');for(const item of saved){if(item.before)panel.style.setProperty(item.name,item.before,item.priority);else panel.style.removeProperty(item.name);}};
+}
+
 /** A non-modal caller-controlled popup. Project content or provide a lazy
  * TemplateRef. Native top layer is preferred; a fixed fallback never pushes layout. */
 @Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],host:{'[attr.data-scroll-policy]':'scrollPolicy()'},
@@ -40,7 +62,8 @@ export class VqOverlay {
       if(!anchor.isConnected||!panel.isConnected){panel.hidden=true;this.requestOpen(false);return;}
       const doc=panel.ownerDocument,win=doc.defaultView;if(!win)return;
       this.previous=doc.activeElement instanceof win.HTMLElement?doc.activeElement as HTMLElement:anchor;
-      if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}}
+      let nativeLayer=false;if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();nativeLayer=true;}catch{panel.removeAttribute('popover');}}
+      const restorePortal=nativeLayer?()=>{}:fallbackPanelPortal(panel,win);
       const focusInside=()=>panel.contains(doc.activeElement);
       const onFocus=()=>{this.previousInternal=true;};
       const offFocus=(event:FocusEvent)=>{if(event.relatedTarget instanceof win.Node&&!panel.contains(event.relatedTarget))this.previousInternal=false;};
@@ -65,6 +88,7 @@ export class VqOverlay {
         if(panel.hasAttribute('popover')&&typeof panel.hidePopover==='function')try{panel.hidePopover();}catch{}
         const restore=this.restoreFocus()&&(this.previousInternal||focusInside())&&(doc.activeElement===doc.body||focusInside());
         const target=this.previous??anchor;if(restore&&target.isConnected)target.focus({preventScroll:true});
+        restorePortal();
         this.previousInternal=false;this.previous=null;
         if(this.wasOpen){this.wasOpen=false;this.closed.emit();}
       });

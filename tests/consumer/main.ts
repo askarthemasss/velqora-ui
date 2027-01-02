@@ -77,6 +77,9 @@ import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCasca
    <button #externalAnchor id="overlay-external-trigger" (click)="externalPopup.set(true)">External popup</button>
    <vq-overlay id="external-overlay" [anchor]="externalAnchor" [(open)]="externalPopup" placement="bottom"><p>External details</p></vq-overlay>
    <output id="external-overlay-model">{{externalPopup()}}</output>
+   <button id="remove-transformed" (click)="transformedAlive.set(false)">Remove overlay</button>
+   @if(transformedAlive()){<div id="transformed-container" style="transform:translateZ(0);overflow:hidden;height:56px;padding:4px;--vq-surface:rgb(225,240,246)"><vq-overlay id="transformed-overlay" triggerLabel="Transformed trigger" ariaLabel="Transformed details" [autoFocus]="true" (closed)="transformedClosed.update(v=>v+1)"><button id="transformed-action" (click)="transformedActions.update(v=>v+1)">Projected action</button></vq-overlay></div>}
+   <output id="transformed-state">{{transformedActions()}}|{{transformedClosed()}}</output>
  </section>
  <section id="virtual-fixture">
    <vq-virtual-list id="virtual-list" [items]="virtualItems()" [viewportHeight]="220" [rowHeight]="44" [overscan]="3" [(selectedId)]="virtualKey"/>
@@ -461,7 +464,7 @@ class Consumer {
  replaceRemote(){this.remoteChoiceOptions.set([{id:"replacement",label:"Replacement result"}]);}
 
  scopeActive=signal(false);innerScopeActive=signal(false);splitSize=signal(50);splitCollapsed=signal<VqSplitterCollapse>('none');
- externalPopup=signal(false);overlayOpened=signal(0);overlayClosed=signal(0);
+ externalPopup=signal(false);overlayOpened=signal(0);overlayClosed=signal(0);transformedAlive=signal(true);transformedActions=signal(0);transformedClosed=signal(0);
  virtualItems=signal(Array.from({length:10000},(_,index)=>({id:String(index),label:'Item '+(index+1)})));virtualKey=signal<string|null>(null);
  rotateVirtual(){this.virtualItems.update(items=>[...items.slice(-10),...items.slice(0,-10)]);}
  reorderItems=signal<readonly VqReorderItem[]>([{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'},{id:'locked',label:'Locked',disabled:true},{id:'d',label:'Last'}]);reorderReceipt=signal('');
