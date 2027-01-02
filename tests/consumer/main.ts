@@ -346,6 +346,10 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
    <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
    <ng-template #customChoice let-option let-selected="selected"><strong>Choice {{option.label}}</strong>@if(selected){<span>Selected</span>}</ng-template>
    <ng-template #customSummary let-summary><strong>Custom {{summary}}</strong></ng-template>
+   <vq-select id="controlled-choice" label="Controlled single" [options]="groupedOptions" [open]="controlledOpen()" [searchable]="true" [disabled]="controlledDisabled()" (openChange)="controlledRequest($event,false)" (expandedChange)="controlledActual.update(a=>[...a,$event])"/>
+   <vq-multi-select id="controlled-multi" label="Controlled multiple" [options]="groupedOptions" [open]="controlledMultiOpen()" [searchable]="true" (openChange)="controlledRequest($event,true)" (expandedChange)="controlledMultiActual.update(a=>[...a,$event])"/>
+   <button id="control-open-owner" (click)="controlledOpen.update(v=>!v)">Owner toggle open</button><button id="control-open-accept" (click)="controlledAccept.update(v=>!v)">Toggle accept</button><button id="control-open-disable" (click)="controlledDisabled.update(v=>!v)">Toggle disabled</button>
+   <output id="controlled-state">{{controlledOpen()}}|{{controlledRequests().join(',')}}|{{controlledActual().join(',')}}|{{controlledMultiOpen()}}|{{controlledMultiRequests().join(',')}}|{{controlledMultiActual().join(',')}}</output>
    <span id="grouped-label">Grouped label</span>
    <vq-select id="grouped-choice" ariaLabelledBy="grouped-label" [options]="groupedOptions" [(value)]="groupedValue" [searchable]="true" [optionTemplate]="customChoice" [selectionTemplate]="customSummary"/>
    <vq-multi-select id="grouped-multi" label="Grouped multiple" [options]="groupedOptions" [(value)]="groupedMulti" [searchable]="true" [bulk]="true"/>
@@ -378,6 +382,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ controlledOpen=signal(false);controlledMultiOpen=signal(false);controlledAccept=signal(false);controlledDisabled=signal(false);controlledRequests=signal<boolean[]>([]);controlledMultiRequests=signal<boolean[]>([]);controlledActual=signal<boolean[]>([]);controlledMultiActual=signal<boolean[]>([]);controlledRequest(open:boolean,multi:boolean){(multi?this.controlledMultiRequests:this.controlledRequests).update(a=>[...a,open]);if(this.controlledAccept())(multi?this.controlledMultiOpen:this.controlledOpen).set(open);}
+
  advancedTags=new FormControl<string[]>(['one'],{nonNullable:true});tagCommits=signal(0);tagReject=signal(false);private tagSubscription=this.advancedTags.valueChanges.subscribe(values=>{if(this.tagReject()&&values.includes('reject'))this.advancedTags.setValue(['one'],{emitEvent:false});});
 
  exclusiveSelection=new FormControl<string[]>(['a'],{nonNullable:true});exclusiveCommits=signal(0);exclusiveReject=signal(false);exclusiveMode=signal<'single'|'multiple'>('single');private exclusiveSubscription=this.exclusiveSelection.valueChanges.subscribe(value=>{if(this.exclusiveReject()&&value[0]==='b')this.exclusiveSelection.setValue(['a'],{emitEvent:false});});

@@ -74,7 +74,7 @@ export const recipes: Record<
     },
     { title: "Actual validation and correction", example: "<vq-input label=\"Project name\" [required]=\"true\" validationMode=\"always\" [validationMessages]=\"{required:'Enter a project name.'}\" />", desc: "Enter a project name to satisfy the required rule." },
   ],
-  Select: [
+  Select: [{title:"Controlled popup",example:`<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-select label="Project" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />`,desc:"When open is bound, the owner decides actual visibility. Handle (openChange) to accept or reject requested changes; (expandedChange) reports actual state. Unbound open preserves the self-managed default. Disabled/readonly always hide the popup."},
     {
       title: "Search and clear",
       example:
@@ -131,7 +131,7 @@ export const recipes: Record<
     { title: "Actual validation and correction", example: "<vq-select label=\"Office\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select an office to satisfy the required rule." },
     {"title": "Grouped choices and descriptions", "example": "<vq-select label=\"Region\" [options]=\"[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]\" [searchable]=\"true\"/>", "desc": "Options keep stable IDs; groups are named and descriptions are accessible. Use typed optionTemplate and selectionTemplate for noninteractive custom presentation."},
   ],
-  MultiSelect: [
+  MultiSelect: [{title:"Controlled popup",example:`<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-multi-select label="Projects" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />`,desc:"Bound open is owner-controlled; handle (openChange) for requested visibility changes. Actual changes are reported by (expandedChange). Unbound open remains self-managed."},
     {
       title: "Search and clear",
       example:
@@ -558,7 +558,7 @@ export const recipes: Record<
     { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch or owning-form submission; valid input clears the built-in message." },
   ],
   Search: [
-    {title:"Explicit search submission",example:'<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" />',desc:"Opt in to Enter and the Search button. Bind (searchSubmitted) to an application handler; no network action is performed. Invalid, disabled and pending searches do not emit. The default preserves native form Enter behavior."},
+    {title:"Explicit search submission",example:'<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" (searchSubmitted)="searchResult.textContent=$event" /><output #searchResult aria-live="polite"></output>',desc:"Opt in to Enter and the Search button. Bind (searchSubmitted) to an application handler; no network action is performed. Invalid, disabled and pending searches do not emit. The default preserves native form Enter behavior."},
     {
       title: "Placeholder and limit",
       example:

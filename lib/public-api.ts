@@ -956,11 +956,15 @@ export class VqSelect
 {
   inputId = input("");
   expanded = signal(false);
+  /** Undefined retains self-managed behavior. A bound boolean is authoritative; openChange requests are proposals. */
+  open=input<boolean>();
+  openChange=output<boolean>();
+  private openBackwards=false;
   activeChoice = signal<string | null | undefined>(null);
   private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
   rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
-  constructor(){super();afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
+  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
     const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
     const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
   });});}
@@ -979,23 +983,20 @@ export class VqSelect
     const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
     return index === target ? this.effectiveTabIndex() : -1;
   }
-  override ngOnChanges(changes: SimpleChanges) {
-    super.ngOnChanges(changes);
-    if (this.blocked()) this.collapse();
+  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();}
+  override setDisabledState(value: boolean) {super.setDisabledState(value);this.reconcileOpen();}
+  private reconcileOpen(){
+    if(this.blocked()){if(this.expanded()){this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}return;}
+    const owner=this.open();if(owner!==undefined&&owner!==this.expanded()){this.applyOpen(owner,this.choiceHost,this.openBackwards);this.openBackwards=false;}
   }
-  override setDisabledState(value: boolean) {
-    super.setDisabledState(value);
-    if (this.blocked()) this.collapse();
+  private applyOpen(value:boolean,root:HTMLElement,backwards=false){
+    if(this.expanded()===value)return;
+    if(value){this.activeChoice.set(null);this.expanded.set(true);this.expandedChange.emit(true);
+      const win=root.ownerDocument.defaultView;if(!win)return;win.setTimeout(()=>{if(!this.expanded()||!root.contains(root.ownerDocument.activeElement))return;const search=root.querySelector<HTMLElement>('.vq-panel input'),rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)')),selected=rows.find(row=>row.getAttribute('aria-selected')==='true');(search??selected??(backwards?rows.at(-1):rows[0]))?.focus();});return;}
+    const active=root.ownerDocument.activeElement;if(!this.blocked()&&active&&root.querySelector('.vq-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-trigger')?.focus();
+    this.expanded.set(false);this.expandedChange.emit(false);this.resetSearch();this.activeChoice.set(null);this.typeAhead='';
   }
-  private collapse() {
-    if (this.expanded()) {
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-    }
-    this.resetSearch();
-    this.activeChoice.set(null);
-    this.typeAhead = "";
-  }
+  private collapse(){if(!this.expanded())return;if(this.open()===undefined)this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}
   lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(
     () =>
@@ -1005,24 +1006,11 @@ export class VqSelect
   );
   summaryContext():VqChoiceSummaryContext {const key=this.current(),option=this.lookup().get(key);return {$implicit:this.summary(),keys:key?[key]:[],options:option?[option]:[]};}
   show(root: HTMLElement, backwards = false) {
-    if (this.blocked() || this.expanded()) return;
-    this.activeChoice.set(null);
-    this.expanded.set(true);
-    this.expandedChange.emit(true);
-    setTimeout(() => {
-      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
-      const search = root.querySelector<HTMLElement>(".vq-panel input");
-      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
-      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
-      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
-    });
+    if(this.blocked()||this.expanded())return;
+    if(this.open()===undefined)this.applyOpen(true,root,backwards);else this.openBackwards=backwards;
+    this.openChange.emit(true);
   }
-  close(trigger: HTMLButtonElement) {
-    if (this.expanded()) {
-      trigger.focus();
-      this.collapse();
-    }
-  }
+  close(trigger:HTMLButtonElement){if(!this.expanded())return;if(this.open()===undefined)trigger.focus();this.collapse();}
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (root.contains(e.relatedTarget as Node | null))return;
     const previous=e.target as HTMLElement;
@@ -1295,11 +1283,15 @@ export class VqMultiSelect
 {
   inputId = input("");
   expanded = signal(false);
+  /** Undefined retains self-managed behavior. A bound boolean is authoritative; openChange requests are proposals. */
+  open=input<boolean>();
+  openChange=output<boolean>();
+  private openBackwards=false;
   activeChoice = signal<string | null | undefined>(null);
   private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
   rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
-  constructor(){super();afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
+  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
     const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
     const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
   });});}
@@ -1318,23 +1310,20 @@ export class VqMultiSelect
     const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
     return index === target ? this.effectiveTabIndex() : -1;
   }
-  override ngOnChanges(changes: SimpleChanges) {
-    super.ngOnChanges(changes);
-    if (this.blocked()) this.collapse();
+  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();}
+  override setDisabledState(value: boolean) {super.setDisabledState(value);this.reconcileOpen();}
+  private reconcileOpen(){
+    if(this.blocked()){if(this.expanded()){this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}return;}
+    const owner=this.open();if(owner!==undefined&&owner!==this.expanded()){this.applyOpen(owner,this.choiceHost,this.openBackwards);this.openBackwards=false;}
   }
-  override setDisabledState(value: boolean) {
-    super.setDisabledState(value);
-    if (this.blocked()) this.collapse();
+  private applyOpen(value:boolean,root:HTMLElement,backwards=false){
+    if(this.expanded()===value)return;
+    if(value){this.activeChoice.set(null);this.expanded.set(true);this.expandedChange.emit(true);
+      const win=root.ownerDocument.defaultView;if(!win)return;win.setTimeout(()=>{if(!this.expanded()||!root.contains(root.ownerDocument.activeElement))return;const search=root.querySelector<HTMLElement>('.vq-panel input'),rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)')),selected=rows.find(row=>row.getAttribute('aria-selected')==='true');(search??selected??(backwards?rows.at(-1):rows[0]))?.focus();});return;}
+    const active=root.ownerDocument.activeElement;if(!this.blocked()&&active&&root.querySelector('.vq-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-trigger')?.focus();
+    this.expanded.set(false);this.expandedChange.emit(false);this.resetSearch();this.activeChoice.set(null);this.typeAhead='';
   }
-  private collapse() {
-    if (this.expanded()) {
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-    }
-    this.resetSearch();
-    this.activeChoice.set(null);
-    this.typeAhead = "";
-  }
+  private collapse(){if(!this.expanded())return;if(this.open()===undefined)this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}
   lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
@@ -1345,24 +1334,11 @@ export class VqMultiSelect
   );
   summaryContext():VqChoiceSummaryContext {const keys=[...this.selected()];return {$implicit:this.summary(),keys,options:keys.map(key=>this.lookup().get(key)).filter((x):x is VqOption=>!!x)};}
   show(root: HTMLElement, backwards = false) {
-    if (this.blocked() || this.expanded()) return;
-    this.activeChoice.set(null);
-    this.expanded.set(true);
-    this.expandedChange.emit(true);
-    setTimeout(() => {
-      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
-      const search = root.querySelector<HTMLElement>(".vq-panel input");
-      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
-      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
-      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
-    });
+    if(this.blocked()||this.expanded())return;
+    if(this.open()===undefined)this.applyOpen(true,root,backwards);else this.openBackwards=backwards;
+    this.openChange.emit(true);
   }
-  close(trigger: HTMLButtonElement) {
-    if (this.expanded()) {
-      trigger.focus();
-      this.collapse();
-    }
-  }
+  close(trigger:HTMLButtonElement){if(!this.expanded())return;if(this.open()===undefined)trigger.focus();this.collapse();}
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (root.contains(e.relatedTarget as Node | null))return;
     const previous=e.target as HTMLElement;

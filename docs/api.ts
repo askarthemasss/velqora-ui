@@ -340,6 +340,8 @@ export const api: Record<string,string[]> = {
   ],
   "Select": [
     "inputId = input(\"\");",
+    "open=input<boolean>();",
+    "openChange=output<boolean>();",
     "value = model<string>(\"\");",
     "searchable = input(false);",
     "clearable = input(false);",
@@ -411,6 +413,8 @@ export const api: Record<string,string[]> = {
   ],
   "MultiSelect": [
     "inputId = input(\"\");",
+    "open=input<boolean>();",
+    "openChange=output<boolean>();",
     "placeholder = input(\"Choose options…\");",
     "allowRemoveUnavailable = input(false);",
     "value = model<string[]>([]);",

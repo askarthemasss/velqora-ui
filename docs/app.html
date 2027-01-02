@@ -624,7 +624,14 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input6'){<vq-input label="Project name" [required]="true" validationMode="always" [validationMessages]="{required:'Enter a project name.'}" />} @case('Input0'){<vq-input
+          @switch(active().name+choice()){ @case('Select0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-select label="Project" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
+          @case('MultiSelect0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-multi-select label="Projects" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
+          @case('Textarea0'){<vq-textarea label="Notes" [autosize]="true" [minRows]="2" [maxRows]="6" [showCount]="true" [limit]="200" />}
+          @case('Search0'){<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" (searchSubmitted)="searchResult.textContent=$event" /><output #searchResult aria-live="polite"></output>}
+          @case('SelectionList0'){<vq-selection-list label="One environment" selectionMode="single" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" [value]="['dev']" />}
+          @case('Chips0'){<vq-chips label="Topics" [suggestions]="['Angular','TypeScript','RxJS']" [suggestionsMinChars]="1" />}
+          @case('Chips1'){<vq-chips label="Topics" [pasteTokens]="true" [editable]="true" [maxTags]="5" [value]="['Angular']" />}
+          @case('Input5'){<vq-input label="Project name" value="Orbit" prefixIcon="✦" suffixIcon="✓" width="100%" height="2.75rem" radius="12px" accentColor="#6241ba" warningText="Review before publishing" warningIcon="!" tooltip="Project names appear in the public catalog." helpIcon="?" controlClass="field-inner" />} @case('Input6'){<vq-input label="Project name" [required]="true" validationMode="always" [validationMessages]="{required:'Enter a project name.'}" />} @case('Input0'){<vq-input
             label="Project name"
             placeholder="Enter a value"
             [limit]="32"
@@ -648,19 +655,19 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Select8'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select9'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('Select10'){<vq-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('Select0'){<vq-select
+          />} @case('Select9'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [panelWidth]="320" optionGap="6px" panelClass="office-panel" selectedIcon="✓" caretIcon="⌄" [clearable]="true" clearText="Reset" value="in" />} @case('Select10'){<vq-select label="Office" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('Select11'){<vq-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('Select1'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
             [clearable]="true"
             searchPlaceholder="Find a city"
             placeholder="Pick a city"
-          />} @case('Select1'){<vq-select
+          />} @case('Select2'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             value="sg"
             [clearable]="true"
-          />} @case('Select2'){<vq-select
+          />} @case('Select3'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -668,34 +675,34 @@
             searchPlaceholder="Find a city"
             [tabIndex]="0"
             hint="Tab from search to choices"
-          />} @case('Select3'){<vq-select
+          />} @case('Select4'){<vq-select
             label="Office"
             [options]="[]"
             [loading]="true"
             [searchable]="true"
-          />} @case('Select4'){<vq-select
+          />} @case('Select5'){<vq-select
             label="Office"
             [options]="[]"
             [searchable]="true"
             emptyText="No offices found"
-          />} @case('Select5'){<vq-select
+          />} @case('Select6'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Select6'){<vq-select
+          />} @case('Select7'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Select7'){<vq-select
+          />} @case('Select8'){<vq-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('MultiSelect8'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect9'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect10'){<vq-multi-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('MultiSelect0'){<vq-multi-select
+          />} @case('MultiSelect9'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect10'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect11'){<vq-multi-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('MultiSelect1'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -703,12 +710,12 @@
             searchPlaceholder="Find a city"
             [bulk]="true"
             [size]="5"
-          />} @case('MultiSelect1'){<vq-multi-select
+          />} @case('MultiSelect2'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [value]="['sg']"
             [clearable]="true"
-          />} @case('MultiSelect2'){<vq-multi-select
+          />} @case('MultiSelect3'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -716,28 +723,28 @@
             searchPlaceholder="Find a city"
             [tabIndex]="0"
             hint="Tab from search to choices"
-          />} @case('MultiSelect3'){<vq-multi-select
+          />} @case('MultiSelect4'){<vq-multi-select
             label="Office"
             [options]="[]"
             [loading]="true"
             [searchable]="true"
-          />} @case('MultiSelect4'){<vq-multi-select
+          />} @case('MultiSelect5'){<vq-multi-select
             label="Office"
             [options]="[]"
             [searchable]="true"
             emptyText="No offices found"
-          />} @case('MultiSelect5'){<vq-multi-select
+          />} @case('MultiSelect6'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('MultiSelect6'){<vq-multi-select
+          />} @case('MultiSelect7'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('MultiSelect7'){<vq-multi-select
+          />} @case('MultiSelect8'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [required]="true"
@@ -804,26 +811,26 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Textarea5'){<vq-textarea label="Review notes" [required]="true" validationMode="always" />} @case('Textarea0'){<vq-textarea
+          />} @case('Textarea6'){<vq-textarea label="Review notes" [required]="true" validationMode="always" />} @case('Textarea1'){<vq-textarea
             label="Notes"
             placeholder="Enter a value"
             [limit]="32"
             autocomplete="off"
             hint="Up to 32 characters"
-          />} @case('Textarea1'){<vq-textarea
+          />} @case('Textarea2'){<vq-textarea
             label="Notes"
             [readOnly]="true"
             value="Example"
-          />} @case('Textarea2'){<vq-textarea
+          />} @case('Textarea3'){<vq-textarea
             label="Notes"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Textarea3'){<vq-textarea
+          />} @case('Textarea4'){<vq-textarea
             label="Notes"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Textarea4'){<vq-textarea
+          />} @case('Textarea5'){<vq-textarea
             label="Notes"
             [required]="true"
             [invalid]="true"
@@ -977,26 +984,26 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Search5'){<vq-search label="Search projects" [required]="true" validationMode="always" />} @case('Search0'){<vq-search
+          />} @case('Search6'){<vq-search label="Search projects" [required]="true" validationMode="always" />} @case('Search1'){<vq-search
             label="Search projects"
             placeholder="Enter a value"
             [limit]="32"
             autocomplete="off"
             hint="Up to 32 characters"
-          />} @case('Search1'){<vq-search
+          />} @case('Search2'){<vq-search
             label="Search projects"
             [readOnly]="true"
             value="Example"
-          />} @case('Search2'){<vq-search
+          />} @case('Search3'){<vq-search
             label="Search projects"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Search3'){<vq-search
+          />} @case('Search4'){<vq-search
             label="Search projects"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Search4'){<vq-search
+          />} @case('Search5'){<vq-search
             label="Search projects"
             [required]="true"
             [invalid]="true"
@@ -1200,11 +1207,11 @@
 @case('MultiToggle1'){<vq-multi-toggle label="Display options" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [maxSelected]="2" [value]="['dev']" [selectAll]="true" orientation="horizontal"/>}
 @case('MultiToggle2'){<vq-multi-toggle label="Display options" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [required]="true" [value]="[]" validationMode="always" />}
 @case('MultiToggle3'){<vq-multi-toggle label="Display options" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [value]="['dev','restricted']" [readonly]="true" [selectAll]="true"/>}
-@case('SelectionList0'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [value]="['dev']" [selectAll]="true"/>}
-@case('SelectionList1'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [maxSelected]="2" [value]="['dev']" [selectAll]="true" orientation="horizontal"/>}
-@case('SelectionList2'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [required]="true" [value]="[]" validationMode="always" />}
-@case('SelectionList3'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [value]="['dev','restricted']" [readonly]="true" [selectAll]="true"/>}
-@case('Chips1'){<vq-chips label="Topics" [required]="true" validationMode="always" [maxTags]="2" [maxTagLength]="16" hint="Enter or comma commits a tag" />}@case('Chips0'){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [value]="['Angular']" hint="Add a different topic"/>}@case('Dialog0'){<vq-dialog
+@case('SelectionList1'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [value]="['dev']" [selectAll]="true"/>}
+@case('SelectionList2'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [maxSelected]="2" [value]="['dev']" [selectAll]="true" orientation="horizontal"/>}
+@case('SelectionList3'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [required]="true" [value]="[]" validationMode="always" />}
+@case('SelectionList4'){<vq-selection-list label="Project access" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'},{id:'test',label:'Staging'},{id:'restricted',label:'Restricted',disabled:true}]" [value]="['dev','restricted']" [readonly]="true" [selectAll]="true"/>}
+@case('Chips3'){<vq-chips label="Topics" [required]="true" validationMode="always" [maxTags]="2" [maxTagLength]="16" hint="Enter or comma commits a tag" />}@case('Chips2'){<vq-chips label="Topics" [maxTags]="5" [maxTagLength]="24" [value]="['Angular']" hint="Add a different topic"/>}@case('Dialog0'){<vq-dialog
             trigger="Inspect"
             title="Build report"
             closeLabel="Done"
