@@ -745,7 +745,7 @@ export const recipes: Record<
       desc: "Only one named panel stays open in supporting browsers.",
     },
   ],
-  Table: [
+  Table: [{title:"Expandable row details",example:`<ng-template #details let-row><p>Details for {{row.name}}</p><button type="button">Inspect</button></ng-template><vq-table [columns]="['name']" [rows]="[{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]" [detailTemplate]="details" />`,desc:"Expand by immutable row ID with keyboard or pointer, project any detail content, and bind [(expandedIds)] for caller state. Fixed-height virtual rows intentionally cannot host variable-height details."},{title:"Server failure without stale rows",example:`<vq-table dataMode="external" [columns]="['name']" [rows]="[{id:'a',name:'Stale result'}]" errorText="Could not fetch records. Retry." />`,desc:"An explicit error suppresses stale rows and exposes an alert; keepRowsWhileLoading defaults to true and can be turned off for fresh requests. Recovery is caller-owned."},
     {
       title: "Custom settings",
       example:

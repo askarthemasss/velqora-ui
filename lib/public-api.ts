@@ -1,5 +1,6 @@
 import {VqCalendar,type VqCalendarRange} from './calendar';
 import {VqOverlay} from './overlay';
+import {domKey} from './dom-id';
 import {
   Component, afterNextRender, inject, Injector, APP_ID, viewChild, contentChild, afterRenderEffect,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
@@ -4105,6 +4106,9 @@ export class VqAccordion {
   group = input<string>();
 }
 export type VqTableRow = { id: string } & Record<string, unknown>;
+export interface VqTableDetailContext {$implicit:VqTableRow;row:VqTableRow;}
+const tableDetailIds=new WeakMap<Document,number>();
+function nextTableDetailId(){const doc=inject(DOCUMENT),next=(tableDetailIds.get(doc)??0)+1;tableDetailIds.set(doc,next);return inject(APP_ID)+'-vq-table-detail-'+next;}
 export interface VqTableCellContext { $implicit: VqTableRow; column: string; value: unknown; }
 export interface VqTableColumn {
   readonly key:string; readonly label?:string; readonly hidden?:boolean;
@@ -4123,6 +4127,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
   changeDetection: CD.OnPush,
   styles: [surface,` .vq-table th[data-sticky=true]{position:sticky;inset-block-start:0;z-index:1;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
  .vq-table-scroll[data-virtual=true]{overscroll-behavior:contain;overflow-anchor:none}
+ .vq-table-expander{border:0;background:transparent;color:inherit;min-height:var(--_vq-target);min-width:var(--_vq-target);cursor:pointer;border-radius:var(--r)} .vq-table-expander:focus-visible{outline:2px solid var(--a);outline-offset:-2px} .vq-table-expander:disabled{opacity:.5;cursor:not-allowed} .vq-table-detail>td{padding:.75rem;background:var(--vq-surface,Canvas);overflow-wrap:anywhere}
  .vq-table-scroll[data-virtual=true]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
  .vq-table-scroll[data-virtual=true] table{border-collapse:separate;border-spacing:0;table-layout:fixed}
  .vq-table-scroll[data-virtual=true] tbody tr[data-virtual-row=true] td{box-sizing:border-box;height:var(--vq-virtual-row-px);padding-block:0;border-block-end:1px solid var(--edge)}
@@ -4144,13 +4149,14 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
         (input)="changeFilter(q.value)"
       />
     }
-    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.tabindex]="virtualEnabled()?0:null" [attr.aria-label]="virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null">
+    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.tabindex]="virtualEnabled()?0:-1" [attr.aria-label]="virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null">
       @if (caption()) { <caption>{{ caption() }}</caption> }
       <thead>
         <tr [attr.aria-rowindex]="virtualEnabled()?1:null">
           @if(selectable()){
             <th scope="col" [attr.data-sticky]="stickyHeader()"><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="selectPageLabel()" [checked]="pageSelected()" [indeterminate]="pageMixed()" [disabled]="loading() || !selectablePage().length" (change)="togglePage($event)" /></label></th>
           }
+          @if(expansionEnabled()){<th scope="col" [attr.data-sticky]="stickyHeader()">{{detailColumnLabel()}}</th>}
           @for (c of columnKeys(); track c) {
             <th
               scope="col" [attr.data-sticky]="stickyHeader()" [style.width]="columnWidth(c)" [style.text-align]="column(c)?.align||null"
@@ -4167,25 +4173,28 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
       </thead>
       <tbody #tableBody>
         @if(virtualEnabled()&&virtualStart()>0){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="virtualStart()*safeVirtualRow()"></td></tr>}
-        @for (row of (columnKeys().length||selectable()?renderedRows():[]); track row.id;let i=$index) {
+        @for (row of (columnKeys().length||selectable()||expansionEnabled()?renderedRows():[]); track row.id;let i=$index) {
           <tr [attr.aria-rowindex]="virtualEnabled()?virtualStart()+i+2:null" [attr.data-virtual-row]="virtualEnabled()?true:null">
             @if(selectable()){
               <td><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="rowSelectionLabel() + ' ' + row.id" [checked]="selectedSet().has(row.id)" [disabled]="loading() || !canSelectRow(row)" (change)="toggleRow(row,$event)" /></label></td>
             }
+            @if(expansionEnabled()){<td><button type="button" class="vq-table-expander" [attr.data-vq-detail-toggle]="row.id" [disabled]="loading()||!canExpandRow(row)" [attr.aria-label]="(expandedSet().has(row.id)&&canExpandRow(row)?collapseRowLabel():expandRowLabel())+' '+row.id" [attr.aria-expanded]="expandedSet().has(row.id) && canExpandRow(row)" [attr.aria-controls]="expandedSet().has(row.id)&&canExpandRow(row)?detailId(row):null" (click)="toggleDetails(row)">{{expandedSet().has(row.id)&&canExpandRow(row)?'−':'+'}}</button></td>}
             @for (c of columnKeys(); track c) {
               <td [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null"><div [class.vq-table-cell-clip]="virtualEnabled()" [style.display]="virtualEnabled()?null:'contents'">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
                 <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: cellValue(row,c) }" />
               } @else if (cellText(); as format) {<ng-container>{{ format(cellValue(row,c), row, c) }}</ng-container>} @else {<ng-container>{{ cellValue(row,c) }}</ng-container>}</div></td>
             }
           </tr>
+          @if(expansionEnabled()&&expandedSet().has(row.id)&&canExpandRow(row)){<tr class="vq-table-detail" [attr.data-vq-detail-row]="row.id"><td [attr.colspan]="columnSpan()"><div role="region" [id]="detailId(row)" [attr.aria-label]="rowDetailLabel()+' '+row.id"><ng-container [ngTemplateOutlet]="detailTemplate()!" [ngTemplateOutletContext]="{$implicit:row,row:row}" /></div></td></tr>}
         } @empty {
           <tr>
-            <td [attr.colspan]="columnSpan()">{{ loading() ? loadingText() : externalPageInvalid() ? pageOutOfRangeText() : !columnKeys().length&&!selectable()?noColumnsText():emptyText() }}</td>
+            <td [attr.colspan]="columnSpan()"><span [attr.role]="!loading()&&errorText()?'alert':null">{{ loading() ? loadingText() : errorText() || (externalPageInvalid() ? pageOutOfRangeText() : !columnKeys().length&&!selectable()&&!expansionEnabled()?noColumnsText():emptyText()) }}</span></td>
           </tr>
         }
         @if(virtualEnabled()&&virtualEnd()<displayed().length){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="(displayed().length-virtualEnd())*safeVirtualRow()"></td></tr>}
       </tbody>
     </table></div>
+    @if(detailTemplate()&&virtualEnabled()){<small role="status">{{virtualExpansionText()}}</small>}
     <small class="vq-table-sort-live" aria-live="polite">{{sortAnnouncement()}}</small>
     @if(loading()){<small role="status">{{ loadingText() }}</small>}@else if(externalPageInvalid()){<small role="status">{{ pageOutOfRangeText() }}</small>}
     @if (effectivePageSize() > 0) {
@@ -4220,6 +4229,19 @@ export class VqTable {
   totalRows = input<number>();
   loading = input(false);
   loadingText = input("Loading rows…");
+  /** Error never presents stale rows as current; loading retains rows by default for compatibility. */
+  errorText=input('');
+  keepRowsWhileLoading=input(true);
+  detailTemplate=input<TemplateRef<VqTableDetailContext>>();
+  expandedIds=model<string[]>([]);
+  rowExpandable=input<(row:VqTableRow)=>boolean>();
+  expandRowLabel=input('Expand row');collapseRowLabel=input('Collapse row');rowDetailLabel=input('Details for row');detailColumnLabel=input('Details');
+  virtualExpansionText=input('Row details are unavailable with fixed-height virtual rows. Disable virtualization to expand rows.');
+  expansionEnabled=computed(()=>!!this.detailTemplate()&&!this.virtualEnabled());expandedSet=computed(()=>new Set(this.expandedIds()));
+  private detailPrefix=nextTableDetailId();
+  detailId(row:VqTableRow){return this.detailPrefix+'-'+domKey(row.id);}
+  canExpandRow(row:VqTableRow){return this.rowExpandable()?.(row)??true;}
+  toggleDetails(row:VqTableRow){if(!this.expansionEnabled()||this.loading()||!this.canExpandRow(row))return;const keys=new Set(this.expandedIds());if(keys.has(row.id))keys.delete(row.id);else keys.add(row.id);this.expandedIds.set([...keys]);}
   /** Optional inputs make the displayed sort state caller-controlled. */
   sortColumn = input<string>();
   sortDirection = input<"ascending" | "descending">();
@@ -4296,6 +4318,7 @@ export class VqTable {
     untracked(() => this.pageInvalidated.emit({ requestedPage, validPage }));
   });
   displayed = computed(() => {
+    if(this.errorText()||(this.loading()&&!this.keepRowsWhileLoading()))return [];
     if (this.dataMode() === "external") return this.externalPageInvalid() ? [] : this.rows();
     const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
@@ -4305,7 +4328,7 @@ export class VqTable {
   columns = input<readonly string[]>([]);
   columnDefinitions=input<readonly VqTableColumn[]>([]);
   noColumnsText=input("No visible columns");
-  columnSpan=computed(()=>Math.max(1,this.columnKeys().length+(this.selectable()?1:0)));
+  columnSpan=computed(()=>Math.max(1,this.columnKeys().length+(this.selectable()?1:0)+(this.expansionEnabled()?1:0)));
   stickyHeader=input(false);
   /** Fixed-row virtualization is opt-in; custom templates must fit the declared row height. */
   virtualRowHeight=input(0);
@@ -4315,8 +4338,8 @@ export class VqTable {
   private tableScroll=viewChild<ElementRef<HTMLDivElement>>("tableScroll");
   private tableBody=viewChild<ElementRef<HTMLTableSectionElement>>("tableBody");
   private virtualTop=signal(0);
-  private virtualOwnsFocus=false;private virtualLastFocus:HTMLElement|null=null;
-  virtualFocusIn(event:FocusEvent){this.virtualOwnsFocus=true;this.virtualLastFocus=event.target as HTMLElement;}
+  private virtualOwnsFocus=false;private virtualLastFocus:HTMLElement|null=null;private detailFocusKey:string|null=null;
+  virtualFocusIn(event:FocusEvent){this.virtualOwnsFocus=true;this.virtualLastFocus=event.target as HTMLElement;this.detailFocusKey=this.virtualLastFocus.closest('[data-vq-detail-row]')?.getAttribute('data-vq-detail-row')??null;}
   virtualFocusOut(event:FocusEvent){const scroll=this.tableScroll()?.nativeElement,target=event.relatedTarget;if(target instanceof Node&&!scroll?.contains(target))this.virtualOwnsFocus=false;}
   readonly virtualEnabled=computed(()=>Number.isFinite(this.virtualRowHeight())&&this.virtualRowHeight()>0&&!!(this.columnKeys().length||this.selectable()));
   readonly safeVirtualRow=computed(()=>Math.max(48,Math.min(200,Math.round(Number.isFinite(this.virtualRowHeight())?this.virtualRowHeight():48))));
@@ -4338,7 +4361,8 @@ export class VqTable {
   constructor(){
     afterRenderEffect(()=>{
       const page=this.activePage(),filter=this.filterText(),sort=this.effectiveKey(),descending=this.effectiveDesc(),rows=this.displayed(),enabled=this.virtualEnabled();this.renderedRows();
-      const scroll=this.tableScroll()?.nativeElement;if(!scroll||!enabled)return;
+      this.expandedIds();this.expansionEnabled();const scroll=this.tableScroll()?.nativeElement;if(!scroll)return;
+      if(!enabled){untracked(()=>{if(this.detailFocusKey&&this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body){const target=[...scroll.querySelectorAll<HTMLElement>('[data-vq-detail-toggle]')].find(e=>e.getAttribute('data-vq-detail-toggle')===this.detailFocusKey);(target??scroll).focus({preventScroll:true});}});return;}
       untracked(()=>{const signature=JSON.stringify([page,filter,sort,descending]);if(this.virtualSignature!==signature){this.virtualSignature=signature;scroll.scrollTop=0;this.virtualTop.set(0);}else if(this.virtualTop()>rows.length*this.safeVirtualRow()){scroll.scrollTop=0;this.virtualTop.set(0);}else this.onVirtualScroll();if(this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body)scroll.focus({preventScroll:true});});
     });
   }

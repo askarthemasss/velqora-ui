@@ -276,6 +276,12 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  <vq-input id="label-optional" ariaLabel="Optional accessible name"/>
  <button id="label-native" (click)="labelPickerMode.set('native')">Switch to native time picker</button>
  </section>
+ <section id="details-table-fixture" style="width:min(100%,420px)">
+  <ng-template #detail let-row><button type="button" (click)="detailActions.update(n=>n+1)" (keydown.f2)="detailsExpanded.set([])">Action for {{row.name}}</button></ng-template>
+  <vq-table id="details-table" [rows]="detailRows()" [columns]="['name']" dataMode="external" [totalRows]="4" [(page)]="detailPage" [pageSize]="2" [detailTemplate]="detail" [(expandedIds)]="detailsExpanded" [rowExpandable]="detailEligible" [loading]="detailLoading()" [keepRowsWhileLoading]="false" [errorText]="detailError()" [virtualRowHeight]="detailVirtual()?56:0" />
+  <button id="details-next" (click)="detailPage.set(2);detailRows.set([{id:'c',name:'Charlie'},{id:'d',name:'Delta'}])">Owner next</button><button id="details-first" (click)="detailPage.set(1);detailRows.set([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}])">Owner first</button>
+  <button id="details-loading" (click)="detailLoading.update(v=>!v)">Toggle loading</button><button id="details-error" (click)="detailError.update(v=>v?'':'Server unavailable')">Toggle error</button><button id="details-virtual" (click)="detailVirtual.update(v=>!v)">Toggle virtual</button><output id="details-state">{{detailsExpanded().join(',')}}|{{detailActions()}}</output>
+ </section>
  <section id="external-table-fixture">
  <vq-table id="external-table" caption="External page" [columns]="['name']" [rows]="externalRows()" dataMode="external" [totalRows]="externalTotal()" [loading]="externalBusy()" [(page)]="externalPage" [(pageSize)]="externalSize" [(filterText)]="externalFilter" [sortColumn]="externalSort()" [sortDirection]="externalDirection()" [searchable]="true" [selectable]="true" [(selectedIds)]="externalSelection" [rowSelectable]="eligible" (queryChanged)="recordQuery($event)" (pageInvalidated)="recordInvalidation($event)" />
  <button id="external-next-response" (click)="externalRows.set([{id:'d',name:'Delta'},{id:'e',name:'Epsilon',locked:true}])">Apply next page</button>
@@ -389,6 +395,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ detailRows=signal<VqTableRow[]>([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]);detailPage=signal(1);detailsExpanded=signal<string[]>([]);detailLoading=signal(false);detailError=signal('');detailVirtual=signal(false);detailActions=signal(0);detailEligible=(row:VqTableRow)=>row.id!=='b';
+
  limitedMulti=new FormControl<string[]>(['c','missing'],{nonNullable:true});limitedCap=signal(3);limitedCommits=signal(0);
 
  localizedAmount=new FormControl<number|null>(12.5);localizedCommits=signal(0);localizedReject=signal(false);localizedFormatter=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);localizedParser=(raw:string)=>{const value=raw.trim();if(!/^\$?(?:\d+(?:,\d{3})*|\d+)(?:\.\d+)?$/.test(value))return undefined;return Number(value.replace(/[$,]/g,''));};private localizedSubscription=this.localizedAmount.valueChanges.subscribe(n=>{if(this.localizedReject()&&n===99)this.localizedAmount.setValue(12.5,{emitEvent:false});});
