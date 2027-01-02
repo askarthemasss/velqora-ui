@@ -123,6 +123,13 @@
         }
       }
     },
+    "notice-nested-tests": {
+      "root": "tests/notice-nested", "sourceRoot": "tests/notice-nested", "projectType": "application",
+      "architect": { "build": { "builder": "@angular/build:application", "options": {
+        "browser": "tests/notice-nested/main.ts", "tsConfig": "tests/notice-nested/tsconfig.json", "index": "tests/notice-nested/index.html",
+        "assets": [{ "glob": "favicon.ico", "input": "docs/public", "output": "/" }], "outputPath": "dist/notice-nested-tests", "outputHashing": "all"
+      } } }
+    },
     "enterprise-tests": {
       "root": "tests/enterprise",
       "sourceRoot": "tests/enterprise",
