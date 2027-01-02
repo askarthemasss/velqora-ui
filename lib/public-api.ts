@@ -1745,14 +1745,14 @@ const choiceGroupStyles=[field, `
     fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master)>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:inherit}
     fieldset[data-presentation=toggle] .vq-check-option:has(:focus-visible){outline:2px solid var(--vq-focus,var(--a));outline-offset:2px}
     .vq-option-copy{display:grid;gap:.125rem;min-width:0}.vq-option-description{font-size:.8em;font-weight:400;opacity:.8;overflow-wrap:anywhere}
-    .vq-check-option vq-icon{flex:none}
+    .vq-check-option vq-icon{flex:none}.vq-protected-selection{display:block;font-size:.8em;margin-block-start:.25rem;overflow-wrap:anywhere}
   `];
-const choiceGroupTemplate=`<fieldset #group [class]="controlClass()" [attr.data-orientation]="orientation()" [attr.data-presentation]="presentation()"
+const choiceGroupTemplate=`<fieldset #group [class]="controlClass()" [attr.data-orientation]="orientation()" [attr.data-presentation]="presentation()" [attr.data-selection-mode]="selectionMode()"
       [attr.aria-label]="accessibleName() || 'Choices'" [attr.aria-labelledby]="ariaLabelledBy() || null"
       [attr.aria-invalid]="effectiveInvalid() || null" [attr.aria-busy]="fieldPending() || null"
       [attr.aria-describedby]="descriptionIds(rulesText() ? feedbackId('selection-rules') : null)" (focusout)="leave($event,group)">
       @if(label()){<legend>{{label()}}@if(required() || minimumSelection()>0){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
-      @if(selectAll()){
+      @if(selectAll() && selectionMode()==='multiple'){
         <label class="vq-check-option vq-check-master">
           <input type="checkbox" data-vq-master [checked]="allSelected()" [indeterminate]="someSelected()"
             [attr.aria-checked]="someSelected() ? 'mixed' : null" [disabled]="masterDisabled()"
@@ -1764,19 +1764,19 @@ const choiceGroupTemplate=`<fieldset #group [class]="controlClass()" [attr.data-
       <div class="vq-inline-feedback"><div class="vq-check-options" [style.gap]="optionGap()">
         @for(option of uniqueOptions();track option.id){
           <label class="vq-check-option" [class]="optionClass()">
-            <input type="checkbox" data-vq-choice [attr.value]="option.id" [attr.name]="name() || feedbackId('checkbox-group')"
-              [checked]="selected().has(option.id)" [disabled]="optionDisabled(option)"
+            <input [type]="selectionMode()==='single'?'radio':'checkbox'" data-vq-choice [attr.value]="option.id" [attr.name]="name() || feedbackId('checkbox-group')"
+              [checked]="isOptionChecked(option.id)" [disabled]="optionDisabled(option)" [required]="selectionMode()==='single' && required() && !optionDisabled(option)" [attr.aria-label]="optionTemplate() ? option.label+(option.description?', '+option.description:'') : null"
               [attr.aria-disabled]="isReadonly() || null" [tabIndex]="effectiveTabIndex()"
               (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)"
-              (change)="choose(option,group)"/>@if(option.icon){<vq-icon [name]="option.icon" [decorative]="true"/>}<span class="vq-option-copy"><span>{{option.label}}</span>@if(option.description){<span class="vq-option-description">{{option.description}}</span>}</span>
+              (change)="choose(option,group)"/>@if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{$implicit:option,selected:isOptionChecked(option.id),query:''}"/>}@else{@if(option.icon){<vq-icon [name]="option.icon" [decorative]="true"/>}<span class="vq-option-copy"><span>{{option.label}}</span>@if(option.description){<span class="vq-option-description">{{option.description}}</span>}</span>}
           </label>
         }
       </div>${fieldAffixes}</div>
-      @if(rulesText()){<span class="vq-visually-hidden" [attr.id]="feedbackId('selection-rules')">{{rulesText()}}</span>}
+      @if(rulesText()){<span [class]="protectedSingle() ? 'vq-protected-selection' : 'vq-visually-hidden'" [attr.id]="feedbackId('selection-rules')">{{rulesText()}}</span>}
     </fieldset>${fieldMessages}`;
 @Component({
   selector: 'vq-checkbox-group',
-  imports: [VqTooltipDirective,VqIcon],
+  imports: [VqTooltipDirective,VqIcon,NgTemplateOutlet],
   changeDetection: CD.OnPush,
   providers: [
     {provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
@@ -1793,11 +1793,16 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
   optionGap=input<string>();
   optionClass=input('');
   name=input('');
+  /** Exclusive selection remains an array ([key] or []); native radios supply keyboard semantics. */
+  selectionMode=input<'single'|'multiple'>('multiple');
+  /** Display-only template; nested interactive controls inside native labels are unsupported. */
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
   selectAll=input(false);
   selectAllLabel=input('Select all');
   minSelected=input<number>();
   maxSelected=input<number>();
   selectionInstructions=input('');
+  protectedSelectionText=input('The selected choice is unavailable or locked. Reset the selection to choose another option.');
   protected binding(){return this.value;}
   protected override committedValuesEqual(before:string[],after:string[]):boolean {
     const a=new Set(before??[]),b=new Set(after??[]);
@@ -1807,21 +1812,25 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
   selected=computed(()=>new Set(this.current()||[]));
   private bound(value:number|undefined,fallback:number){return Number.isFinite(value)?Math.max(0,Math.floor(value!)):fallback;}
   minimumSelection=computed(()=>Math.max(this.required()?1:0,this.bound(this.minSelected(),0)));
-  maximumSelection=computed(()=>this.bound(this.maxSelected(),Infinity));
+  maximumSelection=computed(()=>Math.min(this.selectionMode()==='single'?1:Infinity,this.bound(this.maxSelected(),Infinity)));
   private enabled=computed(()=>this.uniqueOptions().filter(o=>!o.disabled).map(o=>o.id));
+  private protectedKeys=computed(()=>{const enabled=new Set(this.enabled());return [...this.selected()].filter(id=>!enabled.has(id));});
+  protectedSingle=computed(()=>this.selectionMode()==='single'&&this.protectedKeys().length>0);
+  private singleVisible=computed(()=>this.uniqueOptions().find(o=>this.selected().has(o.id))?.id);
+  isOptionChecked(id:string){return this.selectionMode()==='single'?this.singleVisible()===id:this.selected().has(id);}
   allSelected=computed(()=>this.enabled().length>0&&this.enabled().every(id=>this.selected().has(id)));
   someSelected=computed(()=>!this.allSelected()&&this.enabled().some(id=>this.selected().has(id)));
   private atLimit=computed(()=>this.selected().size>=this.maximumSelection());
   rulesText=computed(()=>{
-    if(this.selectionInstructions())return this.selectionInstructions();
+    const protectedText=this.protectedSingle()?this.protectedSelectionText():'';
+    if(this.selectionInstructions())return [this.selectionInstructions(),protectedText].filter(Boolean).join(' ');
     const min=this.minimumSelection(),max=this.maximumSelection();
-    return [min>0?`Select at least ${min} option${min===1?'':'s'}.`:'',Number.isFinite(max)?`Select no more than ${max} option${max===1?'':'s'}.`:''].filter(Boolean).join(' ');
+    return [min>0?`Select at least ${min} option${min===1?'':'s'}.`:'',Number.isFinite(max)?`Select no more than ${max} option${max===1?'':'s'}.`:'',protectedText].filter(Boolean).join(' ');
   });
   masterDisabled(){return this.off()||!this.enabled().length||(!this.allSelected()&&this.atLimit());}
-  optionDisabled(option:VqOption){return this.off()||!!option.disabled||(!this.selected().has(option.id)&&this.atLimit());}
+  optionDisabled(option:VqOption){if(this.off()||option.disabled)return true;if(this.selectionMode()==='single')return this.maximumSelection()===0||this.protectedKeys().length>0;return !this.selected().has(option.id)&&this.atLimit();}
   private syncNative(group:HTMLElement){
-    const selected=this.selected();
-    for(const input of group.querySelectorAll<HTMLInputElement>('input[data-vq-choice]'))input.checked=selected.has(input.value);
+    for(const input of group.querySelectorAll<HTMLInputElement>('input[data-vq-choice]'))input.checked=this.isOptionChecked(input.value);
     const master=group.querySelector<HTMLInputElement>('input[data-vq-master]');
     if(master){master.checked=this.allSelected();master.indeterminate=this.someSelected();}
   }
@@ -1833,12 +1842,13 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
   }
   choose(option:VqOption,group:HTMLElement){
     if(this.blocked()||this.optionDisabled(option)){this.syncNative(group);return;}
+    if(this.selectionMode()==='single'){this.commitKeys([option.id],group);return;}
     const selected=new Set(this.selected());
     if(selected.has(option.id))selected.delete(option.id);else selected.add(option.id);
     this.commitKeys([...selected],group);
   }
   toggleAll(group:HTMLElement){
-    if(this.blocked()||this.masterDisabled()){this.syncNative(group);return;}
+    if(this.selectionMode()==='single'||this.blocked()||this.masterDisabled()){this.syncNative(group);return;}
     const selected=new Set(this.selected()), enabled=this.enabled();
     if(this.allSelected()){for(const id of enabled)selected.delete(id);}
     else for(const id of enabled){if(selected.size>=this.maximumSelection())break;selected.add(id);}
@@ -1851,16 +1861,16 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
     if(count>max)return issue('maximum',`Select no more than ${max} option${max===1?'':'s'}.`);
     return null;
   }
-  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['minSelected']||changes['maxSelected'])this.refreshValidation();}
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['minSelected']||changes['maxSelected']||changes['selectionMode'])this.refreshValidation();}
 }
 /** Multi-selection on native accessible choices, sharing the tested group state contract. */
-@Component({selector:'vq-selection-list',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqSelectionList)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqSelectionList)}]})
+@Component({selector:'vq-selection-list',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqSelectionList)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqSelectionList)}]})
 export class VqSelectionList extends VqCheckboxGroup{
   override presentation=input<'checkboxes'|'list'|'toggle'>('list');
   override orientation=input<'horizontal'|'vertical'>('vertical');
 }
 /** Multi-selection on native accessible choices, sharing the tested group state contract. */
-@Component({selector:'vq-multi-toggle',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMultiToggle)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMultiToggle)}]})
+@Component({selector:'vq-multi-toggle',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMultiToggle)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMultiToggle)}]})
 export class VqMultiToggle extends VqCheckboxGroup{
   override presentation=input<'checkboxes'|'list'|'toggle'>('toggle');
   override orientation=input<'horizontal'|'vertical'>('horizontal');

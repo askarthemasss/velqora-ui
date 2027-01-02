@@ -94,6 +94,10 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
   <vq-notice-host id="host-b"/>
  </section>
  <section id="selection-fixture">
+  <ng-template #singleOption let-option let-selected="selected"><span class="test-single-template">{{option.label}} / {{selected?'Chosen':'Available'}}</span></ng-template>
+  <vq-selection-list id="single-selection" label="Exclusive selection" selectionMode="single" [formControl]="exclusiveSelection" [options]="selectionOptions" [optionTemplate]="singleOption" [required]="true" [selectAll]="true" validationMode="always" (committed)="exclusiveCommits.update(n=>n+1)"/>
+  <button id="single-protected" (click)="exclusiveSelection.setValue(['d'])">Protected</button><button id="single-unknown" (click)="exclusiveSelection.setValue(['unknown'])">Unknown</button><button id="single-reset" (click)="exclusiveSelection.reset([])">Reset single</button><button id="single-reject" (click)="exclusiveReject.set(!exclusiveReject())">Toggle rollback</button>
+  <output id="single-state">{{exclusiveSelection.value.join(',')}}|{{exclusiveSelection.valid}}|{{exclusiveCommits()}}</output>
    <vq-selection-list id="selection-list" label="Permissions" [options]="selectionOptions" [selectAll]="true" [minSelected]="1" [(value)]="selectionList" />
    <output id="selection-model">{{selectionList().join(',')}}</output>
    <vq-multi-toggle id="multi-toggle" label="Views" [options]="selectionOptions" [formControl]="multiToggleControl" [maxSelected]="2" />
@@ -369,6 +373,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ exclusiveSelection=new FormControl<string[]>(['a'],{nonNullable:true});exclusiveCommits=signal(0);exclusiveReject=signal(false);private exclusiveSubscription=this.exclusiveSelection.valueChanges.subscribe(value=>{if(this.exclusiveReject()&&value[0]==='b')this.exclusiveSelection.setValue(['a'],{emitEvent:false});});
+
  autoNotes=new FormControl('',{nonNullable:true});searchQuery=new FormControl('',{nonNullable:true});searchPending=signal(false);searchEvents=signal<string[]>([]);nativeSearchCount=signal(0);
 
  pointerItems=signal<readonly VqReorderItem[]>([{id:"a",label:"Alpha"},{id:"b",label:"Beta"},{id:"c",label:"Charlie"},{id:"locked",label:"Locked",disabled:true},{id:"tail",label:"Tail"}]);pointerReceipt=signal("");pointerCount=signal(0);pointerKeys(){return this.pointerItems().map(item=>item.id).join(",");}pointerOwnerChange(){this.pointerItems.update(items=>[items[1],items[0],...items.slice(2)]);}
