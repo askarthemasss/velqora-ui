@@ -4580,7 +4580,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
 /** Free-form tag entry, unlike MultiSelect's constrained option list. */
 @Component({
   selector:'vq-chips',
-  imports:[VqTooltipDirective],
+  imports:[VqTooltipDirective,VqIcon],
   changeDetection:CD.OnPush,
   providers:[
     {provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqChips)},
@@ -4602,7 +4602,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
         <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
           <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
-            <button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
+            @if(editable()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !!draft().trim() || editing()!==null" [attr.aria-label]="editLabel()+' '+tag" (click)="editTag($index,entry)"><vq-icon name="edit" [decorative]="true"/></button>}<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || editing()!==null" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
           }</li>
         }
         </ul>
@@ -4610,9 +4610,9 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
           [disabled]="off()" [readOnly]="isReadonly()" [attr.aria-label]="accessibleName() || placeholder() || 'Add tag'"
           [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds(draftError() ? feedbackId('tag-error') : null)"
           [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
-          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)"
+          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)" (paste)="paste($event,entry)"
           (keydown)="key($event,entry)"/>
-        @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
+        @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="editing()!==null ? saveLabel() : addLabel()" (click)="add(entry)">@if(editing()!==null){<vq-icon name="check" [decorative]="true"/>}@else{+}</button>@if(editing()!==null){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="cancelEditLabel()" (click)="cancelEdit(entry)">×</button>}}
       ${fieldAffixes}</div>
       @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
     </div>${fieldMessages}`
@@ -4630,24 +4630,40 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   maxTags=input<number|undefined>();
   maxTagLength=input<number|undefined>();
   separator=input(',');
+  /** Opt-in atomic paste/split; default free-form tag behavior is unchanged. */
+  pasteTokens=input(false);
+  pasteSeparators=input<readonly string[]>([',','\n']);
+  editable=input(false);
+  editLabel=input('Edit tag');saveLabel=input('Save tag');cancelEditLabel=input('Cancel edit');
+  editConflictMessage=input('This tag changed while editing. Cancel and try again.');
+  editSingleMessage=input('Edit one tag at a time.');
+  rejectedMessage=input('The application did not accept this change.');
+  editing=signal<{index:number;original:string}|null>(null);
+  private ownerRejected=signal(false);
+  private readonly separators=computed(()=>{const raw=[...this.pasteSeparators(),this.separator(),','];return [...new Set(raw.filter(x=>typeof x==='string'&&x.length>0))].sort((a,b)=>b.length-a.length);});
+  private tokens(value:string):string[]{if(!this.pasteTokens())return value.trim()?[value.trim()]:[];const separators=this.separators();if(!separators.length)return value.trim()?[value.trim()]:[];const escaped=separators.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));return value.split(new RegExp(escaped.join('|'),'g')).map(s=>s.trim()).filter(Boolean);}
+  protected override committedValuesEqual(before:string[],after:string[]){const a=before??[],b=after??[];return a.length===b.length&&a.every((v,i)=>v===b[i]);}
   draft=signal('');
   private draftRejected=signal(false);
-  private draftViolation= computed(() => {
-    const tag=this.draft().trim(),tags=this.current()||[];
-    if(!tag)return null;
-    if(tags.includes(tag))return {message:this.duplicateMessage()};
-    if(Number.isFinite(this.maxTags())&&tags.length>=this.maxTags()!)return {message:this.limitMessage()};
-    if(Number.isFinite(this.maxTagLength())&&tag.length>this.maxTagLength()!)return {message:this.lengthMessage()};
+  private draftViolation=computed(()=>{
+    const tokens=this.tokens(this.draft()),tags=this.current()||[],edit=this.editing();
+    if(edit&&tags[edit.index]!==edit.original)return {message:this.editConflictMessage()};
+    if(!tokens.length)return null;
+    if(edit&&tokens.length!==1)return {message:this.editSingleMessage()};
+    const existing=tags.filter((_,i)=>i!==edit?.index);
+    if(new Set([...existing,...tokens]).size!==existing.length+tokens.length)return {message:this.duplicateMessage()};
+    if(Number.isFinite(this.maxTags())&&existing.length+tokens.length>this.maxTags()!)return {message:this.limitMessage()};
+    if(Number.isFinite(this.maxTagLength())&&tokens.some(tag=>tag.length>this.maxTagLength()!))return {message:this.lengthMessage()};
     return null;
   });
   // A rejected edit is UI state, not a committed form value. Suppress it
   // while editing is unavailable and re-evaluate the retained draft on unlock.
-  draftError=computed(()=>!this.blocked()&&this.draftRejected()?this.draftViolation()?.message??'':'');
+  draftError=computed(()=>!this.blocked()&&(this.ownerRejected()||this.draftRejected())?(this.draftViolation()?.message??(this.ownerRejected()?this.rejectedMessage():'')):'');
   protected binding(){return this.value;}
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes["maxTags"]||changes["maxTagLength"]||changes["duplicateMessage"]||changes["limitMessage"]||changes["lengthMessage"])this.refreshValidation();}
   override writeValue(value:string[]){super.writeValue(value);this.clearDraft();}
   override reset(){super.reset();this.clearDraft();}
-  private clearDraft(){this.draft.set('');this.draftRejected.set(false);}
+  private clearDraft(){this.draft.set('');this.draftRejected.set(false);this.ownerRejected.set(false);this.editing.set(null);}
   protected override validationIssue(value:string[]):VqValidationIssue|null {
     const base=super.validationIssue(value);if(base)return base;
     if(!Array.isArray(value))return null;
@@ -4656,23 +4672,30 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     if(new Set(value).size!==value.length)return issue('custom',this.duplicateMessage());
     return null;
   }
-  edited(value:string){this.draft.set(value);this.draftRejected.set(false);}
+  edited(value:string){this.draft.set(value);this.draftRejected.set(false);this.ownerRejected.set(false);}
+  editTag(index:number,entry:HTMLInputElement){if(this.blocked()||!this.editable()||this.draft().trim()||this.editing())return;const original=this.current()?.[index];if(original===undefined)return;this.editing.set({index,original});this.edited(original);entry.value=original;entry.focus();entry.select();}
+  cancelEdit(entry:HTMLInputElement){this.clearDraft();entry.value='';entry.focus();}
+  paste(event:ClipboardEvent,entry:HTMLInputElement){if(this.blocked()||!this.pasteTokens())return;const clip=event.clipboardData?.getData('text/plain');if(!clip||!this.separators().some(s=>clip.includes(s)))return;event.preventDefault();const start=entry.selectionStart??entry.value.length,end=entry.selectionEnd??start;const combined=entry.value.slice(0,start)+clip+entry.value.slice(end);const delimiter=this.separators().find(s=>!/[\r\n]/.test(s))??',';const visible=this.tokens(combined).join(delimiter+' ');this.edited(visible);entry.value=visible;this.add(entry);}
   add(entry:HTMLInputElement){
     if(this.blocked())return;
-    const tag=this.draft().trim(),tags=this.current()||[];
-    if(!tag)return;
+    const raw=this.draft(),tokens=this.tokens(raw),tags=this.current()||[],edit=this.editing();
+    if(!tokens.length)return;
     if(this.draftViolation()){this.draftRejected.set(true);return;}
-    this.commit([...tags,tag]);this.clearDraft();entry.value='';entry.focus();
+    const proposal=edit?tags.map((tag,i)=>i===edit.index?tokens[0]:tag):[...tags,...tokens];
+    if(!this.committedValuesEqual(tags,proposal))this.commit(proposal);
+    if(!this.committedValuesEqual(this.current(),proposal)){this.editing.set(edit);this.draft.set(raw);this.ownerRejected.set(true);entry.value=raw;entry.focus();return;}
+    this.clearDraft();entry.value='';entry.focus();
   }
   remove(index:number,entry:HTMLInputElement){
-    if(this.blocked())return;
+    if(this.blocked()||this.editing())return;
     this.commit((this.current()||[]).filter((_,i)=>i!==index));this.draftRejected.set(false);entry.focus();
   }
   key(event:KeyboardEvent,entry:HTMLInputElement){
     if(this.blocked()||event.isComposing||event.keyCode===229)return;
+    if(event.key==='Escape'&&this.editing()){event.preventDefault();this.cancelEdit(entry);return;}
     if((event.key==='Enter'||(this.separator()&&event.key===this.separator()))&&this.draft().trim()){
       event.preventDefault();this.add(entry);
-    }else if(event.key==='Backspace'&&!this.draft()&&(this.current()||[]).length){
+    }else if(event.key==='Backspace'&&!this.editing()&&!this.draft()&&(this.current()||[]).length){
       event.preventDefault();this.remove(this.current().length-1,entry);
     }
   }

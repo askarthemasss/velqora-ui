@@ -2,11 +2,16 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
+import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="advanced-chips-fixture" style="width:min(100%,420px)">
+  <vq-chips id="advanced-chips" label="Advanced tags" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
+  <button id="tag-reject" (click)="tagReject.update(x=>!x)">Toggle rejection</button><button id="tag-reset" (click)="advancedTags.reset(['one'])">Reset tags</button>
+  <output id="tag-state">{{advancedTags.value.join(',')}}|{{tagCommits()}}</output>
+ </section>
  <section id="advanced-editor-fixture" style="width:min(100%,420px)">
   <vq-textarea id="auto-area" label="Auto notes" [formControl]="autoNotes" [autosize]="true" [minRows]="2" [maxRows]="4" [showCount]="true" [limit]="200"/>
   <button id="area-reset" (click)="autoNotes.reset('')">Reset editor</button>
@@ -373,6 +378,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ advancedTags=new FormControl<string[]>(['one'],{nonNullable:true});tagCommits=signal(0);tagReject=signal(false);private tagSubscription=this.advancedTags.valueChanges.subscribe(values=>{if(this.tagReject()&&values.includes('reject'))this.advancedTags.setValue(['one'],{emitEvent:false});});
+
  exclusiveSelection=new FormControl<string[]>(['a'],{nonNullable:true});exclusiveCommits=signal(0);exclusiveReject=signal(false);private exclusiveSubscription=this.exclusiveSelection.valueChanges.subscribe(value=>{if(this.exclusiveReject()&&value[0]==='b')this.exclusiveSelection.setValue(['a'],{emitEvent:false});});
 
  autoNotes=new FormControl('',{nonNullable:true});searchQuery=new FormControl('',{nonNullable:true});searchPending=signal(false);searchEvents=signal<string[]>([]);nativeSearchCount=signal(0);
