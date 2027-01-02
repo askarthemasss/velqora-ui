@@ -380,3 +380,45 @@ controlled picker and paired ranges. Added 8 ordinary native/simulated CSS
 fallback cases for actual Select/MultiSelect, Date and classic Time commit.
 Independent reviewer separately passed 24 real nested/ordinary/transformed
 native/fallback contexts.
+
+### Final exact isolated follow-up gate
+
+The executable source at `e221c6c0badb114d09614f6c357fc55a0b96e29d` passed the
+complete normal **68-stage** serial `npm test`, exit 0, in 16m29s, after two
+normal reproducible offline builds. Verified 13 release/dependency policy
+unit tests, 30 CVA contracts, 333 static strict-AOT copyable examples, 98
+Studio pages, 401 maintained recipes, 170 real binding views, 82 light/dark
+contrast checks, 35 genuine visible validation recipes, 138 field/theme/
+viewport feedback geometry cases and 8 icon-direction cases, 162 exact
+clipboard-generated TS samples compiled and mounted in an independent Angular
+consumer, 1,376 responsive/theme/static-guide checks, 101 distinct real
+HTTP-200 crawlable pages, all focused browser lanes including the new 12
+native/fallback nested top-layer and 8 native/ordinary CSS picker cases, and
+final contextual 72 placements, pending modal, TreeSelect and Upload/Transfer
+workflows. Independent reviewer additionally recompiled the same final source
+and passed representative Angular 22.3.4 SSR/hydration at 320/1280 (original
+DOM nodes, typed choices, controlled Date, detail Table, Overlay and virtual
+list; zero errors and warnings). Actual native Firefox/Safari/iOS/AT, every
+upstream API, and dependency-backed elective components remain explicitly
+outside this scoped verification.
+
+A separate **disposable, unpublished** 0.3.11 version/metadata preparation
+produced a 668,747-byte six-member archive:
+
+- SHA-256: `e5ad7e3622e452dacd22994e6deee88810811348011b85a005eb0e33a718f16a`
+- SRI: `sha512-6D5LRNx6jVxOMNE6l1NJpbWLF6HJF87vrfPdyT7LUdu8MGA68SAi2yUynmZwntI4tHX/wR1H0RSz4EKlSOh5IQ==`
+
+Two normal builds, the independent reviewer's exact separate repack, and all
+six archive members versus the tested rebuilt/normalized production output
+matched byte-for-byte. Both rejected disposable drafts remain preserved,
+never published; all 13 tracked historical archives through 0.3.10 remain
+unaltered. All 14 prepared archive checksums match. Existing workspace
+locked dependency sources/peer compatibility and installed dependency tree
+passed; actual registry-backed npm advisory query found zero known findings
+across 396 lock entries at the check time. Read-only registry metadata
+confirmed latest published 0.3.8 and absent 0.3.10/0.3.11. No new dependency
+was installed and a fresh strict consumer installation/consumer advisory
+scan is reserved for the subsequently authorized hosted CI gate. This evidence
+only documents the tested source and disposable artifact. Version/metadata/
+archive promotion, remote push, merge, GitHub issue closure, deployment and
+npm staging/publication have not occurred.
