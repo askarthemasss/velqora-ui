@@ -505,3 +505,21 @@ h2 small {
 }
 
 .workflow-example{margin:24px 0;min-width:0}.workflow-preview{padding:16px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);min-width:0}.workflow-source summary{padding:12px 20px;cursor:pointer}.workflow-source summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+
+/* Documentation actions are real controls, not illustrations. Enlarge them
+   only on coarse pointers; desktop enterprise density remains compact. */
+@media (pointer:coarse) {
+  .builder .builder-code-head button,
+  .builder .example-actions button,
+  .builder .builder-head button,
+  .builder .event-control select,
+  .builder .builder-controls button,
+  .install button, .source button, .copy-css,
+  .tabs button, .recipes > nav button,
+  .sample > button, .demo > button,
+  .builder-stage > button,
+  .shell > header button {
+    min-block-size:44px;
+    min-inline-size:44px;
+  }
+}

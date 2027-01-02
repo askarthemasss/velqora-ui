@@ -1,6 +1,8 @@
 import {
   Component,
   ComponentRef,
+  afterNextRender,
+  Injector,
   effect,
   input,
   signal,
@@ -16,18 +18,18 @@ import { DOCUMENT } from "@angular/common";
 import { inject } from "@angular/core";
 import {
   VqInput,
-  VqSelect,
-  VqMultiSelect,
+  VqSelect, VqCascader,
+  VqMultiSelect,VqValueSelect,VqValueMultiSelect,
   VqRadio,
   VqSwitch,
-  VqCheckbox,
+  VqCheckbox, VqCheckboxGroup, VqSelectionList, VqMultiToggle,
   VqTextarea,
   VqNumber,
-  VqSlider,
+  VqSlider, VqRangeSlider, VqDateRange, VqTimeRange,
   VqDate,
   VqTime,
   VqColor,
-  VqPassword,
+  VqPassword, VqOtp,
   VqEmail,
   VqSearch,
   VqTel,
@@ -54,7 +56,9 @@ import {
   VqSkeleton,
   VqEmpty,
   VqTooltipDirective,
-  VqAutocomplete, VqMenu, VqDrawer, VqSegmented, VqChips,
+  VqAutocomplete,VqMention, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
+  VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqFlex,VqSpace,VqResizable,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -75,20 +79,34 @@ import {
 } from "./live-code";
 
 const components: Record<string, Type<unknown>> = {
+  NoticeHost:VqNoticeHost,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter,Flex:VqFlex,Space:VqSpace,Resizable:VqResizable, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview,Comment:VqComment,CheckList:VqCheckList,HashCode:VqHashCode,Watermark:VqWatermark, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
+  BottomSheet:VqBottomSheet,
+  Popover:VqPopover, Popconfirm:VqPopconfirm,
+  Upload:VqUpload,Transfer:VqTransfer,
+  Grid:VqGrid,GridItem:VqGridItem,Toolbar:VqToolbar,PageHeader:VqPageHeader,Layout:VqLayout,
+  Avatar:VqAvatar, AvatarGroup:VqAvatarGroup, Descriptions:VqDescriptions, List:VqList, Tree:VqTree, TreeSelect:VqTreeSelect, Rate:VqRate, Statistic:VqStatistic, Tag:VqTag, Timeline:VqTimeline, Result:VqResult, Calendar:VqCalendar,
   Menu:VqMenu, Drawer:VqDrawer, Segmented:VqSegmented, Chips:VqChips,
   Input: VqInput,
   Select: VqSelect,
-  MultiSelect: VqMultiSelect,
+  Cascader:VqCascader,
+  MultiSelect: VqMultiSelect, ValueSelect:VqValueSelect, ValueMultiSelect:VqValueMultiSelect,
   Radio: VqRadio,
   Switch: VqSwitch,
-  Checkbox: VqCheckbox,
+  Checkbox: VqCheckbox, CheckboxGroup: VqCheckboxGroup,
+  SelectionList:VqSelectionList, MultiToggle:VqMultiToggle,
   Textarea: VqTextarea,
   Number: VqNumber,
   Slider: VqSlider,
+  RangeSlider: VqRangeSlider,
+  DateRange:VqDateRange,
+  TimeRange:VqTimeRange, VqRangeSlider,
   Date: VqDate,
   Time: VqTime,
   Color: VqColor,
   Password: VqPassword,
+  Otp:VqOtp,
   Email: VqEmail,
   Search: VqSearch,
   Tel: VqTel,
@@ -114,12 +132,13 @@ const components: Record<string, Type<unknown>> = {
   SnackBar: VqSnackBar,
   Skeleton: VqSkeleton,
   Empty: VqEmpty,
-  Autocomplete: VqAutocomplete,
+  Autocomplete: VqAutocomplete, Mention:VqMention,
 };
 
 @Component({
   selector: "studio-customizer",
-  imports: [VqTooltipDirective],
+  imports: [VqTooltipDirective,VqFormField,VqNoticeHost,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqWatermark],
+  providers:[VqNoticeService],
   template: `
     <section class="builder" aria-label="Interactive component customizer">
       <div class="builder-head">
@@ -149,7 +168,7 @@ const components: Record<string, Type<unknown>> = {
               </button>
             </div>
           }
-          <div class="builder-stage">
+          <div class="builder-stage" (click)="guardPreviewLink($event)" (auxclick)="guardPreviewLink($event)">
             @if (name() === "TooltipDirective") {
               <button
                 type="button"
@@ -159,6 +178,31 @@ const components: Record<string, Type<unknown>> = {
               >
                 Export
               </button>
+            } @else if(name() === "FocusScope"){
+              <vq-focus-scope [active]="config().active===true" (activeChange)="updatePreview('active',$event)" [autoFocus]="config().autoFocus!==false" [restoreFocus]="config().restoreFocus!==false" [escapeReleases]="config().escapeReleases!==false" [ariaLabel]="text('ariaLabel')">
+                <button type="button">First</button><button type="button" (click)="updatePreview('active',false)">Release</button>
+              </vq-focus-scope>
+            } @else if(name() === "Watermark"){
+              <vq-watermark [text]="$any(config().text??['Internal','Draft'])" [image]="text('image')" [width]="$any(config().width??140)" [height]="$any(config().height??70)" [gapX]="$any(config().gapX??45)" [gapY]="$any(config().gapY??45)" [offsetX]="$any(config().offsetX??0)" [offsetY]="$any(config().offsetY??0)" [rotation]="$any(config().rotation??-22)" [fontSize]="$any(config().fontSize??13)" [opacity]="$any(config().opacity??.16)" [color]="text('color')||'currentColor'"><div style="padding:2rem;min-height:8rem">Projected content <button type="button">Action</button></div></vq-watermark>
+            } @else if(name() === "FloatButton"){
+              <div style="position:relative;height:14rem;transform:translateZ(0)"><div #floatArea style="height:14rem;overflow:auto"><div style="height:20rem">Scroll content</div></div><vq-float-button [position]="$any(config().position??'absolute')" [actions]="$any(config().actions??[])" [expanded]="config().expanded===true" (expandedChange)="updatePreview('expanded',$event)" [label]="text('label')||'Actions'" [icon]="text('icon')||'plus'" [ariaLabel]="text('ariaLabel')||'Floating actions'" [showLabel]="config().showLabel===true" [disabled]="config().disabled===true" [side]="$any(config().side??'end')" [offset]="$any(config().offset??16)" [backToTop]="config().backToTop===true" [backToTopLabel]="text('backToTopLabel')||'Back to top'" [scrollContainer]="floatArea" [closeOnAction]="config().closeOnAction!==false" (activated)="previewEvent('activated')"/></div>
+            } @else if(name() === "Anchor"){
+              <div #anchorBox style="height:16rem;overflow:auto" (click)="guardAnchorPreview($event,anchorBox)" (auxclick)="guardAnchorPreview($event,anchorBox)"><vq-anchor [items]="$any(config().items??[])" [scrollContainer]="anchorBox" [sticky]="config().sticky===true" [offset]="$any(config().offset??0)" [ariaLabel]="text('ariaLabel')||'On this page'" [activeId]="$any(config().activeId??null)" (activeIdChange)="updatePreview('activeId',$event)" (activated)="previewEvent('activated')"/>@for(item of $any(config().items??[]);track item.id){<section [id]="item.id" style="min-height:12rem">{{item.label}}</section>}</div>
+            } @else if(name() === "Affix"){
+              <div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [side]="$any(config().side??'top')" [offset]="$any(config().offset??0)" [zIndex]="$any(config().zIndex??10)" (affixedChange)="previewEvent('affixedChange')"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>
+            } @else if(name() === "Splitter"){
+              <vq-splitter [size]="$any(config().size??50)" (sizeChange)="updatePreview('size',$event)" [collapsed]="$any(config().collapsed??'none')" (collapsedChange)="updatePreview('collapsed',$event)" (resized)="previewEvent('resized')" [minSize]="$any(config().minSize??10)" [maxSize]="$any(config().maxSize??90)" [step]="$any(config().step??2)" [orientation]="$any(config().orientation??'horizontal')" [height]="text('height')||'20rem'" [ariaLabel]="text('ariaLabel')||'Resize panes'" [disabled]="config().disabled===true" [collapsible]="config().collapsible===true">
+                <div vqStartPane>Start pane</div><div vqEndPane>End pane</div>
+              </vq-splitter>
+            } @else if(name() === "NoticeHost"){
+              <button type="button" (click)="notices.enqueue('Saved',{action:'Undo'});notices.enqueue('Ready')">Queue notifications</button>
+              <vq-notice-host [enabled]="config().enabled!==false"/>
+            } @else if(name() === "FormField"){
+              <vq-form-field [label]="text('label')" [controlId]="text('controlId')" [ariaDescribedBy]="text('ariaDescribedBy')" [hint]="text('hint')" [errorText]="text('errorText')" [warningText]="text('warningText')" [helpText]="text('helpText')" [helpPosition]="$any(config().helpPosition ?? 'top')"
+                [required]="config().required===true" [invalid]="config().invalid===true" [manualDisabled]="config().manualDisabled===true" [pending]="config().pending===true" [pendingText]="text('pendingText') || 'Checking…'"
+                [submitted]="config().submitted===true" [validationMode]="$any(config().validationMode ?? 'input')" [density]="$any(config().density ?? 'regular')" [appearance]="$any(config().appearance ?? 'outline')">
+                <input #vqField type="text" [required]="config().required===true" [disabled]="config().manualDisabled===true" />
+              </vq-form-field>
             } @else {
               <ng-container #mount></ng-container>
             }
@@ -185,6 +229,7 @@ const components: Record<string, Type<unknown>> = {
                 }
               </select></label
             >
+            @if(previewNavigation()){<span role="status">{{previewNavigation()}}</span>}
             @if (latestEvent()) {
               <p role="status" class="event-message">
                 Last event: {{ latestEvent() }}
@@ -318,7 +363,7 @@ const components: Record<string, Type<unknown>> = {
                       <input
                         [id]="'custom-' + field.name"
                         [value]="value(field)"
-                        placeholder="Number or any"
+                        [placeholder]="field.name === 'rowHeight' ? 'Pixels or auto' : 'Number or any'"
                         (change)="step(field, $any($event.target).value)"
                       />
                     }
@@ -371,6 +416,7 @@ const components: Record<string, Type<unknown>> = {
       <p class="builder-foot">
         Import <code>Vq{{ name() }}</code> from <code>velqora-ui</code>.
         @if(invalidExample()) { For reactive, signal and template-driven form binding, see the separate examples below. }
+        @if(name()==="Upload"){ Selected file contents stay local; copied code contains metadata, not File objects. Use the accepted event in your application to handle real File objects. }
         Functions and Angular templates are covered in the API reference and advanced examples.
       </p>
     </section>
@@ -685,6 +731,7 @@ const components: Record<string, Type<unknown>> = {
   ],
 })
 export class StudioCustomizer implements OnInit {
+  readonly notices=inject(VqNoticeService);
   name = input.required<string>();
   tag = input.required<string>();
   config = signal<Inputs>({});
@@ -692,6 +739,11 @@ export class StudioCustomizer implements OnInit {
   fieldErrors = signal<Record<string, string>>({});
   event = signal("");
   latestEvent = signal("");
+  previewNavigation=signal("");
+  updatePreview(key:string,value:Literal){this.config.update(current=>({...current,[key]:value}));this.previewEvent(key+"Change");}
+  previewEvent(name:string){if(this.event()===name)this.latestEvent.set(name);}
+  guardAnchorPreview(event:MouseEvent,container:HTMLElement){const link=(event.target as Element).closest?.("a[href]");if(!link)return;const target=Array.from(container.querySelectorAll<HTMLElement>("[id]")).find(node=>node.id===decodeURIComponent(link.getAttribute("href")?.slice(1)??""));if(target){event.preventDefault();container.scrollTop+=target.getBoundingClientRect().top-container.getBoundingClientRect().top-container.clientTop;}}
+  guardPreviewLink(event:MouseEvent){if(this.name()!=="Button"||!(event.target instanceof HTMLElement||event.target instanceof SVGElement))return;const link=(event.target as Element).closest("a[href]");if(link){event.preventDefault();this.previewNavigation.set("Would navigate to "+link.getAttribute("href"));}}
   feedback = signal("");
   fields = computed(() => describeFields(this.name(), api[this.name()] ?? []));
   groups = computed(() =>
@@ -711,9 +763,13 @@ export class StudioCustomizer implements OnInit {
       Email: ["email", "pattern", "minLength", "maxLength"],
       Url: ["url", "pattern"],
       Password: ["pattern", "minLength", "maxLength"],
+      Otp: ["length","digitsOnly","uppercase"],
       Search: ["pattern", "minLength", "maxLength"],
       Number: ["number", "minimum", "maximum", "step", "precision"],
       Slider: ["minimum", "maximum", "step"],
+      RangeSlider: ["minimum", "maximum", "step"],
+      DateRange:["minimum","maximum","step"],
+      TimeRange:["minimum","maximum","step"],
       Date: ["pattern", "minimum", "maximum"],
       Time: ["pattern", "minimum", "maximum", "step"],
       Color: ["pattern"],
@@ -799,8 +855,11 @@ export class StudioCustomizer implements OnInit {
   );
   private anchor = viewChild("mount", { read: ViewContainerRef });
   private doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private modalDemoAction?: HTMLButtonElement;
   private ref?: ComponentRef<unknown>;
   private applied: Inputs = {};
+  private uploadFiles = new Map<string,File>();
   constructor() {
     effect(() => {
       const anchor = this.anchor(),
@@ -814,11 +873,14 @@ export class StudioCustomizer implements OnInit {
     this.reset();
   }
   reset() {
+    this.notices.clear();
     // Recreate the preview on explicit reset so private, unbound and
     // transient internal state is reset as well as the configured inputs.
     this.anchor()?.clear();
     this.ref = undefined;
+    this.modalDemoAction = undefined;
     this.applied = {};
+    this.uploadFiles.clear();
     const config = structuredClone(seeds[this.name()].inputs);
     this.config.set(config);
     this.query.set("");
@@ -827,6 +889,7 @@ export class StudioCustomizer implements OnInit {
     this.fieldErrors.set({});
     this.event.set("");
     this.latestEvent.set("");
+    this.previewNavigation.set("");
   }
   private apply(anchor: ViewContainerRef, type: Type<unknown>, config: Inputs) {
     // Removing an explicit input restores its real default (not undefined).
@@ -837,12 +900,51 @@ export class StudioCustomizer implements OnInit {
       anchor.clear();
       const mirror = reflectComponentType(type)!;
       const content = seeds[this.name()].content;
-      const projected = mirror.ngContentSelectors.map((selector) =>
-        selector === "*" && content !== undefined
-          ? [this.doc.createTextNode(content)]
-          : [],
-      );
+      const nodes: Node[] = content !== undefined ? [this.doc.createTextNode(content)] : [];
+      this.modalDemoAction = undefined;
+      if (["Dialog","Drawer","BottomSheet"].includes(this.name())) {
+        // An app owns asynchronous completion and visibility. Studio has no
+        // request or application controls; outside editors/Reset are inert.
+        // Project a preview-only escape route regardless of configured
+        // dismissal flags, without bypassing an actual pending guard.
+        const finish = this.doc.createElement("button");
+        finish.type = "button";
+        finish.textContent = "Close preview (Studio only)";
+        finish.title = "Preview control, not included in copied Angular code.";
+        // Projected DOM nodes do not receive the component's emulated style
+        // scope. Give this Studio-only action its own usable touch target.
+        Object.assign(finish.style, {
+          display: "block", marginBlockStart: ".75rem", minHeight: "44px", minWidth: "44px",
+          maxWidth: "100%", padding: ".45rem .75rem", font: "inherit",
+          color: "inherit", background: "transparent", border: "1px solid currentColor",
+          borderRadius: ".5rem", cursor: "pointer",
+        });
+        finish.addEventListener("click", () => {
+          const dialog = finish.closest("dialog");
+          if (this.config().pending === true) {
+            this.set("pending", false);
+            afterNextRender(() => {
+              if (dialog?.open && finish.isConnected) {
+                // Keep the preview action reachable even when all normal
+                // close controls are deliberately disabled or hidden.
+                finish.focus({preventScroll:true});
+              }
+            }, { injector: this.injector });
+          } else {
+            this.set("visible", false);
+          }
+        });
+        this.modalDemoAction = finish;
+        nodes.push(finish);
+      }
+      if(['Flex','Space'].includes(this.name()))for(const label of ['First','Second','Third']){const button=this.doc.createElement('button');button.type='button';button.textContent=label;button.style.minHeight='44px';button.style.minWidth='44px';nodes.push(button);}
+      if(this.name()==='Resizable'){const paragraph=this.doc.createElement('p');paragraph.textContent='Projected panel content';const button=this.doc.createElement('button');button.type='button';button.textContent='Action';button.style.minHeight='44px';button.style.minWidth='44px';nodes.push(paragraph,button);}
+      const projected = mirror.ngContentSelectors.map(selector => selector === "*" ? nodes : []);
       this.ref = anchor.createComponent(type, { projectableNodes: projected });
+      if (this.name() === "GridItem") {
+        const grid = anchor.createComponent(VqGrid,{projectableNodes:[[this.ref.location.nativeElement],[]]});
+        grid.setInput("columns",12);
+      }
       this.applied = {};
       const instance = this.ref.instance as Record<
         string,
@@ -853,7 +955,20 @@ export class StudioCustomizer implements OnInit {
           const field = this.fields().find(
             (f) => f.model && f.name + "Change" === out.templateName,
           );
-          if (field && this.name() !== "Password" && isLiteral(value)) {
+          if (field?.name==="files" && this.name()==="Upload" && Array.isArray(value)) {
+            // Never serialize native File objects to the clipboard/editor. Keep
+            // the original model for the actual preview and cache, and strip
+            // precisely the private file reference from code metadata.
+            const metadata=value.map(({file,...entry})=>entry);
+            if (isLiteral(metadata) && validJson("Upload","files",metadata)) {
+              this.uploadFiles.clear();
+              for (const entry of value) if (typeof File!=="undefined" && entry?.file instanceof File) this.uploadFiles.set(entry.id,entry.file);
+              this.ref?.setInput("files",value);
+              this.applied={...this.applied,files:metadata};
+              this.config.update(previous=>({...previous,files:metadata}));
+              this.drafts.update(previous=>{const next={...previous};delete next.files;return next;});
+            }
+          } else if (field && !["Password","Otp"].includes(this.name()) && isLiteral(value)) {
             // Synchronize Angular's ComponentRef input cache as well as the
             // editor. Otherwise restoring an earlier input can be skipped.
             this.ref?.setInput(field.name, value);
@@ -881,7 +996,20 @@ export class StudioCustomizer implements OnInit {
         inputs.has(key) &&
         (!Object.hasOwn(this.applied, key) || this.applied[key] !== val)
       )
-        this.ref.setInput(key, val);
+        if (this.name()==="Upload" && key==="files" && Array.isArray(val)) {
+          const matching=new Map<string,File>();
+          const descriptors=val.map(entry=>{
+            if(!entry || typeof entry!=="object" || Array.isArray(entry))return entry;
+            const file=typeof entry.id==="string"?this.uploadFiles.get(entry.id):undefined;
+            if(file && file.name===entry.name && file.size===entry.size && file.type===(entry.type??"")){matching.set(entry.id as string,file);return {...entry,file};}
+            return entry;
+          });
+          this.uploadFiles=matching;this.ref.setInput(key,descriptors);
+        } else this.ref.setInput(key, val);
+    }
+    if(this.name()==="Upload" && !Object.hasOwn(config,"files"))this.uploadFiles.clear();
+    if (this.modalDemoAction) {
+      this.modalDemoAction.textContent = config.pending === true ? "Finish simulated operation" : "Close preview (Studio only)";
     }
     this.applied = { ...config };
   }
@@ -908,7 +1036,7 @@ export class StudioCustomizer implements OnInit {
   }
   tooltipPosition() {
     const value = this.text("vqTooltipPosition");
-    return value === "bottom" || value === "start" || value === "end"
+    return value === "bottom" || value === "left" || value === "right" || value === "start" || value === "end"
       ? value
       : "top";
   }
@@ -938,6 +1066,8 @@ export class StudioCustomizer implements OnInit {
     });
   }
   number(field: Field, value: string) {
+    if(!value.trim() && this.name()==="Upload" && ["maxCount","maxSizeBytes"].includes(field.name)){this.remove(field.name);return;}
+    if(this.name()==="Upload" && ["maxCount","maxSizeBytes"].includes(field.name) && (!Number.isInteger(Number(value))||Number(value)<0)){this.invalid(field.name,"Enter a non-negative whole number.");return;}
     if (!value.trim() && field.name === "value" && this.name() === "Number") {
       this.set(field.name, null);
       return;
@@ -946,9 +1076,15 @@ export class StudioCustomizer implements OnInit {
       this.invalid(field.name, "Enter a finite number.");
       return;
     }
+    if (field.name === "headingLevel" && (!Number.isInteger(Number(value)) || Number(value)<1 || Number(value)>6)) {this.invalid(field.name,"Choose a heading level between 1 and 6.");return;}
     this.set(field.name, Number(value));
   }
   step(field: Field, value: string) {
+    if (field.name === "rowHeight") {
+      if (value.trim() === "auto") {this.set(field.name,"auto");return;}
+      if (!value.trim() || !Number.isFinite(Number(value)) || Number(value)<0) {this.invalid(field.name,"Enter a non-negative number or auto.");return;}
+      this.set(field.name,Number(value));return;
+    }
     if (value.trim() === "any") {
       this.set(field.name, "any");
       return;
@@ -994,12 +1130,17 @@ export class StudioCustomizer implements OnInit {
     }
   }
 }
-function isLiteral(value: unknown): value is Literal {
+function isLiteral(value: unknown, depth = 0): value is Literal {
+  if (depth > 40) return false;
   if (
     value === null ||
     ["string", "boolean"].includes(typeof value) ||
     (typeof value === "number" && Number.isFinite(value))
   )
     return true;
-  return Array.isArray(value) && value.every(isLiteral);
+  if (Array.isArray(value)) return value.every(item => isLiteral(item, depth + 1));
+  return !!value && typeof value === "object" &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null) &&
+    Object.entries(value).every(([key, item]) =>
+      !["__proto__", "constructor", "prototype"].includes(key) && isLiteral(item, depth + 1));
 }

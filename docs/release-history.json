@@ -1,7 +1,109 @@
 [
   {
-    "version": "0.3.8",
+    "version": "0.3.11",
     "status": "candidate",
+    "title": "Scoped enterprise behavior and open-issue follow-up",
+    "groups": [
+      {
+        "title": "Forms and choices",
+        "changes": [
+          "Add original-object ValueSelect and ValueMultiSelect, with caller comparator/property equality, protected unavailable keys, and original typed form models. Existing string-ID choices remain unchanged.",
+          "Bounded textarea autosize and UTF-16 count, explicit Search submit, atomic Chips paste/edit and suggestions, controlled Select/MultiSelect visibility, freeform tag creation, maximum/overflow and optional native exclusive selection.",
+          "Localized numeric formatter/parser preserves accepted numeric and percentage-point models; Date/Time and shared range support controlled visibility, custom cell templates and existing availability policies."
+        ]
+      },
+      {
+        "title": "Data, layout and overlays",
+        "changes": [
+          "Table supports typed keyed detail, truthful server loading/error, measured sticky columns and opt-in fixed virtual rows/columns. Incompatible variable-height detail/pin combinations remain explicit. Compact hidden sort decorations retain real pinned-column geometry across mobile and desktop.",
+          "Persistent nonmodal Drawer is opt-in; public Overlay uses ancestor clipping and scroll policies, and scoped transformed-ancestor fallback portal. Stable sort button names and single semantic overlay roles. Native top-layer boundaries preserve nested popup visibility and real internal scroll clipping; fallback remains inside the owning native modal.",
+          "Projection-only Flex and Space and accessible constrained Resizable with true pointer preview/commit, keyboard, RTL and owner cancellation."
+        ]
+      },
+      {
+        "title": "Evidence and compatibility",
+        "changes": [
+          "98 runnable component/directive guide and Studio entries; five binding modes for typed choices, real copied-code and recipe checks. Expanded driver-neutral semantic harnesses and optional representative Angular SSR/hydration.",
+          "All previous archives remain immutable. Independent actual Chromium behavior and catalog/touch geometry evidence, feature boundaries and dependency prerequisites are recorded in engineering/component-parity.md. Full upstream API or native assistive-technology certification is not claimed."
+        ]
+      }
+    ],
+    "migration": "0.3.8 remains the latest verified published release. 0.3.9 and 0.3.10 are frozen unpublished archives. 0.3.11 is a separate unpublished candidate. New controls and behavior are additive or opt-in; stable string IDs, classic Time dropdown and default modal Drawer remain compatible. Use documented fixed-size/owner/validation and accessibility policies."
+  },
+  {
+    "version": "0.3.10",
+    "status": "archive",
+    "title": "Enterprise interaction and component parity expansion",
+    "groups": [
+      {
+        "title": "Verified interaction foundations",
+        "changes": [
+          "Native labels and semantic feedback, protected MultiSelect/TreeSelect keys, stable remote result guards and grouped choice templates. Strict Autocomplete validates known or accepted values when requested.",
+          "RTL pagination, reversible modal pending guards, real tooltip/field feedback behavior, responsive customizer validation and copied-code regressions.",
+          "Typed external/local Table columns and fixed-row virtualization; tree cascade and virtual Tree/TreeSelect. Owner data changes preserve focus and off-window keys.",
+          "Keyed tabpanel content persistence and scrollable labels, optional and revalidated stepper steps, native safe anchor buttons and nested menu keyboard behavior."
+        ]
+      },
+      {
+        "title": "Additive form and navigation components",
+        "changes": [
+          "Public projected FormField, Icon registry, standalone Sort, anchored Badge, SelectionList, MultiToggle, OTP, Mention, DateRange/TimeRange, and dual-thumb RangeSlider with vertical orientation and ticks.",
+          "DateRange optionally adds a transactional shared calendar; Date and Time accept explicit date/time availability policies, locale week start and independent hour/minute increments.",
+          "Public anchored Overlay and FocusScope, VirtualList, ReorderList, notice queue/host, Splitter, responsive side/over/push Layout, Anchor/Affix and FloatButton."
+        ]
+      },
+      {
+        "title": "Additional display components",
+        "changes": [
+          "Caller-owned ImagePreview and Carousel, native Comment, controlled CheckList, HashCode clipboard display, and decorative Watermark. No hidden backend or implicit network data service.",
+          "93 runnable component/directive guide and Studio entries; exact independent Chromium browser and copied example evidence is tracked in engineering/component-parity.md. Browser coverage does not establish full Material/CDK/NG-ZORRO API parity, native assistive technology or SSR certification."
+        ]
+      }
+    ],
+    "migration": "0.3.8 remains published; 0.3.9 remains an immutable unpublished archive. 0.3.10 is an immutable unpublished archive, superseded by a separate candidate. Stable string IDs, existing default paired range controls, classic Time dropdown, tab content lifecycle and side/stack Layout remain compatible by default. New behavior is opt-in; use documented fixed-height, caller-owned and accessibility contracts."
+  },
+  {
+    "version": "0.3.9",
+    "status": "archive",
+    "title": "Archived field status, tooltip placement and enterprise expansion",
+    "groups": [
+      {
+        "title": "User-reported regression fixes",
+        "changes": [
+          "Both tooltips share collision-aware physical top, bottom, left, right and logical start/end placement.",
+          "A single trailing contextual status/help affordance sits inside each applicable field frame; error takes priority over warning and help. Descriptive messages remain visible below.",
+          "Malformed nonempty direct literals surface validation feedback by default, including the Studio Value editor and matching generated code. Explicit validation policies and form-managed state remain available.",
+          "TreeSelect now uses the same single contextual feedback affordance and preserves keyboard focus after clearing; the invalid border and focus ring remain distinct.",
+          "Studio-only modal controls let users finish a simulated pending operation and close a deliberately nondismissible preview; copied Angular code remains the consumer API. Closing guards stay enforced in the library, and pending closed triggers are genuinely disabled.",
+          "Rate with allowClear=false cannot be cleared by user keyboard or pointer interaction; programmatic zero/reset stays valid.",
+          "Default error, warning and help now use a consistent set of 18px inline SVG icons with configurable size and color. A single contextual affordance is preserved; alternate literal strings and empty suppression still work.",
+          "Select, MultiSelect and TreeSelect publish closed combobox semantics and required state, with stable accessible selection names.",
+          "Date and Time preserve precise draft validation in Signal Forms while respecting input, touched, submit, and none policies; TreeSelect distinguishes pristine schema validity from immediate explicitly forced feedback.",
+          "Focused SnackBar Escape dismisses only the notification inside a native modal; the next Escape closes the modal and restores its opener."
+        ]
+      },
+      {
+        "title": "Building the enterprise library",
+        "changes": [
+          "Standalone Tree supports controlled expansion and selection, keyboard, RTL, disabled or nonselectable nodes and application-owned lazy expansion.",
+          "Avatar and AvatarGroup support image fallback and expand/collapse; List offers plain, navigation and action modes; Descriptions displays responsive labelled details.",
+          "Responsive Grid and GridItem, Toolbar, PageHeader and persistent responsive Layout with application-owned navigation.",
+          "Calendar supports a standalone accessible ISO date grid with single/range selection and configurable date constraints.",
+          "Popover and Popconfirm provide anchored contextual content and confirmation with keyboard, pending-state and focus handling.",
+          "Rate supports whole/half values and Angular Forms; Statistic, Tag, Timeline and Result provide semantic data and feedback primitives.",
+          "TreeSelect offers hierarchical single/multiple selection, search, lazy children and Angular Forms; cascade and virtualization remain deferred.",
+          "Upload uses native file selection and caller-owned transport; Transfer provides controlled keys, filtering and accessible movement. No network transfer is implicit.",
+          "Dialog and Drawer gain controlled visibility and explicit confirmation/pending guards; BottomSheet provides a bottom-anchored modal with native focus lifecycle.",
+          "CheckboxGroup adds native mixed/select-all semantics, per-option disabled selection preservation, caller-owned values, required and min/max constraints, all five Angular binding modes, and responsive RTL keyboard selection.",
+          "This 0.3.9 snapshot was not published. Full parity is a continuing engineering goal, not a completion claim."
+        ]
+      }
+    ],
+    "migration": "The 0.3.8 published archive is unchanged. New features require the 0.3.9 candidate. Status affordances are inside the visual control; use documented CSS hooks instead of relying on old feedback-row placement. Explicit touched/submit/none modes preserve the chosen timing."
+  },
+  {
+    "version": "0.3.8",
+    "status": "published",
     "title": "Enterprise form foundations and four new component families",
     "groups": [
       {
@@ -26,11 +128,13 @@
         "changes": [
           "The Studio has 44 component/directive pages, categorized customization, practical recipes, typed API references, and copyable standalone Angular code with actual previews.",
           "Added a real submit and asynchronous-validation workflow, exact clipboard-generated code compile/mount checks, and regression coverage for both invalid and corrected values, keyboard behavior, theme contrast, responsive viewports and touch interactions.",
-          "This is a local, unpublished candidate. The complete existing npm staging approval process and archive integrity controls remain in place. No claim of complete Material or NG-ZORRO parity; actual Safari/Firefox, assistive-technology and comprehensive SSR testing remain outstanding."
+          "Published on npm after the approval-gated staging process. Registry integrity matches the preserved approved archive. This release does not claim complete Material/NG-ZORRO parity; Firefox, Safari and actual assistive-technology verification remain outstanding."
         ]
       }
     ],
-    "migration": "0.3.8 is the combined unpublished candidate after the 0.3.5–0.3.7 archival snapshots, not a registry release. Latest verified npm is 0.3.4. Check control densities and touch layout; choose pickerVariant=\"slider\" to retain the 0.3.4 Time design. Select/MultiSelect selected styling uses [aria-selected=true] rather than [aria-pressed=true]; calendar automation should use stable data-date ISO values. Set validationMode=\"touched\" for blur-first feedback or \"submit\" for submit-only. For Signal Forms use schema validation, not forceInvalid alone; custom pending/error presentation does not replace server validation. New component families are additive. Preserve all older archive checksums."
+    "migration": "0.3.8 was published after the 0.3.5–0.3.7 archival snapshots. Its original archive is preserved. Check control densities and touch layout; choose pickerVariant=\"slider\" to retain the 0.3.4 Time design. Select/MultiSelect selected styling uses [aria-selected=true] rather than [aria-pressed=true]; calendar automation should use stable data-date ISO values. Set validationMode=\"touched\" for blur-first feedback or \"submit\" for submit-only. For Signal Forms use schema validation, not forceInvalid alone; custom pending/error presentation does not replace server validation. New component families are additive. Preserve all older archive checksums.",
+    "date": "2026-12-31T23:20:14Z",
+    "source": "https://github.com/askarthemasss/velqora-ui/pull/82"
   },
   {
     "version": "0.3.7",

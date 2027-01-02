@@ -51,6 +51,17 @@ try {
   await page.locator('.recipes > nav button').filter({hasText:'Invalid email and correction'}).click();
   await page.locator('.demo small[role=alert]').waitFor();
   await page.locator('.recipes').screenshot({path:'media/Email.png',animations:'disabled'});
+  const emailBuilder=page.locator('studio-customizer');
+  await emailBuilder.locator('#custom-value').fill('test');
+  await emailBuilder.locator('.builder-stage .vq-error').waitFor();
+  const help=emailBuilder.locator('.builder-stage .vq-field-help');
+  await emailBuilder.evaluate(el=>{el.scrollIntoView({block:'start'});window.scrollBy(0,-68)});
+  await help.hover();
+  await page.locator('.vq-tooltip-overlay:visible').waitFor();
+  assert.equal(await page.locator('.vq-tooltip-overlay:visible').count(),1);
+  assert.equal(await emailBuilder.locator('.builder-stage .vq-error-icon,.builder-stage .vq-warning-icon,.builder-stage .vq-help-icon').count(),1);
+  await save('EmailCustomizer');
+  await help.press('Escape');
   await show('Autocomplete');
   const combobox = page.locator('.sample input[role=combobox]');
   await combobox.fill('a');
@@ -60,7 +71,7 @@ try {
   await page.getByRole('heading',{name:'Release notes',exact:true}).waitFor();
   await save('ReleaseNotes');
   assert.deepEqual(errors,[]);
-  console.log('Captured nine real homepage, studio and release-history screenshots.');
+  console.log('Captured ten real homepage, studio and release-history screenshots.');
 } finally {
   await browser.close();
 }

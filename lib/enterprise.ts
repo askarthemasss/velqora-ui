@@ -4,6 +4,8 @@ import {
   input, NgZone, OnDestroy, output,
 } from '@angular/core';
 import { controlDensity } from './density';
+import { placeTooltip, type VqTooltipPosition } from './tooltip-position';
+export type { VqTooltipPosition } from './tooltip-position';
 
 // Restrict component style inputs to a single typed CSS value. Color and
 // geometry bindings never accept URLs or arbitrary declarations.
@@ -105,7 +107,6 @@ export class VqEmpty {
   controlClass=input('');
 }
 
-export type VqTooltipPosition = 'top'|'bottom'|'start'|'end';
 let tooltipSequence = 0;
 
 /**
@@ -258,36 +259,16 @@ export class VqTooltipDirective implements OnDestroy {
   }
   private position(){
     const panel=this.panel,win=this.win;if(!panel||!win)return;
-    const viewport=win.visualViewport;
-    const left=viewport?.offsetLeft??0,top=viewport?.offsetTop??0;
-    const right=left+(viewport?.width??win.document.documentElement.clientWidth),bottom=top+(viewport?.height??win.document.documentElement.clientHeight);
-    const anchor=this.host.getBoundingClientRect(),gap=6,edge=6;
-    if(anchor.bottom<top||anchor.top>bottom||anchor.right<left||anchor.left>right){this.close();return;}
-    const max=Math.max(0,right-left-2*edge);
-    panel.style.width='max-content';
-    if(panel.getBoundingClientRect().width>max)panel.style.width=max+'px';
-    const {width:w,height:h}=panel.getBoundingClientRect();
-    const rtl=win.getComputedStyle(this.host).direction==='rtl';
-    let side:string=this.vqTooltipPosition();
-    if(side==='start')side=rtl?'right':'left';
-    if(side==='end')side=rtl?'left':'right';
-    const space:Record<string,number>={top:anchor.top-top,bottom:bottom-anchor.bottom,left:anchor.left-left,right:right-anchor.right};
-    const opposite:Record<string,string>={top:'bottom',bottom:'top',left:'right',right:'left'};
-    const need=(side==='top'||side==='bottom'?h:w)+gap+edge;
-    if(space[side]<need&&space[opposite[side]]>space[side])side=opposite[side];
-    const x=side==='left'?anchor.left-w-gap:side==='right'?anchor.right+gap:anchor.left+(anchor.width-w)/2;
-    const y=side==='top'?anchor.top-h-gap:side==='bottom'?anchor.bottom+gap:anchor.top+(anchor.height-h)/2;
-    panel.style.left=Math.max(left+edge,Math.min(x,right-w-edge))+'px';
-    panel.style.top=Math.max(top+edge,Math.min(y,bottom-h-edge))+'px';
-    panel.style.maxHeight=Math.max(0,bottom-top-2*edge)+'px';
-    panel.style.overflowY='auto';
+    // Keep tracking an open focused/hovered trigger while it is temporarily
+    // outside the viewport, instead of destroying its current interaction.
+    panel.style.visibility=placeTooltip(this.host,panel,this.vqTooltipPosition())?'visible':'hidden';
   }
   private close(){
     this.cancelHide();
     if(this.frame!==undefined)this.win?.cancelAnimationFrame(this.frame);this.frame=undefined;
     const panel=this.panel;if(!panel)return;
     if(panel.hasAttribute('popover')){try{panel.hidePopover();}catch{}panel.removeAttribute('popover');}
-    panel.hidden=true;this.panelPointer=false;
+    panel.hidden=true;panel.style.visibility="";this.panelPointer=false;
   }
   ngOnDestroy(){
     this.close();this.observer?.disconnect();this.cleanup.forEach(fn=>fn());

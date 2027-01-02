@@ -2,7 +2,7 @@ import "@angular/compiler";
 import {
   createEnvironmentInjector,
   runInInjectionContext,
-  APP_ID, ElementRef,
+  APP_ID, ElementRef, ɵAfterRenderManager, ɵChangeDetectionScheduler, ɵEffectScheduler,
 } from "@angular/core";
 import { DOCUMENT } from "@angular/common";
 import * as ui from "./dist/ui/fesm2022/velqora-ui.mjs";
@@ -10,20 +10,37 @@ import assert from "node:assert/strict";
 const injector = createEnvironmentInjector([]);
 // Autocomplete allocates per-document accessible IDs in actual Angular apps.
 // Provide the tokens in this DOM-free CVA harness; real DOM is tested separately.
-const autocompleteInjector = createEnvironmentInjector([{provide:DOCUMENT,useValue:{}},{provide:APP_ID,useValue:"cva-test"},{provide:ElementRef,useValue:{nativeElement:{}}}], injector);
+const autocompleteInjector = createEnvironmentInjector([
+  {provide:DOCUMENT,useValue:{}},{provide:APP_ID,useValue:"cva-test"},{provide:ElementRef,useValue:{nativeElement:{ownerDocument:{},querySelector:()=>null}}},
+  // DOM-free contract checks do not have a renderer. Register/destroy the
+  // render effects without executing them; actual focus behavior has its own
+  // strict AOT browser fixtures. These Angular internals are test-only.
+  {provide:ɵAfterRenderManager,useValue:{impl:{register(){},unregister(){}}}},
+  {provide:ɵChangeDetectionScheduler,useValue:{notify(){}}},
+  {provide:ɵEffectScheduler,useValue:{add(){},schedule(){},remove(){},flush(){}}},
+], injector);
+const controlContext=Component=>[ui.VqAutocomplete,ui.VqRate,ui.VqSelect,ui.VqMultiSelect,ui.VqCheckboxGroup,ui.VqSelectionList,ui.VqMultiToggle,ui.VqTextarea,ui.VqDate,ui.VqTime].includes(Component)?autocompleteInjector:injector;
+// Controls that construct render effects/afterNextRender require a real Angular application.
+// Cascader and date/time range CVAs run in cascader.mjs and local-range.mjs.
+const renderedContracts = new Set([ui.VqCascader,ui.VqDateRange,ui.VqTimeRange]);
 let count = 0;
 for (const Component of Object.values(ui)) {
-  if (!(Component.prototype instanceof ui.VqControl)) continue;
-  const c = runInInjectionContext(Component === ui.VqAutocomplete ? autocompleteInjector : injector, () => new Component());
+  if (!(Component.prototype instanceof ui.VqControl) || renderedContracts.has(Component)) continue;
+  const c = runInInjectionContext(controlContext(Component), () => new Component());
   const changes = [];
   let touched = 0;
   c.registerOnChange((x) => changes.push(x));
   c.registerOnTouched(() => touched++);
   const sample = c.checked
     ? true
-    : [ui.VqMultiSelect,ui.VqChips].includes(Component)
+    : Component===ui.VqValueSelect ? {id:1,name:"Example"}
+    : Component===ui.VqValueMultiSelect ? [{id:1,name:"Example"}]
+    : [ui.VqMultiSelect,ui.VqChips,ui.VqCheckboxGroup,ui.VqSelectionList,ui.VqMultiToggle,ui.VqCascader].includes(Component)
       ? ["dev"]
-      : [ui.VqSlider, ui.VqNumber].includes(Component)
+      : Component===ui.VqDateRange ? ["2026-12-01","2026-12-31"]
+      : Component===ui.VqTimeRange ? ["08:00","17:00"]
+      : Component===ui.VqRangeSlider ? [5,10]
+      : [ui.VqSlider, ui.VqNumber,ui.VqRate].includes(Component)
         ? 5
         : "dev";
   c.writeValue(sample);
@@ -41,14 +58,19 @@ for (const Component of Object.values(ui)) {
   count++;
 }
 const create = (Component) =>
-  runInInjectionContext(injector, () => new Component());
+  runInInjectionContext(controlContext(Component), () => new Component());
 const multi = create(ui.VqMultiSelect);
+multi.options=()=>[{id:"old",label:"Old"},{id:"new",label:"New"}];
 multi.writeValue(["remote", "old"]);
 multi.read({
   options: [{ value: "old" }, { value: "new" }],
   selectedOptions: [{ value: "new" }],
 });
 assert.deepEqual(multi.current(), ["remote", "new"]);
+multi.clear();
+assert.deepEqual(multi.current(), ["remote"]);
+// Explicit permission can subsequently remove an unavailable selection.
+multi.allowRemoveUnavailable=()=>true;
 multi.clear();
 assert.deepEqual(multi.current(), []);
 // CVA-driven disabling must close a choice panel synchronously and emit
@@ -115,5 +137,5 @@ for (const cva of [false, true]) {
 }
 autocompleteInjector.destroy();
 injector.destroy();
-assert.equal(count, 21);
+assert.equal(count, 30);
 console.log(count, "CVA contracts passed");

@@ -45,8 +45,8 @@ try{
     for(const selector of [
       'vq-input:not(:has(.vq-frame)) input','vq-input .vq-frame',
       'vq-search .vq-frame','vq-number:not(:has(.vq-frame)) input','vq-number .vq-frame',
-      'vq-select .vq-trigger','vq-multi-select .vq-trigger','vq-date .vq-frame',
-      'vq-time .vq-frame','vq-color input[type=color]',
+      'vq-select:not(.feedback-density) .vq-trigger','vq-multi-select:not(.feedback-density) .vq-trigger','vq-date .vq-frame',
+      'vq-time .vq-frame','vq-color:not(.feedback-density) input[type=color]',
       'vq-password .vq-frame','vq-email input','vq-tel .vq-frame','vq-url input','vq-month input','vq-autocomplete .vq-frame',
       'vq-button button',
     ]){
@@ -71,8 +71,19 @@ try{
     assert.ok(textarea.height>=80,'textarea remains multiline');
     const slider=await measure(group.locator('vq-slider input[type=range]'));
     assert.ok(slider.height>=minimumTarget-1,'slider target');
-    const select=group.locator('vq-select .vq-trigger');
-    await select.click();const option=group.locator('vq-select .vq-option').first();
+    for(const frame of await group.locator('.feedback-density .vq-frame').all()){
+      close((await measure(frame)).height,height,'status affixes must not enlarge control height');
+      const error=frame.locator('.vq-error-icon');assert.equal(await error.count(),1);
+      const help=frame.locator('.vq-field-help');assert.equal(await help.count(),1);
+    }
+    for(const control of await group.locator('vq-select.feedback-density,vq-multi-select.feedback-density').all()){
+      await control.locator('.vq-trigger').click();
+      const listbox=control.locator('[role=listbox]');await listbox.waitFor();
+      assert.equal(await listbox.getAttribute('aria-required'),'true','required listbox must be announced');
+      await page.keyboard.press('Escape');await listbox.waitFor({state:'detached'});
+    }
+    const select=group.locator('vq-select:not(.feedback-density) .vq-trigger');
+    await select.click();const option=group.locator('vq-select:not(.feedback-density) .vq-option').first();
     await option.waitFor();
     close((await measure(option)).height,height,'dropdown row height matches trigger');
     await page.keyboard.press('Escape');

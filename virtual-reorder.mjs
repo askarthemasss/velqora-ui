@@ -1,0 +1,13 @@
+import {chromium} from 'playwright-core';import assert from 'node:assert/strict';import {createStaticTestServer} from './scripts/test-static-server.mjs';
+const server=createStaticTestServer('dist/consumer-tests/browser');await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']});
+try{for(const width of [320,1280])for(const dir of ['ltr','rtl']){
+ const page=await browser.newPage({viewport:{width,height:850},hasTouch:width===320});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+ await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#virtual-fixture').evaluate((e,d)=>e.dir=d,dir);
+ const virtual=page.locator('#virtual-list').getByRole('listbox');await virtual.scrollIntoViewIfNeeded();assert.ok(await virtual.getByRole('option').count()<=12);await virtual.focus();await page.keyboard.press('End');await page.waitForFunction(()=>document.querySelector('#virtual-list [role=listbox]')?.getAttribute('aria-activedescendant')?.endsWith('-9999'));
+ assert.ok(await virtual.getByRole('option').count()<=12);await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#virtual-key')?.textContent==='9999');
+ const firstBefore=await virtual.evaluate(e=>Math.floor(e.scrollTop/44));await page.locator('#virtual-reorder').evaluate(e=>e.click());await page.waitForFunction(()=>document.querySelector('#virtual-list [role=listbox]')?.scrollTop<1000);
+ const firstAfter=await virtual.evaluate(e=>Math.floor(e.scrollTop/44));assert.equal(firstBefore-9990,firstAfter);
+ const reorder=page.locator('#reorder-list');const moveUp=reorder.getByRole('button',{name:'Move Third up'});await moveUp.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#reorder-model')?.textContent==='a|c:2:1');await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Move Third up');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#reorder-model')?.textContent==='c|c:1:0');await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Move Third down');assert.equal(await reorder.getByRole('button',{name:'Move Second down'}).isDisabled(),true);
+ assert.deepEqual(errors,[]);await page.close();
+}console.log('Public virtual/reorder: four real viewport/direction flows; bounded 10k-row DOM, keyboard offscreen selection, stable scroll anchor and locked reorder boundaries.');}
+finally{await browser.close();await new Promise(r=>server.close(r));}

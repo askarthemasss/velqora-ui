@@ -1,8 +1,11 @@
+import {VqCalendar,type VqCalendarRange,type VqCalendarCellContext} from './calendar';
+import {VqOverlay} from './overlay';
+import {domKey} from './dom-id';
 import {
-  Component, afterNextRender, inject, Injector, APP_ID,
+  Component, afterNextRender, inject, Injector, APP_ID, viewChild, contentChild, afterRenderEffect,
   Directive, ElementRef, DestroyRef, NgZone, linkedSignal, numberAttribute, forwardRef,
   ChangeDetectionStrategy as CD,
-  computed,
+  computed, effect, untracked,
   signal,
   model,
   input,
@@ -13,10 +16,15 @@ import { NG_VALUE_ACCESSOR, NG_VALIDATORS, NgControl, ControlValueAccessor, Vali
 import type { SimpleChanges } from "@angular/core";
 import type { Subscription } from "rxjs";
 import type { TemplateRef } from "@angular/core";
+import {VqIcon} from "./icon";
 import { NgTemplateOutlet, DOCUMENT } from "@angular/common";
 import { FormField } from "@angular/forms/signals";
+import { nextVqSort } from "./sort";
 import { controlDensity } from "./density";
+import { ModalLayer } from "./modal-layer";
 import { VqTooltipDirective } from "./enterprise";
+import { fieldErrorIconMarkup, fieldWarningIconMarkup, fieldHelpIconMarkup, fieldIconStyles } from "./field-icons";
+import { visibleAnchorRect, type VqTooltipPosition } from "./tooltip-position";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -26,7 +34,14 @@ export interface VqOption {
   id: string;
   label: string;
   disabled?: boolean;
+  description?: string;
+  icon?: string;
+  group?: string;
 }
+export interface VqOptionContext { $implicit:VqOption; selected:boolean; query:string; }
+export interface VqChoiceSummaryContext { $implicit:string; keys:readonly string[]; options:readonly VqOption[]; }
+function uniqueChoiceOptions(options:readonly VqOption[]){const seen=new Set<string>();return options.filter(o=>!!o.id&&!seen.has(o.id)&&!!seen.add(o.id));}
+function groupChoiceOptions(options:readonly VqOption[]){const groups:{key:number;label:string;entries:{option:VqOption;index:number}[]}[]=[];for(const [index,option] of options.entries()){const label=option.group??'',last=groups.at(-1);if(last&&last.label===label)last.entries.push({option,index});else groups.push({key:index,label,entries:[{option,index}]});}return groups;}
 // Optional per-instance style inputs accept CSS colors and sizes, not style
 // declarations, URLs, CSS escapes, or quoted data. CSS variables are useful
 // for app-authored tokens; a browser additionally checks the target grammar.
@@ -151,7 +166,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     if (!document) return;
     let prefix: string;
     do { prefix = "vq-feedback-" + (++fieldFeedbackSequence); }
-    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments"].some(kind =>
+    while (["message","pending","warning","help","draft","unit","options","calendar","tag-input","tag-error","segments","input","summary","selection-rules","checkbox-group"].some(kind =>
       document.getElementById(prefix + "-" + kind)));
     this.feedbackPrefix.set(prefix);
   }
@@ -198,12 +213,19 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   });
   hint = input("");
   errorText = input("");
+  /** Empty string hides the decorative inline error glyph, not the message. */
+  errorIcon = input("!");
   warningText = input("");
   warningIcon = input("⚠");
   helpText = input("");
   helpIcon = input("ⓘ");
+  helpPosition = input<VqTooltipPosition>("top");
   tooltip = input("");
   helpDescription = computed(() => this.helpText() || this.tooltip());
+  fieldFeedbackError(): string { return this.displayError(); }
+  hasFieldAffixes(): boolean {
+    return !!(this.fieldFeedbackError() ? this.errorIcon() : this.warningText() && this.warningIcon()) || !!(this.helpDescription() && this.helpIcon());
+  }
   statusDescription = computed(() => [
     this.displayError() || this.hint(),
     this.pendingMessage(), this.warningText(), this.helpDescription(),
@@ -216,6 +238,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   blocked = computed(() => this.off() || this.isReadonly());
   private readonly localTouched = signal(false);
   private readonly localDirty = signal(false);
+  private readonly localSubmitted=signal(false);
   private readonly formInjector = inject(Injector);
   private readonly lifecycle = inject(DestroyRef);
   private formDirective: NgControl | null | undefined;
@@ -239,6 +262,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       return issue("required", errorDefaults.required);
     return null;
   }
+  protected hasSubmissionError(value:T):boolean{return !!this.intrinsicIssue(value)||this.externalInvalid()||!!this.formState()?.errors||this.errors().length>0;}
   protected intrinsicIssue(value: T, respectUiDisabled = true): VqValidationIssue | null {
     if (respectUiDisabled && this.off()) return null;
     const builtIn = this.validationIssue(value);
@@ -246,14 +270,21 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     const custom = this.validateValue()?.(value);
     return custom ? issue("custom", custom) : null;
   }
+  /** Direct nonempty malformed values may require immediate correction. Forms retain their own pristine policy. */
+  protected showPristineIssue(): boolean { return false; }
   private localizedIssue(fault: VqValidationIssue): string {
     return this.validationMessages()[fault.kind] ?? fault.message;
   }
+  /** Pickers retain the draft message even when the Signal Forms CVA
+   * compatibility bridge forwards only the custom validator's error kind. */
+  protected pickerDraftMessage(): string { return ""; }
   private formErrorMessage(): string {
+    const picker = this.pickerDraftMessage();
+    const external = (key: string) => key !== "vqValidation" && !(picker && key === "vqPickerValue");
     const angular = this.formState()?.errors;
     if (angular) {
       // Prefer application-provided errors over the component's own validator.
-      for (const key of Object.keys(angular).filter(key => key !== "vqValidation")) {
+      for (const key of Object.keys(angular).filter(external)) {
         const data = angular[key];
         const message = typeof data?.message === "string" ? data.message : errorDefaults[key];
         if (message) return this.validationMessages()[key as VqValidationKind] ?? message;
@@ -261,22 +292,23 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     }
     // The public FormField state is reactive even through the legacy CVA
     // bridge, which can deliver an older errors input on the first update.
-    const errors = (this.signalField()?.errors() ?? this.errors()).filter(e => e.kind !== "vqValidation");
+    const errors = (this.signalField()?.errors() ?? this.errors()).filter(e => external(e.kind));
     for (const e of errors) {
       const message = e.message || errorDefaults[e.kind];
       if (message) return this.validationMessages()[e.kind as VqValidationKind] ?? message;
     }
-    return angular && Object.keys(angular).some(key => key !== "vqValidation") || errors.length ? "Check the entered value." : "";
+    return angular && Object.keys(angular).some(external) || errors.length ? "Check the entered value." : picker;
   }
   displayError = computed(() => {
-    const invalid = this.externalInvalid(), sf = this.signalField()?.state();
-    if (invalid && this.errorText()) return this.errorText();
+    const invalid = this.externalInvalid(), sf = this.signalField()?.state(), pickerDraft = this.pickerDraftMessage();
+    if (invalid && this.errorText() && (!pickerDraft || this.forceInvalid() || !sf)) return this.errorText();
     const mode = this.validationMode(), form = this.formState();
     if (this.off() || mode === "none") return "";
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
-    const dirty = sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty();
-    const submitted = this.submitted() || this.legacySubmitted();
-    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode !== "submit" && (touched || (mode === "input" && dirty)));
+    const dirty = (sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty()) ||
+      (!!pickerDraft && this.localDirty());
+    const submitted = this.submitted() || this.legacySubmitted() || this.localSubmitted();
+    const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode === "input" && !form && !sf && this.showPristineIssue()) || (mode !== "submit" && (touched || (mode === "input" && dirty)));
     if (!show) return "";
     const external = this.formErrorMessage();
     if (external) return this.errorText() || external;
@@ -378,7 +410,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       afterNextRender(() => this.assignFeedbackIds(), { injector: this.formInjector });
   }
   protected markEdited() { this.localDirty.set(true); }
-  reset() { this.localTouched.set(false); this.localDirty.set(false); }
+  protected markSubmission(){this.localSubmitted.set(true);}
+  reset() { this.localTouched.set(false); this.localDirty.set(false); this.localSubmitted.set(false); }
   private host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
   forwardHostFocus(event: FocusEvent) {
     // CVA's Signal Forms adapter focuses its host, not its focus() API.
@@ -416,7 +449,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private touchedFn = () => {};
   writeValue(value: T) {
     this.external.set({ value });
-    this.localTouched.set(false); this.localDirty.set(false);
+    this.localTouched.set(false); this.localDirty.set(false); this.localSubmitted.set(false);
     this.syncLegacyFormStateAfterWrite();
   }
   registerOnChange(fn: (v: T) => void) {
@@ -429,6 +462,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     this.locked.set(v);
     this.syncLegacyFormStateAfterWrite();
   }
+  protected committedValuesEqual(before:T,after:T):boolean { return Object.is(before,after); }
   commit(v: T) {
     if (this.blocked()) return;
     this.markEdited();
@@ -437,7 +471,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     else this.binding().set(v);
     this.changed(v);
     const after = this.current();
-    if (!Object.is(before, after)) this.committed.emit(after);
+    if (!this.committedValuesEqual(before,after)) this.committed.emit(after);
   }
   // The browser changes its native property before invoking the CVA. A
   // synchronous form subscriber may write the previous (or a corrected) value
@@ -499,7 +533,7 @@ class PickerPanelOverlay {
     const viewport = win.visualViewport;
     const position = () => {
       if (!panel.isConnected || !anchor.isConnected) return;
-      const rect = anchor.getBoundingClientRect();
+      const actual=visibleAnchorRect(anchor);if(!actual){panel.style.visibility='hidden';return;}panel.style.visibility='';const rect=actual;
       const left = viewport?.offsetLeft ?? 0;
       const top = viewport?.offsetTop ?? 0;
       const right = left + (viewport?.width ?? panel.ownerDocument.documentElement.clientWidth);
@@ -528,8 +562,8 @@ class PickerPanelOverlay {
     let geometry = '';
     const follow = () => {
       if (!panel.isConnected || this.destroy.destroyed) return;
-      const rect = anchor.getBoundingClientRect();
-      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight, this.preferredWidth(),this.logicalStart() ? win.getComputedStyle(anchor).direction : "",
+      const rect=visibleAnchorRect(anchor);
+      const key = [rect?.left,rect?.top,rect?.width,rect?.height,panel.scrollHeight, this.preferredWidth(),this.logicalStart() ? win.getComputedStyle(anchor).direction : "",
         viewport?.offsetLeft, viewport?.offsetTop, viewport?.width, viewport?.height,
         panel.ownerDocument.documentElement.clientWidth,
         panel.ownerDocument.documentElement.clientHeight].join(',');
@@ -540,7 +574,7 @@ class PickerPanelOverlay {
     this.destroy.onDestroy(() => win.cancelAnimationFrame(frame));
   }
 }
-const field = controlDensity + `
+const field = controlDensity + fieldIconStyles + `
 :host{display:block;color:var(--vq-text,inherit);font:inherit;width:var(--vq-control-width,auto);--a:var(--vq-accent,#5344ce)}
 :host([data-appearance=filled]) :is(select,textarea,input:not([type=checkbox],[type=radio])){background:color-mix(in srgb,var(--a) 9%,var(--vq-surface,Canvas))}label,legend{font-size:.9em;font-weight:550}fieldset{padding:0;border:0;margin:0}
 input,select,textarea{display:block;background-color:var(--vq-surface,Canvas);color:inherit;box-sizing:border-box;width:100%;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,9px);font:inherit;margin-top:4px;accent-color:var(--a)}
@@ -553,6 +587,7 @@ small{display:block;margin-top:4px}small[role=alert]{color:var(--vq-error-text,l
 
 :host{--edge:var(--vq-border,#ccd2dd);--paper:var(--vq-surface,Canvas);--r:var(--vq-radius,11px);--wash:color-mix(in srgb,var(--a) 9%,var(--paper));min-width:0;max-width:100%;line-height:1.5}
 *,*:before,*:after{box-sizing:border-box}
+.vq-required-mark{color:var(--vq-error-text,light-dark(#a9253c,#ff97a9))}
 label,legend,.vq-label{font-size:var(--vq-label-size,.875rem);font-weight:600;letter-spacing:-.01em}
 input,textarea,select,.vq-frame,.vq-trigger{font:inherit;font-size:var(--_vq-font);font-weight:400;color:inherit;min-width:0;max-width:100%;width:100%;padding:var(--_vq-block-pad) var(--_vq-inline-pad);line-height:1.4;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--paper);box-shadow:0 1px 3px #15193309;transition:border-color .14s,box-shadow .14s}
 input:focus,textarea:focus,select:focus,.vq-frame:focus-within,.vq-trigger:focus{outline:none;border-color:var(--vq-focus,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--vq-focus,var(--a)) 14%,transparent)}
@@ -604,7 +639,7 @@ section:has(> .vq-panel){position:relative}
 .vq-placeholder{opacity:.64}
 
 
-.vq-frame input:not(.vq-native-time)::-webkit-calendar-picker-indicator{display:none}
+.vq-frame input:not(.vq-native-time,.vq-native-picker)::-webkit-calendar-picker-indicator{display:none}
 .vq-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
 .vq-nav button,.vq-days button,.vq-clock button{border-radius:8px;min-height:var(--_vq-target);padding:4px;line-height:1.25}
 .vq-nav button{min-width:var(--_vq-target)}
@@ -623,31 +658,64 @@ section:has(> .vq-panel){position:relative}
 
 :host([data-has-label=false]) label>input:not([type=checkbox],[type=radio]),:host([data-has-label=false]) label>textarea,:host([data-has-label=false]) .vq-frame,:host([data-has-label=false]) .vq-trigger{margin-top:0}
 :host{max-width:100%}
-label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,var(--_vq-size))}
+label>input:not([type=checkbox],[type=radio]),label>textarea,.vq-affix-frame:not(.vq-frame)>textarea,.vq-affix-frame:not(.vq-frame)>input,.vq-frame,.vq-trigger{min-height:var(--vq-control-height,var(--_vq-size))}
 label>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
-label>textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
+textarea.vq-textarea{min-height:var(--vq-control-height,5rem)}
 .vq-affix-frame:not(.vq-frame){display:contents}
-:host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>input{margin-top:0}
+:host([data-has-label=false]) .vq-affix-frame:not(.vq-frame)>:is(input,textarea){margin-top:0}
 .vq-affix{display:inline-flex;align-items:center;gap:.35em;flex:none;max-width:40%;overflow-wrap:anywhere;font-size:.9em;font-weight:500;color:var(--vq-affix-color,currentColor)}
 .vq-suffix-icon{font-size:1.1em;line-height:1}
 .vq-slider-value{display:block;text-align:end;font-variant-numeric:tabular-nums}
 .vq-frame input,.vq-frame select{min-height:var(--_vq-target)}
 small.vq-warning{color:var(--vq-warning-text,light-dark(#875000,#facc71));opacity:1;overflow-wrap:anywhere}
-.vq-warning-icon{margin-inline-end:.25em}
-/* Feedback shares one compact row; the trailing assistance button never
-   displaces the field or overlaps its error and hint text. */
-.vq-field-status{display:flex;align-items:flex-start;gap:.5rem;max-width:100%;margin-top:4px}
-.vq-field-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+/* One trailing contextual affordance: error > warning > help.
+   Status and contextual help are part of the field, not a second row.
+   Text messages remain outside the field and independently accessible. */
+.vq-field-status{display:block;max-width:100%;margin-top:4px}
+.vq-field-copy{min-width:0;overflow-wrap:anywhere}
 .vq-field-copy small{margin-top:0}
 .vq-field-copy small+small{margin-top:4px}
 .vq-pending{color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));opacity:1}
-.vq-field-help{flex:none;margin-inline-start:auto;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+.vq-feedback-affixes{display:inline-flex;flex:none;align-items:center;gap:.25rem;min-width:0}
+.vq-field-help{flex:none;display:inline-grid;place-items:center;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));border-radius:50%;min-width:var(--_vq-target);min-height:var(--_vq-target)}
 .vq-field-help:hover{background:var(--wash)}
+.vq-trigger-shell.vq-frame{gap:.25rem;padding-inline-end:calc(var(--_vq-inline-pad) / 2)}
+.vq-trigger-shell.vq-frame>.vq-trigger{margin:0;padding-inline-start:0;padding-inline-end:.25rem;min-width:0;min-height:calc(var(--vq-control-height,var(--_vq-size)) - 2px);flex:1;border:0;background:transparent;box-shadow:none}
+.vq-trigger-shell.vq-frame>.vq-trigger:focus{outline:none;box-shadow:none}
+.vq-trigger-shell:not(.vq-frame){display:flow-root}
+.vq-textarea-frame.vq-frame{align-items:flex-start}
+.vq-textarea-frame.vq-frame>textarea{flex:1;border:0;margin:0;padding:var(--_vq-block-pad) 0;background:transparent;box-shadow:none;outline:0;min-width:0}
+.vq-textarea-frame.vq-frame>.vq-feedback-affixes{padding-block-start:var(--_vq-block-pad)}
+.vq-native-frame.vq-frame>input[type=color]{padding:4px;min-height:calc(var(--vq-control-height,var(--_vq-size)) - 2px)}
+.vq-inline-feedback{display:flex;align-items:center;gap:.5rem;max-width:100%;min-width:0}
+.vq-inline-feedback>.vq-feedback-affixes{margin-inline-start:auto}
+.vq-inline-feedback>.vq-radio-options,.vq-inline-feedback>input[type=range]{flex:1;min-width:0}
+.vq-inline-feedback>input[type=range]{min-height:var(--vq-control-height,var(--_vq-target))}
+.vq-inline-feedback>.vq-check-label{min-width:var(--_vq-target);overflow-wrap:anywhere}
 .vq-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 `;
 // Shared feedback for all field widgets. The collision-aware tooltip directive
 // escapes clipped containers and supports hover, focus, touch and Escape.
-const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warningText() || helpDescription()) {
+const fieldAffixes = `@if (hasFieldAffixes()) {
+  <span class="vq-feedback-affixes">
+    @if (helpDescription() && helpIcon()) {
+      <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
+        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
+        [vqTooltip]="helpDescription()" [vqTooltipPosition]="helpPosition()" [vqTooltipDisabled]="off()">
+        @if (fieldFeedbackError() && errorIcon()) {
+          ${fieldErrorIconMarkup}
+        } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
+          ${fieldWarningIconMarkup}
+        } @else { ${fieldHelpIconMarkup} }
+      </button>
+    } @else if (fieldFeedbackError() && errorIcon()) {
+      ${fieldErrorIconMarkup}
+    } @else if (!fieldFeedbackError() && warningText() && warningIcon()) {
+      ${fieldWarningIconMarkup}
+    }
+  </span>
+}`;
+const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warningText()) {
   <div class="vq-field-status">
     <div class="vq-field-copy">
       @if (displayError()) {
@@ -659,16 +727,13 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
         <small class="vq-pending" [attr.id]="feedbackId('pending')" role="status">{{ pendingMessage() }}</small>
       }
       @if (warningText()) {
-        <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status"><span class="vq-warning-icon" aria-hidden="true">{{ warningIcon() }}</span>{{ warningText() }}</small>
+        <small class="vq-warning" [attr.id]="feedbackId('warning')" role="status">{{ warningText() }}</small>
       }
     </div>
-    @if (helpDescription()) {
-      <span class="vq-visually-hidden" [attr.id]="feedbackId('help')">{{ helpDescription() }}</span>
-      <button class="vq-field-help" type="button" [disabled]="off()" [tabIndex]="effectiveTabIndex()"
-        [attr.aria-label]="accessibleName() ? 'Help for ' + accessibleName() : 'Field help'"
-        [vqTooltip]="helpDescription()" [vqTooltipDisabled]="off()"><span aria-hidden="true">{{ helpIcon() }}</span></button>
-    }
   </div>
+}
+@if (helpDescription()) {
+  <span class="vq-visually-hidden" [attr.id]="feedbackId('help')">{{ helpDescription() }}</span>
 }`;
 @Component({
   imports: [VqTooltipDirective],
@@ -683,14 +748,13 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqInput) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="text"
         #e
@@ -716,7 +780,7 @@ const fieldMessages = `@if (displayError() || hint() || pendingMessage() || warn
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqInput
@@ -746,7 +810,7 @@ export class VqInput
 @Component({
   selector: "vq-select:not([multiple])",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet,VqIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -755,21 +819,21 @@ export class VqInput
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSelect) },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} .vq-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .vq-option-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-option-group-label{padding-inline:.5rem;font-size:var(--_vq-detail-font,.8rem);font-weight:650;color:var(--vq-muted,inherit)} .vq-choice-option-copy{display:grid;text-align:start;min-width:0;overflow-wrap:anywhere;flex:1} .vq-choice-option-copy small{font-size:var(--_vq-detail-font,.8rem);opacity:.8} `],
   template: `<section
     #root
-    (focusout)="exitGroup($event, root)"
+    (focusout)="exitGroup($event, root)" (focusin)="rememberChoiceFocus($event)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
           type="button"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading()"
+          [disabled]="blocked() || waiting()"
           (click)="trigger.focus(); clear()"
         >
           {{ clearText() }}
@@ -777,10 +841,14 @@ export class VqInput
       }
     </div>
     }
+    <div class="vq-trigger-shell" [class.vq-frame]="hasFieldAffixes()" #triggerFrame>
     <button
       class="vq-trigger"
       [class]="controlClass()"
-      [attr.aria-disabled]="isReadonly() || null"
+      role="combobox"
+      [attr.id]="inputId() || feedbackId('input')"
+      [attr.aria-readonly]="isReadonly() || null"
+      [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
         [attr.aria-busy]="fieldPending() || null"
@@ -788,7 +856,7 @@ export class VqInput
       type="button"
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
-      [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-labelledby]="ariaLabelledBy().trim() ? ariaLabelledBy().trim() + (feedbackId('summary') ? ' ' + feedbackId('summary') : '') : null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       aria-haspopup="listbox"
@@ -798,7 +866,7 @@ export class VqInput
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="selectionTemplate()?null:feedbackId('summary')" [class.vq-placeholder]="!current()?.length">@if(selectionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="summaryContext()"/>}@else{ {{ summary() }} }</span>@if(selectionTemplate()){<span class="vq-sr-only" [attr.id]="feedbackId('summary')">{{summary()}}</span>}
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {
@@ -808,12 +876,14 @@ export class VqInput
         }
       }
     </button>
+    ${fieldAffixes}
+    </div>
 
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
         [class]="panelClass()"
-        [vqPanelAnchor]="trigger"
+        [vqPanelAnchor]="triggerFrame"
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
@@ -832,9 +902,9 @@ export class VqInput
         }
 
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" role="listbox"
-          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="waiting() || null">
           @if (
-            !required() && !clearable() && !loading() && !query() && current()
+            !required() && !clearable() && !waiting() && !query() && current()
           ) {
             <button
               type="button"
@@ -849,13 +919,13 @@ export class VqInput
               {{ placeholder() }}
             </button>
           }
-          @if (!loading()) {
-            @for (x of matches(); track x.id; let i = $index) {
+          @if (!waiting()) {
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [style.gap]="optionGap()" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                role="option"
+                role="option" [attr.aria-label]="x.label+(x.description?', '+x.description:'')"
                 [attr.aria-selected]="selected().has(x.id)"
                 [attr.aria-disabled]="x.disabled || null"
                 [attr.data-choice-index]="i"
@@ -864,15 +934,17 @@ export class VqInput
                 [disabled]="!!x.disabled"
                 (click)="pick(x, trigger)"
               >
-                {{ x.label }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit:x, selected:selected().has(x.id), query:query() }"/>}@else{
+                  @if(x.icon){<vq-icon [name]="x.icon"/>}<span class="vq-choice-option-copy"><span>{{x.label}}</span>@if(x.description){<small>{{x.description}}</small>}</span>
+                }
                 @if (selected().has(x.id) && selectedIcon()) {
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            }
+            }</div>}
           }
         </div>
-        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @if (waiting()) { <small role="status">{{ loadingText() }}</small> }
         @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
@@ -883,12 +955,25 @@ export class VqSelect
   extends VqControl<string>
   implements FormValueControl<string>
 {
+  inputId = input("");
   expanded = signal(false);
+  /** Undefined retains self-managed behavior. A bound boolean is authoritative; openChange requests are proposals. */
+  open=input<boolean>();
+  openChange=output<boolean>();
+  private openBackwards=false;
   activeChoice = signal<string | null | undefined>(null);
+  private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
+  rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
+  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
+    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
+    const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
+  });});}
+
   private typeAhead = "";
   private typedAt = 0;
   choiceTabIndex(index: number): number {
-    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    if (this.effectiveTabIndex() < 0 || this.waiting()) return -1;
     const options = this.matches();
     const active = this.activeChoice();
     const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
@@ -899,54 +984,44 @@ export class VqSelect
     const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
     return index === target ? this.effectiveTabIndex() : -1;
   }
-  override ngOnChanges(changes: SimpleChanges) {
-    super.ngOnChanges(changes);
-    if (this.blocked()) this.collapse();
+  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();}
+  override setDisabledState(value: boolean) {super.setDisabledState(value);this.reconcileOpen();}
+  private reconcileOpen(){
+    if(this.blocked()){if(this.expanded()){this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}return;}
+    const owner=this.open();if(owner!==undefined&&owner!==this.expanded()){this.applyOpen(owner,this.choiceHost,this.openBackwards);this.openBackwards=false;}
   }
-  override setDisabledState(value: boolean) {
-    super.setDisabledState(value);
-    if (this.blocked()) this.collapse();
+  private applyOpen(value:boolean,root:HTMLElement,backwards=false){
+    if(this.expanded()===value)return;
+    if(value){this.activeChoice.set(null);this.expanded.set(true);this.expandedChange.emit(true);
+      const win=root.ownerDocument.defaultView;if(!win)return;win.setTimeout(()=>{if(!this.expanded()||!root.contains(root.ownerDocument.activeElement))return;const search=root.querySelector<HTMLElement>('.vq-panel input'),rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)')),selected=rows.find(row=>row.getAttribute('aria-selected')==='true');(search??selected??(backwards?rows.at(-1):rows[0]))?.focus();});return;}
+    const active=root.ownerDocument.activeElement;if(!this.blocked()&&active&&root.querySelector('.vq-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-trigger')?.focus();
+    this.expanded.set(false);this.expandedChange.emit(false);this.resetSearch();this.activeChoice.set(null);this.typeAhead='';
   }
-  private collapse() {
-    if (this.expanded()) {
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-    }
-    this.resetSearch();
-    this.activeChoice.set(null);
-    this.typeAhead = "";
-  }
-  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  private collapse(){if(!this.expanded())return;if(this.open()===undefined)this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}
+  lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(
     () =>
       this.lookup().get(this.current())?.label ||
       this.current() ||
       this.placeholder(),
   );
+  summaryContext():VqChoiceSummaryContext {const key=this.current(),option=this.lookup().get(key);return {$implicit:this.summary(),keys:key?[key]:[],options:option?[option]:[]};}
   show(root: HTMLElement, backwards = false) {
-    if (this.blocked() || this.expanded()) return;
-    this.activeChoice.set(null);
-    this.expanded.set(true);
-    this.expandedChange.emit(true);
-    setTimeout(() => {
-      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
-      const search = root.querySelector<HTMLElement>(".vq-panel input");
-      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
-      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
-      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
-    });
+    if(this.blocked()||this.expanded())return;
+    if(this.open()===undefined)this.applyOpen(true,root,backwards);else this.openBackwards=backwards;
+    this.openChange.emit(true);
   }
-  close(trigger: HTMLButtonElement) {
-    if (this.expanded()) {
-      trigger.focus();
-      this.collapse();
-    }
-  }
+  close(trigger:HTMLButtonElement){if(!this.expanded())return;if(this.open()===undefined)trigger.focus();this.collapse();}
   exitGroup(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.collapse();
-      this.blur();
+    if (root.contains(e.relatedTarget as Node | null))return;
+    const previous=e.target as HTMLElement;
+    if(!e.relatedTarget&&this.expanded()&&previous?.classList.contains('vq-option')){
+      queueMicrotask(()=>{const doc=root.ownerDocument;if(!root.isConnected||!this.expanded())return;
+        if(!previous.isConnected&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
+        if(!root.contains(doc.activeElement)){this.choiceOwnsFocus=false;this.collapse();this.blur();}
+      });return;
     }
+    this.choiceOwnsFocus=false;this.collapse();this.blur();
   }
   move(e: KeyboardEvent, root: HTMLElement) {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -970,7 +1045,7 @@ export class VqSelect
     this.typedAt = now;
     const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
     const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
-    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    const found = ordered.find(row => (row.getAttribute('aria-label') ?? row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
     if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
@@ -980,7 +1055,7 @@ export class VqSelect
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.blocked() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.waiting() || x.disabled || !this.matches().includes(x)) return;
     this.commit(x.id);
     this.close(t);
   }
@@ -993,6 +1068,15 @@ export class VqSelect
   searchable = input(false);
   clearable = input(false);
   loading = input(false);
+  filterMode=input<'local'|'external'>('local');
+  /** Echo the query for the current external result; mismatched results cannot be selected. */
+  resultQuery=input<string>();
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
+  selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.query()));
+  readonly normalizedOptions=computed(()=>uniqueChoiceOptions(this.options()));
+  readonly optionGroups=computed(()=>groupChoiceOptions(this.matches()));
+
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
   loadingText = input("Loading…");
@@ -1012,11 +1096,11 @@ export class VqSelect
   selected = computed(() => new Set<string>([this.current()]));
   matches = computed(() => {
     const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
-    return this.options().filter(
+    return this.waiting()?[]:this.normalizedOptions().filter(
       (o) =>
-        !q ||
+        this.filterMode()==='external'||!q ||
         o.label.toLocaleLowerCase().includes(q) ||
-        o.id.toLocaleLowerCase().includes(q),
+        o.id.toLocaleLowerCase().includes(q)||o.description?.toLocaleLowerCase().includes(q)||o.group?.toLocaleLowerCase().includes(q),
     );
   });
   filter(event: Event) {
@@ -1032,10 +1116,10 @@ export class VqSelect
     }
   }
   clear() {
-    if (this.blocked() || this.loading()) return;
-    this.commit("");
+    if (this.blocked() || this.waiting()) return;
+    const before=this.current();this.commit("");
     this.resetSearch();
-    this.cleared.emit();
+    if(before&&this.current()==="")this.cleared.emit();
   }
   placeholder = input("Choose…");
   options = input.required<readonly VqOption[]>();
@@ -1043,7 +1127,7 @@ export class VqSelect
 @Component({
   selector: "vq-multi-select, vq-select[multiple]",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet,VqIcon],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -1052,21 +1136,21 @@ export class VqSelect
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMultiSelect) },
   ],
-  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} `],
+  styles: [field, ` .vq-list{display:grid;gap:var(--vq-option-gap,4px)} .vq-trigger span:first-child{min-width:0;overflow-wrap:anywhere} .vq-caret{flex:none;margin-inline-start:auto} .vq-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .vq-option-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-option-group-label{padding-inline:.5rem;font-size:var(--_vq-detail-font,.8rem);font-weight:650;color:var(--vq-muted,inherit)} .vq-choice-option-copy{display:grid;text-align:start;min-width:0;overflow-wrap:anywhere;flex:1} .vq-choice-option-copy small{font-size:var(--_vq-detail-font,.8rem);opacity:.8} `],
   template: `<section
     #root
-    (focusout)="exitGroup($event, root)"
+    (focusout)="exitGroup($event, root)" (focusin)="rememberChoiceFocus($event)"
     (keydown.escape)="consumeEscape($event, expanded()) ? close(trigger) : null"
   >
     @if (label() || (clearable() && current()?.length)) {
     <div class="vq-row">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       @if (clearable() && current()?.length) {
         <button
           class="vq-clear"
           type="button"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading()"
+          [disabled]="blocked() || waiting() || !canClear()"
           (click)="trigger.focus(); clear()"
         >
           {{ clearText() }}
@@ -1074,10 +1158,14 @@ export class VqSelect
       }
     </div>
     }
+    <div class="vq-trigger-shell" [class.vq-frame]="hasFieldAffixes()" #triggerFrame>
     <button
       class="vq-trigger"
       [class]="controlClass()"
-      [attr.aria-disabled]="isReadonly() || null"
+      role="combobox"
+      [attr.id]="inputId() || feedbackId('input')"
+      [attr.aria-readonly]="isReadonly() || null"
+      [attr.aria-required]="required() || null"
       [attr.aria-description]="statusDescription()"
         [attr.aria-describedby]="descriptionIds()"
         [attr.aria-busy]="fieldPending() || null"
@@ -1085,7 +1173,7 @@ export class VqSelect
       type="button"
       [disabled]="off()"
       [attr.aria-label]="(accessibleName() ? accessibleName() + ' ' : '') + summary()"
-      [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-labelledby]="ariaLabelledBy().trim() ? ariaLabelledBy().trim() + (feedbackId('summary') ? ' ' + feedbackId('summary') : '') : null"
       [attr.aria-invalid]="effectiveInvalid()"
       [tabIndex]="effectiveTabIndex()"
       aria-haspopup="listbox"
@@ -1095,7 +1183,7 @@ export class VqSelect
       (keydown.arrowdown)="show(root); $event.preventDefault()"
       (keydown.arrowup)="show(root, true); $event.preventDefault()"
     >
-      <span [class.vq-placeholder]="!current()?.length">{{ summary() }}</span>
+      <span [attr.id]="selectionTemplate()?null:feedbackId('summary')" [class.vq-placeholder]="!current()?.length">@if(selectionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="summaryContext()"/>}@else{ {{ summary() }} }</span>@if(selectionTemplate()){<span class="vq-sr-only" [attr.id]="feedbackId('summary')">{{summary()}}</span>}
       @if (showCaret()) {
         @if (caretIcon()) { <span class="vq-caret" aria-hidden="true">{{ caretIcon() }}</span> }
         @else {
@@ -1105,34 +1193,37 @@ export class VqSelect
         }
       }
     </button>
+    ${fieldAffixes}
+    </div>
     @if (showChips() && selected().size) {
     <div class="vq-chips">
-      @for (id of selected(); track id) {
+      @for (id of visibleChips(); track id) {
         <button
           type="button"
           class="vq-chip"
           [class]="chipClass()"
           [tabIndex]="effectiveTabIndex()"
-          [disabled]="blocked() || loading() || !!lookup().get(id)?.disabled"
-          [attr.aria-label]="removeLabel() + ' ' + (lookup().get(id)?.label || id)"
+          [disabled]="blocked() || waiting() || !removable(id)"
+          [attr.aria-label]="removable(id) ? removeLabel() + ' ' + (lookup().get(id)?.label || id) : (lookup().get(id)?.label || id)"
           (click)="trigger.focus(); remove(id)"
         >
-          {{ lookup().get(id)?.label || id }} <span aria-hidden="true">{{ chipRemoveIcon() }}</span>
+          {{ lookup().get(id)?.label || id }} @if(removable(id)){<span aria-hidden="true">{{ chipRemoveIcon() }}</span>}
         </button>
       }
+      @if(overflowCount()>0){<button class="vq-chip" type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-expanded]="allChipsVisible()" [attr.aria-label]="allChipsVisible()?collapseChipsLabel():expandChipsLabel()+' '+overflowCount()" (click)="allChipsVisible.update(v=>!v)">{{allChipsVisible()?collapseChipsLabel():'+'+overflowCount()+' '+moreChipsText()}}</button>}
     </div>
     }
     @if (expanded() && !blocked()) {
       <div
         class="vq-panel"
         [class]="panelClass()"
-        [vqPanelAnchor]="trigger"
+        [vqPanelAnchor]="triggerFrame"
         [vqPanelWidth]="panelWidth()"
         (keydown)="move($event, root)"
         role="group"
         [attr.aria-label]="(accessibleName() || 'Choice') + ' options' "
       >
-        @if (searchable()) {
+        @if (searchable() || tagMode()) {
           <input
             type="search"
             [tabIndex]="effectiveTabIndex()"
@@ -1143,43 +1234,47 @@ export class VqSelect
             (keydown.enter)="submitSearch($event, trigger)"
           />
         }
+        @if(tagMode() && tagCandidate()) {<button type="button" class="vq-clear" [disabled]="!canCreateTag()" [tabIndex]="effectiveTabIndex()" (click)="createTag()">{{createTagLabel()}} {{tagCandidate()}}</button>@if(tagProblem()){<small role="status">{{tagProblem()}}</small>}}
         @if (bulk()) {
           <button
             type="button"
             class="vq-clear"
             [tabIndex]="effectiveTabIndex()"
-            [disabled]="loading()"
+            [disabled]="waiting() || atLimit()"
             (click)="all()"
           >
             {{ selectMatchesText() }}
           </button>
         }
         <div class="vq-list" [class]="listClass()" [style.gap]="optionGap()" [style.max-height.em]="size() * 3" role="listbox" aria-multiselectable="true"
-          [attr.id]="feedbackId('options')" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="loading() || null">
-          @if (!loading()) {
-            @for (x of matches(); track x.id; let i = $index) {
+          [attr.id]="feedbackId('options')" [attr.aria-required]="required() || null" [attr.aria-label]="accessibleName() || 'Options'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-busy]="waiting() || null">
+          @if (!waiting()) {
+            @for(group of optionGroups();track group.key){<div class="vq-option-group" [style.gap]="optionGap()" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-option-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.option.id){@let x=entry.option;@let i=entry.index;
               <button
                 type="button"
                 class="vq-option"
                 [class]="optionClass()"
-                role="option"
+                role="option" [attr.aria-label]="x.label+(x.description?', '+x.description:'')"
                 [attr.aria-selected]="selected().has(x.id)"
-                [attr.aria-disabled]="x.disabled || null"
+                [attr.aria-disabled]="optionBlocked(x) || null"
                 [attr.data-choice-index]="i"
                 [tabIndex]="choiceTabIndex(i)"
                 (focus)="activeChoice.set(x.id)"
-                [disabled]="!!x.disabled"
+                [disabled]="optionBlocked(x)"
                 (click)="pick(x, trigger)"
               >
-                {{ x.label }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit:x, selected:selected().has(x.id), query:query() }"/>}@else{
+                  @if(x.icon){<vq-icon [name]="x.icon"/>}<span class="vq-choice-option-copy"><span>{{x.label}}</span>@if(x.description){<small>{{x.description}}</small>}</span>
+                }
                 @if (selected().has(x.id) && selectedIcon()) {
                   <b aria-hidden="true">{{ selectedIcon() }}</b>
                 }
               </button>
-            }
+            }</div>}
           }
         </div>
-        @if (loading()) { <small role="status">{{ loadingText() }}</small> }
+        @if (waiting()) { <small role="status">{{ loadingText() }}</small> }
+        @else if(atLimit()){<small role="status">{{selectionLimitText()}}</small>}
         @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
@@ -1190,40 +1285,50 @@ export class VqMultiSelect
   extends VqControl<string[]>
   implements FormValueControl<string[]>
 {
+  inputId = input("");
   expanded = signal(false);
+  /** Undefined retains self-managed behavior. A bound boolean is authoritative; openChange requests are proposals. */
+  open=input<boolean>();
+  openChange=output<boolean>();
+  private openBackwards=false;
   activeChoice = signal<string | null | undefined>(null);
+  private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
+  rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
+  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();this.selected();this.maximumSelection();const open=this.expanded();if(!open)return;untracked(()=>{
+    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||(previous.isConnected&&!previous.matches(':disabled'))||doc.activeElement!==doc.body)return;
+    const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
+  });});}
+
   private typeAhead = "";
   private typedAt = 0;
   choiceTabIndex(index: number): number {
-    if (this.effectiveTabIndex() < 0 || this.loading()) return -1;
+    if (this.effectiveTabIndex() < 0 || this.waiting()) return -1;
     const options = this.matches();
     const active = this.activeChoice();
-    const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
+    const activeIndex = options.findIndex(x => !this.optionBlocked(x) && x.id === active);
     // Selected enabled row is the initial tab stop; search remains its own
     // editable field. Disabled results never receive roving focus.
-    const selected = options.findIndex(x => !x.disabled && this.selected().has(x.id));
-    const first = options.findIndex(x => !x.disabled);
+    const selected = options.findIndex(x => !this.optionBlocked(x) && this.selected().has(x.id));
+    const first = options.findIndex(x => !this.optionBlocked(x));
     const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
     return index === target ? this.effectiveTabIndex() : -1;
   }
-  override ngOnChanges(changes: SimpleChanges) {
-    super.ngOnChanges(changes);
-    if (this.blocked()) this.collapse();
+  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();if(changes['maxSelected'])this.refreshValidation();}
+  override setDisabledState(value: boolean) {super.setDisabledState(value);this.reconcileOpen();}
+  private reconcileOpen(){
+    if(this.blocked()){if(this.expanded()){this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}return;}
+    const owner=this.open();if(owner!==undefined&&owner!==this.expanded()){this.applyOpen(owner,this.choiceHost,this.openBackwards);this.openBackwards=false;}
   }
-  override setDisabledState(value: boolean) {
-    super.setDisabledState(value);
-    if (this.blocked()) this.collapse();
+  private applyOpen(value:boolean,root:HTMLElement,backwards=false){
+    if(this.expanded()===value)return;
+    if(value){this.activeChoice.set(null);this.expanded.set(true);this.expandedChange.emit(true);
+      const win=root.ownerDocument.defaultView;if(!win)return;win.setTimeout(()=>{if(!this.expanded()||!root.contains(root.ownerDocument.activeElement))return;const search=root.querySelector<HTMLElement>('.vq-panel input'),rows=Array.from(root.querySelectorAll<HTMLElement>('.vq-option:not(:disabled)')),selected=rows.find(row=>row.getAttribute('aria-selected')==='true');(search??selected??(backwards?rows.at(-1):rows[0]))?.focus();});return;}
+    const active=root.ownerDocument.activeElement;if(!this.blocked()&&active&&root.querySelector('.vq-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-trigger')?.focus();
+    this.expanded.set(false);this.expandedChange.emit(false);this.resetSearch();this.activeChoice.set(null);this.typeAhead='';
   }
-  private collapse() {
-    if (this.expanded()) {
-      this.expanded.set(false);
-      this.expandedChange.emit(false);
-    }
-    this.resetSearch();
-    this.activeChoice.set(null);
-    this.typeAhead = "";
-  }
-  lookup = computed(() => new Map(this.options().map((o) => [o.id, o])));
+  private collapse(){if(!this.expanded())return;if(this.open()===undefined)this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}
+  lookup = computed(() => new Map(this.normalizedOptions().map((o) => [o.id, o])));
   summary = computed(() =>
     this.selected().size
       ? this.summaryMode() === "labels"
@@ -1231,30 +1336,23 @@ export class VqMultiSelect
         : this.selected().size + " " + this.selectedText()
       : this.placeholder(),
   );
+  summaryContext():VqChoiceSummaryContext {const keys=[...this.selected()];return {$implicit:this.summary(),keys,options:keys.map(key=>this.lookup().get(key)).filter((x):x is VqOption=>!!x)};}
   show(root: HTMLElement, backwards = false) {
-    if (this.blocked() || this.expanded()) return;
-    this.activeChoice.set(null);
-    this.expanded.set(true);
-    this.expandedChange.emit(true);
-    setTimeout(() => {
-      if (!this.expanded() || !root.contains(root.ownerDocument.activeElement)) return;
-      const search = root.querySelector<HTMLElement>(".vq-panel input");
-      const rows = Array.from(root.querySelectorAll<HTMLElement>(".vq-option:not(:disabled)"));
-      const selected = rows.find(row => row.getAttribute("aria-selected") === "true");
-      (search ?? selected ?? (backwards ? rows.at(-1) : rows[0]))?.focus();
-    });
+    if(this.blocked()||this.expanded())return;
+    if(this.open()===undefined)this.applyOpen(true,root,backwards);else this.openBackwards=backwards;
+    this.openChange.emit(true);
   }
-  close(trigger: HTMLButtonElement) {
-    if (this.expanded()) {
-      trigger.focus();
-      this.collapse();
-    }
-  }
+  close(trigger:HTMLButtonElement){if(!this.expanded())return;if(this.open()===undefined)trigger.focus();this.collapse();}
   exitGroup(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) {
-      this.collapse();
-      this.blur();
+    if (root.contains(e.relatedTarget as Node | null))return;
+    const previous=e.target as HTMLElement;
+    if(!e.relatedTarget&&this.expanded()&&previous?.closest('.vq-panel')){
+      queueMicrotask(()=>{const doc=root.ownerDocument;if(!root.isConnected||!this.expanded())return;
+        if((!previous.isConnected||previous.matches(':disabled'))&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
+        if(!root.contains(doc.activeElement)){this.choiceOwnsFocus=false;this.collapse();this.blur();}
+      });return;
     }
+    this.choiceOwnsFocus=false;this.collapse();this.blur();
   }
   move(e: KeyboardEvent, root: HTMLElement) {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1278,26 +1376,58 @@ export class VqMultiSelect
     this.typedAt = now;
     const query = [...new Set(this.typeAhead)].length === 1 ? this.typeAhead[0] : this.typeAhead;
     const ordered = [...rows.slice(i + 1), ...rows.slice(0, i + 1)];
-    const found = ordered.find(row => (row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
+    const found = ordered.find(row => (row.getAttribute('aria-label') ?? row.textContent ?? "").trim().toLocaleLowerCase().startsWith(query));
     if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
-    if ((e as KeyboardEvent).isComposing) return;
+    if ((e as KeyboardEvent).isComposing || (e as KeyboardEvent).keyCode===229) return;
     e.preventDefault();
-    const x = this.matches().find((o) => !o.disabled);
+    if(this.tagMode()&&this.tagCandidate()){const existing=this.normalizedOptions().find(option=>option.id===this.tagCandidate()||option.label===this.tagCandidate());if(existing){if(!this.selected().has(existing.id)&&!this.optionBlocked(existing)&&this.matches().includes(existing))this.pick(existing,t);return;}this.createTag();return;}
+    const x = this.matches().find(o=>!this.optionBlocked(o));
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.blocked() || this.loading() || x.disabled) return;
+    if (this.blocked() || this.waiting() || this.optionBlocked(x) || !this.matches().includes(x)) return;
     if (this.selected().has(x.id)) this.remove(x.id);
     else this.commit([...this.selected(), x.id]);
   }
   placeholder = input("Choose options…");
+  maxSelected=input<number>();
+  selectionLimitText=input('Selection limit reached. Remove a selection to add another.');
+  maximumSelection=computed(()=>Number.isFinite(this.maxSelected())?Math.max(0,Math.floor(this.maxSelected()!)):Infinity);
+  atLimit=computed(()=>this.selected().size>=this.maximumSelection());
+  optionBlocked(option:VqOption){return !!option.disabled||(!this.selected().has(option.id)&&this.atLimit());}
+  protected override validationIssue(value:string[]):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;return new Set(value??[]).size>this.maximumSelection()?issue('maximum',this.selectionLimitText()):null;}
+  maxVisibleChips=input<number>();
+  moreChipsText=input('more');expandChipsLabel=input('Show additional selected items');collapseChipsLabel=input('Show fewer selected items');
+  allChipsVisible=signal(false);
+  private visibleChipLimit=computed(()=>Number.isFinite(this.maxVisibleChips())?Math.max(0,Math.floor(this.maxVisibleChips()!)):Infinity);
+  overflowCount=computed(()=>Math.max(0,this.selected().size-this.visibleChipLimit()));
+  visibleChips=computed(()=>this.allChipsVisible()?[...this.selected()]:[...this.selected()].slice(0,this.visibleChipLimit()));
+  // Missing options can be selected on a different remote page. Protect
+  // them by default rather than silently discarding the caller-owned model.
+  allowRemoveUnavailable = input(false);
+  removable(id: string): boolean {
+    const option = this.lookup().get(id);
+    return option ? !option.disabled : this.allowRemoveUnavailable();
+  }
+  canClear = computed(() => [...this.selected()].some(id => this.removable(id)));
+  private updateSelection(keys: string[]): boolean {
+    const before = this.current() ?? [];
+    if (before.length === keys.length && before.every((key, i) => key === keys[i])) return false;
+    this.commit(keys);
+    const after = this.current() ?? [];
+    return before.length !== after.length || before.some((key, i) => key !== after[i]);
+  }
   remove(id: string) {
-    if (!this.blocked() && !this.loading())
-      this.commit([...this.selected()].filter((k) => k !== id));
+    if (!this.blocked() && !this.waiting() && this.removable(id))
+      this.updateSelection([...this.selected()].filter(k => k !== id));
   }
 
+  protected override committedValuesEqual(before: string[], after: string[]): boolean {
+    return Object.is(before, after) || (Array.isArray(before) && Array.isArray(after) &&
+      before.length === after.length && before.every((key, i) => key === after[i]));
+  }
   value = model<string[]>([]);
   protected binding() {
     return this.value;
@@ -1306,6 +1436,23 @@ export class VqMultiSelect
   searchable = input(false);
   clearable = input(false);
   loading = input(false);
+  filterMode=input<'local'|'external'>('local');
+  /** Echo the query for the current external result; mismatched results cannot be selected. */
+  resultQuery=input<string>();
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
+  selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.query()));
+  tagMode=input(false);createTagLabel=input('Add tag');tagMaxLength=input(80);tagInvalidText=input('Tag is too long.');tagConflictText=input('This tag already exists.');
+  /** Only tags accepted by this control are locally owned. Unknown remote IDs stay protected. */
+  private readonly acceptedTags=signal<readonly string[]>([]);
+  tagCreated=output<string>();
+  tagCandidate=computed(()=>this.query().trim());
+  tagProblem=computed(()=>{const candidate=this.tagCandidate();if(!candidate)return '';if(candidate.length>Math.max(1,Number.isFinite(this.tagMaxLength())?Math.trunc(this.tagMaxLength()):80))return this.tagInvalidText();if(this.selected().has(candidate)||this.normalizedOptions().some(option=>option.id===candidate||option.label===candidate))return this.tagConflictText();return '';});
+  canCreateTag=computed(()=>this.tagMode()&&!!this.tagCandidate()&&!this.tagProblem()&&!this.atLimit()&&!this.waiting()&&!this.blocked());
+  createTag(){if(!this.canCreateTag())return;const tag=this.tagCandidate();if(!this.updateSelection([...this.selected(),tag])||!this.selected().has(tag))return;this.acceptedTags.update(tags=>tags.includes(tag)?tags:[...tags,tag]);if(this.choiceHost.contains(this.choiceHost.ownerDocument.activeElement))this.choiceHost.querySelector<HTMLElement>('.vq-panel input')?.focus();this.resetSearch();this.tagCreated.emit(tag);}
+  readonly normalizedOptions=computed(()=>uniqueChoiceOptions([...this.options(),...this.acceptedTags().filter(id=>this.selected().has(id)).map(id=>({id,label:id}))]));
+  readonly optionGroups=computed(()=>groupChoiceOptions(this.matches()));
+
   searchPlaceholder = input("Search…");
   emptyText = input("No matches");
   loadingText = input("Loading…");
@@ -1324,12 +1471,12 @@ export class VqMultiSelect
   query = signal("");
   selected = computed(() => new Set<string>(this.current() || []));
   matches = computed(() => {
-    const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
-    return this.options().filter(
+    const q = this.searchable() || this.tagMode() ? this.query().trim().toLocaleLowerCase() : "";
+    return this.waiting()?[]:this.normalizedOptions().filter(
       (o) =>
-        !q ||
+        this.filterMode()==='external'||!q ||
         o.label.toLocaleLowerCase().includes(q) ||
-        o.id.toLocaleLowerCase().includes(q),
+        o.id.toLocaleLowerCase().includes(q)||o.description?.toLocaleLowerCase().includes(q)||o.group?.toLocaleLowerCase().includes(q),
     );
   });
   filter(event: Event) {
@@ -1345,10 +1492,11 @@ export class VqMultiSelect
     }
   }
   clear() {
-    if (this.blocked() || this.loading()) return;
-    this.commit([]);
+    if (this.blocked() || this.waiting()) return;
+    if (!this.canClear()) return;
+    const accepted = this.updateSelection([...this.selected()].filter(id => !this.removable(id)));
     this.resetSearch();
-    this.cleared.emit();
+    if (accepted) this.cleared.emit();
   }
   size = input(4);
   bulk = input(false);
@@ -1359,28 +1507,54 @@ export class VqMultiSelect
   chipClass = input("");
   chipRemoveIcon = input("×");
   removeLabel = input("Remove");
-  all() {
-    if (!this.blocked() && !this.loading())
-      this.commit([
-        ...new Set([
-          ...this.selected(),
-          ...this.matches()
-            .filter((o) => !o.disabled)
-            .map((o) => o.id),
-        ]),
-      ]);
-  }
+  all(){if(this.blocked()||this.waiting())return;const keys=[...this.selected()];for(const option of this.matches()){if(keys.length>=this.maximumSelection())break;if(!option.disabled&&!keys.includes(option.id))keys.push(option.id);}this.updateSelection(keys);if(this.atLimit()){const active=this.choiceHost.ownerDocument.activeElement;if(active?.matches('.vq-panel .vq-clear')){const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option[aria-selected=true]:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();}}}
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
-    if (this.blocked() || this.loading()) return;
+    if (this.blocked() || this.waiting()) return;
     // Native selectedOptions has no knowledge of selections on other result pages.
     const rendered = new Set(Array.from(e.options, (option) => option.value));
-    const retained = [...this.selected()].filter((id) => !rendered.has(id));
-    this.commit([
-      ...retained,
-      ...Array.from(e.selectedOptions, (option) => option.value),
-    ]);
+    const retained = [...this.selected()].filter(id => !rendered.has(id) || !this.removable(id));
+    const selected = Array.from(e.selectedOptions)
+      .filter(option => !option.disabled && this.removable(option.value))
+      .map(option => option.value);
+    const keys=[...retained];for(const id of selected){if(keys.length>=this.maximumSelection())break;if(!keys.includes(id))keys.push(id);}this.updateSelection(keys);
   }
+}
+
+/** A typed option has an explicit stable transport ID, and the original caller-owned value. */
+export interface VqValueOption<T extends object> extends VqOption {value:T;}
+function typedChoices<T extends object>(options:readonly VqValueOption<T>[],selected:readonly T[],compare:(a:T,b:T)=>boolean,display:(value:T)=>string){
+ const entries:VqValueOption<T>[]=[],ids=new Set<string>();for(const option of options){if(!option.id||ids.has(option.id)||entries.some(existing=>compare(existing.value,option.value)))continue;ids.add(option.id);entries.push(option);}
+ const keys:string[]=[];const effective=[...entries];const selectedValues=new Map<string,T>();
+ for(const value of selected){if(value==null)continue;let option=effective.find(entry=>compare(entry.value,value));if(!option){let id='vq-unavailable-'+keys.length;while(ids.has(id))id+='-';ids.add(id);option={id,label:display(value),value};effective.push(option);}if(!selectedValues.has(option.id)){keys.push(option.id);selectedValues.set(option.id,value);}}
+ const catalog=new Map(effective.map(entry=>[entry.id,entry.value]));return {entries,keys,selectedValues,catalog,unavailable:new Set(keys.filter(key=>!entries.some(entry=>entry.id===key))),effective};
+}
+const typedChoiceShared=`[label]="label()" [ariaLabel]="ariaLabel()" [ariaLabelledBy]="ariaLabelledBy()" [ariaDescribedBy]="ariaDescribedBy()" [inputId]="inputId()" [disabled]="off()" [readonly]="isReadonly()" [required]="required()" [invalid]="effectiveInvalid()" [errorText]="displayError()" validationMode="none" [warningText]="warningText()" [warningIcon]="warningIcon()" [errorIcon]="errorIcon()" [helpText]="helpText()" [helpIcon]="helpIcon()" [helpPosition]="helpPosition()" [tooltip]="tooltip()" [hint]="hint()" [pending]="fieldPending()" [pendingText]="pendingText()" [density]="density()" [appearance]="appearance()" [tabIndex]="effectiveTabIndex()" [width]="width()" [height]="height()" [radius]="radius()" [accentColor]="accentColor()" [borderColor]="borderColor()" [backgroundColor]="backgroundColor()" [textColor]="textColor()" [focusColor]="focusColor()" [controlClass]="controlClass()" [placeholder]="placeholder()" [searchable]="searchable()" [loading]="loading()" [filterMode]="filterMode()" [resultQuery]="resultQuery()" [open]="open()" [optionTemplate]="optionTemplate()" [selectionTemplate]="selectionTemplate()" (searchChange)="searchChange.emit($event)" (openChange)="openChange.emit($event)" (expandedChange)="expandedChange.emit($event)" (touch)="blur()"`;
+@Component({selector:'vq-value-select',changeDetection:CD.OnPush,imports:[VqSelect],providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqValueSelect)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqValueSelect)}],styles:[`:host{display:block;min-width:0}`],template:`<vq-select #child ${typedChoiceShared} [clearable]="canClear()" [options]="visibleOptions()" [value]="mapping().keys[0]||''" (committed)="selectKeys($event)"/>`})
+export class VqValueSelect<T extends object=object> extends VqControl<T|null> implements FormValueControl<T|null> {
+ value=model<T|null>(null);protected binding(){return this.value;}
+ options=input.required<readonly VqValueOption<T>[]>();compareWith=input<(a:NoInfer<T>,b:NoInfer<T>)=>boolean>();compareProperty=input('');private equals=computed(()=>(this.compareWith()??((a:T,b:T)=>{const key=this.compareProperty();return key&&Object.hasOwn(a,key)&&Object.hasOwn(b,key)?Object.is((a as Record<string,unknown>)[key],(b as Record<string,unknown>)[key]):Object.is(a,b);})));displayWith=input<(value:NoInfer<T>)=>string>(()=>'Unavailable selection');
+ inputId=input('');placeholder=input('Choose…');searchable=input(false);clearable=input(false);allowRemoveUnavailable=input(false);loading=input(false);filterMode=input<'local'|'external'>('local');resultQuery=input<string>();open=input<boolean>();optionTemplate=input<TemplateRef<VqOptionContext>>();selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+ searchChange=output<string>();openChange=output<boolean>();expandedChange=output<boolean>();private child=viewChild<VqSelect>('child');
+ mapping=computed(()=>typedChoices(this.options(),this.current()==null?[]:[this.current()!],this.equals(),this.displayWith()));
+ visibleOptions=computed(()=>this.mapping().effective.map(option=>this.mapping().unavailable.has(option.id)?{...option,disabled:!this.allowRemoveUnavailable()}:option));
+ canClear=computed(()=>this.clearable()&&(!this.mapping().unavailable.size||this.allowRemoveUnavailable()));
+ protected override committedValuesEqual(before:T|null,after:T|null):boolean{return Object.is(before,after)||before!=null&&after!=null&&this.equals()(before,after);}
+ selectKeys(key:string){const mapping=this.mapping(),next=key?mapping.selectedValues.get(key)??mapping.catalog.get(key)??null:null;if(!this.committedValuesEqual(this.current(),next))this.commit(next);this.child()?.value.set(this.mapping().keys[0]||'');}
+}
+@Component({selector:'vq-value-multi-select',changeDetection:CD.OnPush,imports:[VqMultiSelect],providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqValueMultiSelect)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqValueMultiSelect)}],styles:[`:host{display:block;min-width:0}`],template:`<vq-multi-select #child ${typedChoiceShared} [maxSelected]="maxSelected()" [bulk]="bulk()" [maxVisibleChips]="maxVisibleChips()" [allowRemoveUnavailable]="allowRemoveUnavailable()" [clearable]="clearable()" [options]="visibleOptions()" [value]="mapping().keys" (committed)="selectKeys($event)"/>`})
+export class VqValueMultiSelect<T extends object=object> extends VqControl<T[]> implements FormValueControl<T[]> {
+ value=model<T[]>([]);protected binding(){return this.value;}
+ options=input.required<readonly VqValueOption<T>[]>();compareWith=input<(a:NoInfer<T>,b:NoInfer<T>)=>boolean>();compareProperty=input('');private equals=computed(()=>(this.compareWith()??((a:T,b:T)=>{const key=this.compareProperty();return key&&Object.hasOwn(a,key)&&Object.hasOwn(b,key)?Object.is((a as Record<string,unknown>)[key],(b as Record<string,unknown>)[key]):Object.is(a,b);})));displayWith=input<(value:NoInfer<T>)=>string>(()=>'Unavailable selection');
+ inputId=input('');placeholder=input('Choose…');searchable=input(false);clearable=input(false);allowRemoveUnavailable=input(false);loading=input(false);filterMode=input<'local'|'external'>('local');resultQuery=input<string>();open=input<boolean>();optionTemplate=input<TemplateRef<VqOptionContext>>();selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
+ searchChange=output<string>();openChange=output<boolean>();expandedChange=output<boolean>();private child=viewChild<VqMultiSelect>('child');
+ mapping=computed(()=>typedChoices(this.options(),this.current()??[],this.equals(),this.displayWith()));
+ visibleOptions=computed(()=>this.mapping().effective.map(option=>this.mapping().unavailable.has(option.id)?{...option,disabled:!this.allowRemoveUnavailable()}:option));
+ maxSelected=input<number>();maxVisibleChips=input<number>();bulk=input(false);
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['maxSelected']||changes['compareWith']||changes['compareProperty'])this.refreshValidation();}
+ protected override validationIssue(value:T[]):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;const count=(value??[]).filter((entry,i,all)=>all.findIndex(other=>this.equals()(entry,other))===i).length,max=this.maxSelected();return Number.isFinite(max)&&count>Math.max(0,Math.floor(max!))?issue('maximum','Selection limit reached. Remove a selection to add another.'):null;}
+ protected override committedValuesEqual(before:T[],after:T[]):boolean{return Object.is(before,after)||Array.isArray(before)&&Array.isArray(after)&&before.length===after.length&&before.every((value,i)=>this.equals()(value,after[i]));}
+ selectKeys(keys:string[]){const mapping=this.mapping(),next=keys.map(key=>mapping.selectedValues.get(key)??mapping.catalog.get(key)).filter((value):value is T=>value!==undefined);if(!this.committedValuesEqual(this.current()??[],next))this.commit(next);this.child()?.value.set(this.mapping().keys);}
 }
 @Component({
   imports: [VqTooltipDirective],
@@ -1404,8 +1578,8 @@ export class VqMultiSelect
     fieldset[data-radio-style=boxed] .vq-radio-option:has(:checked){background:var(--wash);border-color:var(--a)}
   `],
   template: `<fieldset #radios [class]="controlClass()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.data-radio-style]="radioStyle()" [attr.data-orientation]="orientation()" (focusout)="leave($event, radios)">
-      @if (label()) { <legend>{{ label() }}</legend> }
-      <div class="vq-radio-options" [style.gap]="optionGap()">
+      @if (label()) { <legend>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend> }
+      <div class="vq-inline-feedback"><div class="vq-radio-options" [style.gap]="optionGap()">
       @for (x of options(); track x.id) {
         <label class="vq-radio-option" [class]="optionClass()"
           ><input
@@ -1427,7 +1601,7 @@ export class VqMultiSelect
           />{{ x.label }}</label
         >
       }
-      </div>
+      </div>${fieldAffixes}</div>
     </fieldset>
     ${fieldMessages}`,
 })
@@ -1474,8 +1648,8 @@ export class VqRadio
     .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
-  template: `<label class="vq-check-label">
-      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+  template: `<div class="vq-inline-feedback"><label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <input
         #e
         type="checkbox"
@@ -1497,8 +1671,8 @@ export class VqRadio
         [checked]="!!current()"
         (change)="commitNative(e, e.checked)"
       />
-      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
-    </label>
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+    </label>${fieldAffixes}</div>
     ${fieldMessages}`,
 })
 export class VqSwitch
@@ -1531,8 +1705,8 @@ export class VqSwitch
     .vq-check-label input[role=switch]:checked{background-color:var(--a)}
     .vq-check-label input[role=switch]:before{background:var(--vq-switch-thumb,#fff);width:calc(var(--vq-switch-height,1.65em) - 6px);height:calc(var(--vq-switch-height,1.65em) - 6px)}
   `],
-  template: `<label class="vq-check-label">
-      @if (label() && labelPosition() === "before") { <span>{{ label() }}</span> }
+  template: `<div class="vq-inline-feedback"><label class="vq-check-label">
+      @if (label() && labelPosition() === "before") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
       <input
         #e
         type="checkbox"
@@ -1555,8 +1729,8 @@ export class VqSwitch
         [attr.aria-checked]="indeterminate() ? 'mixed' : null"
         (change)="commitCheckbox(e)"
       />
-      @if (label() && labelPosition() === "after") { <span>{{ label() }}</span> }
-    </label>
+      @if (label() && labelPosition() === "after") { <span>{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span> }
+    </label>${fieldAffixes}</div>
     ${fieldMessages}`,
 })
 export class VqCheckbox
@@ -1575,6 +1749,161 @@ export class VqCheckbox
     this.commitNative(element, element.checked);
   }
 }
+/** Native checkbox collection. An unavailable catalogue entry can remain
+ * selected: UI actions only modify enabled, present options. */
+const choiceGroupStyles=[field, `
+    .vq-check-options{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--vq-check-group-gap,.5rem .75rem);min-width:0;min-height:var(--vq-control-height,var(--_vq-size))}
+    fieldset[data-orientation=vertical] .vq-check-options{flex-direction:column;gap:.25rem}
+    fieldset .vq-check-option{display:inline-flex;align-items:center;gap:var(--vq-check-label-gap,.5em);margin:0;padding:.25em 0;border:0;min-height:var(--_vq-target);min-width:var(--_vq-target);max-width:100%;background:transparent;overflow-wrap:anywhere}
+    fieldset .vq-check-option:has(:checked){background:transparent;border:0}
+    .vq-check-option input{margin:0;box-shadow:none;flex:none;width:var(--vq-check-size,1.2em);height:var(--vq-check-size,1.2em)}
+    .vq-check-option span{min-width:0}
+    .vq-check-option:has(:disabled){opacity:.6;cursor:not-allowed}
+    .vq-check-option:has([aria-disabled=true]){cursor:default}
+    .vq-inline-feedback>.vq-check-options{flex:1;min-width:0}
+    fieldset .vq-check-master{font-weight:600;display:flex;width:fit-content}
+    fieldset[data-presentation=list] .vq-check-options{display:grid;width:100%;gap:var(--vq-check-group-gap,.25rem)}
+    fieldset[data-presentation=list] .vq-check-option{display:flex;align-items:center;width:100%;padding:var(--_vq-block-pad) var(--_vq-inline-pad);border:1px solid var(--edge);border-radius:var(--r);gap:.625rem;background:var(--vq-surface,Canvas)}
+    fieldset[data-presentation=list] .vq-check-option:has(:checked){border-color:var(--a);background:var(--wash)}
+    fieldset[data-presentation=toggle] .vq-check-options{display:flex;flex-wrap:wrap;gap:var(--vq-check-group-gap,.25rem)}
+    fieldset[data-presentation=toggle][data-orientation=vertical] .vq-check-options{display:grid}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master){position:relative;justify-content:center;min-height:max(var(--_vq-target),var(--_vq-size));padding:var(--_vq-block-pad) var(--_vq-inline-pad);border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas)}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master):has(:checked){background:var(--a);color:var(--vq-on-accent,white);border-color:var(--a)}
+    fieldset[data-presentation=toggle] .vq-check-option:not(.vq-check-master)>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:inherit}
+    fieldset[data-presentation=toggle] .vq-check-option:has(:focus-visible){outline:2px solid var(--vq-focus,var(--a));outline-offset:2px}
+    .vq-option-copy{display:grid;gap:.125rem;min-width:0}.vq-option-description{font-size:.8em;font-weight:400;opacity:.8;overflow-wrap:anywhere}
+    .vq-check-option vq-icon{flex:none}.vq-protected-selection{display:block;font-size:.8em;margin-block-start:.25rem;overflow-wrap:anywhere}
+  `];
+const choiceGroupTemplate=`<fieldset #group [class]="controlClass()" [attr.data-orientation]="orientation()" [attr.data-presentation]="presentation()" [attr.data-selection-mode]="selectionMode()"
+      [attr.aria-label]="accessibleName() || 'Choices'" [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-invalid]="effectiveInvalid() || null" [attr.aria-busy]="fieldPending() || null"
+      [attr.aria-describedby]="descriptionIds(rulesText() ? feedbackId('selection-rules') : null)" (focusout)="leave($event,group)">
+      @if(label()){<legend>{{label()}}@if(required() || minimumSelection()>0){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+      @if(selectAll() && selectionMode()==='multiple'){
+        <label class="vq-check-option vq-check-master">
+          <input type="checkbox" data-vq-master [checked]="allSelected()" [indeterminate]="someSelected()"
+            [attr.aria-checked]="someSelected() ? 'mixed' : null" [disabled]="masterDisabled()"
+            [attr.aria-disabled]="isReadonly() || null" [tabIndex]="effectiveTabIndex()"
+            (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)"
+            (change)="toggleAll(group)"/><span>{{selectAllLabel()}}</span>
+        </label>
+      }
+      <div class="vq-inline-feedback"><div class="vq-check-options" [style.gap]="optionGap()">
+        @for(option of uniqueOptions();track option.id){
+          <label class="vq-check-option" [class]="optionClass()">
+            <input [type]="selectionMode()==='single'?'radio':'checkbox'" data-vq-choice [attr.value]="option.id" [attr.name]="name() || feedbackId('checkbox-group')"
+              [checked]="isOptionChecked(option.id)" [disabled]="optionDisabled(option)" [required]="selectionMode()==='single' && required() && !optionDisabled(option)" [attr.aria-label]="optionTemplate() ? option.label+(option.description?', '+option.description:'') : null"
+              [attr.aria-disabled]="isReadonly() || null" [tabIndex]="effectiveTabIndex()"
+              (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)"
+              (change)="choose(option,group)"/>@if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{$implicit:option,selected:isOptionChecked(option.id),query:''}"/>}@else{@if(option.icon){<vq-icon [name]="option.icon" [decorative]="true"/>}<span class="vq-option-copy"><span>{{option.label}}</span>@if(option.description){<span class="vq-option-description">{{option.description}}</span>}</span>}
+          </label>
+        }
+      </div>${fieldAffixes}</div>
+      @if(rulesText()){<span [class]="protectedSingle() ? 'vq-protected-selection' : 'vq-visually-hidden'" [attr.id]="feedbackId('selection-rules')">{{rulesText()}}</span>}
+    </fieldset>${fieldMessages}`;
+@Component({
+  selector: 'vq-checkbox-group',
+  imports: [VqTooltipDirective,VqIcon,NgTemplateOutlet],
+  changeDetection: CD.OnPush,
+  providers: [
+    {provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
+    {provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(()=>VqCheckboxGroup)},
+  ],
+  styles: choiceGroupStyles,
+  template: choiceGroupTemplate
+})
+export class VqCheckboxGroup extends VqControl<string[]> implements FormValueControl<string[]> {
+  value=model<string[]>([]);
+  options=input.required<readonly VqOption[]>();
+  orientation=input<'horizontal'|'vertical'>('vertical');
+  presentation=input<'checkboxes'|'list'|'toggle'>('checkboxes');
+  optionGap=input<string>();
+  optionClass=input('');
+  name=input('');
+  /** Exclusive selection remains an array ([key] or []); native radios supply keyboard semantics. */
+  selectionMode=input<'single'|'multiple'>('multiple');
+  /** Display-only template; nested interactive controls inside native labels are unsupported. */
+  optionTemplate=input<TemplateRef<VqOptionContext>>();
+  selectAll=input(false);
+  selectAllLabel=input('Select all');
+  minSelected=input<number>();
+  maxSelected=input<number>();
+  selectionInstructions=input('');
+  protectedSelectionText=input('The selected choice is unavailable or locked. Reset the selection to choose another option.');
+  private readonly nativeGroup=viewChild<ElementRef<HTMLElement>>('group');
+  constructor(){super();afterRenderEffect(()=>{const group=this.nativeGroup()?.nativeElement;this.current();this.selectionMode();this.uniqueOptions();if(group)untracked(()=>this.syncNative(group));});}
+  protected binding(){return this.value;}
+  protected override committedValuesEqual(before:string[],after:string[]):boolean {
+    const a=new Set(before??[]),b=new Set(after??[]);
+    return a.size===b.size&&[...a].every(key=>b.has(key));
+  }
+  uniqueOptions=computed(()=>{const seen=new Set<string>();return this.options().filter(x=>!seen.has(x.id)&&!!seen.add(x.id));});
+  selected=computed(()=>new Set(this.current()||[]));
+  private bound(value:number|undefined,fallback:number){return Number.isFinite(value)?Math.max(0,Math.floor(value!)):fallback;}
+  minimumSelection=computed(()=>Math.max(this.required()?1:0,this.bound(this.minSelected(),0)));
+  maximumSelection=computed(()=>Math.min(this.selectionMode()==='single'?1:Infinity,this.bound(this.maxSelected(),Infinity)));
+  private enabled=computed(()=>this.uniqueOptions().filter(o=>!o.disabled).map(o=>o.id));
+  private protectedKeys=computed(()=>{const enabled=new Set(this.enabled());return [...this.selected()].filter(id=>!enabled.has(id));});
+  protectedSingle=computed(()=>this.selectionMode()==='single'&&this.protectedKeys().length>0);
+  private singleVisible=computed(()=>this.uniqueOptions().find(o=>this.selected().has(o.id))?.id);
+  isOptionChecked(id:string){return this.selectionMode()==='single'?this.singleVisible()===id:this.selected().has(id);}
+  allSelected=computed(()=>this.enabled().length>0&&this.enabled().every(id=>this.selected().has(id)));
+  someSelected=computed(()=>!this.allSelected()&&this.enabled().some(id=>this.selected().has(id)));
+  private atLimit=computed(()=>this.selected().size>=this.maximumSelection());
+  rulesText=computed(()=>{
+    const protectedText=this.protectedSingle()?this.protectedSelectionText():'';
+    if(this.selectionInstructions())return [this.selectionInstructions(),protectedText].filter(Boolean).join(' ');
+    const min=this.minimumSelection(),max=this.maximumSelection();
+    return [min>0?`Select at least ${min} option${min===1?'':'s'}.`:'',Number.isFinite(max)?`Select no more than ${max} option${max===1?'':'s'}.`:'',protectedText].filter(Boolean).join(' ');
+  });
+  masterDisabled(){return this.off()||!this.enabled().length||(!this.allSelected()&&this.atLimit());}
+  optionDisabled(option:VqOption){if(this.off()||option.disabled)return true;if(this.selectionMode()==='single')return this.maximumSelection()===0||this.protectedKeys().length>0;return !this.selected().has(option.id)&&this.atLimit();}
+  private syncNative(group:HTMLElement){
+    for(const input of group.querySelectorAll<HTMLInputElement>('input[data-vq-choice]'))input.checked=this.isOptionChecked(input.value);
+    const master=group.querySelector<HTMLInputElement>('input[data-vq-master]');
+    if(master){master.checked=this.allSelected();master.indeterminate=this.someSelected();}
+  }
+  private commitKeys(keys:string[],group:HTMLElement){
+    const before=[...this.selected()];
+    if(before.length!==keys.length||before.some((key,i)=>key!==keys[i]))this.commit(keys);
+    // A validator or CVA subscriber may synchronously restore the old array.
+    this.syncNative(group);
+  }
+  choose(option:VqOption,group:HTMLElement){
+    if(this.blocked()||this.optionDisabled(option)){this.syncNative(group);return;}
+    if(this.selectionMode()==='single'){this.commitKeys([option.id],group);return;}
+    const selected=new Set(this.selected());
+    if(selected.has(option.id))selected.delete(option.id);else selected.add(option.id);
+    this.commitKeys([...selected],group);
+  }
+  toggleAll(group:HTMLElement){
+    if(this.selectionMode()==='single'||this.blocked()||this.masterDisabled()){this.syncNative(group);return;}
+    const selected=new Set(this.selected()), enabled=this.enabled();
+    if(this.allSelected()){for(const id of enabled)selected.delete(id);}
+    else for(const id of enabled){if(selected.size>=this.maximumSelection())break;selected.add(id);}
+    this.commitKeys([...selected],group);
+  }
+  protected override validationIssue(value:string[]):VqValidationIssue|null{
+    const base=super.validationIssue(value);if(base)return base;
+    const count=new Set(Array.isArray(value)?value:[]).size,min=this.minimumSelection(),max=this.maximumSelection();
+    if(count<min)return issue('minimum',`Select at least ${min} option${min===1?'':'s'}.`);
+    if(count>max)return issue('maximum',`Select no more than ${max} option${max===1?'':'s'}.`);
+    return null;
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['minSelected']||changes['maxSelected']||changes['selectionMode'])this.refreshValidation();}
+}
+/** Multi-selection on native accessible choices, sharing the tested group state contract. */
+@Component({selector:'vq-selection-list',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqSelectionList)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqSelectionList)}]})
+export class VqSelectionList extends VqCheckboxGroup{
+  override presentation=input<'checkboxes'|'list'|'toggle'>('list');
+  override orientation=input<'horizontal'|'vertical'>('vertical');
+}
+/** Multi-selection on native accessible choices, sharing the tested group state contract. */
+@Component({selector:'vq-multi-toggle',changeDetection:CD.OnPush,imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],styles:choiceGroupStyles,template:choiceGroupTemplate,providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMultiToggle)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMultiToggle)}]})
+export class VqMultiToggle extends VqCheckboxGroup{
+  override presentation=input<'checkboxes'|'list'|'toggle'>('toggle');
+  override orientation=input<'horizontal'|'vertical'>('horizontal');
+}
 @Component({
   imports: [VqTooltipDirective],
   selector: "vq-textarea",
@@ -1587,17 +1916,17 @@ export class VqCheckbox
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTextarea) },
   ],
-  styles: [field],
-  template: `<label
-      >{{ label()
-      }}<textarea
+  styles: [field, `.vq-character-count{display:block;text-align:end;font-size:var(--_vq-detail-font,.8em);color:var(--vq-muted,inherit);margin-block-start:.25rem;overflow-wrap:anywhere}`],
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-textarea-frame" [class.vq-frame]="hasFieldAffixes()">
+      <textarea
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         class="vq-textarea"
         [rows]="rows()"
-        [style.resize]="resize()"
+        [style.resize]="autosize() ? 'none' : resize()"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
@@ -1609,17 +1938,14 @@ export class VqCheckbox
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-describedby]="descriptionIds(showCount() ? feedbackId('count') : null)"
         [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="
-          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
-        "
-        (compositionend)="e.value !== current() && commitNative(e, e.value)"
-      ></textarea>
-    </label>
+        (input)="editArea($event,e)"
+        (compositionend)="editArea($event,e)"
+      ></textarea>${fieldAffixes}</span>@if(showCount()){<small class="vq-character-count" [id]="feedbackId('count')">{{countText()}}</small>}</div>
     ${fieldMessages}`,
 })
 export class VqTextarea
@@ -1628,6 +1954,32 @@ export class VqTextarea
 {
   inputId = input("");
   rows = input(4);
+  /** Opt-in bounded growth; never overrides the default manual resize policy. */
+  autosize=input(false);
+  minRows=input<number>();
+  maxRows=input<number>();
+  showCount=input(false);
+  countLabel=input('characters');
+  countText=computed(()=>{const count=(this.current()??'').length,limit=this.limit();return `${count}${Number.isFinite(limit)?` / ${limit}`:''} ${this.countLabel()}`;});
+  private readonly area=viewChild<ElementRef<HTMLTextAreaElement>>('e');
+  private readonly areaDestroy=inject(DestroyRef);
+  private resizeObserver?:ResizeObserver;
+  private observedArea?:HTMLTextAreaElement;
+  private areaWidth=-1;
+  private autoHeightApplied=false;
+  constructor(){super();afterRenderEffect(()=>{const editor=this.area()?.nativeElement;this.current();this.autosize();this.rows();this.minRows();this.maxRows();if(!editor)return;untracked(()=>{this.resizeArea(editor);if(this.observedArea!==editor){this.resizeObserver?.disconnect();this.observedArea=editor;this.areaWidth=editor.getBoundingClientRect().width;const Observer=editor.ownerDocument.defaultView?.ResizeObserver;if(Observer){this.resizeObserver=new Observer(()=>{const width=editor.getBoundingClientRect().width;if(width!==this.areaWidth){this.areaWidth=width;this.resizeArea(editor);}});this.resizeObserver.observe(editor);}}});});this.areaDestroy.onDestroy(()=>this.resizeObserver?.disconnect());}
+  editArea(event:Event,editor:HTMLTextAreaElement){if(!(event as InputEvent).isComposing&&editor.value!==this.current())this.commitNative(editor,editor.value);this.resizeArea(editor);}
+  private resizeArea(editor:HTMLTextAreaElement){
+    if(!this.autosize()){if(this.autoHeightApplied){editor.style.removeProperty('height');editor.style.removeProperty('overflow-y');this.autoHeightApplied=false;}return;}
+    if(!editor.isConnected||!editor.getClientRects().length)return;
+    const view=editor.ownerDocument.defaultView;if(!view)return;const style=view.getComputedStyle(editor);
+    const px=(value:string)=>Number.parseFloat(value)||0;
+    const line=px(style.lineHeight)||px(style.fontSize)*1.2||16;
+    const padding=px(style.paddingBlockStart)+px(style.paddingBlockEnd),border=px(style.borderBlockStartWidth)+px(style.borderBlockEndWidth),box=style.boxSizing==='border-box'?padding+border:0;
+    const bound=(n:number|undefined,fallback:number)=>Number.isFinite(n)?Math.max(1,Math.min(1000,Math.floor(n!))):fallback;
+    const minimum=bound(this.minRows(),bound(this.rows(),4)),maximum=Math.max(minimum,bound(this.maxRows(),1000));
+    this.autoHeightApplied=true;editor.style.height='0px';const needed=Math.max(0,editor.scrollHeight-padding)+box;const min=minimum*line+box,max=maximum*line+box;editor.style.height=`${Math.ceil(Math.max(min,Math.min(max,needed)))}px`;editor.style.overflowY=needed>max+1?'auto':'hidden';
+  }
   resize = input<"none" | "vertical" | "horizontal" | "both">("vertical");
   placeholder = input("");
   limit = input<number>();
@@ -1656,22 +2008,22 @@ export class VqTextarea
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqNumber) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText() || (format() === 'percent' && !!percentSymbol())">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText() || (format() === 'percent' && !!percentSymbol())">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
-        type="number"
+        [type]="formattedMode()?'text':'number'"
+        [attr.inputmode]="formattedMode()?'decimal':null"
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         #e
-        [attr.min]="effectiveMinimum()"
-        [attr.max]="effectiveMaximum()"
-        [attr.step]="effectiveStep()"
+        [attr.min]="formattedMode()?null:effectiveMinimum()"
+        [attr.max]="formattedMode()?null:effectiveMaximum()"
+        [attr.step]="formattedMode()?null:effectiveStep()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
@@ -1679,13 +2031,13 @@ export class VqTextarea
         [attr.aria-describedby]="descriptionIds(format() === 'percent' ? feedbackId('unit') : null)"
         [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
-        (blur)="blur()"
-        [value]="current() ?? ''"
-        (input)="editNumber(e)"
+        (blur)="finishNumber(e); blur()" (keydown.enter)="finishNumber(e,$event)"
+        [value]="formattedMode()?formattedDraft():(current() ?? '')"
+        (input)="editNumber(e,$event)" (compositionend)="editNumber(e,$event)"
     />
       @if (format() === "percent" && percentSymbol()) { <span class="vq-affix vq-percent" aria-hidden="true">{{ percentSymbol() }}</span> }
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     @if (format() === "percent") { <span class="vq-visually-hidden" [attr.id]="feedbackId('unit')">{{ percentUnitLabel() }}</span> }
     ${fieldMessages}`,
 })
@@ -1705,6 +2057,14 @@ export class VqNumber
   format = input<"number" | "percent">("number");
   percentSymbol = input("%");
   percentUnitLabel = input("percent");
+  /** Both callbacks opt in to text-based localized display/parse; model stays finite numeric or null. */
+  formatter=input<(value:number)=>string>();
+  parser=input<(raw:string)=>number|null|undefined>();
+  formattedMode=computed(()=>!!this.formatter()&&!!this.parser());
+  private canonical(value:number|null):string{if(value==null)return '';try{const format=this.formatter();return this.formattedMode()&&format?String(format(value)):String(value);}catch{return String(value);}}
+  formattedDraft=linkedSignal({source:()=>({value:this.current(),mode:this.formattedMode(),formatter:this.formatter(),parser:this.parser()}),computation:state=>this.canonical(state.value)});
+  protected override pickerDraftMessage(){return this.formattedMode()&&this.badNumber()?this.validationMessages().number||errorDefaults.number:'';}
+  protected override showPristineIssue(){return !!this.pickerDraftMessage();}
   precision = input<number>();
   step = input<number | "any">();
   effectiveMinimum = computed(() => this.minimum() ?? (this.format() === "percent" ? 0 : undefined));
@@ -1720,8 +2080,10 @@ export class VqNumber
     if (this.badNumber()) return issue("number", errorDefaults.number);
     return super.validationIssue(value) ?? numericConstraint(value, this.effectiveMinimum(), this.effectiveMaximum(), this.effectiveStep(), this.precision());
   }
-  editNumber(element: HTMLInputElement) {
-    if (this.blocked()) { element.value = this.current() == null ? "" : String(this.current()); return; }
+  editNumber(element: HTMLInputElement,event?:Event) {
+    if((event as InputEvent|undefined)?.isComposing)return;
+    if (this.blocked()) { element.value = this.formattedMode()?this.canonical(this.current()):this.current() == null ? "" : String(this.current()); return; }
+    if(this.formattedMode()){this.editFormatted(element);return;}
     this.markEdited();
     const bad = element.validity.badInput || (element.value !== "" && !Number.isFinite(element.valueAsNumber));
     const wasBad = this.badNumber();
@@ -1730,13 +2092,23 @@ export class VqNumber
     if (!bad && !Object.is(next, this.current())) this.commitNative(element, next);
     else if (bad !== wasBad) this.refreshValidation();
   }
+  private editFormatted(element:HTMLInputElement){
+    this.markEdited();const raw=element.value;let next:number|null|undefined;try{next=raw.trim()?this.parser()?.(raw):null;}catch{next=undefined;}
+    const bad=raw.trim()!==''&&(typeof next!=='number'||!Number.isFinite(next));const wasBad=this.badNumber();this.badNumber.set(bad);this.formattedDraft.set(raw);
+    if(bad){if(!wasBad)this.refreshValidation();return;}
+    if(!Object.is(next,this.current())){this.commit(next as number|null);const accepted=this.current();if(Object.is(next,accepted)){this.formattedDraft.set(raw);}else{const display=this.canonical(accepted);this.formattedDraft.set(display);element.value=display;}}
+    else if(wasBad)this.refreshValidation();
+  }
+  finishNumber(element:HTMLInputElement,event?:Event){if(!this.formattedMode()||this.badNumber()||(event as KeyboardEvent|undefined)?.isComposing)return;const display=this.canonical(this.current());this.formattedDraft.set(display);element.value=display;}
   private restoreNumber(value: number | null) {
+    if(this.formattedMode()){this.badNumber.set(false);const display=this.canonical(value);this.formattedDraft.set(display);const editor=this.numberHost?.nativeElement.querySelector<HTMLInputElement>('input');if(editor)editor.value=display;return;}
     if (!this.badNumber()) return;
     this.badNumber.set(false);
     const element = this.numberHost?.nativeElement.querySelector<HTMLInputElement>('input');
     if (element) element.value = value == null ? "" : String(value);
   }
-  override writeValue(value: number | null) { this.restoreNumber(value); super.writeValue(value); }
+  override writeValue(value: number | null) { this.restoreNumber(value); super.writeValue(value); if(this.formattedMode())this.formattedDraft.set(this.canonical(value)); }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['formatter']||changes['parser']){this.badNumber.set(false);this.refreshValidation();}}
   override reset() {
     super.reset();
     const wasBad = this.badNumber();
@@ -1761,12 +2133,11 @@ export class VqNumber
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqSlider) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<div class="vq-inline-feedback"><input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="range"
         [attr.aria-disabled]="isReadonly() || null"
@@ -1786,7 +2157,7 @@ export class VqNumber
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="commitNative(e, e.valueAsNumber)"
-    />@if (showValue()) { <output class="vq-slider-value" aria-hidden="true">{{ current() }}{{ unit() }}</output> }</label>
+    />${fieldAffixes}</div>@if (showValue()) { <output class="vq-slider-value" aria-hidden="true">{{ current() }}{{ unit() }}</output> }</div>
     ${fieldMessages}`,
 })
 export class VqSlider
@@ -1805,6 +2176,105 @@ export class VqSlider
   }
   protected binding() {
     return this.value;
+  }
+}
+/** Ordered two-thumb value in the application's numeric units. */
+export type VqRangeValue = [number, number];
+export interface VqSliderMark {readonly value:number;readonly label?:string;}
+@Component({
+  selector: "vq-range-slider", changeDetection: CD.OnPush,
+  imports:[VqTooltipDirective],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqRangeSlider)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqRangeSlider)}],
+  styles:[field,`
+    .vq-range-track{position:relative;min-width:0;flex:1;min-height:max(2.25rem,var(--_vq-target));--thumb:1.125rem;--range-track:var(--vq-track,color-mix(in srgb,currentColor 21%,transparent));--range-selected:var(--vq-fill,var(--a));touch-action:pan-y}
+    .vq-range-rail{position:absolute;inset-inline:calc(var(--thumb)/2);top:50%;transform:translateY(-50%);height:var(--vq-track-height,.375rem);border-radius:99px;background:var(--range-track)}
+    .vq-range-selected{position:absolute;inset-block:0;background:var(--range-selected);border-radius:99px}
+    .vq-range-track input[type=range]{position:absolute;inset:0;appearance:none;background:transparent;pointer-events:none;margin:0;width:100%;height:100%;min-height:0;box-shadow:none;outline:none}
+    .vq-range-track input::-webkit-slider-runnable-track{background:transparent;border:0}
+    .vq-range-track input::-moz-range-track{background:transparent;border:0}
+    .vq-range-track input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:var(--thumb);height:var(--thumb);border-radius:50%;border:2px solid var(--vq-surface,Canvas);background:var(--range-selected);box-shadow:0 0 0 1px var(--range-selected)}
+    .vq-range-track input::-moz-range-thumb{pointer-events:auto;width:var(--thumb);height:var(--thumb);border-radius:50%;border:2px solid var(--vq-surface,Canvas);background:var(--range-selected);box-shadow:0 0 0 1px var(--range-selected)}
+    .vq-range-track input:focus-visible{z-index:3;outline:none}
+    .vq-range-track input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+    .vq-range-track input:focus-visible::-moz-range-thumb{outline:2px solid var(--vq-focus,var(--a));outline-offset:3px}
+    .vq-range-mark{position:absolute;top:calc(50% + .5rem);transform:translateX(-50%);font-size:.7rem;white-space:normal;max-inline-size:5rem;overflow-wrap:anywhere;text-align:center;pointer-events:none}
+    .vq-range-mark:before{content:'';display:block;margin:auto;width:1px;height:.3rem;background:currentColor}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark{transform:translateX(50%)}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]{transform:none}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]{transform:translateX(-100%)}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]:before{margin-inline-start:0;margin-inline-end:auto}
+    .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]:before{margin-inline-end:0;margin-inline-start:auto}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=end]{transform:translateX(100%)}
+    :host(:dir(rtl)) .vq-range-track[data-orientation=horizontal] .vq-range-mark[data-edge=start]{transform:none}
+    .vq-range-track[data-orientation=vertical]{min-height:var(--vq-range-vertical-height,12rem);min-width:3rem;max-width:5rem;flex:none;touch-action:pan-x}
+    .vq-range-track[data-orientation=vertical] .vq-range-rail{inset:calc(var(--thumb)/2) auto;left:50%;transform:translateX(-50%);width:var(--vq-track-height,.375rem);height:auto}
+    .vq-range-track[data-orientation=vertical] .vq-range-selected{inset-inline:0;inset-block-start:auto}
+    .vq-range-track[data-orientation=vertical] input[type=range]{writing-mode:vertical-lr;direction:rtl}
+    .vq-range-track[data-orientation=vertical] .vq-range-mark{top:auto;left:calc(50% + .6rem);transform:translateY(50%)}
+    .vq-range-track[data-orientation=vertical] .vq-range-mark:before{display:inline-block;width:.3rem;height:1px;margin-inline-end:.2rem;vertical-align:middle}
+    .vq-range-track input:disabled{opacity:.55}
+    .vq-range-track[data-locked=true]{cursor:default}
+    .vq-range-values{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}
+    @media(pointer:coarse){.vq-range-track{--thumb:1.75rem;min-height:44px}}
+    @media(forced-colors:active){.vq-range-rail{border:1px solid GrayText}.vq-range-selected{forced-color-adjust:none;background:Highlight}.vq-range-track input::-webkit-slider-thumb{forced-color-adjust:none;background:Highlight;border-color:Canvas}.vq-range-track input::-moz-range-thumb{forced-color-adjust:none;background:Highlight;border-color:Canvas}}
+  `],
+  template:`<div>@if(label()){<span class="vq-field-label" [id]="feedbackId('range-label')">{{label()}}</span>}
+    <div class="vq-inline-feedback">
+      <div class="vq-range-track" role="group" [attr.aria-label]="accessibleName()||'Range'" [attr.data-locked]="blocked()" [attr.data-orientation]="orientation()" (pointerdown)="trackPointer($event,lower,upper)">
+        <span class="vq-range-rail" aria-hidden="true"><span class="vq-range-selected" [style.inset-inline-start.%]="orientation()==='horizontal'?position(display()[0]):null" [style.width.%]="orientation()==='horizontal'?position(display()[1])-position(display()[0]):null" [style.inset-block-end.%]="orientation()==='vertical'?position(display()[0]):null" [style.height.%]="orientation()==='vertical'?position(display()[1])-position(display()[0]):null"></span>
+        @for(mark of visibleMarks();track mark.value){<span class="vq-range-mark" aria-hidden="true" [attr.data-edge]="mark.value===low()?'start':mark.value===high()?'end':null" [style.inset-inline-start.%]="orientation()==='horizontal'?position(mark.value):null" [style.bottom.%]="orientation()==='vertical'?position(mark.value):null">{{mark.label||''}}</span>}</span>
+        <input #lower type="range" [attr.aria-label]="lowerLabel()||((label()||'Range')+' minimum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[0]" [attr.aria-valuemax]="display()[1]" [attr.aria-orientation]="orientation()" [attr.aria-valuetext]="valueLabel(display()[0])" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(0,lower)"/>
+        <input #upper type="range" [attr.aria-label]="upperLabel()||((label()||'Range')+' maximum')" [min]="low()" [max]="high()" [step]="increment()" [value]="display()[1]" [attr.aria-valuemin]="display()[0]" [attr.aria-orientation]="orientation()" [attr.aria-valuetext]="valueLabel(display()[1])" [disabled]="off()" [attr.aria-disabled]="isReadonly()||null" [tabIndex]="effectiveTabIndex()" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (keydown)="preventReadonlyKey($event)" (click)="preventReadonly($event)" (blur)="blur()" (input)="edit(1,upper)"/>
+      </div>${fieldAffixes}
+    </div>@if(showValue()){<output aria-hidden="true" class="vq-range-values"><span>{{valueLabel(display()[0])}}</span><span>{{valueLabel(display()[1])}}</span></output>}
+  </div>${fieldMessages}`
+})
+export class VqRangeSlider extends VqControl<VqRangeValue> implements FormValueControl<VqRangeValue>{
+  value=model<VqRangeValue>([0,100]);
+  minimum=input(0);maximum=input(100);step=input(1);showValue=input(true);unit=input('');
+  lowerLabel=input('');upperLabel=input('');
+  orientation=input<'horizontal'|'vertical'>('horizontal');marks=input<readonly VqSliderMark[]>([]);showTicks=input(false);tickInterval=input<number>();displayWith=input<(value:number)=>string>();
+  valueLabel(value:number){return this.displayWith()?.(value)??String(value)+this.unit();}
+  visibleMarks=computed(()=>{const lo=this.low(),hi=this.high(),custom=this.marks(),seen=new Set<number>();if(custom.length)return custom.filter(mark=>Number.isFinite(mark.value)&&mark.value>=lo&&mark.value<=hi&&!seen.has(mark.value)&&!!seen.add(mark.value)).slice(0,100);
+    if(!this.showTicks())return [];const requested=this.tickInterval(),step=requested&&Number.isFinite(requested)&&requested>0?requested:this.increment(),count=Math.floor((hi-lo)/step)+1, stride=Math.max(1,Math.ceil(count/100));return Array.from({length:Math.min(100,Math.ceil(count/stride))},(_,i)=>({value:Number((lo+i*step*stride).toPrecision(15))} as VqSliderMark));});
+
+  readonly low=computed(()=>Number.isFinite(this.minimum())?this.minimum():0);
+  readonly high=computed(()=>Number.isFinite(this.maximum())&&this.maximum()>=this.low()?this.maximum():Math.max(this.low(),100));
+  readonly increment=computed(()=>Number.isFinite(this.step())&&this.step()>0?this.step():1);
+  readonly display=computed<VqRangeValue>(()=>{const v=this.current();const a=this.snap(v?.[0]??this.low()),b=this.snap(v?.[1]??this.high());return a<=b?[a,b]:[b,a]});
+  protected binding(){return this.value;}
+  protected override committedValuesEqual(a:VqRangeValue,b:VqRangeValue){return a===b||!!a&&!!b&&Object.is(a[0],b[0])&&Object.is(a[1],b[1]);}
+  protected override validationIssue(value:VqRangeValue):VqValidationIssue|null{
+    const parent=super.validationIssue(value);if(parent||value==null)return parent;
+    if(!Array.isArray(value)||value.length!==2||!value.every(Number.isFinite))return issue("number","Enter two valid numbers.");
+    if(value[0]>value[1])return issue("custom","Minimum must not exceed maximum.");
+    return numericConstraint(value[0],this.low(),this.high(),this.increment())??numericConstraint(value[1],this.low(),this.high(),this.increment());
+  }
+  private snap(value:number):number{
+    const lo=this.low(),hi=this.high(),step=this.increment();
+    const v=Number.isFinite(value)?value:lo;
+    const maxIndex=Math.floor((hi-lo)/step+1e-10);
+    const index=Math.max(0,Math.min(maxIndex,Math.round((v-lo)/step)));
+    return Math.min(hi,Math.max(lo,Number((lo+index*step).toPrecision(15))));
+  }
+  position(value:number){return this.high()===this.low()?0:(value-this.low())/(this.high()-this.low())*100;}
+  edit(index:0|1,element:HTMLInputElement){
+    if(!this.blocked()){
+      const [a,b]=this.display(),v=this.snap(element.valueAsNumber);
+      const next:VqRangeValue=index===0?[Math.min(v,b),b]:[a,Math.max(v,a)];
+      if(!this.committedValuesEqual(next,this.current()))this.commit(next);
+    }
+    element.value=String(this.display()[index]);
+  }
+  trackPointer(event:PointerEvent,lower:HTMLInputElement,upper:HTMLInputElement){
+    if(this.blocked()||event.button!==0||event.target===lower||event.target===upper)return;
+    const host=event.currentTarget as HTMLElement;
+    const rail=host.querySelector('.vq-range-rail')!.getBoundingClientRect();
+    let fraction=this.orientation()==='vertical'?(rail.height?(rail.bottom-event.clientY)/rail.height:0):rail.width?(event.clientX-rail.left)/rail.width:0;
+    if(this.orientation()==='horizontal'&&getComputedStyle(host).direction==='rtl')fraction=1-fraction;
+    const v=this.snap(this.low()+Math.max(0,Math.min(1,fraction))*(this.high()-this.low()));
+    const [a,b]=this.display();const index:0|1=Math.abs(v-a)<Math.abs(v-b)||a===b&&v<a?0:1;
+    const target=index===0?lower:upper;target.value=String(v);target.focus();this.edit(index,target);
   }
 }
 // Custom pickers always use a text editor. A native date/time input may open
@@ -1872,7 +2342,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
 @Component({
   selector: "vq-date",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet],
   providers: [
     { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqDate) },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqDate) },
@@ -1883,7 +2353,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
       (focusout)="leavePanel($event, root)"
       (keydown.escape)="escapePicker($event, trigger, e)"
     >
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'date' : 'text'"
@@ -1893,6 +2363,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [attr.autocomplete]="nativePicker() ? null : 'off'"
           [readOnly]="isReadonly()"
           #e
+          [attr.id]="inputId() || feedbackId('input')"
           [attr.min]="nativePicker() ? minimum() : null"
           [attr.max]="nativePicker() ? maximum() : null"
           [attr.step]="nativePicker() ? step() : null"
@@ -1900,7 +2371,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-describedby]="descriptionIds()"
           [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Date')"
@@ -1927,7 +2398,8 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4" /></svg>
           </ng-content>
         </button>
-      </div>
+  ${fieldAffixes}
+    </div>
       @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Date') + ' calendar'">
           <div class="vq-nav">
@@ -1951,7 +2423,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
                         [attr.aria-label]="dateLabel(d.iso)"
                         [disabled]="!valid(d.iso)" (focus)="focusedDate.set(d.iso)"
                         (click)="choose(d.iso, trigger)"
-                      >{{ d.day }}</button>
+                      >@if(cellTemplate();as custom){<ng-container [ngTemplateOutlet]="custom" [ngTemplateOutletContext]="dateCell(d)"/>}@else { {{ d.day }} }</button>
                     </div>
                   } @else { <span role="gridcell" aria-disabled="true"></span> }
                 }
@@ -1966,11 +2438,24 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqDate extends VqControl<string> implements FormValueControl<string>, Validator {
+  protected override pickerDraftMessage(): string { return this.draftError(); }
+  protected override showPristineIssue(): boolean { return !!this.draftError(); }
+  inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
+  /** Bound boolean controls only custom panel visibility; native OS pickers remain browser-owned. */
+  panelOpen=input<boolean>();panelOpenChange=output<boolean>();
+  private forcedCloseRequested=false;
+  constructor(){super();effect(()=>{const owner=this.panelOpen(),blocked=this.blocked()||this.nativePicker(),expanded=this.expanded();untracked(()=>{
+    if(owner===undefined){this.forcedCloseRequested=false;return;}
+    if(blocked){if(owner&&!this.forcedCloseRequested){this.forcedCloseRequested=true;this.panelOpenChange.emit(false);}if(expanded)this.expanded.set(false);return;}
+    this.forcedCloseRequested=false;
+    if(owner&&!expanded)this.openActual();else if(!owner&&expanded)this.closeActual();
+  });});}
+  private closeActual(){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(!this.blocked()&&!this.nativePicker()&&root&&active&&root.querySelector('.vq-picker-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-suffix')?.focus({preventScroll:true});this.expanded.set(false);}
+  private requestClose(){if(!this.expanded())return;if(this.panelOpen()===undefined)this.closeActual();this.panelOpenChange.emit(false);}
   placeholder = input("YYYY-MM-DD");
   panelClass = input("");
   panelWidth = input<number>();
@@ -1992,13 +2477,13 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     if (!raw) return "";
     const iso = normalizedDate(raw);
     const day = iso && dateDay(iso), min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
-    const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : !this.valid(iso) ? "step" : null;
-    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : "Choose a date within the allowed range and step.") : "";
+    const kind = !iso ? "pattern" : min !== null && typeof day === "number" && day < min ? "minimum" : max !== null && typeof day === "number" && day > max ? "maximum" : this.disabledDate()?.(iso) ? "custom" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid date (YYYY-MM-DD)." : kind==="custom"?this.unavailableDateText():"Choose a date within the allowed range and step.") : "";
   });
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
   draftError = computed(() => this.off() ? "" : this.pickerError());
-  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
+  description = computed(() => this.statusDescription());
   private validatorChanged = () => {};
   override validate(control: AbstractControl) {
     if (control.disabled || this.disabled()) return null;
@@ -2025,14 +2510,19 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   override reset() { this.closeForModelWrite(); super.reset(); this.draft.set(this.current() ?? ""); this.resetNativeEditor(this.current()); this.validatorChanged(); }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
+    if(changes["pickerMode"]&&this.nativePicker()){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(root&&active&&root.querySelector(".vq-picker-panel")?.contains(active))root.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});}
     if (changes["value"] || changes["pickerMode"]) {
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
     }
-    this.validatorChanged();
+    // The base handles common constraints; only revalidate additional
+    // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
+    // touched state. Revalidating those outputs creates a refresh loop.
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]||changes["disabledDate"]||changes["unavailableDateText"]) {this.validatorChanged();this.refreshValidation();}
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
+    this.markEdited();
     if (this.nativePicker()) {
       // A partially edited segmented native control reports value="" with
       // badInput=true. This is not an intentional clear. Preserve the model
@@ -2052,7 +2542,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     this.validatorChanged();
   }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+    if(this.expanded()){if(this.panelOpen()===undefined)t.focus({preventScroll:true});this.requestClose();}
   }
   escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
     if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
@@ -2061,16 +2551,22 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.requestClose(); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
     if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
+    if(this.panelOpen()!==undefined)t.focus({preventScroll:true});
     this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
     this.draft.set(this.current() ?? ""); this.validatorChanged();
   }
 
   /** Locale of the calendar heading, day labels and weekdays; ISO model stays unchanged. */
+  disabledDate=input<(date:string)=>boolean>();
+  /** Display-only projected cell; native calendar button retains its date label and keyboard behavior. */
+  cellTemplate=input<TemplateRef<VqCalendarCellContext>>();
+  dateCell(day:{day:number;iso:string}):VqCalendarCellContext{return {$implicit:day.iso,view:'month',label:String(day.day),selected:this.current()===day.iso,disabled:!this.valid(day.iso),today:day.iso===this.today(),adjacent:false};}
+  unavailableDateText=input("Choose an available date.");
   locale = input("en");
   /** 0=Sunday, 1=Monday, ... 6=Saturday. */
   firstDayOfWeek = input(0, {transform:numberAttribute});
@@ -2176,7 +2672,8 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
   openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
-  open() {
+  open(){if(this.blocked()||this.nativePicker()||this.expanded())return;if(this.panelOpen()===undefined)this.openActual();this.panelOpenChange.emit(true);}
+  private openActual(){
     if (this.blocked() || this.nativePicker()) return;
     let v = normalizedDate(this.current() ?? "") || this.today();
     const min = normalizedDate(String(this.minimum() ?? ""));
@@ -2204,7 +2701,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   valid(v: string) {
     const day = dateDay(v); if (day === null) return false;
     const min = dateDay(String(this.minimum() ?? "")), max = dateDay(String(this.maximum() ?? ""));
-    return (min === null || day >= min) && (max === null || day <= max) && stepMatches(day - (min ?? 0), this.step(), 1);
+    return !this.disabledDate()?.(v) && (min === null || day >= min) && (max === null || day <= max) && stepMatches(day - (min ?? 0), this.step(), 1);
   }
   minimum = input<number | string>();
   maximum = input<number | string>();
@@ -2245,7 +2742,7 @@ const millisToLocalTime = (millis: number) => {
   ],
   styles: [field, pickerField],
   template: `<section #root (focusout)="leavePanel($event, root)" (keydown.escape)="escapePicker($event, trigger, e)">
-      @if (label()) { <span class="vq-label">{{ label() }}</span> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame vq-picker-frame" [class]="controlClass()" #frame>
         <input
           [type]="nativePicker() ? 'time' : 'text'"
@@ -2255,6 +2752,7 @@ const millisToLocalTime = (millis: number) => {
           [attr.autocomplete]="nativePicker() ? null : 'off'"
           [readOnly]="isReadonly()"
           #e
+          [attr.id]="inputId() || feedbackId('input')"
           [attr.min]="nativePicker() ? minimum() : null"
           [attr.max]="nativePicker() ? maximum() : null"
           [attr.step]="nativePicker() ? step() : null"
@@ -2262,7 +2760,7 @@ const millisToLocalTime = (millis: number) => {
           [required]="required()"
           [tabIndex]="effectiveTabIndex()"
           [attr.aria-description]="description()"
-          [attr.aria-describedby]="descriptionIds(draftError() && !displayError() ? feedbackId('draft') : null)"
+          [attr.aria-describedby]="descriptionIds()"
           [attr.aria-busy]="fieldPending() || null"
           [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
           [attr.aria-label]="accessibleName() || (ariaLabelledBy() ? null : 'Time')"
@@ -2283,7 +2781,8 @@ const millisToLocalTime = (millis: number) => {
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2" /></svg>
           </ng-content>
         </button>
-      </div>
+  ${fieldAffixes}
+    </div>
       @if (expanded() && !blocked() && !nativePicker()) {
         <div class="vq-panel vq-picker-panel" [class]="panelClass()" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" role="group" [attr.aria-label]="(accessibleName() || 'Time') + ' selector'">
           @if (precise()) {
@@ -2296,6 +2795,7 @@ const millisToLocalTime = (millis: number) => {
                 (keydown.enter)="apply(trigger); $event.preventDefault()" />
             </label>
             @if (preciseError()) { <small role="alert">{{ preciseError() }}</small> }
+            @if(precisionPolicyActive()&&pickerVariant()==='slider'){<small role="status">{{precisionPolicyText()}}</small>}
             @if (pickerVariant() === 'slider' && precisionSlotCount() > 0) {
               <div class="vq-time-sliders vq-precise-slider">
                 <label>
@@ -2347,7 +2847,7 @@ const millisToLocalTime = (millis: number) => {
               <div class="vq-time-choices" [class.vq-time-wheel]="pickerVariant() === 'wheel'">
                 <label>{{ labels().hour }}
                   <select [attr.aria-label]="labels().hour" [attr.size]="pickerVariant() === 'wheel' ? 5 : null" [tabIndex]="effectiveTabIndex() < 0 ? -1 : 0" [value]="selectedHour()" (change)="setHour($any($event.target).value)">
-                    @for (h of hours; track h) { <option [value]="h" [selected]="selectedHour() === h" [disabled]="!enabledHours().has(h)">{{ h }}</option> }
+                    @for (h of hours; track h) { <option [value]="h" [selected]="selectedHour() === h" [disabled]="!enabledHours().has(h)">{{ hourLabel(h) }}</option> }
                   </select>
                 </label>
                 <label>{{ labels().minute }}
@@ -2367,12 +2867,30 @@ const millisToLocalTime = (millis: number) => {
         </div>
       }
     </section>
-    @if (draftError() && !displayError()) { <small role="alert" [attr.id]="feedbackId('draft')">{{ draftError() }}</small> }
     ${fieldMessages}`,
 })
 export class VqTime extends VqControl<string> implements FormValueControl<string>, Validator {
+  protected override pickerDraftMessage(): string { return this.draftError(); }
+  protected override showPristineIssue(): boolean { return !!this.draftError(); }
+  inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
+  /** Bound boolean controls only custom panel visibility; native OS pickers remain browser-owned. */
+  panelOpen=input<boolean>();panelOpenChange=output<boolean>();
+  private forcedCloseRequested=false;
+  constructor(){super();effect(()=>{const owner=this.panelOpen(),blocked=this.blocked()||this.nativePicker(),expanded=this.expanded();untracked(()=>{
+    if(owner===undefined){this.forcedCloseRequested=false;return;}
+    if(blocked){if(owner&&!this.forcedCloseRequested){this.forcedCloseRequested=true;this.panelOpenChange.emit(false);}if(expanded)this.expanded.set(false);return;}
+    this.forcedCloseRequested=false;
+    if(owner&&!expanded)this.openActual();else if(!owner&&expanded)this.closeActual();
+  });});}
+  private closeActual(){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(!this.blocked()&&!this.nativePicker()&&root&&active&&root.querySelector('.vq-picker-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-suffix')?.focus({preventScroll:true});this.expanded.set(false);}
+  private requestClose(){if(!this.expanded())return;if(this.panelOpen()===undefined)this.closeActual();this.panelOpenChange.emit(false);}
   pickerVariant = input<"slider" | "list" | "wheel">("list");
+  hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');
+  disabledTime=input<(time:string)=>boolean>();unavailableTimeText=input("Choose an available time.");
+  hourLabel(value:string){const hour=Number(value);return this.hourFormat()==='12'?String(hour%12||12)+' '+(hour<12?'AM':'PM'):value;}
+  private normalizedIncrement(value:number,max:number){return Number.isFinite(value)?Math.max(1,Math.min(max,Math.trunc(value))):1;}
+
   pickerLabels = input<Partial<VqTimePickerLabels>>({});
   labels = computed(() => {
     const custom = this.pickerLabels();
@@ -2411,13 +2929,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const iso = normalizedTime(raw);
     const millis = iso && timeMillis(iso), min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
     const overnight = min !== null && max !== null && min > max;
-    const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : !this.valid(iso) ? "step" : null;
-    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : "Choose a time within the allowed range and step.") : "";
+    const kind = !iso ? "pattern" : !overnight && min !== null && typeof millis === "number" && millis < min ? "minimum" : !overnight && max !== null && typeof millis === "number" && millis > max ? "maximum" : this.disabledTime()?.(iso) ? "custom" : !this.valid(iso) ? "step" : null;
+    return kind ? this.errorText() || this.validationMessages()[kind] || (kind === "pattern" ? "Enter a valid time (HH:mm or HH:mm:ss)." : kind==="custom"?this.unavailableTimeText():"Choose a time within the allowed range and step.") : "";
   });
   // Keep the raw validator independent of UI disable state: during a CVA
   // FormControl enable, Angular validates before unlocking the accessor.
   draftError = computed(() => this.off() ? "" : this.pickerError());
-  description = computed(() => [...new Set([this.statusDescription(), this.draftError()].filter(Boolean))].join(" ") || null);
+  description = computed(() => this.statusDescription());
   private validatorChanged = () => {};
   override validate(control: AbstractControl) {
     if (control.disabled || this.disabled()) return null;
@@ -2453,14 +2971,19 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
+    if(changes["pickerMode"]&&this.nativePicker()){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(root&&active&&root.querySelector(".vq-picker-panel")?.contains(active))root.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});}
     if (changes["value"] || changes["pickerMode"]) {
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
     }
-    this.validatorChanged();
+    // The base handles common constraints; only revalidate additional
+    // picker-specific inputs here, not Signal Forms' incoming errors/dirty/
+    // touched state. Revalidating those outputs creates a refresh loop.
+    if (changes["value"] || changes["pickerMode"] || changes["errorText"]||changes["hourStep"]||changes["minuteStep"]||changes["disabledTime"]||changes["unavailableTimeText"]) {this.validatorChanged();this.refreshValidation();}
   }
   edit(e: HTMLInputElement, event: Event) {
     if ((event as InputEvent).isComposing || this.blocked()) return;
+    this.markEdited();
     if (this.nativePicker()) {
       // A partially edited segmented native control reports value="" with
       // badInput=true. This is not an intentional clear. Preserve the model
@@ -2479,7 +3002,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     this.validatorChanged();
   }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+    if(this.expanded()){if(this.panelOpen()===undefined)t.focus({preventScroll:true});this.requestClose();}
   }
   escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
     if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
@@ -2488,12 +3011,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.requestClose(); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
     if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
     // Focus the trigger before a successful commit changes current() and
     // invalidates the transaction's linked expanded signal.
+    if(this.panelOpen()!==undefined)t.focus({preventScroll:true});
     this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
     this.draft.set(this.current() ?? ""); this.validatorChanged();
@@ -2513,7 +3037,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   preciseError = computed(() => {
     if (!this.preciseDraft()) return "";
     const value = normalizedTime(this.preciseDraft());
-    return !value ? "Enter a valid time (HH:mm:ss)." : !this.valid(value) ? "Choose a time within the allowed range and step." : "";
+    return !value ? "Enter a valid time (HH:mm:ss)." : this.disabledTime()?.(value)?this.unavailableTimeText():!this.valid(value) ? "Choose a time within the allowed range and step." : "";
   });
   enabledHours = computed(() => new Set(this.hours.filter(h => this.minutes.some(m => this.allowed(h, m)))));
   hourChoices = computed(() => [...this.enabledHours()]);
@@ -2539,7 +3063,10 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   // For exact second/millisecond grids, calculate at most two arithmetic
   // intervals instead of allocating a slot for every millisecond of a day.
   // Non-integer-millisecond steps remain supported by the typed editor.
+  precisionPolicyText=input("Use precise text entry when custom time availability is enabled.");
+  precisionPolicyActive=computed(()=>!!this.disabledTime()||this.normalizedIncrement(this.hourStep(),23)!==1||this.normalizedIncrement(this.minuteStep(),59)!==1);
   private precisionRanges = computed(() => {
+    if(this.precisionPolicyActive())return [];
     const supplied = this.step();
     const rawStep = supplied !== undefined && Number.isFinite(supplied) && supplied > 0 ? supplied * 1000 : 60000;
     const step = Math.round(rawStep);
@@ -2585,12 +3112,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     return hour && minute && this.allowed(hour, minute) ? hour + ":" + minute : "";
   });
   openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
-  open() {
+  open(){if(this.blocked()||this.nativePicker()||this.expanded())return;if(this.panelOpen()===undefined)this.openActual();this.panelOpenChange.emit(true);}
+  private openActual(){
     if (this.blocked() || this.nativePicker()) return;
     const value = normalizedTime(this.current() ?? "");
     if (this.precise()) {
       const min = normalizedTime(String(this.minimum() ?? ""));
-      this.preciseDraft.set(value && this.valid(value) ? value : min && this.valid(min) ? min : this.precisionValueAt(0) || value || "");
+      this.preciseDraft.set(value && this.valid(value) ? value : min && this.valid(min) ? min : this.precisionValueAt(0) || "");
     } else {
       const h = value?.slice(0, 2) || "";
       const hour = this.enabledHours().has(h) ? h : [...this.enabledHours()][0] || "00";
@@ -2607,7 +3135,8 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     const min = timeMillis(String(this.minimum() ?? "")), max = timeMillis(String(this.maximum() ?? ""));
     const range = min !== null && max !== null && min > max ? millis >= min || millis <= max : (min === null || millis >= min) && (max === null || millis <= max);
     const step = this.step();
-    return range && stepMatches(millis - (min ?? 0), step === undefined ? undefined : step * 1000, 60000);
+    const hour=Number(v.slice(0,2)),minute=Number(v.slice(3,5));
+    return !this.disabledTime()?.(v)&&hour%this.normalizedIncrement(this.hourStep(),23)===0&&minute%this.normalizedIncrement(this.minuteStep(),59)===0&&range && stepMatches(millis - (min ?? 0), step === undefined ? undefined : step * 1000, 60000);
   }
   allowed(h: string, m: string) { return this.valid(h + ":" + m); }
   minimum = input<number | string>();
@@ -2616,6 +3145,215 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   value = model<string>("");
   protected binding() { return this.value; }
 }
+/** Local calendar/time endpoints, never converted to a UTC instant. */
+export type VqLocalRange=[string,string];
+const localRangeStyles=field+`
+.vq-local-range{display:block;border:0;padding:0;margin:0;min-width:0}
+.vq-local-range-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vq-range-gap,.75rem);min-width:0;flex:1}
+.vq-local-range legend{font-weight:600;margin-block-end:.25rem}
+@container(max-width:340px){.vq-local-range-editors{grid-template-columns:1fr}}
+@media(max-width:520px){.vq-local-range-editors{grid-template-columns:1fr}}
+:host{container-type:inline-size}
+.vq-local-range vq-date,.vq-local-range vq-time{min-width:0}
+`;
+@Directive()
+abstract class VqLocalRangeControl extends VqControl<VqLocalRange> {
+  value=model<VqLocalRange>(['','']);
+  minimum=input<string>();maximum=input<string>();step=input<number>();
+  startLabel=input('Start');endLabel=input('End');
+  pickerMode=input<'custom'|'native'>('custom');
+  allowOpenEnded=input(false);
+  protected abstract parse(value:string):number|null;
+  protected abstract stepOrigin():number;
+  protected abstract stepUnit():number;
+  protected allowReversed(){return false;}
+  protected allowWrappedBounds(){return false;}
+  protected startEditor=viewChild<VqDate|VqTime>('start');
+  protected endEditor=viewChild<VqDate|VqTime>('end');
+  readonly currentStart=computed(()=>this.current()?.[0]??'');
+  readonly currentEnd=computed(()=>this.current()?.[1]??'');
+  private editing=false;
+  constructor(){super();effect(()=>{this.startEditor()?.draftError();this.endEditor()?.draftError();untracked(()=>this.refreshValidation());});}
+  protected binding(){return this.value;}
+  protected override committedValuesEqual(a:VqLocalRange,b:VqLocalRange){return a===b||!!a&&!!b&&a[0]===b[0]&&a[1]===b[1];}
+  protected override pickerDraftMessage(){return this.startEditor()?.draftError()||this.endEditor()?.draftError()||'';}
+  protected override showPristineIssue(){return !!this.pickerDraftMessage()||!!this.currentStart()&&!!this.currentEnd()&&!!this.validationIssue(this.current());}
+  protected override validationIssue(v:VqLocalRange):VqValidationIssue|null{
+    if(v==null)return this.required()?issue('required','Enter a start and end value.'):null;
+    if(!Array.isArray(v)||v.length!==2||v.some(x=>typeof x!=='string'))return issue('pattern','Enter a valid range.');
+    const draft=this.pickerDraftMessage();if(draft)return issue('pattern',draft);
+    const [a,b]=v;
+    if(!a&&!b)return this.required()?issue('required','Enter a start and end value.'):null;
+    if((!a||!b)&&(this.required()||!this.allowOpenEnded()))return issue('required','Enter both range endpoints.');
+    const start=a?this.parse(a):null,end=b?this.parse(b):null;
+    if(a&&start===null||b&&end===null)return issue('pattern','Enter valid range endpoints.');
+    const min=this.minimum()?this.parse(this.minimum()!):null,max=this.maximum()?this.parse(this.maximum()!):null;
+    if(min!==null&&max!==null&&min>max&&!this.allowWrappedBounds())return issue("custom","Minimum must not be after maximum.");
+    const origin=min??this.stepOrigin();const increment=this.step();
+    for(const point of [start,end])if(point!==null){
+      if(min!==null&&max!==null&&min>max){if(point<min&&point>max)return issue('custom','Choose endpoints within the allowed range.');}
+      else {if(min!==null&&point<min)return issue('minimum','Choose endpoints at or after the minimum.');if(max!==null&&point>max)return issue('maximum','Choose endpoints at or before the maximum.');}
+      if(increment&&increment>0&&Number.isFinite(increment)&&!decimalStepMatches(point,origin,increment*this.stepUnit()))return issue('step','Choose endpoints matching the allowed increment.');
+    }
+    if(start!==null&&end!==null&&start>end&&!this.allowReversed())return issue('custom','Start must not be after end.');
+    return null;
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['allowOpenEnded']||changes['allowOvernight'])this.refreshValidation();}
+  rawEdit(){if(!this.blocked()){this.markEdited();this.refreshValidation();}}
+  edit(index:0|1,next:string){
+    if(this.editing||this.blocked())return;
+    const proposed:VqLocalRange=[this.currentStart(),this.currentEnd()];proposed[index]=next;
+    if(!this.committedValuesEqual(proposed,this.current()))this.commit(proposed);
+    const final=index===0?this.currentStart():this.currentEnd();
+    const editor=index===0?this.startEditor():this.endEditor();
+    if(editor&&editor.value()!==final){this.editing=true;try{editor.value.set(final);editor.reset();}finally{this.editing=false;}}
+  }
+  leaveRange(event:FocusEvent,root:HTMLElement){
+    const next=event.relatedTarget;
+    if(!(next instanceof Node)||!root.contains(next))this.blur();
+  }
+  override writeValue(value:VqLocalRange){super.writeValue(value);this.startEditor()?.reset();this.endEditor()?.reset();}
+  override reset(){super.reset();this.startEditor()?.reset();this.endEditor()?.reset();this.refreshValidation();}
+}
+const dateRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
+@if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [cellTemplate]="cellTemplate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [cellTemplate]="cellTemplate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+</div>${fieldAffixes}</div>
+@if(showRangeCalendar()){
+ <vq-overlay [controlledOpen]="calendarOpen()" (openRequested)="calendarRequest($event)" [disabled]="blocked()" [triggerLabel]="rangeCalendarLabel()" [ariaLabel]="rangeCalendarLabel()" [autoFocus]="calendarAutofocus()">
+ <vq-calendar selectionMode="range" [range]="calendarDraft()" (rangeChange)="calendarDraft.set($event)" [min]="minimum()||''" [max]="maximum()||''" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()" [disabledDate]="calendarDisabledDate" [disabledRange]="calendarDisabledRange" [cellTemplate]="cellTemplate()" [density]="density()" [showClear]="!required()" />
+ @if(!calendarUnchanged()){<p role="status">{{rangeChangedText()}}</p>}
+ <div class="vq-range-calendar-actions"><button type="button" (click)="calendarRequest(false)">{{cancelRangeLabel()}}</button><button type="button" [disabled]="!calendarCanApply()" (click)="applyRange()">{{applyRangeLabel()}}</button></div>
+ </vq-overlay>
+}
+</fieldset>${fieldMessages}`;
+const timeRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
+@if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-time #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()" [hourStep]="hourStep()" [minuteStep]="minuteStep()" [hourFormat]="hourFormat()" [disabledTime]="disabledTime()"/>
+<vq-time #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" [pickerVariant]="pickerVariant()" [hourStep]="hourStep()" [minuteStep]="minuteStep()" [hourFormat]="hourFormat()" [disabledTime]="disabledTime()"/>
+</div>${fieldAffixes}</div></fieldset>${fieldMessages}`;
+@Component({selector:'vq-date-range',changeDetection:CD.OnPush,imports:[VqDate,VqTooltipDirective,VqCalendar,VqOverlay],styles:[localRangeStyles,` .vq-range-calendar-actions{display:flex;justify-content:end;gap:.5rem;flex-wrap:wrap;margin-block-start:.5rem} .vq-range-calendar-actions button{min-height:var(--_vq-size);min-width:var(--_vq-target);padding:.4rem .6rem;border-radius:var(--r);border:1px solid var(--edge);background:var(--vq-surface,Canvas);color:inherit} .vq-range-calendar-actions button:disabled{opacity:.55} `],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqDateRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqDateRange)}],template:dateRangeTemplate})
+export class VqDateRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
+  showRangeCalendar=input(false);
+  cellTemplate=input<TemplateRef<VqCalendarCellContext>>();
+  rangeCalendarOpen=input<boolean>();rangeCalendarOpenChange=output<boolean>();
+  private rangeForcedClose=false;
+  constructor(){super();effect(()=>{const owner=this.rangeCalendarOpen(),blocked=this.blocked()||!this.showRangeCalendar(),shown=this.calendarOpen();untracked(()=>{if(blocked){if(owner&&!this.rangeForcedClose){this.rangeForcedClose=true;this.rangeCalendarOpenChange.emit(false);}if(shown)this.calendarOpen.set(false);return;}this.rangeForcedClose=false;if(owner!==undefined&&owner!==shown)this.applyCalendarVisibility(owner);});});}
+  rangeCalendarLabel=input("Choose date range");applyRangeLabel=input("Apply range");cancelRangeLabel=input("Cancel");rangeChangedText=input("Range changed. Reopen the calendar.");
+  locale=input('en-US');firstDayOfWeek=input(0,{transform:numberAttribute});
+  disabledDate=input<(date:string)=>boolean>();disabledRange=input<(range:VqCalendarRange)=>boolean>();
+  private rangeHost=inject<ElementRef<HTMLElement>>(ElementRef);
+  calendarAutofocus=signal(true);
+  calendarOpen=signal(false);calendarDraft=signal<VqCalendarRange>({start:'',end:''});private calendarBaseline=signal<VqLocalRange>(['','']);
+  calendarUnchanged=computed(()=>this.committedValuesEqual(this.calendarBaseline(),this.current()));
+  readonly calendarDisabledDate=(value:string)=>{
+    const point=this.parse(value),min=this.minimum()?this.parse(this.minimum()!):null,max=this.maximum()?this.parse(this.maximum()!):null,step=this.step();
+    return point===null||(min!==null&&point<min)||(max!==null&&point>max)||!!this.disabledDate()?.(value)||!!(step&&step>0&&Number.isFinite(step)&&!decimalStepMatches(point,min??0,step));
+  };
+  readonly calendarDisabledRange=(range:VqCalendarRange)=>!!this.disabledRange()?.(range);
+  calendarCanApply=computed(()=>{
+    if(this.blocked()||!this.calendarUnchanged())return false;
+    const {start,end}=this.calendarDraft();
+    if(!start&&!end)return !this.required();
+    if(!start||(!end&&(this.required()||!this.allowOpenEnded())))return false;
+    if(this.calendarDisabledDate(start)||end&&(this.calendarDisabledDate(end)||start>end))return false;
+    return !this.calendarDisabledRange({start,end});
+  });
+  calendarRequest(open:boolean){if(open&&(this.blocked()||!this.showRangeCalendar())||open===this.calendarOpen())return;if(this.rangeCalendarOpen()===undefined)this.applyCalendarVisibility(open,true);this.rangeCalendarOpenChange.emit(open);}
+  private applyCalendarVisibility(open:boolean,fromUser=false){if(open){const host=this.rangeHost.nativeElement;this.calendarAutofocus.set(fromUser||host.contains(host.ownerDocument.activeElement));const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(this.current()==null?this.current():range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
+  applyRange(){if(!this.calendarCanApply())return;const draft=this.calendarDraft();this.commit([draft.start,draft.end]);this.startEditor()?.reset();this.endEditor()?.reset();this.calendarRequest(false);}
+  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{
+    const base=super.validationIssue(value);if(base||value==null)return base;
+    const [start,end]=value;if(start&&this.disabledDate()?.(start)||end&&this.disabledDate()?.(end))return issue('custom','Choose an available date.');
+    if(start&&this.disabledRange()?.({start,end}))return issue('custom','This date range is unavailable.');return null;
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['disabledDate']||changes['disabledRange'])this.refreshValidation();}
+  protected parse(value:string){return dateDay(value);}
+  protected stepOrigin(){return 0;}
+  protected stepUnit(){return 1;}
+}
+@Component({selector:'vq-time-range',changeDetection:CD.OnPush,imports:[VqTime,VqTooltipDirective],styles:[localRangeStyles],
+  providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqTimeRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqTimeRange)}],template:timeRangeTemplate})
+export class VqTimeRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
+  pickerVariant=input<'slider'|'list'|'wheel'>('list');
+  allowOvernight=input(false);
+  hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');disabledTime=input<(time:string)=>boolean>();
+  protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{const base=super.validationIssue(value);if(base||value==null)return base;const h=Number.isFinite(this.hourStep())?Math.max(1,Math.min(23,Math.trunc(this.hourStep()))):1,m=Number.isFinite(this.minuteStep())?Math.max(1,Math.min(59,Math.trunc(this.minuteStep()))):1;return value.some(v=>!!v&&(this.disabledTime()?.(v)||Number(v.slice(0,2))%h!==0||Number(v.slice(3,5))%m!==0))?issue('custom','Choose available range endpoints matching the time increments.'):null;}
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['hourStep']||changes['minuteStep']||changes['disabledTime'])this.refreshValidation();}
+  protected parse(value:string){return timeMillis(value);}
+  protected stepOrigin(){return 0;}
+  protected stepUnit(){return 1000;}
+  protected override allowReversed(){return this.allowOvernight();}
+  protected override allowWrappedBounds(){return true;}
+}
+/** A one-time code is one semantic Angular form control, not six unrelated inputs. */
+@Component({
+ selector:'vq-otp',changeDetection:CD.OnPush,imports:[VqTooltipDirective],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqOtp)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqOtp)}],
+ styles:[field,`
+ .vq-otp-frame{position:relative;display:grid;min-width:0;max-width:100%;flex:1}
+ .vq-otp-cells{grid-area:1/1;display:grid;grid-template-columns:repeat(var(--vq-otp-count),minmax(0,1fr));gap:var(--vq-otp-gap,.375rem);direction:ltr}
+ .vq-otp-cell{display:grid;place-items:center;min-width:0;min-height:var(--vq-control-height,var(--_vq-size));border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas);font:600 1.125rem ui-monospace,monospace;line-height:1;color:inherit}
+ .vq-otp-frame:focus-within .vq-otp-cell[data-active=true]{outline:2px solid var(--vq-focus,var(--a));outline-offset:1px}
+ .vq-otp-frame[data-invalid=true] .vq-otp-cell{border-color:var(--vq-error-icon-color,#c83648)}
+ .vq-otp-frame[data-invalid=true]:focus-within .vq-otp-cell[data-active=true]{outline-color:var(--vq-error-icon-color,#c83648)}
+ .vq-otp-frame .vq-otp-native{grid-area:1/1;position:relative;opacity:.001;width:100%;height:100%;min-width:0;margin:0;padding:0;border:0;direction:ltr;cursor:text;font-family:ui-monospace,monospace;font-size:1rem;letter-spacing:var(--vq-otp-native-spacing,.5em)}
+ .vq-otp-frame .vq-otp-cell[data-selected=true]{background:var(--wash);border-color:var(--a)}
+ @media(pointer:coarse){.vq-otp-cell{min-height:44px}}
+ @media(forced-colors:active){.vq-otp-frame:focus-within .vq-otp-cell[data-active=true]{outline-color:Highlight}.vq-otp-cell[data-selected=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}}
+ `],
+ template:`<div>@if(label()){<label [attr.for]="inputId()||feedbackId('input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div class="vq-inline-feedback"><div class="vq-otp-frame" [attr.data-invalid]="effectiveInvalid()" [style.--vq-otp-count]="count()">
+ <span class="vq-otp-cells" aria-hidden="true">@for(index of positions();track index){<span class="vq-otp-cell" [attr.data-active]="index===activeCell()" [attr.data-selected]="index>=selectionStart()&&index<selectionEnd()">{{character(index)}}</span>}</span>
+ <input #editor class="vq-otp-native" [attr.id]="inputId()||feedbackId('input')" [attr.aria-label]="accessibleName()||'One-time code'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-busy]="fieldPending()||null"
+ type="text" [attr.inputmode]="digitsOnly()?'numeric':'text'" [attr.autocomplete]="autoComplete()" autocapitalize="off" spellcheck="false" [disabled]="off()" [readOnly]="isReadonly()" [required]="required()" [tabIndex]="effectiveTabIndex()" [value]="current()||''"
+ (input)="edit(editor,$any($event).isComposing)" (compositionend)="edit(editor,false)" (paste)="paste($event,editor)" (select)="track(editor)" (keyup)="track(editor)" (click)="chooseCell($event,editor)" (focus)="track(editor)" (blur)="blur()"/>
+ </div>${fieldAffixes}</div></div>${fieldMessages}`
+})
+export class VqOtp extends VqControl<string> implements FormValueControl<string>{
+ value=model(''); length=input(6);digitsOnly=input(true);mask=input(false);uppercase=input(false);inputId=input('');autoComplete=input<'one-time-code'|'off'>('one-time-code');
+ completed=output<void>();
+ readonly count=computed(()=>Number.isFinite(this.length())?Math.max(1,Math.min(12,Math.floor(this.length()))):6);
+ readonly positions=computed(()=>Array.from({length:this.count()},(_,i)=>i));
+ readonly selectionStart=signal(0);readonly selectionEnd=signal(0);
+ readonly activeCell=computed(()=>Math.min(this.count()-1,this.selectionStart()));
+ protected binding(){return this.value;}
+ character(index:number){const value=this.current()?.[index]??'';return this.mask()&&value?'•':value;}
+ private normalize(value:string){return (this.uppercase()?value.toUpperCase():value).replace(this.digitsOnly()?/[^0-9]/g:/[^a-z0-9]/gi,'').slice(0,this.count());}
+ protected override validationIssue(value:string):VqValidationIssue|null{
+   const parent=super.validationIssue(value);if(parent)return parent;
+   if(!value)return null;
+   if(!((this.digitsOnly()?/^[0-9]+$/:/^[a-z0-9]+$/i).test(value)))return issue('pattern',this.digitsOnly()?'Enter digits only.':'Enter letters and digits only.');
+   if(this.uppercase()&&value!==value.toUpperCase())return issue('pattern','Enter uppercase letters and digits.');
+   if(value.length>this.count())return issue('maxLength',`Enter exactly ${this.count()} characters.`);
+   return value.length!==this.count()?issue('minLength',`Enter exactly ${this.count()} characters.`):null;
+ }
+ protected override showPristineIssue(){return !!this.current()&&!!this.validationIssue(this.current());}
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['length']||changes['digitsOnly']||changes['uppercase'])this.refreshValidation();}
+ track(editor:HTMLInputElement){this.selectionStart.set(editor.selectionStart??0);this.selectionEnd.set(editor.selectionEnd??0);}
+ chooseCell(event:MouseEvent,editor:HTMLInputElement){
+   if(event.detail===0||event.shiftKey||(editor.selectionStart??0)!==(editor.selectionEnd??0)){this.track(editor);return;}
+   if(event.detail>1){editor.select();this.track(editor);return;}
+   const cells=Array.from(editor.parentElement?.querySelectorAll<HTMLElement>('.vq-otp-cell')??[]);
+   if(!cells.length){this.track(editor);return;}
+   const nearest=cells.map((cell,index)=>({index,distance:Math.abs(event.clientX-(cell.getBoundingClientRect().left+cell.getBoundingClientRect().right)/2)})).sort((a,b)=>a.distance-b.distance)[0].index;
+   const start=Math.min(nearest,editor.value.length),end=Math.min(start+1,editor.value.length);
+   editor.setSelectionRange(start,end);this.track(editor);
+ }
+ private apply(editor:HTMLInputElement,text:string,caret:number){
+   if(this.blocked()){editor.value=this.current()??'';return;}
+   const before=this.current(),next=this.normalize(text);
+   if(before!==next)this.commit(next);else this.markEdited();
+   const accepted=this.current()??'';editor.value=accepted;
+   const end=Math.min(accepted.length,caret);editor.setSelectionRange(end,end);this.track(editor);
+   if(before!==accepted&&accepted.length===this.count()&&!this.validationIssue(accepted))this.completed.emit();
+ }
+ edit(editor:HTMLInputElement,composing:boolean){if(composing)return;const raw=editor.value;const caret=this.normalize(raw.slice(0,editor.selectionStart??raw.length)).length;this.apply(editor,raw,caret);}
+ paste(event:ClipboardEvent,editor:HTMLInputElement){if(this.blocked()||!event.clipboardData)return;event.preventDefault();const text=event.clipboardData.getData('text/plain');const a=editor.selectionStart??editor.value.length,b=editor.selectionEnd??a;const inserted=this.normalize(text);this.apply(editor,editor.value.slice(0,a)+inserted+editor.value.slice(b),a+inserted.length);}
+}
+
 @Component({
   imports: [VqTooltipDirective],
   selector: "vq-color",
@@ -2629,12 +3367,12 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqColor) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-native-frame" [class.vq-frame]="hasFieldAffixes()">
+      <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="color"
         [attr.aria-disabled]="isReadonly() || null"
@@ -2651,7 +3389,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
-    /></label>
+    />${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqColor
@@ -2685,12 +3423,12 @@ export class VqColor
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           [type]="revealed() ? 'text' : 'password'"
           #e
           [placeholder]="placeholder()"
@@ -2733,7 +3471,8 @@ export class VqColor
             </svg> }
           </button>
         }
-      </div>
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -2783,14 +3522,13 @@ export class VqPassword
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqEmail) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="email"
         #e
@@ -2816,7 +3554,7 @@ export class VqPassword
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqEmail
@@ -2835,6 +3573,12 @@ export class VqEmail
   nativePattern = input<string>();
   autocomplete = input<string>();
   value = model<string>("");
+  protected override showPristineIssue(): boolean {
+    // A malformed supplied address (including a literal copied from Studio)
+    // should show its real format error. Empty optional fields, required-but-
+    // untouched fields and explicit touched/submit modes remain quiet.
+    return !!this.current() && !!Validators.email({ value:this.current() } as AbstractControl);
+  }
   protected override validationIssue(value: string): VqValidationIssue | null {
     const base = super.validationIssue(value); if (base) return base;
     // Angular's public validator follows the HTML email format while enforcing
@@ -2860,14 +3604,14 @@ export class VqEmail
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         @if (showSearchIcon()) { @if (searchIcon()) { <span class="vq-suffix-icon" aria-hidden="true">{{ searchIcon() }}</span> } @else { <svg aria-hidden="true" viewBox="0 0 24 24">
           <circle cx="10" cy="10" r="7" />
           <path d="m15 15 6 6" /></svg> } }<input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           type="search"
           #e
           [placeholder]="placeholder()"
@@ -2891,6 +3635,7 @@ export class VqEmail
               commitNative(e, e.value)
           "
           (compositionend)="e.value !== current() && commitNative(e, e.value)"
+          (keydown.enter)="searchKey($event)"
         />
         @if (current() && clearable() && !isReadonly()) {
           <button
@@ -2904,7 +3649,9 @@ export class VqEmail
             {{ clearIcon() }}
           </button>
         }
-      </div>
+  @if(showSubmit() && !isReadonly()){<button type="button" class="vq-suffix" [attr.aria-label]="submitLabel()" [tabIndex]="effectiveTabIndex()" [disabled]="off() || fieldPending()" (click)="submitSearch()">{{submitText()}}</button>}
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -2918,6 +3665,14 @@ export class VqSearch
   clearIcon = input("×");
   clearLabel = input("Clear search");
   cleared = output<void>();
+  /** Native form Enter behavior is unchanged unless explicit submission is enabled. */
+  submitOnEnter=input(false);
+  showSubmit=input(false);
+  submitLabel=input('Submit search');
+  submitText=input('Search');
+  searchSubmitted=output<string>();
+  searchKey(event:Event){const key=event as KeyboardEvent;if(!this.submitOnEnter()||key.isComposing||key.keyCode===229)return;event.preventDefault();this.submitSearch();}
+  submitSearch(){if(this.blocked()||this.fieldPending())return;this.markSubmission();const value=this.current()??'';if(this.hasSubmissionError(value)){this.refreshValidation();return;}this.searchSubmitted.emit(value);}
   clearSearch(element: HTMLInputElement) {
     const before = this.current();
     this.commit("");
@@ -2955,7 +3710,7 @@ export class VqSearch
   ],
   styles: [field],
   template: `<div (focusout)="leave($event, frame)" #frame>
-      @if (label()) { <label class="vq-label" (click)="e.focus()">{{ label() }}</label> }
+      @if (label()) { <label class="vq-label" [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }
       <div class="vq-frame" [class]="controlClass()">
         <select
           #country
@@ -2976,7 +3731,7 @@ export class VqSearch
         ><input
           [attr.aria-label]="accessibleName()"
           [attr.aria-labelledby]="ariaLabelledBy() || null"
-          [attr.id]="inputId() || null"
+          [attr.id]="inputId() || feedbackId('input')"
           type="tel"
           #e
           [placeholder]="placeholder()"
@@ -2999,7 +3754,8 @@ export class VqSearch
           "
           (compositionend)="e.value !== local() && normalize(e)"
         />
-      </div>
+  ${fieldAffixes}
+    </div>
     </div>
     ${fieldMessages}`,
 })
@@ -3106,14 +3862,13 @@ export class VqTel
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqUrl) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<span class="vq-affix-frame" [class.vq-frame]="!!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame" [class.vq-frame]="hasFieldAffixes() || !!prefixIcon() || !!prefixText() || !!suffixIcon() || !!suffixText()">
       @if (prefixIcon() || prefixText()) { <span class="vq-affix" aria-hidden="true">@if(prefixIcon()){<span>{{ prefixIcon() }}</span>}@if(prefixText()){<span>{{ prefixText() }}</span>}</span> }
       <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
         type="url"
         #e
@@ -3139,7 +3894,7 @@ export class VqTel
         (compositionend)="e.value !== current() && commitNative(e, e.value)"
     />
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
-      </span></label>
+      ${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqUrl
@@ -3180,14 +3935,14 @@ export class VqUrl
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqMonth) },
   ],
   styles: [field],
-  template: `<label
-      >{{ label()
-      }}<input
+  template: `<div>
+      @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-native-frame" [class.vq-frame]="hasFieldAffixes()">
+      <input
         [attr.aria-label]="accessibleName()"
         [attr.aria-labelledby]="ariaLabelledBy() || null"
-        [attr.id]="inputId() || null"
+        [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
-        type="month"
+        type="month" class="vq-native-picker"
         [readOnly]="isReadonly()"
         #e
         [attr.min]="minimum()"
@@ -3203,7 +3958,7 @@ export class VqUrl
         (blur)="blur()"
         [value]="current() ?? ''"
         (input)="!$any($event).isComposing && commitNative(e, e.value)"
-    /></label>
+    />${fieldAffixes}</span></div>
     ${fieldMessages}`,
 })
 export class VqMonth
@@ -3282,6 +4037,7 @@ dialog.vq-dialog{padding:0;border:0;border-radius:var(--vq-dialog-radius,18px);w
 
 nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric:tabular-nums;padding:.6em 0}
 .vq-pager button{background:transparent;color:inherit;min-width:var(--_vq-size);min-height:var(--_vq-size);padding:0;box-shadow:none;font-size:var(--_vq-font)}
+.vq-pager:dir(rtl) svg{transform:scaleX(-1)}
 .vq-pager svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vq-pager button:hover:enabled,.vq-pager button[aria-current=page]{background:var(--wash);color:var(--a)}
 .vq-pager button:disabled{opacity:.3}
@@ -3290,7 +4046,10 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 
 
 .vq-table{border:var(--b);border-radius:var(--r);background-color:var(--vq-surface,Canvas);font-size:.93em}
-.vq-table input{margin:8px;width:calc(100% - 16px)}
+.vq-table input[type=search]{margin:8px;width:calc(100% - 16px)}
+.vq-table .vq-row-select{display:inline-grid;place-items:center;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+.vq-table input[type=checkbox]{width:1.15em;height:1.15em;min-height:0;margin:0;padding:0;accent-color:var(--a);cursor:pointer}
+.vq-table input[type=checkbox]:disabled{cursor:default}
 .vq-table caption{padding:1em;font-size:1.05em}
 .vq-table th{background:var(--vq-table-header-bg,var(--wash));font-size:.9em}.vq-table th button{min-height:var(--_vq-target);min-width:var(--_vq-target);box-shadow:none}
 .vq-table tbody tr:hover{background:var(--wash)}
@@ -3319,6 +4078,7 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
 .vq-trail .vq-icon,.vq-alert .vq-icon{background:none;padding:0;color:inherit;display:inline-block}
 .vq-card-footer{margin-top:var(--vq-card-footer-gap,.8em)}.vq-card-footer:empty{display:none}
 .vq-table td{overflow-wrap:anywhere}.vq-table .vq-table-scroll{overflow:auto}
+.vq-table-sort-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 `;
 @Component({
@@ -3328,36 +4088,33 @@ nav.vq-pager{gap:.3em;justify-content:center;font-size:.9em;font-variant-numeric
     "[attr.data-density]": "size() === 'small' ? 'compact' : size() === 'large' ? 'large' : 'regular'",
   },
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<button
-    [type]="type()"
-    [disabled]="disabled() || busy()"
-    [tabIndex]="effectiveTabIndex()"
-    [attr.aria-busy]="busy()"
-    class="vq-button"
-    [class]="variant() + ' ' + shape()"
-    [class.icon-only]="iconOnly()"
-    [attr.aria-label]="ariaLabel() || null"
-    [attr.title]="tooltip() || null"
-    [style.width]="width() || (block() ? '100%' : null)"
-    [style.height]="height() || null"
-    [style.--a]="tone() || (danger() ? '#b61b36' : null)"
-    (click)="pressed.emit($event)"
-  >
-    @if (busy()) {
-      {{ busyText() }}
-    } @else {
-      @if (icon() && iconPosition() === "start") {
-        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
-      }
-      <ng-content select="[vqStart]" />{{ label() }}<ng-content /><ng-content
-        select="[vqEnd]"
-      />
-      @if (icon() && iconPosition() === "end") {
-        <b class="vq-icon" aria-hidden="true">{{ icon() }}</b>
-      }
+  imports:[VqTooltipDirective,VqIcon,NgTemplateOutlet],
+  styles: [surface,`
+    a.vq-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--vq-button-gap,.55em);min-height:var(--vq-button-min-height,var(--_vq-size));font:inherit;font-size:var(--_vq-font);font-weight:600;line-height:1.4;background:var(--vq-button-bg,var(--a));color:var(--vq-button-text,var(--vq-on-accent,white));padding:var(--vq-button-padding,var(--_vq-block-pad) var(--_vq-inline-pad));border:0;border-radius:var(--vq-button-radius,var(--r));box-shadow:var(--shadow);text-decoration:none;cursor:pointer;max-width:100%}
+    a.vq-button.quiet,a.vq-button.outline,a.vq-button.soft{box-shadow:none;color:var(--vq-accent-text,light-dark(var(--a),color-mix(in srgb,var(--a) 35%,white)));background:transparent}
+    a.vq-button.outline{border:1px solid currentColor}
+    a.vq-button.pill{border-radius:99px}a.vq-button.square{border-radius:4px}
+    a.vq-button.soft,a.vq-button.outline:hover,a.vq-button.quiet:hover{background:var(--wash)}
+    a.vq-button[aria-disabled=true]{opacity:.52;cursor:default}
+    a.vq-button:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:2px}
+    a.vq-button.icon-only,button.vq-button.icon-only{aspect-ratio:1;min-width:var(--vq-button-min-height,var(--_vq-size));padding:var(--vq-icon-button-padding,.25rem)}
+    .vq-button[data-presentation=fab],.vq-button[data-presentation=mini-fab]{aspect-ratio:1;min-height:var(--vq-fab-size,3.5rem);min-width:var(--vq-fab-size,3.5rem);padding:.75rem;border-radius:var(--vq-fab-radius,1rem)}
+    .vq-button[data-presentation=mini-fab]{min-height:var(--vq-mini-fab-size,2.5rem);min-width:var(--vq-mini-fab-size,2.5rem);border-radius:var(--vq-mini-fab-radius,.75rem)}
+    @media(pointer:coarse){a.vq-button{min-height:44px;min-width:44px}.vq-button[data-presentation=mini-fab]{min-height:44px;min-width:44px}}
+  `],
+  template: `<ng-template #body>
+    @if(busy()){ {{busyText()}} }@else{
+      @if(iconPosition()==='start'){@if(iconName()){<vq-icon [name]="iconName()" [decorative]="true"/>}@else if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}}
+      <ng-content select="[vqStart]"/>{{label()}}<ng-content/><ng-content select="[vqEnd]"/>
+      @if(iconPosition()==='end'){@if(iconName()){<vq-icon [name]="iconName()" [decorative]="true"/>}@else if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}}
     }
-  </button>`,
+  </ng-template>
+  @if(href()!==undefined){<a class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.data-presentation]="presentation()" [attr.aria-busy]="busy()||null" [attr.aria-label]="ariaLabel()||((iconOnly()||presentation()!=='standard')&&!label()?tooltip()||null:null)"
+    [attr.title]="tooltipMode()==='native'?tooltip()||null:null" [vqTooltip]="tooltipMode()==='custom'?tooltip():''" [vqTooltipDisabled]="tooltipMode()!=='custom'||disabled()||busy()" [vqTooltipPosition]="tooltipPosition()"
+    [style.width]="width()||(block()?'100%':null)" [style.height]="height()||null" [style.--a]="tone()||(danger()?'#b61b36':null)" [attr.href]="disabled()||busy()?null:safeHref()" [attr.target]="safeHref()&&!disabled()&&!busy()?target():null" [attr.rel]="target()==='_blank'?'noopener noreferrer':null" [attr.aria-disabled]="disabled()||busy()||!safeHref()||null" [tabIndex]="disabled()||busy()||!safeHref()?-1:effectiveTabIndex()" (click)="activateLink($event)"><ng-container [ngTemplateOutlet]="body"/></a>}
+  @else{<button class="vq-button" [class]="variant()+' '+shape()" [class.icon-only]="iconOnly()" [attr.data-presentation]="presentation()" [attr.aria-busy]="busy()||null" [attr.aria-label]="ariaLabel()||((iconOnly()||presentation()!=='standard')&&!label()?tooltip()||null:null)"
+    [attr.title]="tooltipMode()==='native'?tooltip()||null:null" [vqTooltip]="tooltipMode()==='custom'?tooltip():''" [vqTooltipDisabled]="tooltipMode()!=='custom'||disabled()||busy()" [vqTooltipPosition]="tooltipPosition()"
+    [style.width]="width()||(block()?'100%':null)" [style.height]="height()||null" [style.--a]="tone()||(danger()?'#b61b36':null)" [type]="type()" [disabled]="disabled()||busy()" [tabIndex]="effectiveTabIndex()" (click)="pressed.emit($event)"><ng-container [ngTemplateOutlet]="body"/></button>}`,
 })
 export class VqButton {
   tabIndex = input(0, { transform: numberAttribute });
@@ -3367,6 +4124,19 @@ export class VqButton {
     return Number.isFinite(value) ? Math.trunc(value) : 0;
   });
   icon = input("");
+  iconName=input('');
+  href=input<string>();
+  target=input<'_self'|'_blank'>('_self');
+  presentation=input<'standard'|'fab'|'mini-fab'>('standard');
+  tooltipMode=input<'custom'|'native'|'off'>('custom');
+  tooltipPosition=input<VqTooltipPosition>('top');
+  readonly safeHref=computed(()=>{
+    const href=this.href();
+    if(!href||href.trim()!==href||/[\u0000-\u0020\u007f\\]/u.test(href)||href.startsWith('//'))return null;
+    if(/^[a-z][a-z\d+.-]*:/iu.test(href)){try{return /^https?:\/\//iu.test(href)&&['http:','https:'].includes(new URL(href).protocol)?href:null;}catch{return null;}}
+    return href;
+  });
+  activateLink(event:MouseEvent){if(this.disabled()||this.busy()||!this.safeHref()){event.preventDefault();event.stopPropagation();return;}this.pressed.emit(event);}
   iconOnly = input(false);
   label = input("");
   tooltip = input("");
@@ -3420,14 +4190,50 @@ export class VqAccordion {
   group = input<string>();
 }
 export type VqTableRow = { id: string } & Record<string, unknown>;
+export interface VqTableDetailContext {$implicit:VqTableRow;row:VqTableRow;}
+const tableDetailIds=new WeakMap<Document,number>();
+function nextTableDetailId(){const doc=inject(DOCUMENT),next=(tableDetailIds.get(doc)??0)+1;tableDetailIds.set(doc,next);return inject(APP_ID)+'-vq-table-detail-'+next;}
 export interface VqTableCellContext { $implicit: VqTableRow; column: string; value: unknown; }
+export interface VqTableColumn {
+  readonly key:string; readonly label?:string; readonly hidden?:boolean;
+  readonly width?:string; readonly sticky?:"start"|"end"; readonly align?:"start"|"center"|"end";
+  readonly sortable?:boolean; readonly searchable?:boolean; readonly rowHeader?:boolean;
+  readonly value?:(row:VqTableRow)=>unknown;
+  readonly compare?:(left:VqTableRow,right:VqTableRow)=>number;
+  readonly cellTemplate?:TemplateRef<VqTableCellContext>;
+}
+export interface VqTableSort { column: string; direction: "ascending" | "descending"; }
+export interface VqTableQuery { filter: string; page: number; pageSize: number; sort: VqTableSort | null; }
+export interface VqTablePageInvalidation { requestedPage: number; validPage: number; }
 
 @Component({
   selector: "vq-table",
   changeDetection: CD.OnPush,
-  styles: [surface],
+  styles: [surface,` .vq-table th[data-sticky=true]{position:sticky;inset-block-start:0;z-index:1;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
+ .vq-table-scroll[data-virtual=true],.vq-table-scroll[data-virtual-columns=true]{overscroll-behavior:contain;overflow-anchor:none}
+ .vq-table-scroll[data-virtual-columns=true] table{border-collapse:separate;border-spacing:0;table-layout:fixed;max-width:none}
+ .vq-table-column-spacer{padding:0!important;border:0!important;line-height:0!important;font-size:0!important}
+ .vq-table-scroll[data-virtual-columns=true] td:not(.vq-table-column-spacer){overflow:hidden;overflow-wrap:anywhere}
+ .vq-table-scroll[data-sticky-columns=true] table{border-collapse:separate;border-spacing:0}
+ .vq-table th button{gap:.25em}
+ .vq-table-sort-glyph{display:inline;padding:0;background:none;color:inherit;border-radius:0;line-height:inherit;font-weight:inherit;flex:none}
+ .vq-table [data-sticky-column]{position:sticky;background:var(--vq-table-sticky-bg,var(--vq-surface,Canvas));z-index:2}
+ .vq-table th[data-sticky-column]{z-index:3;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
+ .vq-table th[data-sticky=true][data-sticky-column]{z-index:4}
+ .vq-table [data-sticky-column=start]{box-shadow:1px 0 0 var(--edge)}.vq-table :dir(rtl)[data-sticky-column=start]{box-shadow:-1px 0 0 var(--edge)}
+ .vq-table [data-sticky-column=end]{box-shadow:-1px 0 0 var(--edge)}.vq-table :dir(rtl)[data-sticky-column=end]{box-shadow:1px 0 0 var(--edge)}
+ .vq-table-expander{border:0;background:transparent;color:inherit;min-height:var(--_vq-target);min-width:var(--_vq-target);cursor:pointer;border-radius:var(--r)} .vq-table-expander:focus-visible{outline:2px solid var(--a);outline-offset:-2px} .vq-table-expander:disabled{opacity:.5;cursor:not-allowed} .vq-table-detail>td{padding:.75rem;background:var(--vq-surface,Canvas);overflow-wrap:anywhere}
+ .vq-table-scroll[data-virtual=true]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
+ .vq-table-scroll[data-virtual=true] table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+ .vq-table-scroll[data-virtual=true] tbody tr[data-virtual-row=true] td{box-sizing:border-box;height:var(--vq-virtual-row-px);padding-block:0;border-block-end:1px solid var(--edge)}
+ .vq-table-scroll[data-virtual=true] .vq-table-cell-clip{max-block-size:calc(var(--vq-virtual-row-px) - 2px);overflow:hidden;display:flex;align-items:center;min-inline-size:0;overflow-wrap:anywhere}
+ .vq-table-scroll[data-virtual=true] td[style*="text-align: end"] .vq-table-cell-clip{justify-content:end}
+ .vq-table-scroll[data-virtual=true] td[style*="text-align: center"] .vq-table-cell-clip{justify-content:center}
+ .vq-table-scroll[data-virtual=true] .vq-table-spacer{padding:0!important;border:0!important;line-height:0!important;font-size:0!important}
+ .vq-table-scroll[data-virtual=true] .vq-row-select{min-height:0;min-block-size:0;height:calc(var(--vq-virtual-row-px) - 2px)}
+ `],
   imports: [forwardRef(() => VqPagination), NgTemplateOutlet],
-  template: `<div class="vq-table">
+  template: `<div class="vq-table" [attr.aria-busy]="loading() || null">
     @if (searchable()) {
       <input
         type="search"
@@ -3435,53 +4241,73 @@ export interface VqTableCellContext { $implicit: VqTableRow; column: string; val
         [attr.aria-label]="searchLabel() || (caption() ? 'Filter ' + caption() : 'Filter rows')"
         [value]="filterText()"
         #q
-        (input)="filterText.set(q.value); page.set(1)"
+        (input)="changeFilter(q.value)"
       />
     }
-    <div class="vq-table-scroll"><table [attr.aria-label]="ariaLabel() || null">
+    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.data-virtual-columns]="virtualColumnsEnabled()" [attr.data-sticky-columns]="hasStickyColumns()" [attr.tabindex]="virtualEnabled()||virtualColumnsEnabled()?0:-1" [attr.aria-label]="virtualColumnsEnabled()?virtualColumnScrollLabel():virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()||virtualColumnsEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null" [attr.aria-colcount]="virtualColumnsEnabled()?columnKeys().length+(selectable()?1:0):null" [style.width.px]="virtualColumnsEnabled()?virtualTableWidth():null">
       @if (caption()) { <caption>{{ caption() }}</caption> }
       <thead>
-        <tr>
-          @for (c of columns(); track c) {
+        <tr [attr.aria-rowindex]="virtualEnabled()?1:null">
+          @if(selectable()){
+            <th scope="col" [attr.aria-colindex]="virtualColumnsEnabled()?1:null" [style.width.px]="virtualColumnsEnabled()?virtualSelectionWidth:null" [attr.data-sticky]="stickyHeader()"><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="selectPageLabel()" [checked]="pageSelected()" [indeterminate]="pageMixed()" [disabled]="loading() || !selectablePage().length" (change)="togglePage($event)" /></label></th>
+          }
+          @if(expansionEnabled()){<th scope="col" [attr.data-sticky]="stickyHeader()">{{detailColumnLabel()}}</th>}
+          @if(virtualColumnsEnabled()&&columnStart()>0){<th aria-hidden="true" role="presentation" class="vq-table-column-spacer" [style.width.px]="columnStart()*safeVirtualColumnWidth()"></th>}
+          @for (c of renderedColumnKeys(); track c) {
             <th
-              scope="col"
+              scope="col" [attr.data-vq-table-column]="c" [attr.aria-colindex]="virtualColumnsEnabled()?logicalColumnIndex(c):null" [attr.data-sticky]="stickyHeader()" [attr.data-sticky-column]="stickySide(c)" [style.width]="virtualColumnsEnabled()?safeVirtualColumnWidth()+'px':columnWidth(c)" [style.min-width]="hasStickyColumns()?columnWidth(c):null" [style.inset-inline-start.px]="stickySide(c)==='start'?stickyOffset(c):null" [style.inset-inline-end.px]="stickySide(c)==='end'?stickyOffset(c):null" [style.text-align]="column(c)?.align||null"
               [attr.aria-sort]="
-                canSort(c) && key() === c ? (desc() ? 'descending' : 'ascending') : null
+                effectiveKey() === c ? (effectiveDesc() ? 'descending' : 'ascending') : null
               "
             >
               @if (canSort(c)) {
-                <button type="button" (click)="sort(c)">{{ headings()[c] ?? c }} {{ key() === c ? (desc() ? "↓" : "↑") : "↕" }}</button>
-              } @else { {{ headings()[c] ?? c }} }
+                <button type="button" [attr.aria-label]="columnLabel(c)" (click)="sort(c)">{{ columnLabel(c) }} <span class="vq-table-sort-glyph" aria-hidden="true">{{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</span></button>
+              } @else { {{ columnLabel(c) }} }
             </th>
           }
+          @if(virtualColumnsEnabled()&&columnEnd()<columnKeys().length){<th aria-hidden="true" role="presentation" class="vq-table-column-spacer" [style.width.px]="(columnKeys().length-columnEnd())*safeVirtualColumnWidth()"></th>}
         </tr>
       </thead>
-      <tbody>
-        @for (row of displayed(); track row.id) {
-          <tr>
-            @for (c of columns(); track c) {
-              <td>@if (cellTemplates()[c]; as cell) {
-                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: row[c] }" />
-              } @else if (cellText(); as format) {<ng-container>{{ format(row[c], row, c) }}</ng-container>} @else {<ng-container>{{ row[c] }}</ng-container>}</td>
+      <tbody #tableBody>
+        @if(virtualEnabled()&&virtualStart()>0){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="virtualStart()*safeVirtualRow()"></td></tr>}
+        @for (row of (columnKeys().length||selectable()||expansionEnabled()?renderedRows():[]); track row.id;let i=$index) {
+          <tr [attr.aria-rowindex]="virtualEnabled()?virtualStart()+i+2:null" [attr.data-virtual-row]="virtualEnabled()?true:null">
+            @if(selectable()){
+              <td [attr.aria-colindex]="virtualColumnsEnabled()?1:null"><label class="vq-row-select"><input type="checkbox" [attr.aria-label]="rowSelectionLabel() + ' ' + row.id" [checked]="selectedSet().has(row.id)" [disabled]="loading() || !canSelectRow(row)" (change)="toggleRow(row,$event)" /></label></td>
             }
+            @if(expansionEnabled()){<td><button type="button" class="vq-table-expander" [attr.data-vq-detail-toggle]="row.id" [disabled]="loading()||!canExpandRow(row)" [attr.aria-label]="(expandedSet().has(row.id)&&canExpandRow(row)?collapseRowLabel():expandRowLabel())+' '+row.id" [attr.aria-expanded]="expandedSet().has(row.id) && canExpandRow(row)" [attr.aria-controls]="expandedSet().has(row.id)&&canExpandRow(row)?detailId(row):null" (click)="toggleDetails(row)">{{expandedSet().has(row.id)&&canExpandRow(row)?'−':'+'}}</button></td>}
+            @if(virtualColumnsEnabled()&&columnStart()>0){<td aria-hidden="true" role="presentation" class="vq-table-column-spacer" [style.width.px]="columnStart()*safeVirtualColumnWidth()"></td>}
+            @for (c of renderedColumnKeys(); track c) {
+              <td [attr.data-vq-table-column]="c" [attr.aria-colindex]="virtualColumnsEnabled()?logicalColumnIndex(c):null" [attr.data-sticky-column]="stickySide(c)" [style.inset-inline-start.px]="stickySide(c)==='start'?stickyOffset(c):null" [style.inset-inline-end.px]="stickySide(c)==='end'?stickyOffset(c):null" [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null"><div [class.vq-table-cell-clip]="virtualEnabled()" [style.display]="virtualEnabled()?null:'contents'">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
+                <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: cellValue(row,c) }" />
+              } @else if (cellText(); as format) {<ng-container>{{ format(cellValue(row,c), row, c) }}</ng-container>} @else {<ng-container>{{ cellValue(row,c) }}</ng-container>}</div></td>
+            }
+            @if(virtualColumnsEnabled()&&columnEnd()<columnKeys().length){<td aria-hidden="true" role="presentation" class="vq-table-column-spacer" [style.width.px]="(columnKeys().length-columnEnd())*safeVirtualColumnWidth()"></td>}
           </tr>
+          @if(expansionEnabled()&&expandedSet().has(row.id)&&canExpandRow(row)){<tr class="vq-table-detail" [attr.data-vq-detail-row]="row.id"><td [attr.colspan]="columnSpan()"><div role="region" [id]="detailId(row)" [attr.aria-label]="rowDetailLabel()+' '+row.id"><ng-container [ngTemplateOutlet]="detailTemplate()!" [ngTemplateOutletContext]="{$implicit:row,row:row}" /></div></td></tr>}
         } @empty {
           <tr>
-            <td [attr.colspan]="columns().length">{{ emptyText() }}</td>
+            <td [attr.colspan]="columnSpan()"><span [attr.role]="!loading()&&errorText()?'alert':null">{{ loading() ? loadingText() : errorText() || (externalPageInvalid() ? pageOutOfRangeText() : !columnKeys().length&&!selectable()&&!expansionEnabled()?noColumnsText():emptyText()) }}</span></td>
           </tr>
         }
+        @if(virtualEnabled()&&virtualEnd()<displayed().length){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="(displayed().length-virtualEnd())*safeVirtualRow()"></td></tr>}
       </tbody>
     </table></div>
+    @if(virtualColumnsRequested()&&(hasStickyColumns()||detailTemplate())){<small role="status">{{virtualColumnConflictText()}}</small>}
+    @if(hasStickyColumns()&&stickyMeasured()&&!stickyActive()){<small role="status">{{stickyOverflowText()}}</small>}
+    @if(detailTemplate()&&virtualEnabled()){<small role="status">{{virtualExpansionText()}}</small>}
+    <small class="vq-table-sort-live" aria-live="polite">{{sortAnnouncement()}}</small>
+    @if(loading()){<small role="status">{{ loadingText() }}</small>}@else if(externalPageInvalid()){<small role="status">{{ pageOutOfRangeText() }}</small>}
     @if (effectivePageSize() > 0) {
       <footer>
-        @if (showRowCount()) { <small>{{ sorted().length }} {{ rowCountLabel() }}</small> }
+        @if (showRowCount()) { <small>{{ rowCount() }} {{ rowCountLabel() }}</small> }
         <vq-pagination
           [pages]="pageCount()"
           [page]="activePage()"
-          (pageChange)="page.set($event)"
+          (pageChange)="changePage($event)"
           [pageSize]="effectivePageSize()"
           [pageSizes]="pageSizes()"
-          (pageSizeChange)="pageSize.set($event); page.set(1)"
+          (pageSizeChange)="changePageSize($event)"
         />
       </footer>
     }
@@ -3497,7 +4323,64 @@ export class VqTable {
   sortableColumns = input<readonly string[]>();
   cellText = input<(value: unknown, row: VqTableRow, column: string) => string>();
   cellTemplates = input<Readonly<Record<string, TemplateRef<VqTableCellContext>>>>({});
-  sortChanged = output<{ column: string; direction: "ascending" | "descending" }>();
+  sortChanged = output<VqTableSort>();
+  sortAnnouncement=signal("");
+  /** External mode renders the already-paged caller rows in their supplied order. */
+  dataMode = input<"local" | "external">("local");
+  totalRows = input<number>();
+  loading = input(false);
+  loadingText = input("Loading rows…");
+  /** Error never presents stale rows as current; loading retains rows by default for compatibility. */
+  errorText=input('');
+  keepRowsWhileLoading=input(true);
+  detailTemplate=input<TemplateRef<VqTableDetailContext>>();
+  expandedIds=model<string[]>([]);
+  rowExpandable=input<(row:VqTableRow)=>boolean>();
+  expandRowLabel=input('Expand row');collapseRowLabel=input('Collapse row');rowDetailLabel=input('Details for row');detailColumnLabel=input('Details');
+  virtualExpansionText=input('Row details are unavailable with fixed-height virtual rows. Disable virtualization to expand rows.');
+  expansionEnabled=computed(()=>!!this.detailTemplate()&&!this.virtualEnabled());expandedSet=computed(()=>new Set(this.expandedIds()));
+  private detailPrefix=nextTableDetailId();
+  detailId(row:VqTableRow){return this.detailPrefix+'-'+domKey(row.id);}
+  canExpandRow(row:VqTableRow){return this.rowExpandable()?.(row)??true;}
+  toggleDetails(row:VqTableRow){if(!this.expansionEnabled()||this.loading()||!this.canExpandRow(row))return;const keys=new Set(this.expandedIds());if(keys.has(row.id))keys.delete(row.id);else keys.add(row.id);this.expandedIds.set([...keys]);}
+  /** Optional inputs make the displayed sort state caller-controlled. */
+  sortColumn = input<string>();
+  sortDirection = input<"ascending" | "descending">();
+  queryChanged = output<VqTableQuery>();
+  pageInvalidated = output<VqTablePageInvalidation>();
+  pageOutOfRangeText = input("This page is no longer available. Choose a valid page.");
+  selectable = input(false);
+  selectedIds = model<string[]>([]);
+  rowSelectable = input<(row: VqTableRow) => boolean>();
+  rowSelectionLabel = input("Select row");
+  selectPageLabel = input("Select rows on this page");
+  selectedSet = computed(() => new Set(this.selectedIds()));
+  selectablePage = computed(() => this.displayed().filter(row => this.canSelectRow(row)));
+  pageSelected = computed(() => this.selectablePage().length > 0 && this.selectablePage().every(row => this.selectedSet().has(row.id)));
+  pageMixed = computed(() => !this.pageSelected() && this.selectablePage().some(row => this.selectedSet().has(row.id)));
+  canSelectRow(row: VqTableRow): boolean { return this.rowSelectable()?.(row) ?? true; }
+  toggleRow(row: VqTableRow, event: Event) {
+    const control = event.target as HTMLInputElement;
+    if (!this.selectable() || this.loading() || !this.canSelectRow(row)) {
+      control.checked = this.selectedSet().has(row.id); return;
+    }
+    const keys = new Set(this.selectedIds());
+    if (control.checked) keys.add(row.id); else keys.delete(row.id);
+    this.selectedIds.set([...keys]);
+    control.checked = this.selectedSet().has(row.id);
+  }
+  togglePage(event: Event) {
+    const control = event.target as HTMLInputElement;
+    if (this.selectable() && !this.loading()) {
+      const keys = new Set(this.selectedIds());
+      for (const row of this.selectablePage()) {
+        if (control.checked) keys.add(row.id); else keys.delete(row.id);
+      }
+      this.selectedIds.set([...keys]);
+    }
+    control.checked = this.pageSelected();
+    control.indeterminate = this.pageMixed();
+  }
   showRowCount = input(true);
   rowCountLabel = input("rows");
   ariaLabel = input("");
@@ -3508,45 +4391,184 @@ export class VqTable {
   effectivePageSize = computed(() =>
     Number.isFinite(this.pageSize()) ? Math.max(0, Math.floor(this.pageSize())) : 0,
   );
+  rowCount = computed(() => {
+    if (this.dataMode() === "local") return this.sorted().length;
+    const count = this.totalRows();
+    return count !== undefined && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : this.rows().length;
+  });
   pageCount = computed(() =>
     this.effectivePageSize() > 0
-      ? Math.max(1, Math.ceil(this.sorted().length / this.effectivePageSize()))
+      ? Math.max(1, Math.ceil(this.rowCount() / this.effectivePageSize()))
       : 1,
   );
   activePage = computed(() =>
     Number.isFinite(this.page()) ? Math.max(1, Math.min(this.pageCount(), Math.floor(this.page()))) : 1,
   );
+  externalPageInvalid = computed(() => this.dataMode() === "external" &&
+    this.effectivePageSize() > 0 && !Object.is(this.page(), this.activePage()));
+  private invalidationKey: string | null = null;
+  // Inputs remain caller-owned. Notify only once per invalid request/valid
+  // target pair after loading settles; never synthesize another query event.
+  private readonly observeExternalPage = effect(() => {
+    if (!this.externalPageInvalid()) { this.invalidationKey = null; return; }
+    if (this.loading()) return;
+    const requestedPage = this.page(), validPage = this.activePage();
+    const key = String(requestedPage) + ":" + validPage;
+    if (this.invalidationKey === key) return;
+    this.invalidationKey = key;
+    untracked(() => this.pageInvalidated.emit({ requestedPage, validPage }));
+  });
   displayed = computed(() => {
+    if(this.errorText()||(this.loading()&&!this.keepRowsWhileLoading()))return [];
+    if (this.dataMode() === "external") return this.externalPageInvalid() ? [] : this.rows();
     const n = this.effectivePageSize(),
       i = (this.activePage() - 1) * n;
     return n > 0 ? this.sorted().slice(i, i + n) : this.sorted();
   });
   caption = input("");
-  columns = input.required<readonly string[]>();
+  columns = input<readonly string[]>([]);
+  columnDefinitions=input<readonly VqTableColumn[]>([]);
+  noColumnsText=input("No visible columns");
+  columnSpan=computed(()=>Math.max(1,this.renderedColumnKeys().length+(this.virtualColumnsEnabled()&&this.columnStart()>0?1:0)+(this.virtualColumnsEnabled()&&this.columnEnd()<this.columnKeys().length?1:0)+(this.selectable()?1:0)+(this.expansionEnabled()?1:0)));
+  stickyHeader=input(false);
+  stickyOverflowText=input('Pinned columns do not fit this viewport; scroll to view all columns.');
+  hasStickyColumns=computed(()=>this.visibleColumns().some(c=>c.sticky==='start'||c.sticky==='end'));
+  stickyActive=signal(false);stickyMeasured=signal(false);private stickyPositions=signal<ReadonlyMap<string,number>>(new Map());private stickyObserver?:ResizeObserver;private stickyObserved:HTMLElement[]=[];
+  stickySide(key:string){const side=this.column(key)?.sticky;return this.stickyActive()&&(side==='start'||side==='end')?side:null;}
+  stickyOffset(key:string){return this.stickyPositions().get(key)??0;}
+  private measureSticky(){const scroll=this.tableScroll()?.nativeElement;if(!scroll||!this.hasStickyColumns())return;const headers=[...scroll.querySelectorAll<HTMLElement>('th[data-vq-table-column]')];const pinned=headers.filter(h=>{const side=this.column(h.getAttribute('data-vq-table-column')!)?.sticky;return side==='start'||side==='end'});const widths=new Map(pinned.map(h=>[h.getAttribute('data-vq-table-column')!,h.getBoundingClientRect().width]));if(!scroll.clientWidth||pinned.some(h=>!h.getBoundingClientRect().width))return;const offsets=new Map<string,number>();let start=0,end=0;for(const h of pinned){const k=h.getAttribute('data-vq-table-column')!;if(this.column(k)?.sticky==='start'){offsets.set(k,start);start+=widths.get(k)!;}}for(const h of [...pinned].reverse()){const k=h.getAttribute('data-vq-table-column')!;if(this.column(k)?.sticky==='end'){offsets.set(k,end);end+=widths.get(k)!;}}
+    this.stickyMeasured.set(true);this.stickyActive.set(start+end+1<scroll.clientWidth);const prev=this.stickyPositions();if(prev.size!==offsets.size||[...offsets].some(([k,v])=>prev.get(k)!==v))this.stickyPositions.set(offsets);
+    const targets:HTMLElement[]=[scroll,...headers];if(targets.length!==this.stickyObserved.length||targets.some((el,i)=>el!==this.stickyObserved[i])){this.stickyObserver?.disconnect();this.stickyObserved=targets;const Observer=scroll.ownerDocument.defaultView?.ResizeObserver;if(Observer){this.stickyObserver=new Observer(()=>this.measureSticky());for(const target of targets)this.stickyObserver.observe(target);}}
+  }
+  /** Fixed-width column virtualization. A separate explicit mode, incompatible with pinned or detail-template columns. */
+  virtualColumnWidth=input(0);virtualColumnOverscan=input(2);virtualColumnScrollLabel=input('Scroll table rows and columns');
+  virtualColumnConflictText=input('Fixed-width virtual columns cannot be combined with pinned columns or row details. Disable them to virtualize columns.');
+  virtualColumnsRequested=computed(()=>Number.isFinite(this.virtualColumnWidth())&&this.virtualColumnWidth()>0);
+  virtualColumnsEnabled=computed(()=>this.virtualColumnsRequested()&&this.columnKeys().length>0&&!this.hasStickyColumns()&&!this.detailTemplate());
+  safeVirtualColumnWidth=computed(()=>Math.max(48,Math.min(800,Math.round(Number.isFinite(this.virtualColumnWidth())?this.virtualColumnWidth():120))));
+  private safeColumnOverscan=computed(()=>Math.max(1,Math.min(10,Math.round(Number.isFinite(this.virtualColumnOverscan())?this.virtualColumnOverscan():2))));
+  readonly virtualSelectionWidth=64;
+  private columnLeft=signal(0);private columnClient=signal(360);private columnObserver?:ResizeObserver;private columnObserved?:HTMLElement;
+  readonly columnStart=computed(()=>this.virtualColumnsEnabled()?Math.max(0,Math.min(this.columnKeys().length-1,Math.floor(this.columnLeft()/this.safeVirtualColumnWidth())-this.safeColumnOverscan())):0);
+  readonly columnEnd=computed(()=>this.virtualColumnsEnabled()?Math.min(this.columnKeys().length,Math.ceil((this.columnLeft()+this.columnClient())/this.safeVirtualColumnWidth())+this.safeColumnOverscan()):this.columnKeys().length);
+  readonly renderedColumnKeys=computed(()=>this.virtualColumnsEnabled()?this.columnKeys().slice(this.columnStart(),this.columnEnd()):this.columnKeys());
+  private columnIndex=computed(()=>new Map(this.columnKeys().map((key,i)=>[key,i])));
+  logicalColumnIndex(key:string){return (this.columnIndex().get(key)??0)+1+(this.selectable()?1:0);}
+  virtualTableWidth=computed(()=>this.columnKeys().length*this.safeVirtualColumnWidth()+(this.selectable()?this.virtualSelectionWidth:0));
+  private measureColumnWindow(){if(!this.virtualColumnsEnabled())return;const scroll=this.tableScroll()?.nativeElement,table=scroll?.querySelector('table');if(!scroll||!table)return;const frame=scroll.getBoundingClientRect(),rect=table.getBoundingClientRect(),rtl=scroll.ownerDocument.defaultView?.getComputedStyle(scroll).direction==='rtl';const width=scroll.clientWidth;if(width<=0)return;
+    const offset=Math.max(0,Math.min(this.columnKeys().length*this.safeVirtualColumnWidth()-1,(rtl?rect.right-frame.right:frame.left-rect.left)-(this.selectable()?this.virtualSelectionWidth:0)));const start=Math.max(0,Math.floor(offset/this.safeVirtualColumnWidth())-this.safeColumnOverscan()),end=Math.min(this.columnKeys().length,Math.ceil((offset+width)/this.safeVirtualColumnWidth())+this.safeColumnOverscan());
+    const focused=scroll.ownerDocument.activeElement?.closest('[data-vq-table-column]');const index=focused?this.columnIndex().get(focused.getAttribute('data-vq-table-column')!):undefined;if(focused&&scroll.contains(focused)&&index!==undefined&&(index<start||index>=end))scroll.focus({preventScroll:true});
+    this.columnLeft.set(offset);this.columnClient.set(width);if(this.columnObserved!==scroll){this.columnObserver?.disconnect();this.columnObserved=scroll;const Observer=scroll.ownerDocument.defaultView?.ResizeObserver;if(Observer){this.columnObserver=new Observer(()=>this.measureColumnWindow());this.columnObserver.observe(scroll);}}
+  }
+  /** Fixed-row virtualization is opt-in; custom templates must fit the declared row height. */
+  virtualRowHeight=input(0);
+  virtualViewportHeight=input(360);
+  virtualOverscan=input(3);
+  virtualScrollLabel=input("Scroll table rows");
+  private tableScroll=viewChild<ElementRef<HTMLDivElement>>("tableScroll");
+  private tableBody=viewChild<ElementRef<HTMLTableSectionElement>>("tableBody");
+  private virtualTop=signal(0);
+  private virtualOwnsFocus=false;private virtualLastFocus:HTMLElement|null=null;private detailFocusKey:string|null=null;
+  virtualFocusIn(event:FocusEvent){this.virtualOwnsFocus=true;this.virtualLastFocus=event.target as HTMLElement;this.detailFocusKey=this.virtualLastFocus.closest('[data-vq-detail-row]')?.getAttribute('data-vq-detail-row')??null;}
+  virtualFocusOut(event:FocusEvent){const scroll=this.tableScroll()?.nativeElement,target=event.relatedTarget;if(target instanceof Node&&!scroll?.contains(target))this.virtualOwnsFocus=false;}
+  readonly virtualEnabled=computed(()=>Number.isFinite(this.virtualRowHeight())&&this.virtualRowHeight()>0&&!!(this.columnKeys().length||this.selectable()));
+  readonly safeVirtualRow=computed(()=>Math.max(48,Math.min(200,Math.round(Number.isFinite(this.virtualRowHeight())?this.virtualRowHeight():48))));
+  readonly safeVirtualHeight=computed(()=>Math.max(120,Math.min(1200,Math.round(Number.isFinite(this.virtualViewportHeight())?this.virtualViewportHeight():360))));
+  readonly safeOverscan=computed(()=>Math.max(1,Math.min(12,Math.round(Number.isFinite(this.virtualOverscan())?this.virtualOverscan():3))));
+  readonly virtualStart=computed(()=>this.virtualEnabled()?Math.max(0,Math.min(this.displayed().length-1,Math.floor(this.virtualTop()/this.safeVirtualRow())-this.safeOverscan())):0);
+  readonly virtualEnd=computed(()=>this.virtualEnabled()?Math.min(this.displayed().length,Math.max(0,Math.ceil((this.virtualTop()+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan())):this.displayed().length);
+  readonly renderedRows=computed(()=>this.virtualEnabled()?this.displayed().slice(this.virtualStart(),this.virtualEnd()):this.displayed());
+  onVirtualScroll(){
+    this.measureColumnWindow();if(!this.virtualEnabled())return;const scroll=this.tableScroll()?.nativeElement,body=this.tableBody()?.nativeElement;
+    if(scroll&&body){
+      const top=Math.max(0,scroll.getBoundingClientRect().top+scroll.clientTop-body.getBoundingClientRect().top);
+      const focused=scroll.ownerDocument.activeElement?.closest('tr[data-virtual-row=true]'),index=Number(focused?.getAttribute('aria-rowindex')??0)-2;
+      const start=Math.max(0,Math.floor(top/this.safeVirtualRow())-this.safeOverscan()),end=Math.min(this.displayed().length,Math.ceil((top+this.safeVirtualHeight())/this.safeVirtualRow())+this.safeOverscan());
+      if(focused&&body.contains(focused)&&(index<start||index>=end))scroll.focus({preventScroll:true});
+      this.virtualTop.set(top);
+    }
+  }
+  constructor(){
+    inject(DestroyRef).onDestroy(()=>{this.stickyObserver?.disconnect();this.columnObserver?.disconnect();});
+    afterRenderEffect(()=>{this.columnKeys();this.renderedColumnKeys();const enabled=this.virtualColumnsEnabled();const scroll=this.tableScroll()?.nativeElement;if(!scroll)return;untracked(()=>{if(enabled){this.measureColumnWindow();if(this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body)scroll.focus({preventScroll:true});}else{this.columnObserver?.disconnect();this.columnObserved=undefined;this.columnLeft.set(0);}});});
+    afterRenderEffect(()=>{this.visibleColumns();this.renderedRows();this.tableScroll();const enabled=this.hasStickyColumns();untracked(()=>{if(enabled)this.measureSticky();else{this.stickyObserver?.disconnect();this.stickyObserved=[];this.stickyMeasured.set(false);this.stickyActive.set(false);}});});
+    afterRenderEffect(()=>{
+      const page=this.activePage(),filter=this.filterText(),sort=this.effectiveKey(),descending=this.effectiveDesc(),rows=this.displayed(),enabled=this.virtualEnabled();this.renderedRows();
+      this.expandedIds();this.expansionEnabled();const scroll=this.tableScroll()?.nativeElement;if(!scroll)return;
+      if(!enabled){untracked(()=>{if(this.detailFocusKey&&this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body){const target=[...scroll.querySelectorAll<HTMLElement>('[data-vq-detail-toggle]')].find(e=>e.getAttribute('data-vq-detail-toggle')===this.detailFocusKey);(target??scroll).focus({preventScroll:true});}});return;}
+      untracked(()=>{const signature=JSON.stringify([page,filter,sort,descending]);if(this.virtualSignature!==signature){this.virtualSignature=signature;scroll.scrollTop=0;this.virtualTop.set(0);}else if(this.virtualTop()>rows.length*this.safeVirtualRow()){scroll.scrollTop=0;this.virtualTop.set(0);}else this.onVirtualScroll();if(this.virtualOwnsFocus&&this.virtualLastFocus&&!this.virtualLastFocus.isConnected&&scroll.ownerDocument.activeElement===scroll.ownerDocument.body)scroll.focus({preventScroll:true});});
+    });
+  }
+  private virtualSignature="";
+
+  maxHeight=input("",{transform:optionalWidth});
+  readonly visibleColumns=computed(()=>{
+    const seen=new Set<string>(),definitions=this.columnDefinitions();
+    const source=definitions.length?definitions:this.columns().map(key=>({key} as VqTableColumn));
+    return source.filter(c=>!!c.key&&!seen.has(c.key)&&!!seen.add(c.key)&&!c.hidden);
+  });
+  readonly columnKeys=computed(()=>this.visibleColumns().map(c=>c.key));
+  readonly columnMap=computed(()=>new Map(this.visibleColumns().map(c=>[c.key,c])));
+  column(key:string){return this.columnMap().get(key);}
+  columnLabel(key:string){return this.column(key)?.label??this.headings()[key]??key;}
+  columnWidth(key:string){return cssWidth(this.column(key)?.width)??null;}
+  cellValue(row:VqTableRow,key:string){const accessor=this.column(key)?.value;return accessor?accessor(row):row[key];}
   rows = input.required<readonly VqTableRow[]>();
   key = linkedSignal<readonly string[], string>({
-    source: () => this.columns(),
+    source: () => this.columnKeys(),
     computation: (columns, previous) =>
       columns.includes(previous?.value ?? "") ? (previous?.value ?? "") : "",
   });
   desc = signal(false);
+  effectiveKey = computed(() => {
+    const key = this.sortColumn() ?? this.key();
+    return this.columnKeys().includes(key) && this.canSort(key) ? key : "";
+  });
+  effectiveDesc = computed(() => this.sortDirection() === undefined ? this.desc() : this.sortDirection() === "descending");
+  private emitQuery(sort?: VqTableSort | null) {
+    this.queryChanged.emit({
+      filter: this.filterText(),
+      page: this.activePage(),
+      pageSize: this.effectivePageSize(),
+      sort: sort === undefined ? (this.effectiveKey() ? {column:this.effectiveKey(),direction:this.effectiveDesc()?"descending":"ascending"} : null) : sort,
+    });
+  }
+  changeFilter(value: string) {
+    this.filterText.set(value);
+    this.page.set(1);
+    this.emitQuery();
+  }
+  changePage(value: number) {
+    this.page.set(value);
+    this.emitQuery();
+  }
+  changePageSize(value: number) {
+    this.pageSize.set(value); this.page.set(1); this.emitQuery();
+  }
   canSort(c: string): boolean {
-    return this.sortable() && (this.sortableColumns()?.includes(c) ?? true);
+    return this.sortable() && this.column(c)?.sortable!==false && (this.sortableColumns()?.includes(c) ?? true);
   }
   sort(c: string) {
-    if (!this.canSort(c) || !this.columns().includes(c)) return;
-    this.desc.set(this.key() === c && !this.desc());
+    if (!this.canSort(c) || !this.columnKeys().includes(c)) return;
+    const next = nextVqSort(this.effectiveKey()?{column:this.effectiveKey(),direction:this.effectiveDesc()?"descending":"ascending"}:null,c,"ascending",true)!;
+    const descending=next.direction==="descending";
+    this.desc.set(descending);
     this.key.set(c);
-    this.sortChanged.emit({ column: c, direction: this.desc() ? "descending" : "ascending" });
+    const sort: VqTableSort = { column: c, direction: descending ? "descending" : "ascending" };
+    if(this.dataMode() === "external") this.page.set(1);
+    this.sortChanged.emit(sort);
+    this.sortAnnouncement.set(this.columnLabel(c)+", "+sort.direction);
+    this.emitQuery(sort);
   }
   sorted = computed(() => {
-    const k = this.key(),
-      dir = this.desc() ? -1 : 1;
+    if (this.dataMode() === "external") return this.rows();
+    const k = this.effectiveKey(),
+      dir = this.effectiveDesc() ? -1 : 1;
     const q = this.searchable() ? this.filterText().toLowerCase().trim() : "";
     const data = q
       ? this.rows().filter((r) =>
-          this.columns().some((c) =>
-            String(r[c] ?? "")
+          this.columnKeys().some((c) =>
+            this.column(c)?.searchable!==false&&String(this.cellValue(r,c) ?? "")
               .toLowerCase()
               .includes(q),
           ),
@@ -3558,9 +4580,11 @@ export class VqTable {
     // the column type from all rows, not the current filter, so switching the
     // search text cannot change the comparator. Mixed-type columns retain
     // their natural-text ordering.
-    const numeric = this.rows().every((r) => r[k] == null || (typeof r[k] === "number" && Number.isFinite(r[k])));
+    const spec=this.column(k),compare=spec?.compare;
+    const numeric = this.rows().every((r) => {const v=this.cellValue(r,k);return v==null||(typeof v==="number"&&Number.isFinite(v));});
     return [...data].sort((a, b) => {
-      const left = a[k], right = b[k];
+      if(compare){const n=compare(a,b);return Number.isFinite(n)?dir*n:0;}
+      const left = this.cellValue(a,k), right = this.cellValue(b,k);
       if (numeric) {
         // Match the empty-string ordering used for nullish cells on text columns.
         const order = left == null ? (right == null ? 0 : -1) : right == null ? 1 : Number(left) - Number(right);
@@ -3574,24 +4598,26 @@ export class VqTable {
   selector: "vq-dialog",
   changeDetection: CD.OnPush,
   styles: [surface],
-  template: `<button
+  template: `@if(showTrigger()){<button
       type="button"
       class="vq-launch"
-      [disabled]="disabled()"
+      [disabled]="disabled() || pending()"
       [attr.aria-label]="triggerAriaLabel() || null"
-      (click)="box.showModal(); opened.emit()"
+      aria-haspopup="dialog" [attr.aria-expanded]="visible()"
+      (click)="layer.show()"
     >
       @if (triggerIcon()) { <b class="vq-icon" aria-hidden="true">{{ triggerIcon() }}</b> }
       {{ trigger() }}<ng-content select="[vqTrigger]" />
-    </button>
+    </button>}
     <dialog
       #box
       class="vq-dialog"
       [style.--vq-dialog-width]="width() || null"
       [attr.aria-label]="ariaLabel() || title() || 'Dialog'"
-      (close)="closed.emit()"
-      (cancel)="escapeCloses() ? null : $event.preventDefault()"
-      (click)="backdrop($event, box)"
+      [attr.aria-busy]="pending() || null"
+      (submit)="layer.submit($event,box)" (close)="layer.nativeClosed(box)"
+      (cancel)="layer.cancel($event)"
+      (pointerdown)="layer.rememberBackdrop($event,box)" (click)="backdrop($event, box)"
     >
       <header>
         @if (title()) { <h3>{{ title() }}</h3> }
@@ -3601,26 +4627,26 @@ export class VqTable {
             type="button"
             class="quiet"
             [attr.aria-label]="closeLabel()"
-            (click)="box.close()"
+            [disabled]="pending()" (click)="layer.requestClose()"
           >
             {{ closeIcon() }}
           </button>
         }
       </header>
-      <section class="vq-body"><ng-content /></section>
+      <section class="vq-body"><ng-content />@if(pending()){<p role="status">{{pendingLabel()}}</p>}</section>
       @if (showFooter()) { <footer>
         <ng-content select="[vqFooter]" /><button
           type="button"
           [class.quiet]="!!confirmLabel()"
-          (click)="box.close()"
+          [disabled]="pending()" (click)="layer.requestClose()"
         >
           {{ closeLabel() }}
         </button>
         @if (confirmLabel()) {
           <button
             type="button"
-            [disabled]="confirmDisabled()"
-            (click)="confirmed.emit(); box.close()"
+            [disabled]="confirmDisabled() || pending()"
+            (click)="confirm()"
           >
             {{ confirmLabel() }}
           </button>
@@ -3636,17 +4662,7 @@ export class VqDialog {
   confirmLabel = input("");
   confirmDisabled = input(false);
   confirmed = output<void>();
-  backdrop(e: MouseEvent, box: HTMLDialogElement) {
-    if (!this.backdropCloses() || e.target !== box) return;
-    const r = box.getBoundingClientRect();
-    if (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    )
-      box.close();
-  }
+  backdrop(e: MouseEvent, box: HTMLDialogElement) { this.layer.backdrop(e,box); }
 
   title = input("");
   ariaLabel = input("");
@@ -3659,6 +4675,19 @@ export class VqDialog {
   opened = output<void>();
   trigger = input("Open dialog");
   closed = output<void>();
+  visible = model(false);
+  showTrigger = input(true);
+  pending = input(false);
+  pendingLabel = input('Working…');
+  closeOnConfirm = input(true);
+  private readonly boxRef = viewChild<ElementRef<HTMLDialogElement>>('box');
+  readonly layer = new ModalLayer(this.boxRef,this);
+  confirm() {
+    if(!this.visible() || this.pending() || this.confirmDisabled()) return;
+    if(this.closeOnConfirm()) this.layer.requestClose();
+    else this.layer.focusPanel();
+    this.confirmed.emit();
+  }
 }
 /** A compact mutually-exclusive choice group with native radio semantics. */
 @Component({
@@ -3682,8 +4711,8 @@ export class VqDialog {
   `],
   template:`<fieldset #group [attr.aria-label]="accessibleName()"
       [attr.aria-labelledby]="ariaLabelledBy() || null" (focusout)="leave($event,group)">
-      @if(label()){<legend>{{label()}}</legend>}
-      <div class="vq-segments" [class]="controlClass()" role="radiogroup" [attr.aria-label]="accessibleName() || 'Options'"
+      @if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
+      <div class="vq-inline-feedback"><div class="vq-segments" [class]="controlClass()" role="radiogroup" [attr.aria-label]="accessibleName() || 'Options'"
         [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds()"
         [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || null"
         [attr.aria-busy]="fieldPending() || null" [attr.data-full]="fullWidth()">
@@ -3694,7 +4723,7 @@ export class VqDialog {
             (click)="preventReadonly($event)" (keydown)="preventReadonlyKey($event)" (change)="choose(item.id,group)"/>
             <span>{{item.label}}</span></label>
         }
-      </div>
+      </div>${fieldAffixes}</div>
     </fieldset>${fieldMessages}`
 })
 export class VqSegmented extends VqControl<string> implements FormValueControl<string>{
@@ -3711,7 +4740,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
 /** Free-form tag entry, unlike MultiSelect's constrained option list. */
 @Component({
   selector:'vq-chips',
-  imports:[VqTooltipDirective],
+  imports:[VqTooltipDirective,VqIcon,PickerPanelOverlay],
   changeDetection:CD.OnPush,
   providers:[
     {provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqChips)},
@@ -3726,29 +4755,32 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
     .vq-tag-field input{flex:1 0 6em;width:0;max-width:100%;min-width:0;border:0;margin:0;background:transparent;padding:4px;min-height:var(--_vq-target);outline:none;box-shadow:none}
     .vq-tag-field button{flex:none;border:0;border-radius:5px;padding:0 .3em;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:var(--_vq-target);min-height:var(--_vq-target)}
     .vq-tag-field button:hover{background:var(--wash)}
+    .vq-chip-suggestions .vq-option{min-height:var(--_vq-target);display:flex;align-items:center;overflow-wrap:anywhere;cursor:pointer}.vq-chip-suggestions .vq-option[aria-selected=true]{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px;background:var(--wash)}
   `],
   template:`<div #group (focusout)="leave($event,group)">
-      @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}</label>}
-      <div class="vq-tag-field" [class]="controlClass()">
+      @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+      <div class="vq-tag-field" #anchor [class]="controlClass()">
         <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
           <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
-            <button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
+            @if(editable()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !!draft().trim() || editing()!==null" [attr.aria-label]="editLabel()+' '+tag" (click)="editTag($index,entry)"><vq-icon name="edit" [decorative]="true"/></button>}<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || editing()!==null" [attr.aria-label]="removeLabel()+' '+tag" (click)="remove($index,entry)">×</button>
           }</li>
         }
         </ul>
-        <input #entry type="text" [attr.id]="feedbackId('tag-input')" [value]="draft()" [placeholder]="placeholder()"
+        <input #entry type="text" [attr.role]="suggestions().length?'combobox':null" [attr.aria-autocomplete]="suggestions().length?'list':null" [attr.aria-expanded]="suggestions().length?suggestionsExpanded():null" [attr.aria-controls]="suggestionsExpanded()?feedbackId('chip-suggestions'):null" [attr.aria-activedescendant]="activeSuggestionId()" [attr.id]="feedbackId('tag-input')" [value]="draft()" [placeholder]="placeholder()"
           [disabled]="off()" [readOnly]="isReadonly()" [attr.aria-label]="accessibleName() || placeholder() || 'Add tag'"
           [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds(draftError() ? feedbackId('tag-error') : null)"
           [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
-          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)"
+          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (focus)="openSuggestions()" (blur)="closeSuggestions()" (input)="edited(entry.value)" (paste)="paste($event,entry)"
           (keydown)="key($event,entry)"/>
-        @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="addLabel()" (click)="add(entry)">+</button>}
-      </div>
+        @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="editing()!==null ? saveLabel() : addLabel()" (click)="add(entry)">@if(editing()!==null){<vq-icon name="check" [decorative]="true"/>}@else{+}</button>@if(editing()!==null){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="cancelEditLabel()" (click)="cancelEdit(entry)">×</button>}}
+      ${fieldAffixes}</div>
+      @if(suggestionsExpanded()){<div class="vq-panel vq-chip-suggestions" [vqPanelAnchor]="anchor"><div class="vq-list" role="listbox" [attr.id]="feedbackId('chip-suggestions')" [attr.aria-label]="suggestionsLabel()">@for(item of matchingSuggestions();track item;let i=$index){<div role="option" class="vq-option" [attr.id]="feedbackId('chip-suggestion-'+i)" [attr.aria-selected]="activeSuggestion()===item" (pointerdown)="$event.preventDefault()" (mousedown)="$event.preventDefault()" (click)="pickSuggestion(item,entry)">{{item}}</div>}</div></div>}
       @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
     </div>${fieldMessages}`
 })
 export class VqChips extends VqControl<string[]> implements FormValueControl<string[]>{
+  override fieldFeedbackError(): string { return this.displayError() || this.draftError(); }
   value=model<string[]>([]);
   placeholder=input('Add a tag');
   tagsLabel=input('Tags');
@@ -3760,24 +4792,57 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   maxTags=input<number|undefined>();
   maxTagLength=input<number|undefined>();
   separator=input(',');
+  /** Opt-in atomic paste/split; default free-form tag behavior is unchanged. */
+  pasteTokens=input(false);
+  pasteSeparators=input<readonly string[]>([',','\n']);
+  editable=input(false);
+  /** Caller-owned suggestions only; free-form tags remain supported. */
+  suggestions=input<readonly string[]>([]);
+  suggestionsLabel=input('Tag suggestions');
+  suggestionsMinChars=input(1);
+  suggestionsLimit=input(8);
+  private suggestionOpen=signal(false);
+  activeSuggestion=signal<string|null>(null);
+  matchingSuggestions=computed(()=>{const raw=this.draft().trim(),tokens=this.tokens(raw),query=raw.toLocaleLowerCase(),limit=Number.isFinite(this.suggestionsLimit())?Math.max(1,Math.min(100,Math.floor(this.suggestionsLimit()))):8,min=Number.isFinite(this.suggestionsMinChars())?Math.max(0,Math.floor(this.suggestionsMinChars())):1;
+    if(raw.length<min||tokens.length>1||this.blocked())return [];const edit=this.editing(),existing=new Set((this.current()??[]).filter((_,i)=>i!==edit?.index));
+    if(!edit&&Number.isFinite(this.maxTags())&&existing.size>=this.maxTags()!)return [];
+    return [...new Set(this.suggestions().filter(s=>typeof s==='string').map(s=>s.trim()))].filter(s=>s&&this.tokens(s).length===1&&this.tokens(s)[0]===s&&!existing.has(s)&&s.toLocaleLowerCase().includes(query)&&(!Number.isFinite(this.maxTagLength())||s.length<=this.maxTagLength()!)).slice(0,limit);});
+  suggestionsExpanded=computed(()=>this.suggestionOpen()&&!this.blocked()&&this.matchingSuggestions().length>0);
+  activeSuggestionId=computed(()=>{if(!this.suggestionsExpanded())return null;const i=this.matchingSuggestions().indexOf(this.activeSuggestion()??'');return i<0?null:this.feedbackId('chip-suggestion-'+i);});
+  openSuggestions(){if(!this.blocked())this.suggestionOpen.set(true);}
+  closeSuggestions(){this.suggestionOpen.set(false);this.activeSuggestion.set(null);}
+  pickSuggestion(value:string,entry:HTMLInputElement){if(this.blocked()||!this.suggestionsExpanded()||!this.matchingSuggestions().includes(value))return;this.edited(value);entry.value=value;this.add(entry);this.closeSuggestions();}
+
+  editLabel=input('Edit tag');saveLabel=input('Save tag');cancelEditLabel=input('Cancel edit');
+  editConflictMessage=input('This tag changed while editing. Cancel and try again.');
+  editSingleMessage=input('Edit one tag at a time.');
+  rejectedMessage=input('The application did not accept this change.');
+  editing=signal<{index:number;original:string}|null>(null);
+  private ownerRejected=signal(false);
+  private readonly separators=computed(()=>{const raw=[...this.pasteSeparators(),this.separator(),','];return [...new Set(raw.filter(x=>typeof x==='string'&&x.length>0))].sort((a,b)=>b.length-a.length);});
+  private tokens(value:string):string[]{if(!this.pasteTokens())return value.trim()?[value.trim()]:[];const separators=this.separators();if(!separators.length)return value.trim()?[value.trim()]:[];const escaped=separators.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));return value.split(new RegExp(escaped.join('|'),'g')).map(s=>s.trim()).filter(Boolean);}
+  protected override committedValuesEqual(before:string[],after:string[]){const a=before??[],b=after??[];return a.length===b.length&&a.every((v,i)=>v===b[i]);}
   draft=signal('');
   private draftRejected=signal(false);
-  private draftViolation= computed(() => {
-    const tag=this.draft().trim(),tags=this.current()||[];
-    if(!tag)return null;
-    if(tags.includes(tag))return {message:this.duplicateMessage()};
-    if(Number.isFinite(this.maxTags())&&tags.length>=this.maxTags()!)return {message:this.limitMessage()};
-    if(Number.isFinite(this.maxTagLength())&&tag.length>this.maxTagLength()!)return {message:this.lengthMessage()};
+  private draftViolation=computed(()=>{
+    const tokens=this.tokens(this.draft()),tags=this.current()||[],edit=this.editing();
+    if(edit&&tags[edit.index]!==edit.original)return {message:this.editConflictMessage()};
+    if(!tokens.length)return null;
+    if(edit&&tokens.length!==1)return {message:this.editSingleMessage()};
+    const existing=tags.filter((_,i)=>i!==edit?.index);
+    if(new Set([...existing,...tokens]).size!==existing.length+tokens.length)return {message:this.duplicateMessage()};
+    if(Number.isFinite(this.maxTags())&&existing.length+tokens.length>this.maxTags()!)return {message:this.limitMessage()};
+    if(Number.isFinite(this.maxTagLength())&&tokens.some(tag=>tag.length>this.maxTagLength()!))return {message:this.lengthMessage()};
     return null;
   });
   // A rejected edit is UI state, not a committed form value. Suppress it
   // while editing is unavailable and re-evaluate the retained draft on unlock.
-  draftError=computed(()=>!this.blocked()&&this.draftRejected()?this.draftViolation()?.message??'':'');
+  draftError=computed(()=>!this.blocked()&&(this.ownerRejected()||this.draftRejected())?(this.draftViolation()?.message??(this.ownerRejected()?this.rejectedMessage():'')):'');
   protected binding(){return this.value;}
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes["maxTags"]||changes["maxTagLength"]||changes["duplicateMessage"]||changes["limitMessage"]||changes["lengthMessage"])this.refreshValidation();}
   override writeValue(value:string[]){super.writeValue(value);this.clearDraft();}
   override reset(){super.reset();this.clearDraft();}
-  private clearDraft(){this.draft.set('');this.draftRejected.set(false);}
+  private clearDraft(){this.draft.set('');this.draftRejected.set(false);this.ownerRejected.set(false);this.editing.set(null);this.closeSuggestions();}
   protected override validationIssue(value:string[]):VqValidationIssue|null {
     const base=super.validationIssue(value);if(base)return base;
     if(!Array.isArray(value))return null;
@@ -3786,23 +4851,33 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     if(new Set(value).size!==value.length)return issue('custom',this.duplicateMessage());
     return null;
   }
-  edited(value:string){this.draft.set(value);this.draftRejected.set(false);}
+  edited(value:string){this.draft.set(value);this.draftRejected.set(false);this.ownerRejected.set(false);this.activeSuggestion.set(null);this.openSuggestions();}
+  editTag(index:number,entry:HTMLInputElement){if(this.blocked()||!this.editable()||this.draft().trim()||this.editing())return;const original=this.current()?.[index];if(original===undefined)return;this.editing.set({index,original});this.edited(original);entry.value=original;entry.focus();entry.select();}
+  cancelEdit(entry:HTMLInputElement){this.clearDraft();entry.value='';entry.focus();}
+  paste(event:ClipboardEvent,entry:HTMLInputElement){if(this.blocked()||!this.pasteTokens())return;const clip=event.clipboardData?.getData('text/plain');if(!clip||!this.separators().some(s=>clip.includes(s)))return;event.preventDefault();const start=entry.selectionStart??entry.value.length,end=entry.selectionEnd??start;const combined=entry.value.slice(0,start)+clip+entry.value.slice(end);const delimiter=this.separators().find(s=>!/[\r\n]/.test(s))??',';const visible=this.tokens(combined).join(delimiter+' ');this.edited(visible);entry.value=visible;this.add(entry);}
   add(entry:HTMLInputElement){
     if(this.blocked())return;
-    const tag=this.draft().trim(),tags=this.current()||[];
-    if(!tag)return;
+    const raw=this.draft(),tokens=this.tokens(raw),tags=this.current()||[],edit=this.editing();
+    if(!tokens.length)return;
     if(this.draftViolation()){this.draftRejected.set(true);return;}
-    this.commit([...tags,tag]);this.clearDraft();entry.value='';entry.focus();
+    const proposal=edit?tags.map((tag,i)=>i===edit.index?tokens[0]:tag):[...tags,...tokens];
+    if(!this.committedValuesEqual(tags,proposal))this.commit(proposal);
+    if(!this.committedValuesEqual(this.current(),proposal)){this.editing.set(edit);this.draft.set(raw);this.ownerRejected.set(true);entry.value=raw;entry.focus();return;}
+    this.clearDraft();entry.value='';entry.focus();
   }
   remove(index:number,entry:HTMLInputElement){
-    if(this.blocked())return;
+    if(this.blocked()||this.editing())return;
     this.commit((this.current()||[]).filter((_,i)=>i!==index));this.draftRejected.set(false);entry.focus();
   }
   key(event:KeyboardEvent,entry:HTMLInputElement){
     if(this.blocked()||event.isComposing||event.keyCode===229)return;
+    if(event.key==='Escape'&&this.suggestionsExpanded()){event.preventDefault();event.stopPropagation();this.closeSuggestions();return;}
+    if((event.key==='ArrowDown'||event.key==='ArrowUp')&&this.matchingSuggestions().length){event.preventDefault();this.openSuggestions();const options=this.matchingSuggestions(),i=options.indexOf(this.activeSuggestion()??'');const next=event.key==='ArrowDown'?(i+1)%options.length:i<=0?options.length-1:i-1;this.activeSuggestion.set(options[next]);const id=this.feedbackId('chip-suggestion-'+next);if(id)requestAnimationFrame(()=>entry.ownerDocument.getElementById(id)?.scrollIntoView({block:'nearest'}));return;}
+    if(event.key==='Enter'&&this.suggestionsExpanded()&&this.activeSuggestion()){const value=this.activeSuggestion()!;if(this.matchingSuggestions().includes(value)){event.preventDefault();this.pickSuggestion(value,entry);return;}}
+    if(event.key==='Escape'&&this.editing()){event.preventDefault();this.cancelEdit(entry);return;}
     if((event.key==='Enter'||(this.separator()&&event.key===this.separator()))&&this.draft().trim()){
       event.preventDefault();this.add(entry);
-    }else if(event.key==='Backspace'&&!this.draft()&&(this.current()||[]).length){
+    }else if(event.key==='Backspace'&&!this.editing()&&!this.draft()&&(this.current()||[]).length){
       event.preventDefault();this.remove(this.current().length-1,entry);
     }
   }
@@ -3818,6 +4893,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     dialog{box-sizing:border-box;position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:0;margin:0;width:min(var(--drawer-width,24rem),100%);max-width:100%;height:100%;height:100dvh;max-height:100%;padding:0;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:0;border-inline-start:1px solid var(--vq-border,#9598ad);box-shadow:0 8px 36px #0003}
     dialog[data-side=start]{inset-inline-start:0;inset-inline-end:auto;border-inline-start:0;border-inline-end:1px solid var(--vq-border,#9598ad)}
     dialog[open]{display:flex;flex-direction:column}
+    dialog[data-mode=persistent]{z-index:var(--vq-drawer-z,20);box-shadow:0 8px 24px #0002}
     dialog::backdrop{background:#0006}
     header,footer{padding:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
     header{border-bottom:1px solid var(--vq-border,#9598ad)}header h2{font-size:1rem;margin:0;flex:1;overflow-wrap:anywhere}
@@ -3826,12 +4902,12 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     footer{border-top:1px solid var(--vq-border,#9598ad);justify-content:flex-end}
   `],
   host:{'[attr.data-density]':'density()','[style.--drawer-width]':'width() || null'},
-  template:`<button type="button" [disabled]="disabled()" (click)="show(box)" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>
-    <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()"
-      (cancel)="cancel($event,box)" (close)="onClosed()" (click)="backdrop($event,box)">
-      <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" (click)="box.close()">×</button></header>
-      <section><ng-content/></section>
-      @if(showFooter()){<footer><ng-content select="[vqFooter]"/><button type="button" (click)="box.close()">{{closeLabel()}}</button></footer>}
+  template:`@if(showTrigger()){<button type="button" [disabled]="disabled() || pending()" (click)="layer.show()" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>}
+    <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()" [attr.data-mode]="mode()" [attr.aria-modal]="mode()==='persistent'?'false':null" (keydown.escape)="persistentEscape($event,box)"
+      [attr.aria-busy]="pending() || null" (cancel)="layer.cancel($event)" (submit)="layer.submit($event,box)" (close)="layer.nativeClosed(box)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
+      <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" [disabled]="pending()" (click)="layer.requestClose()">×</button></header>
+      <section><ng-content/>@if(pending()){<p role="status">{{pendingLabel()}}</p>}</section>
+      @if(showFooter()){<footer><ng-content select="[vqFooter]"/><button type="button" [disabled]="pending()" (click)="layer.requestClose()">{{closeLabel()}}</button>@if(confirmLabel()){<button type="button" [disabled]="pending() || confirmDisabled()" (click)="confirm()">{{confirmLabel()}}</button>}</footer>}
     </dialog>`,
 })
 export class VqDrawer {
@@ -3840,6 +4916,9 @@ export class VqDrawer {
   ariaLabel=input('');
   width=input('',{transform:optionalWidth});
   side=input<'start'|'end'>('end');
+  /** Persistent is a non-modal fixed side sheet. Use Layout side/push to reserve page space. */
+  mode=input<'modal'|'persistent'>('modal');focusOnPersistentOpen=input(false);
+  private modalMode=computed(()=>this.mode()==='modal');private preservePersistentFocus=computed(()=>!this.focusOnPersistentOpen());
   density=input<'compact'|'regular'|'large'>('regular');
   disabled=input(false);
   escapeCloses=input(true);
@@ -3848,21 +4927,26 @@ export class VqDrawer {
   showFooter=input(false);
   opened=output<void>();
   closed=output<void>();
-  visible=signal(false);
-  private opener:HTMLElement|null=null;
-  private host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  ngOnChanges(){if(this.disabled())this.host.querySelector<HTMLDialogElement>('dialog[open]')?.close();}
-  show(box:HTMLDialogElement){
-    if(this.disabled()||box.open)return;
-    const active=box.ownerDocument.activeElement;this.opener=active instanceof HTMLElement?active:null;
-    box.showModal();this.visible.set(true);this.opened.emit();
-  }
-  cancel(event:Event,box:HTMLDialogElement){event.preventDefault();if(this.escapeCloses())box.close();}
-  onClosed(){this.visible.set(false);if(this.opener?.isConnected)this.opener.focus();this.opener=null;this.closed.emit();}
-  backdrop(event:MouseEvent,box:HTMLDialogElement){
-    if(!this.backdropCloses()||event.target!==box)return;
-    const r=box.getBoundingClientRect();
-    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)box.close();
+  visible=model(false);
+  showTrigger=input(true);
+  pending=input(false);
+  pendingLabel=input('Working…');
+  confirmLabel=input('');
+  confirmDisabled=input(false);
+  closeOnConfirm=input(true);
+  confirmed=output<void>();
+  private readonly boxRef=viewChild<ElementRef<HTMLDialogElement>>('box');
+  readonly layer=new ModalLayer(this.boxRef,{visible:this.visible,disabled:this.disabled,pending:this.pending,opened:this.opened,closed:this.closed,escapeCloses:this.escapeCloses,backdropCloses:this.backdropCloses,closeOnDisable:true,modal:this.modalMode,preserveFocusOnOpen:this.preservePersistentFocus});
+  persistentEscape(event:Event,box:HTMLDialogElement){if(this.mode()!=='persistent'||event.defaultPrevented||(event.target as HTMLElement|null)?.closest('dialog')!==box)return;event.stopPropagation();this.layer.cancel(event);}
+  show(_box?:HTMLDialogElement){this.layer.show();}
+  cancel(event:Event,_box?:HTMLDialogElement){this.layer.cancel(event);}
+  onClosed(){const box=this.boxRef()?.nativeElement;if(box)this.layer.nativeClosed(box);}
+  backdrop(event:MouseEvent,box:HTMLDialogElement){this.layer.backdrop(event,box);}
+  confirm(){
+    if(!this.visible()||this.pending()||this.confirmDisabled())return;
+    if(this.closeOnConfirm())this.layer.requestClose();
+    else this.layer.focusPanel();
+    this.confirmed.emit();
   }
 }
 /** A command, not a selected form value. Each ID must be unique. */
@@ -3871,7 +4955,12 @@ export interface VqMenuItem {
   label: string;
   disabled?: boolean;
   icon?: string;
+  children?:readonly VqMenuItem[];
+  kind?:'command'|'checkbox'|'radio'|'separator';
+  checked?:boolean;
+  group?:string;
 }
+export interface VqMenuCheckedChange{readonly path:string[];readonly checked:boolean;readonly group?:string;}
 let menuSequence = 0;
 @Component({
   selector: 'vq-menu',
@@ -3886,6 +4975,9 @@ let menuSequence = 0;
     .vq-menu-panel{box-sizing:border-box;position:absolute;inset-block-start:100%;inset-inline-start:0;margin-block-start:6px;z-index:20;min-width:0;width:var(--menu-width,12rem);max-width:calc(100vw - 12px);max-height:16rem;overflow:auto;padding:4px;border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);box-shadow:0 8px 24px #0003}
     .vq-menu-panel[popover]{position:fixed;inset:auto;margin:0}
     .vq-menu-panel button{display:flex;width:100%;align-items:center;gap:.5em;text-align:start;padding:.4em .6em;overflow-wrap:anywhere}
+    .vq-menu-panel .vq-menu-mark{margin-inline-start:auto;flex:none}
+    .vq-menu-panel .vq-menu-back{border-bottom:1px solid var(--vq-border,#9598ad);border-radius:0;font-weight:600}
+    .vq-menu-panel hr{border:0;border-top:1px solid var(--vq-border,#9598ad);margin:.25em 0}
     .vq-menu-panel button:not(:disabled):is(:hover,:focus-visible){background:color-mix(in srgb,var(--a) 12%,var(--vq-surface,Canvas));outline-offset:-2px}
   `],
   host: {'[attr.data-density]':'density()','[style.--menu-width]':'panelWidth()+"px"'},
@@ -3896,11 +4988,15 @@ let menuSequence = 0;
       {{label()}} <span aria-hidden="true">{{triggerIcon()}}</span>
     </button>
     @if(expanded()){
-      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="ariaLabel() || label().trim() || 'Actions'"
+      <div class="vq-menu-panel" role="menu" [attr.id]="panelId() || null" [attr.aria-label]="currentLabel()"
         [vqPanelAnchor]="trigger" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="menuKey($event,trigger)" (focusout)="leave($event)">
-        @for(item of items(); track item.id){
-          <button type="button" role="menuitem" tabindex="-1" [attr.data-label]="item.label" [disabled]="!!item.disabled || disabled()"
-            (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}</button>
+        @if(path().length){<button type="button" role="menuitem" class="vq-menu-back" tabindex="-1" [attr.aria-label]="'Back to '+parentLabel()" (click)="back()"><span aria-hidden="true">{{rtl()?'›':'‹'}}</span>{{backLabel()}}</button>}
+        @for(item of currentItems();track item.id){
+          @if(item.kind==='separator'){<hr role="separator"/>}
+          @else{<button type="button" [attr.role]="item.kind==='checkbox'?'menuitemcheckbox':item.kind==='radio'?'menuitemradio':'menuitem'" tabindex="-1"
+            [attr.data-label]="item.label" [attr.data-menu-id]="item.id" [disabled]="!!item.disabled || disabled()" [attr.aria-haspopup]="item.children?.length?'menu':null"
+            [attr.aria-expanded]="item.children?.length?'false':null" [attr.aria-checked]="item.kind==='checkbox'||item.kind==='radio'?!!item.checked:null"
+            (click)="choose(item,trigger)">@if(item.icon){<span aria-hidden="true">{{item.icon}}</span>}{{item.label}}@if(item.children?.length){<span class="vq-menu-mark" aria-hidden="true">{{rtl()?'‹':'›'}}</span>}@else if((item.kind==='checkbox'||item.kind==='radio')&&item.checked){<span class="vq-menu-mark" aria-hidden="true">✓</span>}</button>}
         }
       </div>
     }`,
@@ -3914,11 +5010,30 @@ export class VqMenu {
   density = input<'compact'|'regular'|'large'>('regular');
   panelWidth = input(192, {transform: numberAttribute});
   action = output<string>();
+  actionPath=output<string[]>();
+  checkedChanged=output<VqMenuCheckedChange>();
+  closeOnSelect=input(true);
+  backLabel=input('Back');
+  path=signal<readonly string[]>([]);
+  private readonly branch=computed(()=>{
+    let items=this.items(),currentLabel=this.ariaLabel()||this.label()||'Actions',parentLabel=currentLabel;const valid:string[]=[];
+    for(const id of this.path()){
+      const match=items.find(item=>item.id===id&&!item.disabled&&item.children?.length);if(!match)break;
+      parentLabel=currentLabel;currentLabel=match.label;items=match.children!;valid.push(id);
+    }
+    return {items,currentLabel,parentLabel,valid};
+  });
+  currentItems=computed(()=>this.branch().items);
+  currentLabel=computed(()=>this.branch().currentLabel);
+  parentLabel=computed(()=>this.branch().parentLabel);
+  private transitioning=false;
+  private readonly reconcileBranch=effect(()=>{const next=this.branch().valid;if(next.length!==this.path().length)this.path.set(next);});
+  rtl(){return this.host.ownerDocument.defaultView?.getComputedStyle(this.host).direction==='rtl';}
   opened = output<void>();
   closed = output<void>();
   expanded = signal(false);
   panelId = signal('');
-  hasActions = computed(() => this.items().some(item => !item.disabled));
+  hasActions = computed(() => this.items().some(item => !item.disabled&&item.kind!=='separator'));
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private injector = inject(Injector);
   private destroy = inject(DestroyRef);
@@ -3934,15 +5049,15 @@ export class VqMenu {
     });
   }
   ngOnChanges(){if(this.disabled()||!this.hasActions())this.close();}
-  private choices(){return [...this.host.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not(:disabled)')];}
+  private choices(){return [...this.host.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)')];}
   private open(last=false){
     if(this.disabled()||!this.hasActions())return;
-    this.expanded.set(true);this.opened.emit();
+    this.path.set([]);this.expanded.set(true);this.opened.emit();
     afterNextRender(()=>{const choices=this.choices(); if(this.expanded())choices[last?choices.length-1:0]?.focus();},{injector:this.injector});
   }
   close(trigger?:HTMLButtonElement){
     if(!this.expanded())return;
-    this.expanded.set(false);this.closed.emit();trigger?.focus();
+    this.transitioning=false;this.path.set([]);this.expanded.set(false);this.closed.emit();trigger?.focus();
   }
   toggle(trigger:HTMLButtonElement){if(this.expanded())this.close(trigger);else this.open();}
   triggerKey(event:KeyboardEvent,trigger:HTMLButtonElement){
@@ -3951,10 +5066,14 @@ export class VqMenu {
   }
   menuKey(event:KeyboardEvent,trigger:HTMLButtonElement){
     const choices=this.choices();
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.close(trigger);return;}
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(this.path().length)this.back();else this.close(trigger);return;}
     // Let native Tab move out from the trigger's place in the document.
     if(event.key==='Tab'){this.close(trigger);return;}
     const current=choices.indexOf(this.host.ownerDocument.activeElement as HTMLButtonElement);
+    if(!choices.length)return;
+    const forward=this.rtl()?'ArrowLeft':'ArrowRight',backward=this.rtl()?'ArrowRight':'ArrowLeft';
+    if(event.key===backward&&this.path().length){event.preventDefault();this.back();return;}
+    if(event.key===forward){const id=choices[current]?.dataset['menuId'],item=this.currentItems().find(x=>x.id===id);if(item?.children?.length&&!item.disabled){event.preventDefault();this.enter(item);}return;}
     let next=-1;
     switch(event.key){
       case 'ArrowDown':next=(current+1)%choices.length;break;
@@ -3967,12 +5086,120 @@ export class VqMenu {
     }
     if(next>=0){event.preventDefault();choices[next]?.focus();}
   }
-  leave(event:FocusEvent){if(!this.host.contains(event.relatedTarget as Node|null))this.close();}
+  leave(event:FocusEvent){if(!this.transitioning&&!this.host.contains(event.relatedTarget as Node|null))this.close();}
+  private focusLevel(id?:string){
+    this.transitioning=true;
+    afterNextRender(()=>{
+      this.transitioning=false;if(!this.expanded())return;
+      const choices=this.choices(),target=id?choices.find(button=>button.dataset['menuId']===id):choices.find(button=>!!button.dataset['menuId'])??choices[0];
+      if(target&&(this.host.ownerDocument.activeElement===this.host.ownerDocument.body||this.host.contains(this.host.ownerDocument.activeElement)))target.focus({preventScroll:true});
+    },{injector:this.injector});
+  }
+  private enter(item:VqMenuItem){if(item.disabled||!item.children?.length)return;this.path.update(path=>[...path,item.id]);this.focusLevel();}
+  back(){const path=this.path();if(!path.length)return;this.path.set(path.slice(0,-1));this.focusLevel(path[path.length-1]);}
   choose(item:VqMenuItem,trigger:HTMLButtonElement){
-    if(item.disabled||this.disabled())return;
-    this.close(trigger);this.action.emit(item.id);
+    if(item.disabled||this.disabled()||item.kind==='separator')return;
+    if(item.children?.length){this.enter(item);return;}
+    const path=[...this.path(),item.id];
+    if(this.closeOnSelect())this.close(trigger);
+    if(item.kind==='checkbox'||item.kind==='radio')this.checkedChanged.emit({path,checked:item.kind==='radio'?true:!item.checked,group:item.group});
+    else{this.action.emit(item.id);this.actionPath.emit(path);}
   }
 }
+/** Stable IDs within each sibling branch; the form stores one ordered path. */
+export interface VqCascaderOption {id:string;label:string;children?:readonly VqCascaderOption[];hasChildren?:boolean;disabled?:boolean;loading?:boolean;}
+@Component({
+ selector:'vq-cascader',changeDetection:CD.OnPush,imports:[VqTooltipDirective,PickerPanelOverlay,VqIcon],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqCascader)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqCascader)}],
+ styles:[field,`
+ .vq-cascade-frame{position:relative;display:flex;align-items:center;min-width:0;border:1px solid var(--edge);border-radius:var(--r);background:var(--vq-surface,Canvas)}
+ .vq-cascade-frame:focus-within{outline:2px solid var(--vq-focus,var(--a));outline-offset:1px}
+ .vq-cascade-trigger{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex:1;min-width:0;text-align:start;border:0;background:transparent;padding:var(--_vq-block-pad) var(--_vq-inline-pad);min-height:var(--_vq-size)}
+ .vq-cascade-summary{overflow-wrap:anywhere;min-width:0}
+ .vq-cascade-clear{flex:none;background:none;border:0;color:inherit;min-width:var(--_vq-target);min-height:var(--_vq-target)}
+ .vq-cascade-panel{position:absolute;inset-inline:0;top:100%;z-index:20;padding:.35rem;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 8px 24px #0003;max-height:16rem;overflow:auto}
+ .vq-cascade-panel[popover]{position:fixed;inset:auto}
+ .vq-cascade-option,.vq-cascade-back{display:flex;align-items:center;justify-content:space-between;width:100%;gap:.5rem;padding:.4rem .6rem;min-height:var(--_vq-target);border:0;background:transparent;border-radius:calc(var(--r) * .66);text-align:start;color:inherit;cursor:pointer;font:inherit}
+ .vq-cascade-option[aria-selected=true],.vq-cascade-option:not(:disabled):is(:hover,:focus-visible){background:var(--wash)}
+ .vq-cascade-option:disabled,.vq-cascade-trigger:disabled{opacity:.55;cursor:default}
+ .vq-cascade-back{border-bottom:1px solid var(--edge);font-weight:600}
+ .vq-cascade-status{padding:.4rem .6rem;overflow-wrap:anywhere}
+ .vq-cascade-icon{flex:none}
+ `],
+ template:`<div #root (focusout)="leave($event,root)">@if(label()){<label [attr.for]="inputId()||feedbackId('input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div #frame class="vq-cascade-frame" [class]="controlClass()">
+ <button #trigger type="button" class="vq-cascade-trigger" role="combobox" [attr.id]="inputId()||feedbackId('input')" [attr.aria-label]="(accessibleName()||'Choose path')+(summary()?': '+summary():'')" [attr.aria-labelledby]="ariaLabelledBy()?(ariaLabelledBy()+' '+(feedbackId('summary')||'')):null" [attr.aria-expanded]="expanded()" aria-haspopup="listbox" [attr.aria-controls]="expanded()?feedbackId('options'):null" [attr.aria-required]="required()||null" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-disabled]="isReadonly()||null" [disabled]="off()" [tabIndex]="effectiveTabIndex()" (click)="toggle(trigger)" (keydown)="triggerKey($event,trigger)">
+ <span class="vq-cascade-summary" [attr.id]="feedbackId('summary')">{{summary()||placeholder()}}</span><vq-icon [name]="expanded()?'up':'down'" [decorative]="true" class="vq-cascade-icon"/>
+ </button>
+ @if(clearable()&&current()?.length){<button type="button" class="vq-cascade-clear" [attr.aria-label]="clearLabel()" [disabled]="blocked()" (click)="clear(trigger)"><vq-icon name="close" [decorative]="true"/></button>}
+ ${fieldAffixes}</div>
+ @if(expanded()&&!blocked()){
+ <div class="vq-cascade-panel" [vqPanelAnchor]="frame" [vqPanelWidth]="panelWidth()" [vqPanelLogicalStart]="true" (keydown)="panelKey($event,trigger)">
+ @if(browsePath().length){<button type="button" class="vq-cascade-back" (click)="back()"><span>{{backLabel()}}</span><small>{{browseLabels().join(separator())}}</small></button>}
+ @if(levelLoading()){<p class="vq-cascade-status" role="status">{{loadingText()}}</p>}
+ @else if(!level().length){<p class="vq-cascade-status" role="status">{{emptyText()}}</p>}
+ <div role="listbox" [attr.id]="feedbackId('options')" [attr.aria-label]="browseLabels().at(-1)||accessibleName()||'Options'" [attr.aria-busy]="levelLoading()||null">
+ @for(item of level();track item.id){<button type="button" role="option" tabindex="-1" class="vq-cascade-option" [attr.data-path-id]="item.id" [attr.aria-haspopup]="branch(item)?'listbox':null" [attr.aria-selected]="selectedAtLevel(item)" [disabled]="!!item.disabled||levelLoading()" (click)="choose(item,trigger)"><span>{{item.label}}</span>@if(branch(item)){<vq-icon name="forward" [decorative]="true" class="vq-cascade-icon"/>}</button>}
+ </div></div>}
+ </div>${fieldMessages}`
+})
+export class VqCascader extends VqControl<string[]> implements FormValueControl<string[]>{
+ value=model<string[]>([]);options=input.required<readonly VqCascaderOption[]>();placeholder=input('Choose path');inputId=input('');
+ separator=input(' / ');clearable=input(true);clearLabel=input('Clear selection');backLabel=input('Back');emptyText=input('No options');loadingText=input('Loading options…');panelWidth=input<number>();selectIntermediate=input(false);allowUnavailable=input(false);
+ loadRequested=output<string[]>();
+ expanded=signal(false);browsePath=signal<string[]>([]);
+ private readonly cascadeHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+ private readonly cascadeInjector=inject(Injector);private readonly cascadeDestroy=inject(DestroyRef);
+ private transitioning=false;
+ constructor(){super();afterNextRender(()=>{const doc=this.cascadeHost.ownerDocument;const outside=(event:PointerEvent)=>{if(!event.composedPath().includes(this.cascadeHost)){if(this.expanded())this.blur();this.close();}};doc.addEventListener('pointerdown',outside,true);this.cascadeDestroy.onDestroy(()=>doc.removeEventListener('pointerdown',outside,true));});effect(()=>{if(this.blocked())this.close();});effect(()=>{const valid=this.validBrowse();if(valid.length!==this.browsePath().length){this.browsePath.set(valid);if(this.expanded())this.focusLevel();}});}
+ protected binding(){return this.value;}
+ protected override committedValuesEqual(a:string[],b:string[]){return a===b||!!a&&!!b&&a.length===b.length&&a.every((id,index)=>id===b[index]);}
+ private children= (nodes:readonly VqCascaderOption[])=>{const seen=new Set<string>();return nodes.filter(node=>!!node.id&&!seen.has(node.id)&&!!seen.add(node.id));};
+ private resolve(path:readonly string[]){let level=this.children(this.options());const resolved:VqCascaderOption[]=[];for(const id of path){const found=level.find(item=>item.id===id);if(!found)break;resolved.push(found);level=this.children(found.children??[]);}return{level,resolved};}
+ validBrowse=computed(()=>{const resolved=this.resolve(this.browsePath()).resolved;const disabled=resolved.findIndex(item=>item.disabled);return resolved.slice(0,disabled>=0?disabled:resolved.length).map(item=>item.id);});
+ level=computed(()=>this.resolve(this.validBrowse()).level);
+ levelLoading=computed(()=>!!this.resolve(this.validBrowse()).resolved.at(-1)?.loading);
+ browseLabels=computed(()=>this.resolve(this.validBrowse()).resolved.map(item=>item.label));
+ summary=computed(()=>{const path=this.current()??[],resolved=this.resolve(path).resolved;return path.map((id,i)=>resolved[i]?.label??id).join(this.separator());});
+ branch(item:VqCascaderOption){return !!item.hasChildren||!!item.children?.length;}
+ selectedAtLevel(item:VqCascaderOption){const path=this.current()??[],browse=this.validBrowse();return browse.every((id,i)=>id===path[i])&&path[browse.length]===item.id;}
+ protected override validationIssue(path:string[]):VqValidationIssue|null{
+   const parent=super.validationIssue(path);if(parent||path==null)return parent;if(!Array.isArray(path)||path.some(id=>typeof id!=='string'))return issue('pattern','Choose a valid path.');
+   if(!path.length)return null;
+   const resolved=this.resolve(path).resolved;if(resolved.length!==path.length&&!this.allowUnavailable())return issue('custom','The selected path is not available.');
+   const leaf=resolved.at(-1);if(resolved.length===path.length&&leaf&&this.branch(leaf)&&!this.selectIntermediate())return issue('custom','Choose a complete path.');
+   return null;
+ }
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['options']||changes['selectIntermediate']||changes['allowUnavailable'])this.refreshValidation();}
+ private choices(){return Array.from(this.cascadeHost.querySelectorAll<HTMLButtonElement>('[role=option]:not(:disabled)'));}
+ private focusLevel(id?:string){
+   this.transitioning=true;afterNextRender(()=>{this.transitioning=false;if(!this.expanded())return;const active=this.cascadeHost.ownerDocument.activeElement;if(active!==this.cascadeHost.ownerDocument.body&&!this.cascadeHost.contains(active))return;const rows=this.choices();const target=id?rows.find(row=>row.dataset['pathId']===id):rows[0];(target??rows[0]??this.cascadeHost.querySelector<HTMLButtonElement>('.vq-cascade-back'))?.focus({preventScroll:true});},{injector:this.cascadeInjector});
+ }
+ open(){if(this.blocked()||this.expanded())return;const path=this.current()??[];this.browsePath.set(path.slice(0,-1));this.expanded.set(true);this.focusLevel(path.at(-1));}
+ close(trigger?:HTMLButtonElement){if(this.expanded()){this.transitioning=false;this.expanded.set(false);}trigger?.focus({preventScroll:true});}
+ toggle(trigger:HTMLButtonElement){if(this.expanded())this.close(trigger);else this.open();}
+ clear(trigger:HTMLButtonElement){if(!this.blocked()){this.commit([]);this.browsePath.set([]);this.close(trigger);trigger.focus();}}
+ choose(item:VqCascaderOption,trigger:HTMLButtonElement){
+   if(this.blocked()||item.disabled||this.levelLoading())return;
+   const path=[...this.validBrowse(),item.id];if(this.branch(item)){if(this.selectIntermediate())this.commit(path);this.browsePath.set(path);if(item.hasChildren&&item.children===undefined&&!item.loading)this.loadRequested.emit(path);this.focusLevel();}else{this.commit(path);this.close(trigger);}
+ }
+ back(){const path=this.validBrowse();if(!path.length)return;this.browsePath.set(path.slice(0,-1));this.focusLevel(path.at(-1));}
+ triggerKey(event:KeyboardEvent,trigger:HTMLButtonElement){if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();this.open();}else if(event.key==='Escape'&&this.expanded()){event.preventDefault();event.stopPropagation();this.close(trigger);}}
+ panelKey(event:KeyboardEvent,trigger:HTMLButtonElement){
+   const rows=this.choices(),index=rows.indexOf(this.cascadeHost.ownerDocument.activeElement as HTMLButtonElement),rtl=this.cascadeHost.ownerDocument.defaultView?.getComputedStyle(this.cascadeHost).direction==='rtl';
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.close(trigger);return;}
+   if(event.key==='Tab'){this.close(trigger);return;}
+   if(event.key===(rtl?'ArrowRight':'ArrowLeft')&&this.browsePath().length){event.preventDefault();this.back();return;}
+   if(event.key===(rtl?'ArrowLeft':'ArrowRight')){const id=rows[index]?.dataset['pathId'],item=this.level().find(row=>row.id===id);if(item&&this.branch(item)){event.preventDefault();this.choose(item,trigger);}return;}
+   if(!rows.length)return;
+   const next=event.key==='Home'?0:event.key==='End'?rows.length-1:event.key==='ArrowDown'?(index+1)%rows.length:event.key==='ArrowUp'?(index<=0?rows.length-1:index-1):-1;
+   if(next>=0){event.preventDefault();rows[next]?.focus();}
+ }
+ leave(event:FocusEvent,root:HTMLElement){if(!this.transitioning&&event.relatedTarget instanceof Node&&!root.contains(event.relatedTarget)){this.close();this.blur();}}
+ override reset(){super.reset();this.close();}
+ override writeValue(value:string[]){super.writeValue(value);this.close();}
+}
+
 @Component({
   selector: "vq-pagination, vq-paginator",
   changeDetection: CD.OnPush,
@@ -4098,15 +5325,33 @@ export class VqCard {
   subtitle = input("");
   title = input("");
 }
+let badgeSequence=0;
 @Component({
   selector: "vq-badge",
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<span class="vq-badge"
-    [style.--a]="tone() || null"
-    [style.border-radius]="square() ? 'var(--vq-badge-square-radius,4px)' : 'var(--vq-badge-radius,3em)'"
-    [attr.title]="tooltip() || null"
-    >@if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}{{label()}}<ng-content /></span>`,
+  host:{"[attr.data-mode]":"mode()"},
+  styles: [surface,`
+    :host{display:inline-block;max-width:100%}:host([data-mode=count]),:host([data-mode=dot]){width:fit-content;justify-self:start;min-inline-size:min-content}
+    .vq-badge-anchor{display:inline-grid;position:relative;vertical-align:middle;max-width:100%;min-inline-size:min-content;padding:0;border-radius:0;background:none;color:inherit;font-weight:inherit}
+    .vq-badge-anchor[data-mode=inline]{display:inline-flex;align-items:center;gap:.25em;padding:.35em .8em;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--vq-badge-text,light-dark(color-mix(in srgb,var(--a) 75%,black),color-mix(in srgb,var(--a) 35%,white)));border-radius:var(--vq-badge-radius,3em);font-weight:600}
+    .vq-badge-count{position:absolute;z-index:1;display:grid;place-items:center;pointer-events:none;min-width:1.25em;height:1.25em;box-sizing:border-box;padding:0 .275em;line-height:1;background:var(--vq-badge-fill,var(--a));color:var(--vq-badge-on-fill,white);border:1px solid var(--vq-surface,Canvas);border-radius:99px;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .vq-badge-count[data-mode=dot]{min-width:0;width:.625rem;height:.625rem;padding:0}
+    .vq-badge-count[data-position^=top]{inset-block-start:0;transform:translateY(-40%)}
+    .vq-badge-count[data-position^=bottom]{inset-block-end:0;transform:translateY(40%)}
+    .vq-badge-count[data-position$=end]{inset-inline-end:-.375rem}
+    .vq-badge-count[data-position$=start]{inset-inline-start:-.375rem}
+    .vq-badge-sr{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;padding:0;margin:0;overflow:hidden;white-space:nowrap;background:transparent}
+    @media(forced-colors:active){.vq-badge-count{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Canvas}}
+  `],
+  template: `<span class="vq-badge-anchor" [class.vq-badge]="mode()==='inline'" [attr.data-mode]="mode()"
+    [style.--a]="tone() || null" [style.border-radius]="mode()==='inline'?(square() ? 'var(--vq-badge-square-radius,4px)' : 'var(--vq-badge-radius,3em)'):null" [attr.title]="tooltip() || null">
+    @if(mode()==='inline'){@if(icon()){<b class="vq-icon" aria-hidden="true">{{icon()}}</b>}{{label()}}}
+    <ng-content />
+    @if(mode()!=='inline'&&visibleCount()){
+      <span class="vq-badge-count" aria-hidden="true" [attr.data-position]="position()" [attr.data-mode]="mode()">{{mode()==='count'?countText():''}}</span>
+      @if(accessibleCount()){<span class="vq-badge-sr" [attr.id]="badgeId()||null">{{accessibleCount()}}</span>}
+    }
+  </span>`,
 })
 export class VqBadge {
   tone = input("", { transform: optionalTone });
@@ -4114,6 +5359,49 @@ export class VqBadge {
   label = input("");
   icon = input("");
   tooltip = input("");
+  mode=input<'inline'|'count'|'dot'>('inline');
+  count=input<number>();
+  maxCount=input(99);
+  showZero=input(false);
+  hidden=input(false);
+  position=input<'top-start'|'top-end'|'bottom-start'|'bottom-end'>('top-end');
+  ariaLabel=input('');
+  decorative=input(false);
+  readonly normalizedCount=computed(()=>Number.isFinite(this.count())?Math.max(0,Math.floor(this.count()!)):0);
+  readonly normalizedMax=computed(()=>Number.isFinite(this.maxCount())?Math.max(1,Math.floor(this.maxCount())):99);
+  readonly visibleCount=computed(()=>!this.hidden()&&(this.mode()==='dot'||this.mode()==='count'&&(this.normalizedCount()>0||this.showZero())));
+  readonly countText=computed(()=>this.normalizedCount()>this.normalizedMax()?this.normalizedMax()+'+':String(this.normalizedCount()));
+  readonly badgeId=signal('');
+  private readonly target=contentChild<unknown,ElementRef<HTMLElement>>('vqBadgeTarget',{read:ElementRef});
+  private attached:HTMLElement|null=null;
+  private added=false;
+  private descriptionObserver?:MutationObserver;
+  private clearDescription(){
+    this.descriptionObserver?.disconnect();this.descriptionObserver=undefined;
+    if(this.attached&&this.added){
+      const tokens=(this.attached.getAttribute('aria-describedby')||'').split(/\s+/).filter(token=>token&&token!==this.badgeId());
+      if(tokens.length)this.attached.setAttribute('aria-describedby',tokens.join(' '));else this.attached.removeAttribute('aria-describedby');
+    }
+    this.added=false;
+  }
+  constructor(){
+    const app=inject(APP_ID);inject(DestroyRef).onDestroy(()=>this.clearDescription());
+    afterRenderEffect(()=>{
+      const target=this.target()?.nativeElement,needed=this.mode()!=='inline'&&this.visibleCount()&&!!this.accessibleCount();
+      untracked(()=>{
+        if(!this.badgeId())this.badgeId.set('vq-badge-'+app+'-'+(++badgeSequence));
+        if(target!==this.attached||!needed){this.clearDescription();this.attached=target??null;}
+        if(!target||!needed)return;
+        const ensure=()=>{
+          const tokens=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+          if(!tokens.includes(this.badgeId())){tokens.push(this.badgeId());this.added=true;target.setAttribute('aria-describedby',tokens.join(' '));}
+        };
+        ensure();
+        if(!this.descriptionObserver){this.descriptionObserver=new MutationObserver(ensure);this.descriptionObserver.observe(target,{attributes:true,attributeFilter:['aria-describedby']});}
+      });
+    });
+  }
+  readonly accessibleCount=computed(()=>this.decorative()?'':this.ariaLabel()||this.label()||(this.mode()==='count'?String(this.normalizedCount()):'New'));
 }
 @Component({
   selector: "vq-alert",
@@ -4140,17 +5428,60 @@ severity=input<keyof typeof this.palette>('info');tone=input('', {transform: opt
 @Component({
   selector: "vq-progress",
   changeDetection: CD.OnPush,
-  styles: [surface],
-  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null">@if(label()||showValue()){<header>{{label()}}@if(showValue()){<output>{{valueText() ?? (value()==null?'':percent()===100?completeText():percent()+'%')}}</output>}</header>}<progress [attr.aria-label]="ariaLabel() || label() || 'Progress'" [attr.value]="value()" [max]="maximum()"></progress></section>`,
+  styles: [surface,`
+    .vq-progress-circle{display:grid;place-items:center;margin:.65rem auto;color:var(--fill);max-width:100%;aspect-ratio:1}
+    .vq-progress-circle svg{grid-area:1/1;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+    .vq-progress-circle circle{fill:none;stroke-width:var(--vq-ring-width,8)}
+    .vq-progress-circle .track{stroke:var(--track)}.vq-progress-circle .fill{stroke:currentColor;stroke-linecap:round}
+    .vq-progress-circle .buffer{stroke:currentColor;opacity:.32}
+    .vq-progress-circle[data-animate=true] svg{animation:vq-progress-spin 1.4s linear infinite}
+    .vq-progress-track{height:var(--vq-track-height,.65rem);border-radius:var(--vq-track-radius,99px);background:var(--track);position:relative;overflow:hidden;margin:.65em 0}
+    .vq-progress-track span{display:block;position:absolute;inset-block:0;inset-inline-start:0;background:var(--fill);border-radius:inherit}
+    .vq-progress-track .buffer{opacity:.32}.vq-progress-track[data-mode=query] .fill{width:30%;animation:vq-progress-query 1.4s ease-in-out infinite}
+    @keyframes vq-progress-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+    @keyframes vq-progress-query{from{inset-inline-start:100%}to{inset-inline-start:-30%}}
+    @media(prefers-reduced-motion:reduce){.vq-progress-circle[data-animate=true] svg,.vq-progress-track[data-mode=query] .fill{animation:none}.vq-progress-track[data-mode=query] .fill{inset-inline-start:35%}}
+    @media(forced-colors:active){.vq-progress-circle .track{stroke:GrayText}.vq-progress-circle .buffer,.vq-progress-circle .fill{stroke:Highlight}.vq-progress-track{border:1px solid GrayText}.vq-progress-track span{background:Highlight;forced-color-adjust:none}}
+  `],
+  template: `<section class="vq-scale" [style.--vq-fill]="tone()||null">
+  @if(label()||showValue()){<header>{{label()}}@if(showValue()){<output>{{valueText() ?? (determinate()?percent()===100?completeText():percent()+'%':'')}}</output>}</header>}
+  @if(variant()==='circular'){
+    <div class="vq-progress-circle" role="progressbar" [style.width]="size()" [style.--vq-ring-width]="ringWidth()" [attr.data-animate]="!determinate()" [attr.aria-label]="accessibleName()" aria-valuemin="0" [attr.aria-valuemax]="safeMax()" [attr.aria-valuenow]="determinate()?safeValue():null" [attr.aria-valuetext]="valueText()">
+      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="track" cx="50" cy="50" r="43" pathLength="100"/>
+      @if(effectiveMode()==='buffer'&&determinate()){<circle class="buffer" cx="50" cy="50" r="43" pathLength="100" [attr.stroke-dasharray]="bufferPercent()+' 100'"/>}
+      <circle class="fill" cx="50" cy="50" r="43" pathLength="100" [attr.stroke-dasharray]="(determinate()?rawPercent():25)+' 100'" [style.visibility]="determinate()&&safeValue()===0?'hidden':null"/></svg>
+    </div>
+  }@else if(effectiveMode()==='buffer'||effectiveMode()==='query'){
+    <div class="vq-progress-track" role="progressbar" [attr.data-mode]="effectiveMode()" [attr.aria-label]="accessibleName()" aria-valuemin="0" [attr.aria-valuemax]="safeMax()" [attr.aria-valuenow]="determinate()?safeValue():null" [attr.aria-valuetext]="valueText()">
+      @if(determinate()){<span class="buffer" [style.width.%]="bufferPercent()"></span>}<span class="fill" [style.width.%]="determinate()?rawPercent():null"></span>
+    </div>
+  }@else{
+    <progress [attr.aria-label]="accessibleName()" [attr.aria-valuetext]="valueText()" [attr.value]="determinate()?safeValue():null" [max]="safeMax()"></progress>
+  }</section>`,
 })
 export class VqProgress {
-tone=input('', {transform: optionalTone});showValue=input(true);completeText=input('Complete');percent=computed(()=>{const max=this.maximum()>0?this.maximum():1;return Math.min(100,Math.max(0,Math.floor(100*(this.value()??0)/max)))})
-
-  maximum = input(100);
-  label = input("");
-  ariaLabel = input("");
-  valueText = input<string>();
-  value = input<number>();
+  tone=input('', {transform: optionalTone});
+  showValue=input(true);
+  completeText=input('Complete');
+  maximum=input(100);
+  label=input("");
+  ariaLabel=input("");
+  valueText=input<string>();
+  value=input<number>();
+  variant=input<'linear'|'circular'>('linear');
+  mode=input<'auto'|'determinate'|'indeterminate'|'buffer'|'query'>('auto');
+  bufferValue=input<number>();
+  size=input('4rem');
+  strokeWidth=input(8);
+  readonly ringWidth=computed(()=>Math.max(1,Math.min(14,Number.isFinite(this.strokeWidth())?this.strokeWidth():8)));
+  readonly safeMax=computed(()=>Number.isFinite(this.maximum())&&this.maximum()>0?this.maximum():100);
+  readonly safeValue=computed(()=>Number.isFinite(this.value())?Math.min(this.safeMax(),Math.max(0,this.value()!)):0);
+  readonly effectiveMode=computed(()=>this.mode()!=='auto'?this.mode():Number.isFinite(this.value())?'determinate':'indeterminate');
+  readonly determinate=computed(()=>this.effectiveMode()==='determinate'||this.effectiveMode()==='buffer');
+  readonly rawPercent=computed(()=>this.safeValue()/this.safeMax()*100);
+  readonly percent=computed(()=>Math.floor(this.rawPercent()));
+  readonly bufferPercent=computed(()=>Math.max(this.rawPercent(),Math.min(100,Math.max(0,Number.isFinite(this.bufferValue())?this.bufferValue()!/this.safeMax()*100:0))));
+  readonly accessibleName=computed(()=>this.ariaLabel()||this.label()||'Progress');
 }
 @Component({
   selector: "vq-meter",
@@ -4255,12 +5586,83 @@ export interface VqBreadcrumbItem { label: string; href?: string; icon?: string;
  * Labels are display-only; use VqSelect when the model must hold a strict ID.
  * Duplicate values are ignored (first occurrence wins).
  */
+export interface VqMentionSuggestion {readonly value:string;readonly label?:string;readonly disabled?:boolean;}
+export interface VqMentionQuery {readonly trigger:string;readonly query:string;readonly start:number;readonly end:number;}
+/** A free-text field with caller-owned mention suggestions and caret-local insertion. */
+@Component({selector:'vq-mention',changeDetection:CD.OnPush,imports:[VqTooltipDirective,PickerPanelOverlay],
+providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqMention)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqMention)}],
+styles:[field,`
+.vq-mention-options{display:grid;gap:4px}
+.vq-mention-options [role=option]{min-height:var(--_vq-size);overflow-wrap:anywhere;cursor:pointer}
+.vq-mention-options [aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.vq-mention-options [aria-selected=true]{background:var(--wash);outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
+.vq-mention-text{resize:vertical;min-height:5rem;max-width:100%;width:100%;box-sizing:border-box}
+`],
+template:`
+<section #root (focusout)="leave($event,root)">
+ @if(label()){<label [attr.for]="editorId()">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
+ <div #anchor class="vq-frame vq-inline-feedback">
+ <textarea #editor class="vq-mention-text" [class]="controlClass()+' vq-mention-text'" [id]="editorId()" [attr.rows]="safeRows()" [attr.aria-label]="accessibleName()" [attr.aria-labelledby]="ariaLabelledBy()||null"
+ [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" [attr.aria-busy]="fieldPending()||loading()||null" aria-autocomplete="list" [attr.aria-controls]="expanded()?listboxId():null" [attr.aria-activedescendant]="activeIndex()<0?null:optionId(activeIndex())"
+ [placeholder]="placeholder()" [disabled]="off()" [readOnly]="isReadonly()" [required]="required()" [tabIndex]="effectiveTabIndex()" [value]="current()||''"
+ (input)="edit(editor,$event)" (compositionstart)="composing=true" (compositionend)="finish(editor,$event)" (keyup)="caret(editor,$event)" (click)="caret(editor,$event)" (focus)="caret(editor,$event)" (keydown)="keys($event,editor)"></textarea>
+ ${fieldAffixes}
+ </div>
+ @if(expanded()){
+ <div class="vq-panel" [vqPanelAnchor]="anchor">
+ @if(loading()){<small role="status">{{loadingText()}}</small>}@else if(loadError()){<small role="alert">{{loadError()}}</small>}@else if(!matches().length){<small role="status">{{emptyText()}}</small>}
+ <div class="vq-list vq-mention-options" role="listbox" [id]="listboxId()" [attr.aria-label]="suggestionLabel()">
+ @if(!loading()&&!loadError()){@for(item of matches();track item.value;let i=$index){<div class="vq-option" role="option" [id]="optionId(i)" [attr.aria-disabled]="item.disabled||null" [attr.aria-selected]="activeIndex()===i" (pointerdown)="$event.preventDefault()" (mousedown)="$event.preventDefault()" (click)="pick(item,editor)">{{item.label||item.value}}</div>}}
+ </div></div>}
+ ${fieldMessages}
+</section>`})
+export class VqMention extends VqControl<string> implements FormValueControl<string>{
+ value=model('');placeholder=input('');inputId=input('');rows=input(3);triggers=input<readonly string[]>(['@']);suggestions=input<readonly VqMentionSuggestion[]>([]);filterMode=input<'local'|'external'>('local');appendSpace=input(true);loading=input(false);loadingText=input('Loading suggestions…');loadError=input('');emptyText=input('No suggestions');suggestionLabel=input('Mention suggestions');
+ queryChange=output<VqMentionQuery>();suggestionSelected=output<VqMentionSuggestion>();
+ readonly query=signal<VqMentionQuery|null>(null);private readonly querySnapshot=signal('');readonly active=signal<string|null>(null);composing=false;
+ readonly editorId=computed(()=>this.inputId()||this.feedbackId('mention'));readonly listboxId=computed(()=>this.editorId()+'-list');
+ readonly safeRows=computed(()=>Math.max(2,Math.min(20,Math.trunc(Number.isFinite(this.rows())?this.rows():3))));
+ readonly expanded=computed(()=>!!this.query()&&this.querySnapshot()===(this.current()??'')&&!this.blocked());
+ readonly matches=computed(()=>{const q=this.query()?.query.toLowerCase()??'';const seen=new Set<string>();return this.suggestions().filter(x=>!!x.value&&!/\s/.test(x.value)&&!seen.has(x.value)&&!!seen.add(x.value)&&(this.filterMode()==='external'||x.value.toLowerCase().includes(q)||(x.label??'').toLowerCase().includes(q)));});
+ readonly activeIndex=computed(()=>this.expanded()&&!this.loading()&&!this.loadError()?this.matches().findIndex(x=>x.value===this.active()&&!x.disabled):-1);
+ protected binding(){return this.value;}
+ optionId(i:number){return this.listboxId()+'-'+i;}
+ private token(editor:HTMLTextAreaElement):VqMentionQuery|null{
+   const end=editor.selectionStart??0;if(end!==editor.selectionEnd)return null;
+   const before=editor.value.slice(0,end),triggers=this.triggers().filter(t=>t.length===1&&!/\s/.test(t));
+   for(let i=before.length-1;i>=0;i--){const char=before[i];if(/\s/.test(char))break;if(triggers.includes(char)&&(i===0||/\s|[(\[{]/.test(before[i-1]))){let stop=end;while(stop<editor.value.length&&!/\s|[,.!?;:()\[\]{}]/.test(editor.value[stop])&&!triggers.includes(editor.value[stop]))stop++;return {trigger:char,query:before.slice(i+1),start:i,end:stop};}}
+   return null;
+ }
+ private update(editor:HTMLTextAreaElement){if(this.blocked()||this.composing)return;const next=this.token(editor),prior=this.query();this.querySnapshot.set(this.current()??'');if(!next){this.close();return;}if(!prior||prior.query!==next.query||prior.start!==next.start||prior.trigger!==next.trigger){this.active.set(null);this.query.set(next);this.queryChange.emit(next);}else if(prior.end!==next.end)this.query.set(next);}
+ edit(editor:HTMLTextAreaElement,event:Event){if(this.blocked()||this.composing||(event as InputEvent).isComposing)return;this.commitNative(editor,editor.value);this.update(editor);}
+ finish(editor:HTMLTextAreaElement,event:Event){this.composing=false;this.edit(editor,event);}
+ caret(editor:HTMLTextAreaElement,event:Event){if(event.type==='keyup'&&!['ArrowLeft','ArrowRight','Home','End'].includes((event as KeyboardEvent).key))return;this.update(editor);}
+ close(){this.query.set(null);this.active.set(null);}
+ leave(event:FocusEvent,root:HTMLElement){if(!root.contains(event.relatedTarget as Node|null)){this.close();this.blur();}}
+ pick(item:VqMentionSuggestion,editor:HTMLTextAreaElement){
+   const q=this.query();if(!q||!this.expanded()||this.blocked()||this.loading()||this.loadError()||item.disabled||!this.matches().includes(item))return;
+   const before=this.current()??'',insert=q.trigger+item.value+(this.appendSpace()&&!/^\s/.test(before.slice(q.end))?' ':''),proposed=before.slice(0,q.start)+insert+before.slice(q.end);
+   this.close();this.commitNative(editor,proposed);
+   if(this.current()===proposed){editor.value=proposed;const caret=q.start+insert.length;editor.setSelectionRange(caret,caret);this.suggestionSelected.emit(item);}
+   editor.focus();
+ }
+ keys(event:KeyboardEvent,editor:HTMLTextAreaElement){
+   if(this.blocked()||this.composing||event.isComposing)return;
+   if(event.key==='Escape'&&this.consumeEscape(event,this.expanded())){this.close();return;}
+   if(!this.expanded())return;
+   if(event.key==='Enter'&&this.activeIndex()>=0){event.preventDefault();this.pick(this.matches()[this.activeIndex()],editor);return;}
+   if(event.key==='ArrowDown'||event.key==='ArrowUp'){const enabled=this.matches().filter(x=>!x.disabled);if(!enabled.length||this.loading()||this.loadError())return;event.preventDefault();const i=enabled.findIndex(x=>x.value===this.active());const step=event.key==='ArrowDown'?1:-1;this.active.set(enabled[(i<0?(step>0?0:enabled.length-1):(i+step+enabled.length)%enabled.length)].value);}
+ }
+}
+
 export interface VqAutocompleteSuggestion {
   readonly value: string;
   readonly label?: string;
   readonly disabled?: boolean;
+  readonly group?:string;readonly description?:string;readonly icon?:string;
 }
 
+export interface VqAutocompleteOptionContext {$implicit:VqAutocompleteSuggestion;active:boolean;query:string;}
 const autocompleteIds = new WeakMap<Document, number>();
 function nextAutocompleteId(): string {
   const document = inject(DOCUMENT);
@@ -4272,10 +5674,10 @@ function nextAutocompleteId(): string {
 @Component({
   selector: 'vq-autocomplete',
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,VqIcon,NgTemplateOutlet],
   providers: [{ provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqAutocomplete) }, { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqAutocomplete) }],
   styles: [field, `
-    .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)}
+    .vq-autocomplete-options{display:grid;gap:var(--vq-option-gap,4px)} .vq-autocomplete-group{display:grid;gap:var(--vq-option-gap,4px)} .vq-autocomplete-group-label{padding-inline:.5rem;font-size:.8rem;font-weight:650} .vq-autocomplete-option-copy{display:grid;flex:1;text-align:start;min-width:0;overflow-wrap:anywhere} .vq-autocomplete-option-copy small{opacity:.8}
     .vq-autocomplete-options .vq-option{min-height:var(--_vq-size);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
     .vq-autocomplete-options .vq-option[aria-disabled=true]{cursor:not-allowed;opacity:.6}
     .vq-autocomplete-options .vq-option[aria-selected=true],
@@ -4286,7 +5688,7 @@ function nextAutocompleteId(): string {
     @media(forced-colors:active){.vq-autocomplete-options .vq-option[data-active=true]{outline-color:Highlight}}
   `],
   template: `<section #root (focusout)="exitGroup($event,root)">
-    <label [attr.for]="comboboxId()">{{ label() }}</label>
+    @if(label()){<label [attr.for]="comboboxId()">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
     <div class="vq-frame" #anchor>
       @if(prefixIcon()){<span class="vq-affix" aria-hidden="true">{{prefixIcon()}}</span>}
       <input #e type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
@@ -4314,24 +5716,25 @@ function nextAutocompleteId(): string {
           (mousedown)="$event.preventDefault()" (click)="clear(e)">×</button>
       }
       @if(suffixIcon()){<span class="vq-affix" aria-hidden="true">{{suffixIcon()}}</span>}
+${fieldAffixes}
     </div>
     @if(isExpanded()){
       <div class="vq-panel" [class]="panelClass()" [vqPanelAnchor]="anchor" [vqPanelWidth]="panelWidth()">
-        @if(loading()){<small class="vq-autocomplete-status" role="status">{{loadingText()}}</small>}
+        @if(waiting()){<small class="vq-autocomplete-status" role="status">{{loadingText()}}</small>}
         @else if(loadError()){<small class="vq-autocomplete-status" role="alert">{{loadError()}}</small>}
         @else if(!matches().length){<small class="vq-autocomplete-status" role="status">{{emptyText()}}</small>}
         <div role="listbox" [id]="listboxId()" class="vq-list vq-autocomplete-options"
-          [attr.aria-label]="(accessibleName() || 'Autocomplete') + ' suggestions'" [attr.aria-busy]="loading() || null"
+          [attr.aria-label]="(accessibleName() || 'Autocomplete') + ' suggestions'" [attr.aria-busy]="waiting() || null"
           [style.gap]="optionGap()">
-          @if(!loading() && !loadError()){
-            @for(item of matches(); track item.value; let i=$index){
-              <div role="option" [id]="optionId(i)" class="vq-option" [class]="optionClass()"
+          @if(!waiting() && !loadError()){
+            @for(group of groups();track group.key){<div class="vq-autocomplete-group" [attr.role]="group.label?'group':null" [attr.aria-label]="group.label||null">@if(group.label){<span class="vq-autocomplete-group-label" aria-hidden="true">{{group.label}}</span>} @for(entry of group.entries;track entry.item.value){@let item=entry.item;@let i=entry.index;
+              <div role="option" [id]="optionId(i)" [attr.aria-label]="(item.label??item.value)+(item.description?', '+item.description:'')" class="vq-option" [class]="optionClass()"
                 [attr.aria-disabled]="item.disabled || null" [attr.aria-selected]="activeIndex() === i"
                 [attr.data-active]="activeIndex() === i" (mousedown)="$event.preventDefault()"
                 (click)="pick(item)">
-                {{ item.label ?? item.value }}
+                @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{$implicit:item,active:activeIndex()===i,query:current()??''}"/>}@else{@if(item.icon){<vq-icon [name]="item.icon"/>}<span class="vq-autocomplete-option-copy">{{item.label??item.value}}@if(item.description){<small>{{item.description}}</small>}</span>}
               </div>
-            }
+            }</div>}
           }
         </div>
       </div>
@@ -4349,6 +5752,23 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
   openOnFocus = input(true);
   minQueryLength = input(0);
   loading = input(false);
+  resultQuery=input<string>();
+  requireSelection=input(false);
+  selectionErrorText=input("Choose a matching suggestion.");
+  selectionValidator=input<(value:string)=>boolean>();
+  optionTemplate=input<TemplateRef<VqAutocompleteOptionContext>>();
+  private acceptedValue=signal<string|null>(null);
+  waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.current()));
+  groups=computed(()=>{const groups:{key:number;label:string;entries:{item:VqAutocompleteSuggestion;index:number}[]}[]=[];for(const [index,item] of this.matches().entries()){const label=item.group??'',last=groups.at(-1);if(last&&last.label===label)last.entries.push({item,index});else groups.push({key:index,label,entries:[{item,index}]});}return groups;});
+  protected override validationIssue(value:string):VqValidationIssue|null{
+    const base=super.validationIssue(value);if(base||!value||!this.requireSelection())return base;
+    const allowed=this.selectionValidator()?.(value)??false;
+    const trusted=this.waiting()?undefined:this.suggestions().find(item=>item.value===value);
+    const known=!!trusted&&!trusted.disabled,blocked=trusted?.disabled===true;
+    return !blocked&&(allowed||known||this.acceptedValue()===value)?null:issue('pattern',this.selectionErrorText());
+  }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['requireSelection']||changes['suggestions']||changes['selectionValidator']||changes['selectionErrorText']||changes['resultQuery']||changes['loading']||changes['filterMode'])this.refreshValidation();}
+
   loadError = input('');
   loadingText = input('Loading suggestions…');
   emptyText = input('No suggestions');
@@ -4387,17 +5807,17 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
   matches = computed(() => {
     const q = (this.current() ?? '').toLowerCase();
     const seen = new Set<string>();
-    return this.suggestions().filter(item => {
+    return this.waiting()?[]:this.suggestions().filter(item => {
       if (seen.has(item.value)) return false;
       seen.add(item.value);
       return this.filterMode() === 'external' || !q ||
-        item.value.toLowerCase().includes(q) || (item.label ?? '').toLowerCase().includes(q);
+        item.value.toLowerCase().includes(q) || (item.label ?? '').toLowerCase().includes(q)||(item.description??'').toLowerCase().includes(q)||(item.group??'').toLowerCase().includes(q);
     });
   });
   private activeValue = signal<string | null>(null);
   private composing = false;
   activeIndex = computed(() => {
-    if (!this.isExpanded() || this.loading() || !!this.loadError() || this.activeValue() == null) return -1;
+    if (!this.isExpanded() || this.waiting() || !!this.loadError() || this.activeValue() == null) return -1;
     return this.matches().findIndex(item => item.value === this.activeValue() && !item.disabled);
   });
   activeId = computed(() => this.activeIndex() < 0 ? null : this.optionId(this.activeIndex()));
@@ -4434,7 +5854,7 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     const before = this.current();
     const wasExpanded = this.isExpanded();
     if (element.value !== before) this.commitNative(element, element.value);
-    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (!Object.is(before, this.current())) {this.acceptedValue.set(null);this.refreshValidation();this.queryChange.emit(this.current() ?? '');}
     if (this.thresholdMet()) this.show();
     else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
   }
@@ -4446,15 +5866,15 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     this.commitNative(element, '');
     // commitNative reconciles rollback; otherwise explicitly clear the real input.
     element.value = this.current() ?? '';
-    if (!Object.is(before, this.current())) this.queryChange.emit(this.current() ?? '');
+    if (!Object.is(before, this.current())) {this.acceptedValue.set(null);this.refreshValidation();this.queryChange.emit(this.current() ?? '');}
     if (this.thresholdMet()) this.show();
     else if (wasExpanded) { this.expanded.set(false); this.expandedChange.emit(false); }
   }
   pick(item: VqAutocompleteSuggestion) {
-    if (!this.isExpanded() || this.loading() || this.loadError() || item.disabled || this.blocked() || this.composing || !this.matches().includes(item)) return;
+    if (!this.isExpanded() || this.waiting() || this.loadError() || item.disabled || this.blocked() || this.composing || !this.matches().includes(item)) return;
     this.close();
     this.commit(item.value);
-    if (this.current() === item.value) this.suggestionSelected.emit(item);
+    if (this.current() === item.value) {this.acceptedValue.set(item.value);this.refreshValidation();this.suggestionSelected.emit(item);}
   }
   key(event: KeyboardEvent) {
     if (this.blocked() || this.composing || event.isComposing || event.keyCode === 229) return;
@@ -4475,7 +5895,7 @@ export class VqAutocomplete extends VqControl<string> implements FormValueContro
     if (!(arrow || endpoint) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !this.thresholdMet()) return;
     event.preventDefault();
     if (!this.isExpanded()) this.show();
-    if (this.loading() || this.loadError()) return;
+    if (this.waiting() || this.loadError()) return;
     const enabled = this.matches().filter(item => !item.disabled);
     if (!enabled.length) return;
     const index = enabled.findIndex(item => item.value === this.activeValue());
@@ -4499,3 +5919,116 @@ export type VqButtonSize = "small" | "medium" | "large";
 export type VqButtonShape = "default" | "pill" | "square";
 
 export * from './enterprise';
+
+export * from './tree';
+export * from './display';
+export * from './layout';
+
+export * from './calendar';
+
+export * from './contextual';
+
+@Component({
+ selector:'vq-rate', changeDetection:CD.OnPush,
+ imports:[VqTooltipDirective],
+ providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqRate)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqRate)}],
+ host:{'[attr.data-density]':'density()'},
+ styles:[field,`
+:host{display:block;max-inline-size:100%;vertical-align:middle}
+.vq-inline-feedback{display:flex;align-items:center;gap:.35rem;min-inline-size:0}
+.rating[aria-invalid=true]{outline:2px solid var(--vq-error-color,light-dark(#a92328,#ffb0b2));outline-offset:2px}
+.rating{display:grid;grid-template-columns:repeat(var(--_count),minmax(0,1fr));max-inline-size:100%;inline-size:calc(var(--_count) * var(--vq-rate-target,var(--_vq-target)));gap:0;outline-offset:4px;border-radius:var(--r,4px);cursor:pointer;touch-action:manipulation}
+.rating:focus-visible{outline:2px solid var(--vq-focus,var(--a,#5848d4))}
+.rating[aria-disabled=true]{opacity:.58;cursor:not-allowed}
+.rating[aria-readonly=true]{cursor:default}
+.star{display:grid;place-items:center;position:relative;min-inline-size:0;block-size:var(--vq-control-height,var(--vq-rate-target,var(--_vq-target)));user-select:none;font-size:var(--vq-rate-size,1.5rem);line-height:1;container-type:inline-size}
+.glyph{position:relative;display:inline-block;color:var(--vq-rate-empty,light-dark(#6b7280,#9ca3af));font-size:min(var(--vq-rate-size,1.5rem),100cqi);max-inline-size:100%;white-space:nowrap}
+.fill{position:absolute;inset:0;overflow:hidden;inline-size:var(--_fill);color:var(--vq-rate-fill,light-dark(#925100,#f3bd55));white-space:nowrap;pointer-events:none}
+.label{display:block;font-size:var(--_vq-font);margin-block-end:.25rem}
+@media(pointer:coarse){.star{min-block-size:44px}}
+`],
+ template:`
+ <div #group (focusout)="leave($event,group)">@if(label()){<span class="label">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</span>}<div class="vq-inline-feedback">
+ <div class="rating" [class]="controlClass()" role="slider" [attr.tabindex]="off() ? -1 : effectiveTabIndex()" [attr.aria-label]="accessibleName() || 'Rating'" [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds()" [attr.aria-description]="statusDescription()" [attr.aria-invalid]="effectiveInvalid() || null" [attr.aria-busy]="fieldPending() || null"
+ [attr.aria-valuemin]="0" [attr.aria-valuemax]="maxRating()" [attr.aria-valuenow]="rendered()" [attr.aria-valuetext]="valueText()"
+ [attr.aria-disabled]="off()" [attr.aria-readonly]="isReadonly()" [style.--_count]="maxRating()"
+ (keydown)="key($event)" (pointerleave)="clearHover()" (focus)="focused.emit($event)" (blur)="blurred.emit($event)">
+ @for(star of stars();track star){<span class="star" aria-hidden="true" [attr.title]="tooltips()[star - 1] || null"
+ (pointermove)="preview($event,star)" (click)="choose($event,star)">
+ <span class="glyph">{{character()}}<span class="fill" [style.--_fill]="fill(star)">{{character()}}</span></span></span>}
+ </div>${fieldAffixes}</div>${fieldMessages}</div>`
+})
+export class VqRate extends VqControl<number> implements FormValueControl<number> {
+ value = model(0); count = input(5); allowHalf = input(false); allowClear = input(true);
+ character = input('★'); tooltips = input<readonly string[]>([]);
+ focused = output<FocusEvent>(); blurred = output<FocusEvent>(); hoverChange = output<number|null>();
+ private readonly element=inject<ElementRef<HTMLElement>>(ElementRef);
+ private readonly hover=signal<number|null>(null);
+ readonly maxRating=computed(()=>Number.isFinite(this.count())?Math.max(1,Math.min(20,Math.trunc(this.count()))):5);
+ readonly step=computed(()=>this.allowHalf()?.5:1);
+ readonly rendered=computed(()=>this.normalize(this.current()));
+ readonly stars=computed(()=>Array.from({length:this.maxRating()},(_,i)=>i+1));
+ readonly valueText=computed(()=>{const v=this.rendered();return v===0?'Not rated':v+' of '+this.maxRating()+(this.tooltips()[Math.ceil(v)-1]?', '+this.tooltips()[Math.ceil(v)-1]:'')});
+ private normalize(value:number){return Number.isFinite(value)?Math.max(0,Math.min(this.maxRating(),Math.round(value/this.step())*this.step())):0}
+ private rtl(){return this.element.nativeElement.ownerDocument.defaultView?.getComputedStyle(this.element.nativeElement).direction==='rtl'}
+ fill(star:number){const value=this.blocked()?this.rendered():(this.hover()??this.rendered());return Math.max(0,Math.min(1,value-star+1))*100+'%'}
+ private fromPointer(event:MouseEvent,star:number){if(!this.allowHalf())return star;const target=event.currentTarget as HTMLElement;const r=target.getBoundingClientRect();const frac=(event.clientX-r.left)/Math.max(1,r.width);return ((this.rtl()?frac>.5:frac<.5)?star-.5:star)}
+ protected binding(){return this.value}
+ protected override validationIssue(value:number):VqValidationIssue|null {
+   if(this.required()&&(value==null||value===0))return issue('required','Choose a rating.');
+   return super.validationIssue(value) ?? numericConstraint(value,0,this.maxRating(),this.step());
+ }
+ protected override showPristineIssue(){return this.current()!=null&&this.current()!==0;}
+ override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if('count' in changes||'allowHalf' in changes)this.refreshValidation()}
+ override writeValue(value:number){super.writeValue(value);this.hover.set(null)}
+ override reset(){super.reset();this.hover.set(null)}
+ override focus(options?:FocusOptions){if(!this.off())this.element.nativeElement.querySelector<HTMLElement>('.rating')?.focus(options)}
+ // Zero is a valid externally written unrated sentinel, including form reset.
+ // All user commits go through this gate; a non-clearable rating cannot
+ // transition to zero through pointer, Home or repeated decrement keys.
+ private accept(value:number){
+   if(this.blocked())return;
+   const normalized=this.normalize(value);
+   // Decrementing an externally supplied zero is a no-op, not an increase.
+   if(!this.allowClear()&&normalized===0&&this.rendered()===0)return;
+   const next=Math.max(this.allowClear()?0:this.step(),normalized);
+   if(!Object.is(next,this.current()))super.commit(next);
+ }
+ preview(event:PointerEvent,star:number){if(this.blocked()||event.pointerType==='touch')return;const next=this.fromPointer(event,star);if(this.hover()!==next){this.hover.set(next);this.hoverChange.emit(next)}}
+ clearHover(){if(this.hover()!==null){this.hover.set(null);this.hoverChange.emit(null)}}
+ choose(event:MouseEvent,star:number){if(this.blocked())return;const next=this.fromPointer(event,star);(this.element.nativeElement.querySelector('.rating') as HTMLElement)?.focus();this.accept(this.allowClear()&&next===this.rendered()?0:next)}
+ key(event:KeyboardEvent){if(this.blocked()){this.preventReadonlyKey(event);return;}let next:number;switch(event.key){case 'ArrowRight':next=this.rendered()+(this.rtl()?-1:1)*this.step();break;case 'ArrowLeft':next=this.rendered()+(this.rtl()?1:-1)*this.step();break;case 'ArrowUp':next=this.rendered()+this.step();break;case 'ArrowDown':next=this.rendered()-this.step();break;case 'Home':next=this.allowClear()?0:this.step();break;case 'End':next=this.maxRating();break;case 'Delete':case 'Backspace':event.preventDefault();if(!this.allowClear())return;next=0;break;default:return}event.preventDefault();this.clearHover();this.accept(next)}
+}
+
+
+export * from "./feedback-display";
+export * from "./bottom-sheet";
+
+export * from './tree-select';
+
+export * from './operations';
+
+export * from "./icon";
+
+export * from "./form-field";
+
+export * from "./sort";
+
+export * from "./notice";
+
+export * from "./harness";
+
+export * from "./overlay";
+export * from "./virtual";
+
+export * from "./splitter";
+
+export * from "./navigation";
+
+export * from "./floating";
+
+export * from "./carousel";
+
+export * from "./image-preview";
+
+export * from "./utility-display";

@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import {assertComponentNames} from "./scripts/component-catalog.mjs";
 const browser = await chromium.launch({executablePath:process.env.CHROME||"/usr/bin/chromium",args:["--no-sandbox"]});
 try {
   const p=await browser.newPage();
@@ -9,7 +10,7 @@ try {
   await p.goto((process.env.BASE||"http://localhost:4173")+"/#Select");
   await p.waitForSelector(".sample");
   const names=await p.locator(".rail > a").evaluateAll(a=>a.map(x=>x.hash));
-  assert.equal(names.length,44);
+  assertComponentNames(names.map(name=>name.slice(1)));
   // Read the rendered foreground and composited background, including tinted
   // surfaces, in both themes rather than testing raw source tokens alone.
   const contrast = async (locator, context) => {
@@ -63,8 +64,15 @@ try {
         const recipes = p.locator(".recipes > nav button");
         for(let i=0;i<await recipes.count();i++) {
           await recipes.nth(i).click();
-          await contrast(p.locator(".demo vq-badge span"),"badge "+i+" "+dark);
-          contrastChecks++;
+          const badge=p.locator(".demo vq-badge");
+          const mode=await badge.getAttribute("data-mode");
+          if(mode==="dot"){
+            await badge.locator(".vq-badge-count").waitFor();
+            assert.ok(await badge.getByRole("button").getAttribute("aria-describedby"),"status dot describes its focused anchor");
+          }else{
+            await contrast(badge.locator(mode==="count"?".vq-badge-count":".vq-badge-anchor"),"badge "+i+" "+dark);
+            contrastChecks++;
+          }
         }
       }
       if (hash === "#Card") {
@@ -117,6 +125,21 @@ try {
         await contrast(p.locator(".sample [role=menuitem]:enabled").first(),"menu command "+dark);
         await p.keyboard.press("Escape");
         contrastChecks++;
+      }
+      if (hash === "#TreeSelect") {
+        await p.locator(".recipes > nav button").getByText("Required selection and correction",{exact:true}).click();
+        await contrast(p.locator(".demo [role=alert]"),"tree select validation "+dark);
+        await contrast(p.locator(".demo .vq-feedback-icon"),"tree select inline error "+dark);
+        await p.locator(".recipes > nav button").getByText("Multiple independent choices",{exact:true}).click();
+        await p.locator(".demo .vq-trigger").click();
+        await contrast(p.locator(".demo [role=treeitem][aria-selected=true]").first(),"tree select chosen item "+dark);
+        await p.keyboard.press("Escape");contrastChecks+=3;
+      }
+      if (hash === "#Calendar") {
+        await p.locator(".recipes > nav button").getByText("Range selection",{exact:true}).click();
+        await contrast(p.locator(".demo [data-key='2024-02-12']"),"calendar range endpoint "+dark);
+        await contrast(p.locator(".demo [data-key='2024-02-13']"),"calendar range interior "+dark);
+        contrastChecks+=2;
       }
       if (hash === "#Tabs") {
         await contrast(p.locator(".sample [role=tab][aria-selected=true]"),"active tab "+dark);

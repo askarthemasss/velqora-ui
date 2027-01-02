@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import {slugs} from './component-catalog.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const root = 'dist/docs/browser';
 const base = process.env.BASE || 'http://localhost:4173';
 const canonical = 'https://velqora-docs.pages.dev';
 const guides = readdirSync(root+'/components',{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);
-assert.equal(guides.length,44);
+assert.deepEqual([...guides].sort(),slugs);
 const expected=['/','/components/','/release-notes/',...guides.map(name=>'/components/'+name+'/')].sort();
 const titles=new Set(),descriptions=new Set();
 for(const path of expected){
@@ -66,7 +67,7 @@ for(const path of expected){
   }
   if(path==='/components/') assert.match(html,/id="performance".*@defer/s);
   if(path.startsWith('/components/')&&path!=='/components/'){
-    assert.match(html,/import \{ Component/);
+    assert.match(html,/import\s+\{\s*Component/);
     assert.match(html,/npm install velqora-ui/);
     assert.match(html,/Inputs, models and outputs/);
     assert.match(html,/Usage and accessibility recipes/);

@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import {assertComponentNames} from './component-catalog.mjs';
 
 export const canonicalOrigin = 'https://velqora-docs.pages.dev';
 const browser = 'dist/docs/browser';
@@ -61,7 +62,7 @@ function theme(key, obj) {
 
 const slug = item => item.name==='TooltipDirective' ? 'tooltip-directive' : item.tag.replace(/^vq-/, '');
 const route = item => '/components/' + slug(item) + '/';
-assert.equal(items.length, 44);
+assertComponentNames(items.map(item=>item.name));
 assert.equal(new Set(items.map(route)).size, items.length);
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const code = x => '<pre><code>' + esc(x) + '</code></pre>';

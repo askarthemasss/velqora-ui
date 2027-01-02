@@ -26,7 +26,13 @@
             "browser": "docs/main.ts",
             "tsConfig": "docs/tsconfig.json",
             "index": "docs/index.html",
-            "assets": [{ "glob": "**/*", "input": "docs/public", "output": "/" }],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "docs/public",
+                "output": "/"
+              }
+            ],
             "styles": [
               "docs/style.css"
             ],
@@ -44,6 +50,40 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "buildTarget": "docs:build"
+          }
+        }
+      }
+    },
+    "modal-tests": {
+      "root": "tests/modal",
+      "sourceRoot": "tests/modal",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/modal/main.ts",
+            "tsConfig": "tests/modal/tsconfig.json",
+            "index": "tests/modal/index.html",
+            "outputPath": "dist/modal-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "checkbox-group-tests": {
+      "root": "tests/checkbox-group",
+      "sourceRoot": "tests/checkbox-group",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/checkbox-group/main.ts",
+            "tsConfig": "tests/checkbox-group/tsconfig.json",
+            "index": "tests/checkbox-group/index.html",
+            "outputPath": "dist/checkbox-group-tests",
+            "outputHashing": "all"
           }
         }
       }
@@ -76,11 +116,19 @@
             "browser": "tests/consumer/main.ts",
             "tsConfig": "tests/consumer/tsconfig.json",
             "index": "tests/consumer/index.html",
+            "assets": [{ "glob": "favicon.ico", "input": "docs/public", "output": "/" }],
             "outputPath": "dist/consumer-tests",
             "outputHashing": "all"
           }
         }
       }
+    },
+    "notice-nested-tests": {
+      "root": "tests/notice-nested", "sourceRoot": "tests/notice-nested", "projectType": "application",
+      "architect": { "build": { "builder": "@angular/build:application", "options": {
+        "browser": "tests/notice-nested/main.ts", "tsConfig": "tests/notice-nested/tsconfig.json", "index": "tests/notice-nested/index.html",
+        "assets": [{ "glob": "favicon.ico", "input": "docs/public", "output": "/" }], "outputPath": "dist/notice-nested-tests", "outputHashing": "all"
+      } } }
     },
     "enterprise-tests": {
       "root": "tests/enterprise",
@@ -145,6 +193,142 @@
             "tsConfig": "tests/density/tsconfig.json",
             "index": "tests/density/index.html",
             "outputPath": "dist/density-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "tree-tests": {
+      "root": "tests/tree",
+      "sourceRoot": "tests/tree",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/tree/main.ts",
+            "tsConfig": "tests/tree/tsconfig.json",
+            "index": "tests/tree/index.html",
+            "outputPath": "dist/tree-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "display-tests": {
+      "root": "tests/display",
+      "sourceRoot": "tests/display",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/display/main.ts",
+            "tsConfig": "tests/display/tsconfig.json",
+            "index": "tests/display/index.html",
+            "outputPath": "dist/display-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "layout-tests": {
+      "root": "tests/layout",
+      "sourceRoot": "tests/layout",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/layout/main.ts",
+            "tsConfig": "tests/layout/tsconfig.json",
+            "index": "tests/layout/index.html",
+            "outputPath": "dist/layout-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "calendar-tests": {
+      "root": "tests/calendar",
+      "sourceRoot": "tests/calendar",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/calendar/main.ts",
+            "tsConfig": "tests/calendar/tsconfig.json",
+            "index": "tests/calendar/index.html",
+            "outputPath": "dist/calendar-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "contextual-tests": {
+      "root": "tests/contextual",
+      "sourceRoot": "tests/contextual",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/contextual/main.ts",
+            "tsConfig": "tests/contextual/tsconfig.json",
+            "index": "tests/contextual/index.html",
+            "outputPath": "dist/contextual-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "feedback-display-tests": {
+      "root": "tests/feedback-display",
+      "sourceRoot": "tests/feedback-display",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/feedback-display/main.ts",
+            "tsConfig": "tests/feedback-display/tsconfig.json",
+            "index": "tests/feedback-display/index.html",
+            "outputPath": "dist/feedback-display-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "tree-select-tests": {
+      "root": "tests/tree-select",
+      "sourceRoot": "tests/tree-select",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/tree-select/main.ts",
+            "tsConfig": "tests/tree-select/tsconfig.json",
+            "index": "tests/tree-select/index.html",
+            "outputPath": "dist/tree-select-tests",
+            "outputHashing": "all"
+          }
+        }
+      }
+    },
+    "operations-tests": {
+      "root": "tests/operations",
+      "sourceRoot": "tests/operations",
+      "projectType": "application",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "tests/operations/main.ts",
+            "tsConfig": "tests/operations/tsconfig.json",
+            "index": "tests/operations/index.html",
+            "outputPath": "dist/operations-tests",
             "outputHashing": "all"
           }
         }

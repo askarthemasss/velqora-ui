@@ -1,6 +1,14 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import {assertComponentNames} from "./scripts/component-catalog.mjs";
 import { readFileSync } from "node:fs";
+import {transformSync} from "esbuild";
+import ts from "typescript";
+const expectedBindings=new Map();
+const mainSource=ts.createSourceFile("main.ts",readFileSync("docs/main.ts","utf8"),ts.ScriptTarget.Latest,true);
+function visit(node){if(ts.isObjectLiteralExpression(node)){const property=key=>node.properties.find(p=>ts.isPropertyAssignment(p)&&p.name&&p.name.text===key)?.initializer;const name=property("name"),examples=property("examples");if(name&&ts.isStringLiteral(name)&&examples&&ts.isArrayLiteralExpression(examples)){assert.ok([1,5].includes(examples.elements.length),name.text+" example modes");expectedBindings.set(name.text,examples.elements.length===5?5:0);}}ts.forEachChild(node,visit);}
+visit(mainSource);
+const {recipes}=await import("data:text/javascript;base64,"+Buffer.from(transformSync(readFileSync("docs/recipes.ts","utf8"),{loader:"ts",format:"esm"}).code).toString("base64"));
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -26,11 +34,11 @@ try {
   if (packageVersion !== publishedVersion) {
     assert.ok((await p.locator(".candidate-install code").innerText()).endsWith("/velqora-ui-" + packageVersion + ".tgz"));
   }
-  let total = 0;
+  let total = 0, bindingViews=0;
   const names = await p
     .locator(".rail > a")
     .evaluateAll((a) => a.map((x) => x.hash));
-  assert.equal(names.length, 44);
+  assertComponentNames(names.map(name=>name.slice(1)));
   await p.locator('.rail a[href="#Select"]').click();
   await p.locator(".recipes > nav button").last().click();
   await p.locator('.rail a[href="#Button"]').click();
@@ -69,10 +77,12 @@ try {
     const advanced = p.locator("section.customization");
     assert.match(await advanced.locator("pre").nth(1).innerText(), /brand-control/);
     assert.match(await advanced.locator("pre").first().innerText(), /import .*?Component/);
+    assert.match(await advanced.locator("pre").first().innerText(), /brand-control/, hash+" matching scoped class in example");
     assert.ok(await p.locator(".api-table tbody tr").count(), hash + " requires API table rows");
     assert.equal(await p.locator("main").evaluate(e=>e.textContent.includes("@defer")), false, hash + " duplicates loading guide");
     assert.ok(await p.locator(".parts code").count());
     const buttons = p.locator(".tabs button");
+    assert.equal(await buttons.count(),expectedBindings.get(hash.slice(1)),hash+" expected complete binding views");
     if (hash === "#Progress" || hash === "#Meter") {
       const scale = p.locator(".sample .vq-scale");
       assert.equal(await scale.locator("header").evaluate(e => getComputedStyle(e).position), "static");
@@ -100,9 +110,8 @@ try {
     }
     if (hash === "#Tabs") {
       await p.locator(".sample [role=tab]").first().press("ArrowRight");
-      await p.waitForSelector(
-        ".sample [role=tab]:nth-child(2)[aria-selected=true]",
-      );
+      await p.waitForFunction(()=>document.querySelectorAll(".sample [role=tab]")[1]?.getAttribute("aria-selected")==="true");
+      assert.equal(await p.locator(".sample [role=tab]").nth(1).evaluate(e=>e===document.activeElement),true);
     }
     if (hash === "#Stepper") {
       await p.locator(".sample .vq-primary").click();
@@ -189,6 +198,7 @@ try {
       );
     }
     const choices = p.locator(".recipes > nav button");
+    assert.equal(await choices.count(),recipes[hash.slice(1)].length,hash+" actual recipe count");
     for (let i = 0; i < (await choices.count()); i++) {
       total++;
       await choices.nth(i).click();
@@ -236,7 +246,12 @@ try {
       await p.locator(".recipes > nav").getByText("Validation message", {exact:true}).click();
       await p.waitForFunction(()=>!!document.querySelector(".demo .vq-trigger")?.getAttribute("aria-description"));
     }
-    await choices.first().click();
+    const interactionRecipe = ["#Select","#MultiSelect"].includes(hash) ? "Search and clear" : ["#Date","#Time"].includes(hash) ? "Bounds and increments" : null;
+    if (interactionRecipe) {
+      const named=p.locator(".recipes > nav").getByRole("button",{name:interactionRecipe,exact:true});
+      await named.click();
+      await p.waitForFunction(title=>Array.from(document.querySelectorAll(".recipes > nav button")).some(button=>button.textContent?.trim()===title&&button.getAttribute("aria-pressed")==="true"),interactionRecipe);
+    } else await choices.first().click();
     if (hash === "#Select" || hash === "#MultiSelect") {
       const trigger = p.locator(".demo .vq-trigger"),
         q = p.locator(".demo input[type=search]");
@@ -270,6 +285,7 @@ try {
       const input = p.locator(".demo input");
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=date]").count(), 0);
+      await p.waitForFunction(()=>document.querySelector(".demo input")?.value==="2027-01-15");
       await p.locator(".demo .vq-suffix").click();
       await p.locator('.demo [data-date="2027-01-20"]').click();
       await p.waitForFunction(
@@ -281,10 +297,10 @@ try {
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=time]").count(), 0);
       // The recipe switch is asynchronous. The last wheel example starts at
-      // 09:30; the first bounded example starts at 10:30. Wait for the actual
+      // 09:30; the named bounded example starts at 10:30. Wait for the actual
       // bounded recipe before capturing its committed value.
       await p.waitForFunction(() =>
-        document.querySelector(".recipes > nav button:first-child")?.getAttribute("aria-pressed") === "true" &&
+        Array.from(document.querySelectorAll(".recipes > nav button")).some(button=>button.textContent?.trim()==="Bounds and increments"&&button.getAttribute("aria-pressed")==="true") &&
         document.querySelector(".demo .vq-frame input")?.value === "10:30",
       );
       const before = "10:30";
@@ -367,6 +383,7 @@ try {
       await message.waitFor({state:"hidden"});
     }
     for (let j = 0; j < (await buttons.count()); j++) {
+      bindingViews++;
       await buttons.nth(j).click({ noWaitAfter: true });
       await p.waitForSelector(
         ".tabs button:nth-child(" + (j + 1) + ")[aria-pressed=true]",
@@ -374,7 +391,7 @@ try {
       await p.waitForTimeout(25);
       const el = p
         .locator(
-          ".sample input,.sample textarea,.sample select,.sample .vq-trigger",
+          ".sample input,.sample textarea,.sample select,.sample .vq-trigger,.sample [role=combobox],.sample [role=slider]",
         )
         .first();
       await el.waitFor();
@@ -387,6 +404,14 @@ try {
         assert.equal(await alert.innerText(), "This project name is already taken.");
         await toggle.click();
         await alert.waitFor({state:"hidden"});
+      }
+      if (hash === "#Mention") {
+        await el.fill("Message "+j);await p.waitForFunction(j=>document.querySelector(".sample output")?.textContent.includes("Message "+j),j);
+      }
+      if (hash === "#TreeSelect") {
+        await el.click();const docs=p.locator(".sample").getByRole("treeitem",{name:"Documentation",exact:true});
+        const selected=await docs.getAttribute("aria-selected")==="true",target=selected?p.locator(".sample").getByRole("treeitem",{name:"Application",exact:true}):docs;
+        await target.click();await p.waitForFunction(key=>document.querySelector(".sample output")?.textContent.includes(key),selected?"app":"docs");
       }
       if (hash === "#Autocomplete") {
         await el.fill("Special fruit "+j);
@@ -425,6 +450,10 @@ try {
           removing,
         );
       }
+      if (hash === "#CheckboxGroup") {
+        await p.locator(".sample").getByRole("checkbox",{name:"Production",exact:true}).check();
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("prod"));
+      }
       if (hash === "#Segmented") {
         await p.locator(".sample input").nth(1).check();
         await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("prod"));
@@ -432,6 +461,19 @@ try {
       if (hash === "#Chips") {
         await el.fill("Topic "+j);await el.press("Enter");
         await p.waitForFunction(n=>document.querySelector(".sample output")?.textContent.includes("Topic "+n),j);
+      }
+      if (hash === "#Rate") {
+        const slider=p.locator(".sample [role=slider]");
+        await slider.press("Home");await slider.press("ArrowUp");
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.trim()==="0.5");
+        assert.equal(await slider.getAttribute("aria-valuenow"),"0.5");
+      }
+      if (hash === "#TreeSelect") {
+        await el.click();const tree=p.locator(".sample vq-tree-select");const popup=tree.getByRole("dialog");
+        await popup.getByRole("searchbox").fill("Assets");
+        await popup.getByRole("treeitem",{name:"Assets",exact:true}).click();
+        await p.waitForFunction(()=>document.querySelector(".sample output")?.textContent.includes("assets"));
+        await popup.waitFor({state:"hidden"});
       }
       if (hash === "#Radio") {
         await p.locator(".sample input").last().check();
@@ -453,6 +495,7 @@ try {
     }
     if (hash === "#Dialog") {
       await p.locator(".sample button").first().click();
+      await p.locator(".sample dialog[open]").waitFor();
       await p.keyboard.press("Escape");
       await p.locator(".sample dialog").waitFor({ state: "hidden" });
     }
@@ -463,10 +506,10 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  assert.equal(total, 209, "All maintained enterprise recipes must render");
+  assert.equal(total, Object.values(recipes).reduce((sum,items)=>sum+items.length,0), "All maintained enterprise recipes must render");
   assert.deepEqual(errors, []);
   console.log(
-    names.length + " previews, " + total + " recipes, 105 field binding views, interaction and mobile checks passed",
+    names.length + " previews, " + total + " recipes, " + bindingViews + " field binding views, interaction and mobile checks passed",
   );
 } finally {
   await browser.close();

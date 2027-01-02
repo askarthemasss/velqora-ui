@@ -1,0 +1,1 @@
+{"version":1,"projects":{"ssr-check":{"projectType":"application","root":"","sourceRoot":"src","architect":{"build":{"builder":"@angular/build:application","options":{"browser":"src/main.ts","server":"src/main.server.ts","index":"src/index.html","tsConfig":"tsconfig.json","outputMode":"static","outputPath":"dist/ssr-check","preserveSymlinks":true}}}}}}
