@@ -4259,7 +4259,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
               "
             >
               @if (canSort(c)) {
-                <button type="button" (click)="sort(c)">{{ columnLabel(c) }} {{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</button>
+                <button type="button" [attr.aria-label]="columnLabel(c)" (click)="sort(c)">{{ columnLabel(c) }} <span aria-hidden="true">{{ effectiveKey() === c ? (effectiveDesc() ? "↓" : "↑") : "↕" }}</span></button>
               } @else { {{ columnLabel(c) }} }
             </th>
           }

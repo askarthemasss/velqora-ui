@@ -35,7 +35,7 @@ try {
   await state("#external-selection","c,z,a,d");
   await table.getByRole("searchbox").fill("not present locally");
   await state("#external-query","2|not present locally|1|3|name|ascending");await rows("Delta,Epsilon");
-  await table.getByRole("button",{name:"name ↑"}).click();
+  await table.getByRole("button",{name:"name"}).click();
   await state("#external-query","3|not present locally|1|3|name|descending");await rows("Delta,Epsilon");
   assert.equal(await table.locator("th[aria-sort]").getAttribute("aria-sort"),"descending");
   await table.locator("vq-pagination select").selectOption("5");

@@ -27,7 +27,7 @@ function fallbackPanelPortal(panel:HTMLElement,win:Window):()=>void{
 
 /** A non-modal caller-controlled popup. Project content or provide a lazy
  * TemplateRef. Native top layer is preferred; a fixed fallback never pushes layout. */
-@Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],host:{'[attr.data-scroll-policy]':'scrollPolicy()'},
+@Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],host:{'[attr.data-scroll-policy]':'scrollPolicy()','[attr.role]':'null'},
  styles:[`
  :host{display:inline-block;max-width:100%;position:relative;--vq-overlay-accent:var(--vq-accent,#5344ce)}
  .vq-overlay-trigger{border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:inherit;font:inherit;min-height:2.5rem;padding:.35rem .75rem;cursor:pointer}
