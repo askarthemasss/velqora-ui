@@ -404,6 +404,8 @@ try {
     "Input",
     "Select",
     "MultiSelect",
+    "ValueSelect",
+    "ValueMultiSelect",
     "Radio",
     "Switch",
     "Checkbox",
@@ -449,13 +451,13 @@ try {
     assert.match(await capture(name), /validationMode="always"/);
     // Correct the real field, never just dismiss an artificial error flag.
     // Choice controls are operated using their own triggers/options.
-    if (name === "Select" || name === "MultiSelect") {
+    if (["Select","MultiSelect","ValueSelect","ValueMultiSelect"].includes(name)) {
       await stage.locator(".vq-trigger").click();
       await stage
         .locator(".vq-option")
-        .filter({ hasText: "Development" })
+        .filter({ hasText: name.startsWith("Value")?"Alpha":"Development" })
         .click();
-      if (name === "MultiSelect")
+      if (name === "MultiSelect"||name==="ValueMultiSelect")
         await stage.locator(".vq-trigger").press("Escape");
     } else if (name === "Radio" || name === "Segmented") {
       await stage.locator("input[type=radio]").first().check();

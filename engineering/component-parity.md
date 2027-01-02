@@ -325,3 +325,9 @@ hydration runs passed with no errors/warnings, retaining original nodes for
 expanded Table, typed object choices and controlled Date, alongside previous
 fields/modal/overlay/virtual interactions. All 13 committed historical archive
 SHA-256 entries through 0.3.10 match their immutable bytes.
+
+The two newly introduced original-object controls also have genuine empty
+required-state recipes and real correction gestures. The expanded docs gate
+now covers 35 applicable validation recipes; the copied invalid/corrected
+Angular preview suite includes both new fields rather than keeping the old
+33-family count.
