@@ -80,7 +80,7 @@ export const parts: Record<string, string> = {
   Tel: ".vq-frame .vq-country input .vq-label .vq-feedback-icon .vq-field-help",
   Button: ".vq-button .vq-icon .icon-only .quiet .soft .outline a[href] [data-presentation=fab]",
   Accordion: ".vq-accordion summary .vq-body",
-  Table: ".vq-table .vq-table-expander .vq-table-detail caption th td .vq-pager",
+  Table: ".vq-table [data-sticky-column] .vq-table-expander .vq-table-detail caption th td .vq-pager",
   Dialog: ".vq-dialog .vq-launch header .vq-body footer .vq-dialog::backdrop",
   Pagination: ".vq-pager button [aria-current=page]",
   Card: "article h3 p",

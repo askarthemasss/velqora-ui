@@ -4112,7 +4112,7 @@ function nextTableDetailId(){const doc=inject(DOCUMENT),next=(tableDetailIds.get
 export interface VqTableCellContext { $implicit: VqTableRow; column: string; value: unknown; }
 export interface VqTableColumn {
   readonly key:string; readonly label?:string; readonly hidden?:boolean;
-  readonly width?:string; readonly align?:"start"|"center"|"end";
+  readonly width?:string; readonly sticky?:"start"|"end"; readonly align?:"start"|"center"|"end";
   readonly sortable?:boolean; readonly searchable?:boolean; readonly rowHeader?:boolean;
   readonly value?:(row:VqTableRow)=>unknown;
   readonly compare?:(left:VqTableRow,right:VqTableRow)=>number;
@@ -4127,6 +4127,12 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
   changeDetection: CD.OnPush,
   styles: [surface,` .vq-table th[data-sticky=true]{position:sticky;inset-block-start:0;z-index:1;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
  .vq-table-scroll[data-virtual=true]{overscroll-behavior:contain;overflow-anchor:none}
+ .vq-table-scroll[data-sticky-columns=true] table{border-collapse:separate;border-spacing:0}
+ .vq-table [data-sticky-column]{position:sticky;background:var(--vq-table-sticky-bg,var(--vq-surface,Canvas));z-index:2}
+ .vq-table th[data-sticky-column]{z-index:3;background:var(--vq-table-header-bg,var(--vq-surface,Canvas))}
+ .vq-table th[data-sticky=true][data-sticky-column]{z-index:4}
+ .vq-table [data-sticky-column=start]{box-shadow:1px 0 0 var(--edge)}.vq-table :dir(rtl)[data-sticky-column=start]{box-shadow:-1px 0 0 var(--edge)}
+ .vq-table [data-sticky-column=end]{box-shadow:-1px 0 0 var(--edge)}.vq-table :dir(rtl)[data-sticky-column=end]{box-shadow:1px 0 0 var(--edge)}
  .vq-table-expander{border:0;background:transparent;color:inherit;min-height:var(--_vq-target);min-width:var(--_vq-target);cursor:pointer;border-radius:var(--r)} .vq-table-expander:focus-visible{outline:2px solid var(--a);outline-offset:-2px} .vq-table-expander:disabled{opacity:.5;cursor:not-allowed} .vq-table-detail>td{padding:.75rem;background:var(--vq-surface,Canvas);overflow-wrap:anywhere}
  .vq-table-scroll[data-virtual=true]:focus-visible{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px}
  .vq-table-scroll[data-virtual=true] table{border-collapse:separate;border-spacing:0;table-layout:fixed}
@@ -4149,7 +4155,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
         (input)="changeFilter(q.value)"
       />
     }
-    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.tabindex]="virtualEnabled()?0:-1" [attr.aria-label]="virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null">
+    <div #tableScroll class="vq-table-scroll" [style.max-height]="virtualEnabled()?safeVirtualHeight()+'px':(maxHeight()||null)" [style.--vq-virtual-row-px]="virtualEnabled()?safeVirtualRow()+'px':null" [attr.data-virtual]="virtualEnabled()" [attr.data-sticky-columns]="hasStickyColumns()" [attr.tabindex]="virtualEnabled()?0:-1" [attr.aria-label]="virtualEnabled()?virtualScrollLabel():null" [attr.role]="virtualEnabled()?'region':null" (scroll)="onVirtualScroll()" (focusin)="virtualFocusIn($event)" (focusout)="virtualFocusOut($event)"><table [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="virtualEnabled()?displayed().length+1:null">
       @if (caption()) { <caption>{{ caption() }}</caption> }
       <thead>
         <tr [attr.aria-rowindex]="virtualEnabled()?1:null">
@@ -4159,7 +4165,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
           @if(expansionEnabled()){<th scope="col" [attr.data-sticky]="stickyHeader()">{{detailColumnLabel()}}</th>}
           @for (c of columnKeys(); track c) {
             <th
-              scope="col" [attr.data-sticky]="stickyHeader()" [style.width]="columnWidth(c)" [style.text-align]="column(c)?.align||null"
+              scope="col" [attr.data-vq-table-column]="c" [attr.data-sticky]="stickyHeader()" [attr.data-sticky-column]="stickySide(c)" [style.width]="columnWidth(c)" [style.min-width]="hasStickyColumns()?columnWidth(c):null" [style.inset-inline-start.px]="stickySide(c)==='start'?stickyOffset(c):null" [style.inset-inline-end.px]="stickySide(c)==='end'?stickyOffset(c):null" [style.text-align]="column(c)?.align||null"
               [attr.aria-sort]="
                 effectiveKey() === c ? (effectiveDesc() ? 'descending' : 'ascending') : null
               "
@@ -4180,7 +4186,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
             }
             @if(expansionEnabled()){<td><button type="button" class="vq-table-expander" [attr.data-vq-detail-toggle]="row.id" [disabled]="loading()||!canExpandRow(row)" [attr.aria-label]="(expandedSet().has(row.id)&&canExpandRow(row)?collapseRowLabel():expandRowLabel())+' '+row.id" [attr.aria-expanded]="expandedSet().has(row.id) && canExpandRow(row)" [attr.aria-controls]="expandedSet().has(row.id)&&canExpandRow(row)?detailId(row):null" (click)="toggleDetails(row)">{{expandedSet().has(row.id)&&canExpandRow(row)?'−':'+'}}</button></td>}
             @for (c of columnKeys(); track c) {
-              <td [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null"><div [class.vq-table-cell-clip]="virtualEnabled()" [style.display]="virtualEnabled()?null:'contents'">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
+              <td [attr.data-sticky-column]="stickySide(c)" [style.inset-inline-start.px]="stickySide(c)==='start'?stickyOffset(c):null" [style.inset-inline-end.px]="stickySide(c)==='end'?stickyOffset(c):null" [style.text-align]="column(c)?.align||null" [attr.role]="column(c)?.rowHeader?'rowheader':null"><div [class.vq-table-cell-clip]="virtualEnabled()" [style.display]="virtualEnabled()?null:'contents'">@if (column(c)?.cellTemplate ?? cellTemplates()[c]; as cell) {
                 <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: c, value: cellValue(row,c) }" />
               } @else if (cellText(); as format) {<ng-container>{{ format(cellValue(row,c), row, c) }}</ng-container>} @else {<ng-container>{{ cellValue(row,c) }}</ng-container>}</div></td>
             }
@@ -4194,6 +4200,7 @@ export interface VqTablePageInvalidation { requestedPage: number; validPage: num
         @if(virtualEnabled()&&virtualEnd()<displayed().length){<tr aria-hidden="true" role="presentation"><td class="vq-table-spacer" [attr.colspan]="columnSpan()" [style.height.px]="(displayed().length-virtualEnd())*safeVirtualRow()"></td></tr>}
       </tbody>
     </table></div>
+    @if(hasStickyColumns()&&stickyMeasured()&&!stickyActive()){<small role="status">{{stickyOverflowText()}}</small>}
     @if(detailTemplate()&&virtualEnabled()){<small role="status">{{virtualExpansionText()}}</small>}
     <small class="vq-table-sort-live" aria-live="polite">{{sortAnnouncement()}}</small>
     @if(loading()){<small role="status">{{ loadingText() }}</small>}@else if(externalPageInvalid()){<small role="status">{{ pageOutOfRangeText() }}</small>}
@@ -4330,6 +4337,15 @@ export class VqTable {
   noColumnsText=input("No visible columns");
   columnSpan=computed(()=>Math.max(1,this.columnKeys().length+(this.selectable()?1:0)+(this.expansionEnabled()?1:0)));
   stickyHeader=input(false);
+  stickyOverflowText=input('Pinned columns do not fit this viewport; scroll to view all columns.');
+  hasStickyColumns=computed(()=>this.visibleColumns().some(c=>c.sticky==='start'||c.sticky==='end'));
+  stickyActive=signal(false);stickyMeasured=signal(false);private stickyPositions=signal<ReadonlyMap<string,number>>(new Map());private stickyObserver?:ResizeObserver;private stickyObserved:HTMLElement[]=[];
+  stickySide(key:string){const side=this.column(key)?.sticky;return this.stickyActive()&&(side==='start'||side==='end')?side:null;}
+  stickyOffset(key:string){return this.stickyPositions().get(key)??0;}
+  private measureSticky(){const scroll=this.tableScroll()?.nativeElement;if(!scroll||!this.hasStickyColumns())return;const headers=[...scroll.querySelectorAll<HTMLElement>('th[data-vq-table-column]')];const pinned=headers.filter(h=>{const side=this.column(h.getAttribute('data-vq-table-column')!)?.sticky;return side==='start'||side==='end'});const widths=new Map(pinned.map(h=>[h.getAttribute('data-vq-table-column')!,h.getBoundingClientRect().width]));if(!scroll.clientWidth||pinned.some(h=>!h.getBoundingClientRect().width))return;const offsets=new Map<string,number>();let start=0,end=0;for(const h of pinned){const k=h.getAttribute('data-vq-table-column')!;if(this.column(k)?.sticky==='start'){offsets.set(k,start);start+=widths.get(k)!;}}for(const h of [...pinned].reverse()){const k=h.getAttribute('data-vq-table-column')!;if(this.column(k)?.sticky==='end'){offsets.set(k,end);end+=widths.get(k)!;}}
+    this.stickyMeasured.set(true);this.stickyActive.set(start+end+1<scroll.clientWidth);const prev=this.stickyPositions();if(prev.size!==offsets.size||[...offsets].some(([k,v])=>prev.get(k)!==v))this.stickyPositions.set(offsets);
+    const targets:HTMLElement[]=[scroll,...headers];if(targets.length!==this.stickyObserved.length||targets.some((el,i)=>el!==this.stickyObserved[i])){this.stickyObserver?.disconnect();this.stickyObserved=targets;const Observer=scroll.ownerDocument.defaultView?.ResizeObserver;if(Observer){this.stickyObserver=new Observer(()=>this.measureSticky());for(const target of targets)this.stickyObserver.observe(target);}}
+  }
   /** Fixed-row virtualization is opt-in; custom templates must fit the declared row height. */
   virtualRowHeight=input(0);
   virtualViewportHeight=input(360);
@@ -4359,6 +4375,8 @@ export class VqTable {
     }
   }
   constructor(){
+    inject(DestroyRef).onDestroy(()=>this.stickyObserver?.disconnect());
+    afterRenderEffect(()=>{this.visibleColumns();this.renderedRows();this.tableScroll();const enabled=this.hasStickyColumns();untracked(()=>{if(enabled)this.measureSticky();else{this.stickyObserver?.disconnect();this.stickyObserved=[];this.stickyMeasured.set(false);this.stickyActive.set(false);}});});
     afterRenderEffect(()=>{
       const page=this.activePage(),filter=this.filterText(),sort=this.effectiveKey(),descending=this.effectiveDesc(),rows=this.displayed(),enabled=this.virtualEnabled();this.renderedRows();
       this.expandedIds();this.expansionEnabled();const scroll=this.tableScroll()?.nativeElement;if(!scroll)return;

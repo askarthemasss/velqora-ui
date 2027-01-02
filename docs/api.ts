@@ -1827,6 +1827,7 @@ export const api: Record<string,string[]> = {
     "columnDefinitions=input<readonly VqTableColumn[]>([]);",
     "noColumnsText=input(\"No visible columns\");",
     "stickyHeader=input(false);",
+    "stickyOverflowText=input('Pinned columns do not fit this viewport; scroll to view all columns.');",
     "virtualRowHeight=input(0);",
     "virtualViewportHeight=input(360);",
     "virtualOverscan=input(3);",

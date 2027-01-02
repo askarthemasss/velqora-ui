@@ -2,7 +2,7 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
+import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
@@ -276,6 +276,10 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  <vq-input id="label-optional" ariaLabel="Optional accessible name"/>
  <button id="label-native" (click)="labelPickerMode.set('native')">Switch to native time picker</button>
  </section>
+ <section id="sticky-table-fixture" [style.width]="stickyNarrow()?'160px':'min(100%, 480px)'">
+  <vq-table id="sticky-table" [rows]="stickyRows" [columnDefinitions]="stickyColumns" [stickyHeader]="true" maxHeight="180px"/>
+  <button id="sticky-narrow" (click)="stickyNarrow.update(n=>!n)">Toggle width</button>
+ </section>
  <section id="details-table-fixture" style="width:min(100%,420px)">
   <ng-template #detail let-row><button type="button" (click)="detailActions.update(n=>n+1)" (keydown.f2)="detailsExpanded.set([])">Action for {{row.name}}</button></ng-template>
   <vq-table id="details-table" [rows]="detailRows()" [columns]="['name']" dataMode="external" [totalRows]="4" [(page)]="detailPage" [pageSize]="2" [detailTemplate]="detail" [(expandedIds)]="detailsExpanded" [rowExpandable]="detailEligible" [loading]="detailLoading()" [keepRowsWhileLoading]="false" [errorText]="detailError()" [virtualRowHeight]="detailVirtual()?56:0" />
@@ -395,6 +399,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ stickyNarrow=signal(false);stickyColumns:VqTableColumn[]=[{key:'first',label:'First',width:'72px',sticky:'start'},{key:'second',label:'Second',width:'76px',sticky:'start'},{key:'middle',label:'Middle',width:'260px'},{key:'more',label:'More',width:'260px'},{key:'last',label:'Last',width:'72px',sticky:'end'}];stickyRows:Array<VqTableRow>=Array.from({length:8},(_,i)=>({id:String(i),first:'A'+i,second:'B'+i,middle:'Long middle '+i,more:'Long more '+i,last:'Z'+i}));
+
  detailRows=signal<VqTableRow[]>([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]);detailPage=signal(1);detailsExpanded=signal<string[]>([]);detailLoading=signal(false);detailError=signal('');detailVirtual=signal(false);detailActions=signal(0);detailEligible=(row:VqTableRow)=>row.id!=='b';
 
  limitedMulti=new FormControl<string[]>(['c','missing'],{nonNullable:true});limitedCap=signal(3);limitedCommits=signal(0);

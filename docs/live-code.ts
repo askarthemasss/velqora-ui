@@ -623,7 +623,7 @@ if(name==="Toolbar" && key==="commands")return objects && value.every(v=>keys(v,
   }
   if (key === "value" && (name === "MultiSelect" || name === "Chips" || name === "CheckboxGroup" || name === "SelectionList" || name === "MultiToggle"))
     return list && value.every((v) => typeof v === "string");
-  if(name==="Table"&&key==="columnDefinitions")return objects&&value.every(v=>keys(v,["key","label","hidden","width","align","sortable","searchable","rowHeader"])&&typeof v.key==="string"&&!!v.key&&optionalString(v,"label")&&optionalString(v,"width")&&["hidden","sortable","searchable","rowHeader"].every(k=>optionalBool(v,k))&&(v.align===undefined||["start","center","end"].includes(String(v.align))))&&new Set(value.map(v=>v.key)).size===value.length;
+  if(name==="Table"&&key==="columnDefinitions")return objects&&value.every(v=>keys(v,["key","label","hidden","width","align","sortable","searchable","rowHeader","sticky"])&&typeof v.key==="string"&&!!v.key&&optionalString(v,"label")&&optionalString(v,"width")&&["hidden","sortable","searchable","rowHeader"].every(k=>optionalBool(v,k))&&(v.align===undefined||["start","center","end"].includes(String(v.align)))&&(v.sticky===undefined||["start","end"].includes(String(v.sticky))))&&new Set(value.map(v=>v.key)).size===value.length;
   if(name==="RangeSlider"&&key==="marks")return objects&&value.every(v=>keys(v,["value","label"])&&typeof v.value==="number"&&Number.isFinite(v.value)&&optionalString(v,"label"))&&new Set(value.map(v=>v.value)).size===value.length;
   if(name==="Tree"&&key==="checkedKeys")return list&&value.every(v=>typeof v==="string")&&new Set(value).size===value.length;
   if (key === "columns")
