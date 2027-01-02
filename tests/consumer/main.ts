@@ -7,6 +7,18 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
 @Component({
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
+ <section id="advanced-editor-fixture" style="width:min(100%,420px)">
+  <vq-textarea id="auto-area" label="Auto notes" [formControl]="autoNotes" [autosize]="true" [minRows]="2" [maxRows]="4" [showCount]="true" [limit]="200"/>
+  <button id="area-reset" (click)="autoNotes.reset('')">Reset editor</button>
+  <button id="area-owner" (click)="autoNotes.setValue('One\\nTwo\\nThree\\nFour\\nFive\\nSix')">Owner write</button>
+  <output id="area-model">{{autoNotes.value}}</output>
+  <form ngNoForm (submit)="$event.preventDefault();nativeSearchCount.update(n=>n+1)">
+   <vq-search id="advanced-search" label="Submit query" [formControl]="searchQuery" [submitOnEnter]="true" [showSubmit]="true" [required]="true" [pending]="searchPending()" (searchSubmitted)="searchEvents.update(items=>[...items,$event])"/>
+   <vq-search id="native-search" label="Native query" value="native"/><button type="submit">Native submit</button>
+  </form>
+  <button id="search-pending" (click)="searchPending.update(x=>!x)">Toggle pending</button>
+  <output id="search-state">{{searchEvents().join(',')}}|{{nativeSearchCount()}}</output>
+ </section>
  <section id="nullable-controls">
   <vq-cascader label="Nullable cascade" id="nullable-cascade" [options]="[{id:'one',label:'One'}]" [formControl]="nullableCascade" [required]="nullableRequired()"/>
   <vq-date-range label="Nullable dates" id="nullable-date" [formControl]="nullableDate" [required]="nullableRequired()" [showRangeCalendar]="true"/>
@@ -357,6 +369,8 @@ import { VqInput,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,V
  </section>
  `})
 class Consumer {
+ autoNotes=new FormControl('',{nonNullable:true});searchQuery=new FormControl('',{nonNullable:true});searchPending=signal(false);searchEvents=signal<string[]>([]);nativeSearchCount=signal(0);
+
  pointerItems=signal<readonly VqReorderItem[]>([{id:"a",label:"Alpha"},{id:"b",label:"Beta"},{id:"c",label:"Charlie"},{id:"locked",label:"Locked",disabled:true},{id:"tail",label:"Tail"}]);pointerReceipt=signal("");pointerCount=signal(0);pointerKeys(){return this.pointerItems().map(item=>item.id).join(",");}pointerOwnerChange(){this.pointerItems.update(items=>[items[1],items[0],...items.slice(2)]);}
 
  verticalRange=signal<[number,number]>([20,80]);rangeFormat=(v:number)=>v+" dollars";

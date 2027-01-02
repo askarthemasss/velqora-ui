@@ -288,6 +288,7 @@ export const recipes: Record<
     { title: "Actual validation and correction", example: "<vq-checkbox label=\"Accept the terms\" [checked]=\"false\" [required]=\"true\" validationMode=\"always\" />", desc: "Accept the terms to dismiss the actual required message." },
   ],
   Textarea: [
+    {title:"Bounded autosize and character count",example:'<vq-textarea label="Notes" [autosize]="true" [minRows]="2" [maxRows]="6" [showCount]="true" [limit]="200" />',desc:"Type lines to grow and delete to shrink. At six rows, the editor scrolls instead. Count uses the same UTF-16 units as native maxlength."},
     {
       title: "Placeholder and limit",
       example:
@@ -557,6 +558,7 @@ export const recipes: Record<
     { title: "Validate after blur", example: "<vq-email label=\"Work email\" [required]=\"true\" validationMode=\"touched\" placeholder=\"team@example.com\" />", desc: "Enter malformed text and leave the input. Required and format guidance is shown after touch or owning-form submission; valid input clears the built-in message." },
   ],
   Search: [
+    {title:"Explicit search submission",example:'<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" />',desc:"Opt in to Enter and the Search button. Bind (searchSubmitted) to an application handler; no network action is performed. Invalid, disabled and pending searches do not emit. The default preserves native form Enter behavior."},
     {
       title: "Placeholder and limit",
       example:

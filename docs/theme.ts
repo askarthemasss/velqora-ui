@@ -68,7 +68,7 @@ export const parts: Record<string, string> = {
   SelectionList: "fieldset legend .vq-check-options .vq-check-option .vq-check-master input[type=checkbox] .vq-field-status .vq-feedback-icon .vq-field-help",
   Switch: "input[role=switch] label small .vq-feedback-icon .vq-field-help",
   Radio: "fieldset legend label input[type=radio] .vq-feedback-icon .vq-field-help",
-  Textarea: ".vq-textarea label small .vq-feedback-icon .vq-field-help",
+  Textarea: ".vq-textarea label small .vq-character-count .vq-feedback-icon .vq-field-help",
   Select:
     ".vq-trigger .vq-label .vq-caret .vq-panel .vq-list .vq-option-group .vq-option-group-label .vq-choice-option-copy .vq-option .vq-empty .vq-clear .vq-feedback-icon .vq-field-help",
   MultiSelect:

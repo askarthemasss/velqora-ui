@@ -237,6 +237,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   blocked = computed(() => this.off() || this.isReadonly());
   private readonly localTouched = signal(false);
   private readonly localDirty = signal(false);
+  private readonly localSubmitted=signal(false);
   private readonly formInjector = inject(Injector);
   private readonly lifecycle = inject(DestroyRef);
   private formDirective: NgControl | null | undefined;
@@ -260,6 +261,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       return issue("required", errorDefaults.required);
     return null;
   }
+  protected hasSubmissionError(value:T):boolean{return !!this.intrinsicIssue(value)||this.externalInvalid()||!!this.formState()?.errors||this.errors().length>0;}
   protected intrinsicIssue(value: T, respectUiDisabled = true): VqValidationIssue | null {
     if (respectUiDisabled && this.off()) return null;
     const builtIn = this.validationIssue(value);
@@ -304,7 +306,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
     const touched = sf ? sf.touched() : form ? form.touched : this.localTouched() || this.touched();
     const dirty = (sf ? sf.dirty() : form ? form.dirty : this.localDirty() || this.dirty()) ||
       (!!pickerDraft && this.localDirty());
-    const submitted = this.submitted() || this.legacySubmitted();
+    const submitted = this.submitted() || this.legacySubmitted() || this.localSubmitted();
     const show = this.forceInvalid() || (!sf && invalid) || mode === "always" || submitted || (mode === "input" && !form && !sf && this.showPristineIssue()) || (mode !== "submit" && (touched || (mode === "input" && dirty)));
     if (!show) return "";
     const external = this.formErrorMessage();
@@ -407,7 +409,8 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
       afterNextRender(() => this.assignFeedbackIds(), { injector: this.formInjector });
   }
   protected markEdited() { this.localDirty.set(true); }
-  reset() { this.localTouched.set(false); this.localDirty.set(false); }
+  protected markSubmission(){this.localSubmitted.set(true);}
+  reset() { this.localTouched.set(false); this.localDirty.set(false); this.localSubmitted.set(false); }
   private host = inject<ElementRef<HTMLElement>>(ElementRef, { optional: true });
   forwardHostFocus(event: FocusEvent) {
     // CVA's Signal Forms adapter focuses its host, not its focus() API.
@@ -445,7 +448,7 @@ export abstract class VqControl<T> implements ControlValueAccessor, Validator {
   private touchedFn = () => {};
   writeValue(value: T) {
     this.external.set({ value });
-    this.localTouched.set(false); this.localDirty.set(false);
+    this.localTouched.set(false); this.localDirty.set(false); this.localSubmitted.set(false);
     this.syncLegacyFormStateAfterWrite();
   }
   registerOnChange(fn: (v: T) => void) {
@@ -1874,7 +1877,7 @@ export class VqMultiToggle extends VqCheckboxGroup{
     },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqTextarea) },
   ],
-  styles: [field],
+  styles: [field, `.vq-character-count{display:block;text-align:end;font-size:var(--_vq-detail-font,.8em);color:var(--vq-muted,inherit);margin-block-start:.25rem;overflow-wrap:anywhere}`],
   template: `<div>
       @if (label()) { <label [attr.for]="inputId() || feedbackId('input')">{{ label() }}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label> }<span class="vq-affix-frame vq-textarea-frame" [class.vq-frame]="hasFieldAffixes()">
       <textarea
@@ -1884,7 +1887,7 @@ export class VqMultiToggle extends VqCheckboxGroup{
         [class]="controlClass()"
         class="vq-textarea"
         [rows]="rows()"
-        [style.resize]="resize()"
+        [style.resize]="autosize() ? 'none' : resize()"
         #e
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
@@ -1896,16 +1899,14 @@ export class VqMultiToggle extends VqCheckboxGroup{
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
         [attr.aria-description]="statusDescription()"
-        [attr.aria-describedby]="descriptionIds()"
+        [attr.aria-describedby]="descriptionIds(showCount() ? feedbackId('count') : null)"
         [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
         (blur)="blur()"
         [value]="current() ?? ''"
-        (input)="
-          !$any($event).isComposing && e.value !== current() && commitNative(e, e.value)
-        "
-        (compositionend)="e.value !== current() && commitNative(e, e.value)"
-      ></textarea>${fieldAffixes}</span></div>
+        (input)="editArea($event,e)"
+        (compositionend)="editArea($event,e)"
+      ></textarea>${fieldAffixes}</span>@if(showCount()){<small class="vq-character-count" [id]="feedbackId('count')">{{countText()}}</small>}</div>
     ${fieldMessages}`,
 })
 export class VqTextarea
@@ -1914,6 +1915,32 @@ export class VqTextarea
 {
   inputId = input("");
   rows = input(4);
+  /** Opt-in bounded growth; never overrides the default manual resize policy. */
+  autosize=input(false);
+  minRows=input<number>();
+  maxRows=input<number>();
+  showCount=input(false);
+  countLabel=input('characters');
+  countText=computed(()=>{const count=(this.current()??'').length,limit=this.limit();return `${count}${Number.isFinite(limit)?` / ${limit}`:''} ${this.countLabel()}`;});
+  private readonly area=viewChild<ElementRef<HTMLTextAreaElement>>('e');
+  private readonly areaDestroy=inject(DestroyRef);
+  private resizeObserver?:ResizeObserver;
+  private observedArea?:HTMLTextAreaElement;
+  private areaWidth=-1;
+  private autoHeightApplied=false;
+  constructor(){super();afterRenderEffect(()=>{const editor=this.area()?.nativeElement;this.current();this.autosize();this.rows();this.minRows();this.maxRows();if(!editor)return;untracked(()=>{this.resizeArea(editor);if(this.observedArea!==editor){this.resizeObserver?.disconnect();this.observedArea=editor;this.areaWidth=editor.getBoundingClientRect().width;const Observer=editor.ownerDocument.defaultView?.ResizeObserver;if(Observer){this.resizeObserver=new Observer(()=>{const width=editor.getBoundingClientRect().width;if(width!==this.areaWidth){this.areaWidth=width;this.resizeArea(editor);}});this.resizeObserver.observe(editor);}}});});this.areaDestroy.onDestroy(()=>this.resizeObserver?.disconnect());}
+  editArea(event:Event,editor:HTMLTextAreaElement){if(!(event as InputEvent).isComposing&&editor.value!==this.current())this.commitNative(editor,editor.value);this.resizeArea(editor);}
+  private resizeArea(editor:HTMLTextAreaElement){
+    if(!this.autosize()){if(this.autoHeightApplied){editor.style.removeProperty('height');editor.style.removeProperty('overflow-y');this.autoHeightApplied=false;}return;}
+    if(!editor.isConnected||!editor.getClientRects().length)return;
+    const view=editor.ownerDocument.defaultView;if(!view)return;const style=view.getComputedStyle(editor);
+    const px=(value:string)=>Number.parseFloat(value)||0;
+    const line=px(style.lineHeight)||px(style.fontSize)*1.2||16;
+    const padding=px(style.paddingBlockStart)+px(style.paddingBlockEnd),border=px(style.borderBlockStartWidth)+px(style.borderBlockEndWidth),box=style.boxSizing==='border-box'?padding+border:0;
+    const bound=(n:number|undefined,fallback:number)=>Number.isFinite(n)?Math.max(1,Math.min(1000,Math.floor(n!))):fallback;
+    const minimum=bound(this.minRows(),bound(this.rows(),4)),maximum=Math.max(minimum,bound(this.maxRows(),1000));
+    this.autoHeightApplied=true;editor.style.height='0px';const needed=Math.max(0,editor.scrollHeight-padding)+box;const min=minimum*line+box,max=maximum*line+box;editor.style.height=`${Math.ceil(Math.max(min,Math.min(max,needed)))}px`;editor.style.overflowY=needed>max+1?'auto':'hidden';
+  }
   resize = input<"none" | "vertical" | "horizontal" | "both">("vertical");
   placeholder = input("");
   limit = input<number>();
@@ -3510,6 +3537,7 @@ export class VqEmail
               commitNative(e, e.value)
           "
           (compositionend)="e.value !== current() && commitNative(e, e.value)"
+          (keydown.enter)="searchKey($event)"
         />
         @if (current() && clearable() && !isReadonly()) {
           <button
@@ -3523,6 +3551,7 @@ export class VqEmail
             {{ clearIcon() }}
           </button>
         }
+  @if(showSubmit() && !isReadonly()){<button type="button" class="vq-suffix" [attr.aria-label]="submitLabel()" [tabIndex]="effectiveTabIndex()" [disabled]="off() || fieldPending()" (click)="submitSearch()">{{submitText()}}</button>}
   ${fieldAffixes}
     </div>
     </div>
@@ -3538,6 +3567,14 @@ export class VqSearch
   clearIcon = input("×");
   clearLabel = input("Clear search");
   cleared = output<void>();
+  /** Native form Enter behavior is unchanged unless explicit submission is enabled. */
+  submitOnEnter=input(false);
+  showSubmit=input(false);
+  submitLabel=input('Submit search');
+  submitText=input('Search');
+  searchSubmitted=output<string>();
+  searchKey(event:Event){const key=event as KeyboardEvent;if(!this.submitOnEnter()||key.isComposing||key.keyCode===229)return;event.preventDefault();this.submitSearch();}
+  submitSearch(){if(this.blocked()||this.fieldPending())return;this.markSubmission();const value=this.current()??'';if(this.hasSubmissionError(value)){this.refreshValidation();return;}this.searchSubmitted.emit(value);}
   clearSearch(element: HTMLInputElement) {
     const before = this.current();
     this.commit("");
