@@ -4845,6 +4845,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     dialog{box-sizing:border-box;position:fixed;inset-block:0;inset-inline-start:auto;inset-inline-end:0;margin:0;width:min(var(--drawer-width,24rem),100%);max-width:100%;height:100%;height:100dvh;max-height:100%;padding:0;background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);border:0;border-inline-start:1px solid var(--vq-border,#9598ad);box-shadow:0 8px 36px #0003}
     dialog[data-side=start]{inset-inline-start:0;inset-inline-end:auto;border-inline-start:0;border-inline-end:1px solid var(--vq-border,#9598ad)}
     dialog[open]{display:flex;flex-direction:column}
+    dialog[data-mode=persistent]{z-index:var(--vq-drawer-z,20);box-shadow:0 8px 24px #0002}
     dialog::backdrop{background:#0006}
     header,footer{padding:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
     header{border-bottom:1px solid var(--vq-border,#9598ad)}header h2{font-size:1rem;margin:0;flex:1;overflow-wrap:anywhere}
@@ -4854,7 +4855,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   `],
   host:{'[attr.data-density]':'density()','[style.--drawer-width]':'width() || null'},
   template:`@if(showTrigger()){<button type="button" [disabled]="disabled() || pending()" (click)="layer.show()" aria-haspopup="dialog" [attr.aria-expanded]="visible()">{{trigger()}}</button>}
-    <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()"
+    <dialog #box [attr.aria-label]="ariaLabel() || title() || 'Drawer'" [attr.data-side]="side()" [attr.data-mode]="mode()" [attr.aria-modal]="mode()==='persistent'?'false':null" (keydown.escape)="persistentEscape($event,box)"
       [attr.aria-busy]="pending() || null" (cancel)="layer.cancel($event)" (submit)="layer.submit($event,box)" (close)="layer.nativeClosed(box)" (pointerdown)="layer.rememberBackdrop($event,box)" (click)="layer.backdrop($event,box)">
       <header>@if(title()){<h2>{{title()}}</h2>}<button type="button" [attr.aria-label]="closeLabel()" [disabled]="pending()" (click)="layer.requestClose()">×</button></header>
       <section><ng-content/>@if(pending()){<p role="status">{{pendingLabel()}}</p>}</section>
@@ -4867,6 +4868,9 @@ export class VqDrawer {
   ariaLabel=input('');
   width=input('',{transform:optionalWidth});
   side=input<'start'|'end'>('end');
+  /** Persistent is a non-modal fixed side sheet. Use Layout side/push to reserve page space. */
+  mode=input<'modal'|'persistent'>('modal');focusOnPersistentOpen=input(false);
+  private modalMode=computed(()=>this.mode()==='modal');private preservePersistentFocus=computed(()=>!this.focusOnPersistentOpen());
   density=input<'compact'|'regular'|'large'>('regular');
   disabled=input(false);
   escapeCloses=input(true);
@@ -4884,7 +4888,8 @@ export class VqDrawer {
   closeOnConfirm=input(true);
   confirmed=output<void>();
   private readonly boxRef=viewChild<ElementRef<HTMLDialogElement>>('box');
-  readonly layer=new ModalLayer(this.boxRef,{visible:this.visible,disabled:this.disabled,pending:this.pending,opened:this.opened,closed:this.closed,escapeCloses:this.escapeCloses,backdropCloses:this.backdropCloses,closeOnDisable:true});
+  readonly layer=new ModalLayer(this.boxRef,{visible:this.visible,disabled:this.disabled,pending:this.pending,opened:this.opened,closed:this.closed,escapeCloses:this.escapeCloses,backdropCloses:this.backdropCloses,closeOnDisable:true,modal:this.modalMode,preserveFocusOnOpen:this.preservePersistentFocus});
+  persistentEscape(event:Event,box:HTMLDialogElement){if(this.mode()!=='persistent'||event.defaultPrevented||(event.target as HTMLElement|null)?.closest('dialog')!==box)return;event.stopPropagation();this.layer.cancel(event);}
   show(_box?:HTMLDialogElement){this.layer.show();}
   cancel(event:Event,_box?:HTMLDialogElement){this.layer.cancel(event);}
   onClosed(){const box=this.boxRef()?.nativeElement;if(box)this.layer.nativeClosed(box);}

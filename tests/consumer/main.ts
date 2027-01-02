@@ -2,10 +2,10 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
+import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqDrawer,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <section id="advanced-chips-fixture" style="width:min(100%,420px)">
   <vq-chips id="advanced-chips" label="Advanced tags" [suggestions]="['angular','angle','alpha','one','alpha','tool,long']" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
@@ -62,6 +62,11 @@ import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCasca
    <ng-template #clippedContent><button id="clipped-target">Popup action</button></ng-template>
    <vq-overlay id="clipped-overlay" [anchor]="clippedAnchor" [content]="clippedContent" [(open)]="clippedOpen" [scrollPolicy]="clippedPolicy()" [closeOnOutside]="false" (closed)="clippedCloses.update(n=>n+1)"/>
    <button id="clip-open" (click)="clippedOpen.set(true)">Open clipped</button><button id="clip-ignore" (click)="clippedPolicy.set('ignore')">Ignore scroll</button><button id="clip-close" (click)="clippedPolicy.set('close')">Close on scroll</button><output id="clip-state">{{clippedOpen()}}|{{clippedCloses()}}</output>
+ </section>
+ <section id="persistent-drawer-fixture" style="width:min(100%,420px)">
+   <button id="drawer-outside" (click)="drawerOutside.update(n=>n+1)">Outside action</button><button id="drawer-owner-mode" (click)="drawerMode.update(v=>v==='modal'?'persistent':'modal')">Switch mode</button><button id="drawer-owner-close" (click)="drawerVisible.set(false)">Owner close</button>
+   <vq-drawer id="persistent-drawer" title="Review drawer" trigger="Open review drawer" width="170px" [mode]="drawerMode()" [(visible)]="drawerVisible" [pending]="drawerPending()" (opened)="drawerOpened.update(n=>n+1)" (closed)="drawerClosed.update(n=>n+1)"><button id="drawer-inside">Inside action</button><form method="dialog"><button id="drawer-native-close">Native close</button></form><button id="drawer-pending" (click)="drawerPending.update(v=>!v)">Toggle pending</button></vq-drawer>
+   <output id="drawer-state">{{drawerVisible()}}|{{drawerOpened()}}|{{drawerClosed()}}|{{drawerOutside()}}</output>
  </section>
  <section id="public-overlay-fixture">
    <vq-overlay id="outer-overlay" triggerLabel="Outer" ariaLabel="Outer details" role="dialog" placement="end" [autoFocus]="true" (opened)="overlayOpened.update(v=>v+1)" (closed)="overlayClosed.update(v=>v+1)">
@@ -417,6 +422,8 @@ import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCasca
  </section>
  `})
 class Consumer {
+ drawerVisible=signal(false);drawerMode=signal<'modal'|'persistent'>('persistent');drawerPending=signal(false);drawerOpened=signal(0);drawerClosed=signal(0);drawerOutside=signal(0);
+
  clippedOpen=signal(false);clippedPolicy=signal<'reposition'|'close'|'ignore'>('reposition');clippedCloses=signal(0);
 
  pickerDate=signal('2024-02-01');pickerTime=signal('09:30');pickerRange=signal<[string,string]>(['2024-02-01','2024-02-03']);pickerDateOpen=signal(false);pickerTimeOpen=signal(false);pickerRangeOpen=signal(false);pickerNative=signal(false);pickerAccept=signal(false);pickerUnavailable=(iso:string)=>iso==='2024-02-10';pickerRequest(open:boolean,type:'date'|'time'|'range'){if(this.pickerAccept())(type==='date'?this.pickerDateOpen:type==='time'?this.pickerTimeOpen:this.pickerRangeOpen).set(open);}

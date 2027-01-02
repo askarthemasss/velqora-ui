@@ -9,6 +9,8 @@ interface ModalOptions {
   escapeCloses: Signal<boolean>;
   backdropCloses: Signal<boolean>;
   closeOnDisable?: boolean;
+  modal?:Signal<boolean>;
+  preserveFocusOnOpen?:Signal<boolean>;
 }
 
 /** Shared native dialog lifecycle. Keep the dialog in the owning component so
@@ -17,23 +19,20 @@ interface ModalOptions {
  * reopened dialog or emit another event. */
 export class ModalLayer {
   private active = false;
+  private activeModal=true;
   private opener: HTMLElement | null = null;
   private backdropStart = false;
 
   constructor(private readonly ref: Signal<ElementRef<HTMLDialogElement> | undefined>, private readonly options: ModalOptions) {
     afterRenderEffect(() => {
       const box = this.ref()?.nativeElement;
-      const visible = options.visible(), disabled = options.disabled();
+      const visible = options.visible(), disabled = options.disabled(),modal=options.modal?.()??true;
       if (!box || !box.isConnected) return;
       untracked(() => {
         if (visible && (!disabled || (this.active && !options.closeOnDisable))) {
-          if (!box.open && typeof box.showModal === 'function') {
-            const focused = box.ownerDocument.activeElement;
-            this.opener = focused && 'focus' in focused ? focused as HTMLElement : null;
-            box.showModal();
-            this.active = true;
-            options.opened.emit();
-          }
+          const changingMode=box.open&&this.active&&this.activeModal!==modal;
+          if(changingMode){const focused=box.ownerDocument.activeElement as HTMLElement|null;box.close();if(this.openNative(box,modal)){this.activeModal=modal;if(focused?.isConnected&&(box.contains(focused)||!modal))focused.focus({preventScroll:true});}}
+          else if(!box.open){const focused=box.ownerDocument.activeElement;this.opener=focused&&'focus' in focused?focused as HTMLElement:null;if(this.openNative(box,modal)){this.active=true;this.activeModal=modal;if(!modal&&options.preserveFocusOnOpen?.()&&this.opener?.isConnected)this.opener.focus({preventScroll:true});options.opened.emit();}}
         } else {
           if (box.open) box.close();
           if (options.visible()) options.visible.set(false);
@@ -43,6 +42,7 @@ export class ModalLayer {
     });
   }
 
+  private openNative(box:HTMLDialogElement,modal:boolean):boolean{if(modal&&typeof box.showModal==='function'){box.showModal();return true;}if(!modal&&typeof box.show==='function'){box.show();return true;}return false;}
   show() {
     if (!this.options.disabled() && !this.options.pending()) this.options.visible.set(true);
   }
@@ -70,12 +70,12 @@ export class ModalLayer {
     if (method.toLowerCase() === 'dialog') event.preventDefault();
   }
   rememberBackdrop(event: PointerEvent, box: HTMLDialogElement) {
-    this.backdropStart = this.outside(event,box);
+    this.backdropStart = this.options.modal?.()!==false&&this.outside(event,box);
   }
   backdrop(event: MouseEvent, box: HTMLDialogElement) {
     const start = this.backdropStart;
     this.backdropStart = false;
-    if (start && this.options.backdropCloses() && this.outside(event,box)) this.requestClose();
+    if (start && this.options.modal?.()!==false && this.options.backdropCloses() && this.outside(event,box)) this.requestClose();
   }
   focusPanel() { this.ref()?.nativeElement.focus({preventScroll:true}); }
   private outside(event: MouseEvent,box:HTMLDialogElement) {
