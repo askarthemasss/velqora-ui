@@ -24,7 +24,7 @@ import { controlDensity } from "./density";
 import { ModalLayer } from "./modal-layer";
 import { VqTooltipDirective } from "./enterprise";
 import { fieldErrorIconMarkup, fieldWarningIconMarkup, fieldHelpIconMarkup, fieldIconStyles } from "./field-icons";
-import type { VqTooltipPosition } from "./tooltip-position";
+import { visibleAnchorRect, type VqTooltipPosition } from "./tooltip-position";
 import type {
   FormValueControl,
   FormCheckboxControl,
@@ -533,7 +533,7 @@ class PickerPanelOverlay {
     const viewport = win.visualViewport;
     const position = () => {
       if (!panel.isConnected || !anchor.isConnected) return;
-      const rect = anchor.getBoundingClientRect();
+      const actual=visibleAnchorRect(anchor);if(!actual){panel.style.visibility='hidden';return;}panel.style.visibility='';const rect=actual;
       const left = viewport?.offsetLeft ?? 0;
       const top = viewport?.offsetTop ?? 0;
       const right = left + (viewport?.width ?? panel.ownerDocument.documentElement.clientWidth);
@@ -562,8 +562,8 @@ class PickerPanelOverlay {
     let geometry = '';
     const follow = () => {
       if (!panel.isConnected || this.destroy.destroyed) return;
-      const rect = anchor.getBoundingClientRect();
-      const key = [rect.x, rect.y, rect.width, rect.height, panel.scrollHeight, this.preferredWidth(),this.logicalStart() ? win.getComputedStyle(anchor).direction : "",
+      const rect=visibleAnchorRect(anchor);
+      const key = [rect?.left,rect?.top,rect?.width,rect?.height,panel.scrollHeight, this.preferredWidth(),this.logicalStart() ? win.getComputedStyle(anchor).direction : "",
         viewport?.offsetLeft, viewport?.offsetTop, viewport?.width, viewport?.height,
         panel.ownerDocument.documentElement.clientWidth,
         panel.ownerDocument.documentElement.clientHeight].join(',');

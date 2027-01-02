@@ -1259,8 +1259,9 @@
 @case('Affix0'){<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div><vq-affix [offset]="4"><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>}
 @case('Splitter0'){<vq-splitter [size]="40" [minSize]="20" [maxSize]="80"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>}
 @case('Splitter1'){<vq-splitter orientation="vertical" height="16rem" [collapsible]="true"><div vqStartPane>Top pane</div><div vqEndPane>Bottom pane</div></vq-splitter>}
-@case('Overlay0'){<vq-overlay triggerLabel="Details" placement="end"><p>Projected details</p></vq-overlay>}
-@case('Overlay1'){<vq-overlay triggerLabel="Focus popup" placement="top" [autoFocus]="true"><button type="button">Focus target</button></vq-overlay>}
+@case('Overlay0'){<div style="max-height:120px;overflow:auto" class="overlay-scroll-demo"><div style="min-height:260px"><vq-overlay triggerLabel="Scroll-aware" scrollPolicy="close"><p>Scroll the anchor container to dismiss.</p></vq-overlay></div></div>}
+@case('Overlay1'){<vq-overlay triggerLabel="Details" placement="end"><p>Projected details</p></vq-overlay>}
+@case('Overlay2'){<vq-overlay triggerLabel="Focus popup" placement="top" [autoFocus]="true"><button type="button">Focus target</button></vq-overlay>}
 @case('VirtualList0'){<vq-virtual-list [items]="virtualRows" [viewportHeight]="220" [overscan]="3"/>}
 @case('ReorderList2'){<vq-reorder-list [dragEnabled]="true" [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>} @case('ReorderList0'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Second'},{id:'c',label:'Third'}]"/>}
 @case('ReorderList1'){<vq-reorder-list [items]="[{id:'a',label:'First'},{id:'b',label:'Locked boundary',disabled:true},{id:'c',label:'Third'}]"/>}

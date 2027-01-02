@@ -3,16 +3,37 @@ export type VqTooltipPosition = 'top' | 'bottom' | 'left' | 'right' | 'start' | 
 type Side = Exclude<VqTooltipPosition, 'start' | 'end'>;
 const opposite: Record<Side, Side> = {top:'bottom',bottom:'top',left:'right',right:'left'};
 
+interface AnchorRect {left:number;top:number;right:number;bottom:number;width:number;height:number;}
+/** Intersect the anchor with the real visual viewport and ordinary ancestor
+ * overflow clip rectangles. Popup geometry is not clipped by these ancestors. */
+export function visibleAnchorRect(anchor:HTMLElement):AnchorRect|null{
+  const win=anchor.ownerDocument.defaultView;if(!win||!anchor.isConnected)return null;
+  const viewport=win.visualViewport,doc=anchor.ownerDocument;const raw=anchor.getBoundingClientRect();
+  const anchorStyle=win.getComputedStyle(anchor);if(anchorStyle.visibility==='hidden'||anchorStyle.visibility==='collapse'||raw.width<=0||raw.height<=0)return null;
+  const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0;
+  let left=Math.max(raw.left,x),top=Math.max(raw.top,y),right=Math.min(raw.right,x+(viewport?.width??doc.documentElement.clientWidth)),bottom=Math.min(raw.bottom,y+(viewport?.height??doc.documentElement.clientHeight));
+  const parent=(el:Element):Element|null=>el.parentElement??((el.getRootNode() as ShadowRoot).host??null);
+  const clips=(value:string)=>['auto','scroll','hidden','clip','overlay'].includes(value);
+  let fixed=anchorStyle.position==='fixed';
+  for(let ancestor=parent(anchor);ancestor&&ancestor!==doc.body&&ancestor!==doc.documentElement;ancestor=parent(ancestor)){
+    const style=win.getComputedStyle(ancestor),paint=/(?:^|\s)(paint|strict|content)(?:\s|$)/.test(style.contain);
+    const container=style.transform!=='none'||style.perspective!=='none'||style.filter!=='none'||(style.backdropFilter&&style.backdropFilter!=='none')||/(?:^|\s)(paint|layout|strict|content)(?:\s|$)/.test(style.contain)||/(?:transform|perspective|filter)/.test(style.willChange);
+    if(fixed&&!container)continue;if(fixed)fixed=false;
+    if(clips(style.overflowX)||clips(style.overflowY)||paint){const a=ancestor.getBoundingClientRect(),html=ancestor as HTMLElement,sx=html.offsetWidth?a.width/html.offsetWidth:1,sy=html.offsetHeight?a.height/html.offsetHeight:1;const l=a.left+ancestor.clientLeft*sx,t=a.top+ancestor.clientTop*sy,r=l+ancestor.clientWidth*sx,b=t+ancestor.clientHeight*sy;if(paint||clips(style.overflowX)){left=Math.max(left,l);right=Math.min(right,r);}if(paint||clips(style.overflowY)){top=Math.max(top,t);bottom=Math.min(bottom,b);}}
+    if(style.position==='fixed')fixed=true;if(right<=left||bottom<=top)return null;
+  }
+  return right>left&&bottom>top?{left,top,right,bottom,width:right-left,height:bottom-top}:null;
+}
 /** Position both tooltip presentations identically, including clipped viewports. */
-export function placeTooltip(anchor: HTMLElement, panel: HTMLElement, requested: VqTooltipPosition): boolean {
+export function placeTooltip(anchor: HTMLElement, panel: HTMLElement, requested: VqTooltipPosition, visible?:AnchorRect|null): boolean {
   const win = anchor.ownerDocument.defaultView;
   if (!win) return false;
   const viewport = win.visualViewport;
   const left=viewport?.offsetLeft??0, top=viewport?.offsetTop??0;
   const right=left+(viewport?.width??anchor.ownerDocument.documentElement.clientWidth);
   const bottom=top+(viewport?.height??anchor.ownerDocument.documentElement.clientHeight);
-  const rect=anchor.getBoundingClientRect(), gap=6, edge=6;
-  if (rect.bottom<top || rect.top>bottom || rect.right<left || rect.left>right) return false;
+  const rect=visible===undefined?visibleAnchorRect(anchor):visible, gap=6, edge=6;
+  if(!rect)return false;
 
   panel.style.width='max-content';
   panel.style.maxHeight=Math.max(0,bottom-top-2*edge)+'px';

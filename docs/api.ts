@@ -152,6 +152,7 @@ export const api: Record<string,string[]> = {
     "restoreFocus=input(true);",
     "closeOnOutside=input(true);",
     "closeOnEscape=input(true);",
+    "scrollPolicy=input<'reposition'|'close'|'ignore'>('reposition');",
     "opened=output<void>();",
     "closed=output<void>();"
   ],

@@ -2,10 +2,10 @@ import { Component, signal, inject } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule, ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { form, FormField, required, email, readonly as readonlyField, disabled as disabledField } from '@angular/forms/signals';
-import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
+import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch, VqFormField, VqNoticeService, type VqNoticeRef, type VqMenuItem, type VqCascaderOption,type VqReorderItem,type VqSplitterCollapse, type VqTableRow, type VqTableColumn, type VqTableQuery, type VqTablePageInvalidation,type VqOption } from 'velqora-ui';
 
 @Component({
- selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
+ selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <section id="advanced-chips-fixture" style="width:min(100%,420px)">
   <vq-chips id="advanced-chips" label="Advanced tags" [suggestions]="['angular','angle','alpha','one','alpha','tool,long']" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
@@ -56,6 +56,12 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
   <vq-splitter id="splitter" [(size)]="splitSize" [(collapsed)]="splitCollapsed" [minSize]="20" [maxSize]="80" [collapsible]="true">
    <div vqStartPane>Start pane</div><div vqEndPane>End pane</div>
   </vq-splitter><output id="split-model">{{splitSize()}}|{{splitCollapsed()}}</output>
+ </section>
+ <section id="clipped-overlay-fixture" style="width:min(100%,400px)">
+   <div id="clip-scroll" style="overflow:auto;height:120px;border:4px solid #888;width:min(100%,270px)"><div style="height:360px;padding-block-start:78px"><button #clippedAnchor id="clipped-anchor" vqTooltip="Clipped help" vqTooltipPosition="right">Anchor</button></div></div>
+   <ng-template #clippedContent><button id="clipped-target">Popup action</button></ng-template>
+   <vq-overlay id="clipped-overlay" [anchor]="clippedAnchor" [content]="clippedContent" [(open)]="clippedOpen" [scrollPolicy]="clippedPolicy()" [closeOnOutside]="false" (closed)="clippedCloses.update(n=>n+1)"/>
+   <button id="clip-open" (click)="clippedOpen.set(true)">Open clipped</button><button id="clip-ignore" (click)="clippedPolicy.set('ignore')">Ignore scroll</button><button id="clip-close" (click)="clippedPolicy.set('close')">Close on scroll</button><output id="clip-state">{{clippedOpen()}}|{{clippedCloses()}}</output>
  </section>
  <section id="public-overlay-fixture">
    <vq-overlay id="outer-overlay" triggerLabel="Outer" ariaLabel="Outer details" role="dialog" placement="end" [autoFocus]="true" (opened)="overlayOpened.update(v=>v+1)" (closed)="overlayClosed.update(v=>v+1)">
@@ -411,6 +417,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ clippedOpen=signal(false);clippedPolicy=signal<'reposition'|'close'|'ignore'>('reposition');clippedCloses=signal(0);
+
  pickerDate=signal('2024-02-01');pickerTime=signal('09:30');pickerRange=signal<[string,string]>(['2024-02-01','2024-02-03']);pickerDateOpen=signal(false);pickerTimeOpen=signal(false);pickerRangeOpen=signal(false);pickerNative=signal(false);pickerAccept=signal(false);pickerUnavailable=(iso:string)=>iso==='2024-02-10';pickerRequest(open:boolean,type:'date'|'time'|'range'){if(this.pickerAccept())(type==='date'?this.pickerDateOpen:type==='time'?this.pickerTimeOpen:this.pickerRangeOpen).set(open);}
 
  manyColumnKeys=signal(Array.from({length:1000},(_,i)=>'c'+i));manyColumnRows:Array<VqTableRow>=Array.from({length:10000},(_,i)=>({id:'r'+i,c0:'First '+i,c500:'Middle '+i,c999:'Last '+i}));manyColumnSelected=signal<string[]>([]);manyColumnConflict=signal(false);

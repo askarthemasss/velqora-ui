@@ -1,11 +1,11 @@
 import {ChangeDetectionStrategy,Component,ElementRef,TemplateRef,afterRenderEffect,afterNextRender,computed,inject,input,model,output,signal,untracked,viewChild,effect} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
-import {placeTooltip,type VqTooltipPosition} from './tooltip-position';
+import {placeTooltip,visibleAnchorRect,type VqTooltipPosition} from './tooltip-position';
 
 let overlaySequence=0;
 /** A non-modal caller-controlled popup. Project content or provide a lazy
  * TemplateRef. Native top layer is preferred; a fixed fallback never pushes layout. */
-@Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],
+@Component({selector:'vq-overlay',changeDetection:ChangeDetectionStrategy.OnPush,imports:[NgTemplateOutlet],host:{'[attr.data-scroll-policy]':'scrollPolicy()'},
  styles:[`
  :host{display:inline-block;max-width:100%;position:relative;--vq-overlay-accent:var(--vq-accent,#5344ce)}
  .vq-overlay-trigger{border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:inherit;font:inherit;min-height:2.5rem;padding:.35rem .75rem;cursor:pointer}
@@ -22,7 +22,7 @@ let overlaySequence=0;
  }`})
 export class VqOverlay {
  open=model(false);controlledOpen=input<boolean>();openRequested=output<boolean>();readonly visible=computed(()=>!this.disabled()&&(this.controlledOpen()??this.open()));anchor=input<HTMLElement|null>(null);content=input<TemplateRef<unknown>|null>(null);
- triggerLabel=input('Open popup');ariaLabel=input('');role=input<'dialog'|'group'>('group');placement=input<VqTooltipPosition>('bottom');disabled=input(false);autoFocus=input(false);restoreFocus=input(true);closeOnOutside=input(true);closeOnEscape=input(true);
+ triggerLabel=input('Open popup');ariaLabel=input('');role=input<'dialog'|'group'>('group');placement=input<VqTooltipPosition>('bottom');disabled=input(false);autoFocus=input(false);restoreFocus=input(true);closeOnOutside=input(true);closeOnEscape=input(true);scrollPolicy=input<'reposition'|'close'|'ignore'>('reposition');
  opened=output<void>();closed=output<void>();
  readonly panelId=signal("");
  private trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');private panel=viewChild<ElementRef<HTMLElement>>('panel');
@@ -48,18 +48,20 @@ export class VqOverlay {
       const outside=(event:PointerEvent)=>{if(this.closeOnOutside()&&!event.composedPath().includes(panel)&&!event.composedPath().includes(anchor)&&!event.composedPath().includes(this.host.nativeElement)){this.previousInternal=false;this.close(false);}};
       const anchorEscape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!event.defaultPrevented)this.escape(event);};
       doc.addEventListener('pointerdown',outside,true);if(this.anchor())anchor.addEventListener('keydown',anchorEscape);
-      let frame=0,geometry='';
+      let frame=0,geometry='',scrollCloseRequested=false;
+      const onScroll=(event:Event)=>{if(this.scrollPolicy()!=='close'||scrollCloseRequested||!this.visible())return;const target=event.target;if(target instanceof win.Node&&panel.contains(target))return;if(target===doc||target===win||target===win.visualViewport||target instanceof win.Element&&target.contains(anchor)){scrollCloseRequested=true;this.close();}};doc.addEventListener('scroll',onScroll,true);win.visualViewport?.addEventListener('scroll',onScroll);
       const follow=()=>{
         if(!panel.isConnected||!this.visible())return;
         if(!anchor.isConnected){panel.hidden=true;this.close(false);return;}
-        const r=anchor.getBoundingClientRect(),v=win.visualViewport;const key=[r.x,r.y,r.width,r.height,panel.scrollWidth,panel.scrollHeight,v?.width,v?.height,v?.offsetTop,v?.offsetLeft,doc.documentElement.clientWidth,doc.documentElement.clientHeight,this.placement(),win.getComputedStyle(anchor).direction].join('|');
-        if(key!==geometry){geometry=key;panel.hidden=false;panel.hidden=!placeTooltip(anchor,panel,this.placement());}
+        const clip=visibleAnchorRect(anchor),v=win.visualViewport,policy=this.scrollPolicy();const bounds=policy==='ignore'?[]:clip?[clip.left,clip.top,clip.width,clip.height]:['clipped'];const key=[...bounds,panel.scrollWidth,panel.scrollHeight,v?.width,v?.height,v?.offsetTop,v?.offsetLeft,doc.documentElement.clientWidth,doc.documentElement.clientHeight,this.placement(),win.getComputedStyle(anchor).direction,policy].join('|');
+        if(!clip){panel.style.visibility='hidden';if(policy!=='ignore')geometry='';}
+        else{panel.hidden=false;panel.style.visibility='';if(key!==geometry){geometry=key;panel.style.visibility=placeTooltip(anchor,panel,this.placement(),clip)?'':'hidden';}}
         frame=win.requestAnimationFrame(follow);
       };
       follow();if(this.autoFocus())(panel.querySelector<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')??panel).focus({preventScroll:true});
       this.wasOpen=true;this.opened.emit();
       cleanup(()=>{
-        win.cancelAnimationFrame(frame);doc.removeEventListener('pointerdown',outside,true);anchor.removeEventListener('keydown',anchorEscape);panel.removeEventListener('focusin',onFocus);panel.removeEventListener('focusout',offFocus);
+        win.cancelAnimationFrame(frame);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('scroll',onScroll,true);win.visualViewport?.removeEventListener('scroll',onScroll);panel.style.visibility='';anchor.removeEventListener('keydown',anchorEscape);panel.removeEventListener('focusin',onFocus);panel.removeEventListener('focusout',offFocus);
         if(panel.hasAttribute('popover')&&typeof panel.hidePopover==='function')try{panel.hidePopover();}catch{}
         const restore=this.restoreFocus()&&(this.previousInternal||focusInside())&&(doc.activeElement===doc.body||focusInside());
         const target=this.previous??anchor;if(restore&&target.isConnected)target.focus({preventScroll:true});
