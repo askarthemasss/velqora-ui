@@ -4582,7 +4582,7 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
 /** Free-form tag entry, unlike MultiSelect's constrained option list. */
 @Component({
   selector:'vq-chips',
-  imports:[VqTooltipDirective,VqIcon],
+  imports:[VqTooltipDirective,VqIcon,PickerPanelOverlay],
   changeDetection:CD.OnPush,
   providers:[
     {provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqChips)},
@@ -4597,10 +4597,11 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
     .vq-tag-field input{flex:1 0 6em;width:0;max-width:100%;min-width:0;border:0;margin:0;background:transparent;padding:4px;min-height:var(--_vq-target);outline:none;box-shadow:none}
     .vq-tag-field button{flex:none;border:0;border-radius:5px;padding:0 .3em;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:var(--_vq-target);min-height:var(--_vq-target)}
     .vq-tag-field button:hover{background:var(--wash)}
+    .vq-chip-suggestions .vq-option{min-height:var(--_vq-target);display:flex;align-items:center;overflow-wrap:anywhere;cursor:pointer}.vq-chip-suggestions .vq-option[aria-selected=true]{outline:2px solid var(--vq-focus,var(--a));outline-offset:-2px;background:var(--wash)}
   `],
   template:`<div #group (focusout)="leave($event,group)">
       @if(label()){<label [attr.for]="feedbackId('tag-input')">{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</label>}
-      <div class="vq-tag-field" [class]="controlClass()">
+      <div class="vq-tag-field" #anchor [class]="controlClass()">
         <ul role="list" class="vq-tags" [attr.aria-label]="tagsLabel()">
         @for(tag of current() || [];track $index){
           <li class="vq-tag"><span>{{tag}}</span>@if(!isReadonly()){
@@ -4608,14 +4609,15 @@ export class VqSegmented extends VqControl<string> implements FormValueControl<s
           }</li>
         }
         </ul>
-        <input #entry type="text" [attr.id]="feedbackId('tag-input')" [value]="draft()" [placeholder]="placeholder()"
+        <input #entry type="text" [attr.role]="suggestions().length?'combobox':null" [attr.aria-autocomplete]="suggestions().length?'list':null" [attr.aria-expanded]="suggestions().length?suggestionsExpanded():null" [attr.aria-controls]="suggestionsExpanded()?feedbackId('chip-suggestions'):null" [attr.aria-activedescendant]="activeSuggestionId()" [attr.id]="feedbackId('tag-input')" [value]="draft()" [placeholder]="placeholder()"
           [disabled]="off()" [readOnly]="isReadonly()" [attr.aria-label]="accessibleName() || placeholder() || 'Add tag'"
           [attr.aria-labelledby]="ariaLabelledBy() || null" [attr.aria-describedby]="descriptionIds(draftError() ? feedbackId('tag-error') : null)"
           [attr.aria-required]="required() || null" [attr.aria-invalid]="effectiveInvalid() || !!draftError() || null"
-          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (input)="edited(entry.value)" (paste)="paste($event,entry)"
+          [attr.aria-busy]="fieldPending() || null" [tabIndex]="effectiveTabIndex()" (focus)="openSuggestions()" (blur)="closeSuggestions()" (input)="edited(entry.value)" (paste)="paste($event,entry)"
           (keydown)="key($event,entry)"/>
         @if(!isReadonly()){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off() || !draft().trim()" [attr.aria-label]="editing()!==null ? saveLabel() : addLabel()" (click)="add(entry)">@if(editing()!==null){<vq-icon name="check" [decorative]="true"/>}@else{+}</button>@if(editing()!==null){<button type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-label]="cancelEditLabel()" (click)="cancelEdit(entry)">×</button>}}
       ${fieldAffixes}</div>
+      @if(suggestionsExpanded()){<div class="vq-panel vq-chip-suggestions" [vqPanelAnchor]="anchor"><div class="vq-list" role="listbox" [attr.id]="feedbackId('chip-suggestions')" [attr.aria-label]="suggestionsLabel()">@for(item of matchingSuggestions();track item;let i=$index){<div role="option" class="vq-option" [attr.id]="feedbackId('chip-suggestion-'+i)" [attr.aria-selected]="activeSuggestion()===item" (pointerdown)="$event.preventDefault()" (mousedown)="$event.preventDefault()" (click)="pickSuggestion(item,entry)">{{item}}</div>}</div></div>}
       @if(draftError()){<small role="alert" [attr.id]="feedbackId('tag-error')">{{draftError()}}</small>}
     </div>${fieldMessages}`
 })
@@ -4636,6 +4638,23 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   pasteTokens=input(false);
   pasteSeparators=input<readonly string[]>([',','\n']);
   editable=input(false);
+  /** Caller-owned suggestions only; free-form tags remain supported. */
+  suggestions=input<readonly string[]>([]);
+  suggestionsLabel=input('Tag suggestions');
+  suggestionsMinChars=input(1);
+  suggestionsLimit=input(8);
+  private suggestionOpen=signal(false);
+  activeSuggestion=signal<string|null>(null);
+  matchingSuggestions=computed(()=>{const raw=this.draft().trim(),tokens=this.tokens(raw),query=raw.toLocaleLowerCase(),limit=Number.isFinite(this.suggestionsLimit())?Math.max(1,Math.min(100,Math.floor(this.suggestionsLimit()))):8,min=Number.isFinite(this.suggestionsMinChars())?Math.max(0,Math.floor(this.suggestionsMinChars())):1;
+    if(raw.length<min||tokens.length>1||this.blocked())return [];const edit=this.editing(),existing=new Set((this.current()??[]).filter((_,i)=>i!==edit?.index));
+    if(!edit&&Number.isFinite(this.maxTags())&&existing.size>=this.maxTags()!)return [];
+    return [...new Set(this.suggestions().filter(s=>typeof s==='string').map(s=>s.trim()))].filter(s=>s&&this.tokens(s).length===1&&this.tokens(s)[0]===s&&!existing.has(s)&&s.toLocaleLowerCase().includes(query)&&(!Number.isFinite(this.maxTagLength())||s.length<=this.maxTagLength()!)).slice(0,limit);});
+  suggestionsExpanded=computed(()=>this.suggestionOpen()&&!this.blocked()&&this.matchingSuggestions().length>0);
+  activeSuggestionId=computed(()=>{if(!this.suggestionsExpanded())return null;const i=this.matchingSuggestions().indexOf(this.activeSuggestion()??'');return i<0?null:this.feedbackId('chip-suggestion-'+i);});
+  openSuggestions(){if(!this.blocked())this.suggestionOpen.set(true);}
+  closeSuggestions(){this.suggestionOpen.set(false);this.activeSuggestion.set(null);}
+  pickSuggestion(value:string,entry:HTMLInputElement){if(this.blocked()||!this.suggestionsExpanded()||!this.matchingSuggestions().includes(value))return;this.edited(value);entry.value=value;this.add(entry);this.closeSuggestions();}
+
   editLabel=input('Edit tag');saveLabel=input('Save tag');cancelEditLabel=input('Cancel edit');
   editConflictMessage=input('This tag changed while editing. Cancel and try again.');
   editSingleMessage=input('Edit one tag at a time.');
@@ -4665,7 +4684,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes["maxTags"]||changes["maxTagLength"]||changes["duplicateMessage"]||changes["limitMessage"]||changes["lengthMessage"])this.refreshValidation();}
   override writeValue(value:string[]){super.writeValue(value);this.clearDraft();}
   override reset(){super.reset();this.clearDraft();}
-  private clearDraft(){this.draft.set('');this.draftRejected.set(false);this.ownerRejected.set(false);this.editing.set(null);}
+  private clearDraft(){this.draft.set('');this.draftRejected.set(false);this.ownerRejected.set(false);this.editing.set(null);this.closeSuggestions();}
   protected override validationIssue(value:string[]):VqValidationIssue|null {
     const base=super.validationIssue(value);if(base)return base;
     if(!Array.isArray(value))return null;
@@ -4674,7 +4693,7 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
     if(new Set(value).size!==value.length)return issue('custom',this.duplicateMessage());
     return null;
   }
-  edited(value:string){this.draft.set(value);this.draftRejected.set(false);this.ownerRejected.set(false);}
+  edited(value:string){this.draft.set(value);this.draftRejected.set(false);this.ownerRejected.set(false);this.activeSuggestion.set(null);this.openSuggestions();}
   editTag(index:number,entry:HTMLInputElement){if(this.blocked()||!this.editable()||this.draft().trim()||this.editing())return;const original=this.current()?.[index];if(original===undefined)return;this.editing.set({index,original});this.edited(original);entry.value=original;entry.focus();entry.select();}
   cancelEdit(entry:HTMLInputElement){this.clearDraft();entry.value='';entry.focus();}
   paste(event:ClipboardEvent,entry:HTMLInputElement){if(this.blocked()||!this.pasteTokens())return;const clip=event.clipboardData?.getData('text/plain');if(!clip||!this.separators().some(s=>clip.includes(s)))return;event.preventDefault();const start=entry.selectionStart??entry.value.length,end=entry.selectionEnd??start;const combined=entry.value.slice(0,start)+clip+entry.value.slice(end);const delimiter=this.separators().find(s=>!/[\r\n]/.test(s))??',';const visible=this.tokens(combined).join(delimiter+' ');this.edited(visible);entry.value=visible;this.add(entry);}
@@ -4694,6 +4713,9 @@ export class VqChips extends VqControl<string[]> implements FormValueControl<str
   }
   key(event:KeyboardEvent,entry:HTMLInputElement){
     if(this.blocked()||event.isComposing||event.keyCode===229)return;
+    if(event.key==='Escape'&&this.suggestionsExpanded()){event.preventDefault();event.stopPropagation();this.closeSuggestions();return;}
+    if((event.key==='ArrowDown'||event.key==='ArrowUp')&&this.matchingSuggestions().length){event.preventDefault();this.openSuggestions();const options=this.matchingSuggestions(),i=options.indexOf(this.activeSuggestion()??'');const next=event.key==='ArrowDown'?(i+1)%options.length:i<=0?options.length-1:i-1;this.activeSuggestion.set(options[next]);const id=this.feedbackId('chip-suggestion-'+next);if(id)requestAnimationFrame(()=>entry.ownerDocument.getElementById(id)?.scrollIntoView({block:'nearest'}));return;}
+    if(event.key==='Enter'&&this.suggestionsExpanded()&&this.activeSuggestion()){const value=this.activeSuggestion()!;if(this.matchingSuggestions().includes(value)){event.preventDefault();this.pickSuggestion(value,entry);return;}}
     if(event.key==='Escape'&&this.editing()){event.preventDefault();this.cancelEdit(entry);return;}
     if((event.key==='Enter'||(this.separator()&&event.key===this.separator()))&&this.draft().trim()){
       event.preventDefault();this.add(entry);

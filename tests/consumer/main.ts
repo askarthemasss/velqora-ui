@@ -8,7 +8,7 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  selector:'test-consumer',imports:[FormsModule,ReactiveFormsModule,FormField,VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,VqRadio,VqTextarea,VqSlider,VqRangeSlider,VqDateRange,VqTimeRange,VqSelectionList,VqMultiToggle,VqNoticeHost,VqMenu,VqOverlay,VqFocusScope,VqSplitter,VqVirtualList,VqReorderList,VqNumber,VqTel,VqTime,VqButton,VqTable,VqPassword,VqOtp,VqDate,VqDialog,VqTabs,VqStepper,VqSearch,VqFormField],
  template:`
  <section id="advanced-chips-fixture" style="width:min(100%,420px)">
-  <vq-chips id="advanced-chips" label="Advanced tags" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
+  <vq-chips id="advanced-chips" label="Advanced tags" [suggestions]="['angular','angle','alpha','one','alpha','tool,long']" [formControl]="advancedTags" [pasteTokens]="true" [editable]="true" [maxTags]="4" [maxTagLength]="10" (committed)="tagCommits.update(x=>x+1)"/>
   <button id="tag-reject" (click)="tagReject.update(x=>!x)">Toggle rejection</button><button id="tag-reset" (click)="advancedTags.reset(['one'])">Reset tags</button>
   <output id="tag-state">{{advancedTags.value.join(',')}}|{{tagCommits()}}</output>
  </section>

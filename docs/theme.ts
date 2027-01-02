@@ -50,7 +50,7 @@ export const parts: Record<string, string> = {
   Menu: ".vq-menu-trigger .vq-menu-panel [role=menuitem]",
   Drawer: "dialog header section footer dialog::backdrop",
   Segmented: ".vq-segments .vq-segment input[type=radio] .vq-feedback-icon .vq-field-help",
-  Chips: ".vq-tag-field .vq-tags .vq-tag input button .vq-feedback-icon .vq-field-help",
+  Chips: ".vq-tag-field .vq-tags .vq-tag .vq-chip-suggestions .vq-option input button .vq-feedback-icon .vq-field-help",
   Skeleton: ".vq-skeleton .vq-skeleton-line .vq-visually-hidden",
   Empty: ".vq-empty .vq-empty-icon .vq-empty-heading .vq-empty-description .vq-empty-action",
   TooltipDirective: "button [role=tooltip]",
