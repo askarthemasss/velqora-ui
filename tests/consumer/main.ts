@@ -387,6 +387,8 @@ import { VqInput,VqTooltipDirective,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCasca
    <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
    <ng-template #customChoice let-option let-selected="selected"><strong>Choice {{option.label}}</strong>@if(selected){<span>Selected</span>}</ng-template>
    <ng-template #customSummary let-summary><strong>Custom {{summary}}</strong></ng-template>
+   <vq-multi-select id="tag-multi" label="Freeform choice" [options]="[{id:'a',label:'Alpha'},{id:'d',label:'Disabled',disabled:true}]" [formControl]="freeTags" [tagMode]="true" [tagMaxLength]="8" [maxSelected]="3" (tagCreated)="tagMultiCreated.update(n=>n+1)" (committed)="tagMultiCommitted.update(n=>n+1)"/>
+   <button id="tag-multi-reject" (click)="tagMultiReject.update(v=>!v)">Toggle tag rejection</button><output id="tag-multi-state">{{freeTags.value.join(',')}}|{{tagMultiCreated()}}|{{tagMultiCommitted()}}</output>
    <vq-multi-select id="limited-multi" label="Limited choices" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Charlie',disabled:true},{id:'d',label:'Delta'}]" [formControl]="limitedMulti" [maxSelected]="limitedCap()" [maxVisibleChips]="1" [bulk]="true" validationMode="always" (committed)="limitedCommits.update(n=>n+1)"/>
    <button id="limited-zero" (click)="limitedCap.set(0)">Zero max</button><button id="limited-raise" (click)="limitedCap.set(4)">Raise max</button><output id="limited-state">{{limitedMulti.value.join(',')}}|{{limitedMulti.valid}}|{{limitedCommits()}}</output>
    <vq-select id="controlled-choice" label="Controlled single" [options]="groupedOptions" [open]="controlledOpen()" [searchable]="true" [disabled]="controlledDisabled()" (openChange)="controlledRequest($event,false)" (expandedChange)="controlledActual.update(a=>[...a,$event])"/>
@@ -437,6 +439,7 @@ class Consumer {
 
  detailRows=signal<VqTableRow[]>([{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]);detailPage=signal(1);detailsExpanded=signal<string[]>([]);detailLoading=signal(false);detailError=signal('');detailVirtual=signal(false);detailActions=signal(0);detailEligible=(row:VqTableRow)=>row.id!=='b';
 
+ freeTags=new FormControl<string[]>(['d','unknown'],{nonNullable:true});tagMultiCreated=signal(0);tagMultiCommitted=signal(0);tagMultiReject=signal(false);
  limitedMulti=new FormControl<string[]>(['c','missing'],{nonNullable:true});limitedCap=signal(3);limitedCommits=signal(0);
 
  localizedAmount=new FormControl<number|null>(12.5);localizedCommits=signal(0);localizedReject=signal(false);localizedFormatter=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);localizedParser=(raw:string)=>{const value=raw.trim();if(!/^\$?(?:\d+(?:,\d{3})*|\d+)(?:\.\d+)?$/.test(value))return undefined;return Number(value.replace(/[$,]/g,''));};private localizedSubscription=this.localizedAmount.valueChanges.subscribe(n=>{if(this.localizedReject()&&n===99)this.localizedAmount.setValue(12.5,{emitEvent:false});});
@@ -507,7 +510,7 @@ class Consumer {
  explicit='Explicit';required=new FormControl('initial',{nonNullable:true,validators:[Validators.required]});text=new FormControl('safe',{nonNullable:true});check=new FormControl(false,{nonNullable:true});toggle=new FormControl(false,{nonNullable:true});
  area=new FormControl('safe-area',{nonNullable:true});radio=new FormControl('a',{nonNullable:true});
  changes=signal(0);
- constructor(){
+ constructor(){this.freeTags.valueChanges.subscribe(value=>{if(this.tagMultiReject()&&value.length>2)this.freeTags.setValue(['d','unknown'],{emitEvent:false});});
   this.text.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.text.setValue('safe',{emitEvent:false});});
   this.check.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.check.setValue(false,{emitEvent:false});});
   this.toggle.valueChanges.subscribe(()=>{this.changes.update(n=>n+1);this.toggle.setValue(false,{emitEvent:false});});

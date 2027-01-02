@@ -187,6 +187,7 @@ export const recipes: Record<
     },
     { title: "Actual validation and correction", example: "<vq-multi-select label=\"Offices\" [options]=\"[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]\" [required]=\"true\" validationMode=\"always\" />", desc: "Select at least one office; removing all values restores the required message." },
     {"title": "Grouped choices and descriptions", "example": "<vq-multi-select label=\"Region\" [options]=\"[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]\" [searchable]=\"true\"/>", "desc": "Options keep stable IDs; groups are named and descriptions are accessible. Use typed optionTemplate and selectionTemplate for noninteractive custom presentation."},
+    {title:"Create custom tags",example:`<vq-multi-select label="Tags" [options]="[{id:'angular',label:'Angular'},{id:'signals',label:'Signals'}]" [tagMode]="true" [maxSelected]="3" [tagMaxLength]="24" />`,desc:"Type an exact existing option or create a new trimmed, case-sensitive string with Enter or Add tag. Creation respects the cap and does not mutate options; accepted created tags are removable while unknown caller IDs stay protected."},
   ],
   Radio: [
     {

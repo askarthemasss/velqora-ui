@@ -1223,7 +1223,7 @@ export class VqSelect
         role="group"
         [attr.aria-label]="(accessibleName() || 'Choice') + ' options' "
       >
-        @if (searchable()) {
+        @if (searchable() || tagMode()) {
           <input
             type="search"
             [tabIndex]="effectiveTabIndex()"
@@ -1234,6 +1234,7 @@ export class VqSelect
             (keydown.enter)="submitSearch($event, trigger)"
           />
         }
+        @if(tagMode() && tagCandidate()) {<button type="button" class="vq-clear" [disabled]="!canCreateTag()" [tabIndex]="effectiveTabIndex()" (click)="createTag()">{{createTagLabel()}} {{tagCandidate()}}</button>@if(tagProblem()){<small role="status">{{tagProblem()}}</small>}}
         @if (bulk()) {
           <button
             type="button"
@@ -1379,8 +1380,9 @@ export class VqMultiSelect
     if (found) { e.preventDefault(); found.focus(); }
   }
   submitSearch(e: Event, t: HTMLButtonElement) {
-    if ((e as KeyboardEvent).isComposing) return;
+    if ((e as KeyboardEvent).isComposing || (e as KeyboardEvent).keyCode===229) return;
     e.preventDefault();
+    if(this.tagMode()&&this.tagCandidate()){const existing=this.normalizedOptions().find(option=>option.id===this.tagCandidate()||option.label===this.tagCandidate());if(existing){if(!this.selected().has(existing.id)&&!this.optionBlocked(existing)&&this.matches().includes(existing))this.pick(existing,t);return;}this.createTag();return;}
     const x = this.matches().find(o=>!this.optionBlocked(o));
     if (x) this.pick(x, t);
   }
@@ -1440,7 +1442,15 @@ export class VqMultiSelect
   optionTemplate=input<TemplateRef<VqOptionContext>>();
   selectionTemplate=input<TemplateRef<VqChoiceSummaryContext>>();
   waiting=computed(()=>this.loading()||(this.filterMode()==='external'&&this.resultQuery()!==undefined&&this.resultQuery()!==this.query()));
-  readonly normalizedOptions=computed(()=>uniqueChoiceOptions(this.options()));
+  tagMode=input(false);createTagLabel=input('Add tag');tagMaxLength=input(80);tagInvalidText=input('Tag is too long.');tagConflictText=input('This tag already exists.');
+  /** Only tags accepted by this control are locally owned. Unknown remote IDs stay protected. */
+  private readonly acceptedTags=signal<readonly string[]>([]);
+  tagCreated=output<string>();
+  tagCandidate=computed(()=>this.query().trim());
+  tagProblem=computed(()=>{const candidate=this.tagCandidate();if(!candidate)return '';if(candidate.length>Math.max(1,Number.isFinite(this.tagMaxLength())?Math.trunc(this.tagMaxLength()):80))return this.tagInvalidText();if(this.selected().has(candidate)||this.normalizedOptions().some(option=>option.id===candidate||option.label===candidate))return this.tagConflictText();return '';});
+  canCreateTag=computed(()=>this.tagMode()&&!!this.tagCandidate()&&!this.tagProblem()&&!this.atLimit()&&!this.waiting()&&!this.blocked());
+  createTag(){if(!this.canCreateTag())return;const tag=this.tagCandidate();if(!this.updateSelection([...this.selected(),tag])||!this.selected().has(tag))return;this.acceptedTags.update(tags=>tags.includes(tag)?tags:[...tags,tag]);if(this.choiceHost.contains(this.choiceHost.ownerDocument.activeElement))this.choiceHost.querySelector<HTMLElement>('.vq-panel input')?.focus();this.resetSearch();this.tagCreated.emit(tag);}
+  readonly normalizedOptions=computed(()=>uniqueChoiceOptions([...this.options(),...this.acceptedTags().filter(id=>this.selected().has(id)).map(id=>({id,label:id}))]));
   readonly optionGroups=computed(()=>groupChoiceOptions(this.matches()));
 
   searchPlaceholder = input("Search…");
@@ -1461,7 +1471,7 @@ export class VqMultiSelect
   query = signal("");
   selected = computed(() => new Set<string>(this.current() || []));
   matches = computed(() => {
-    const q = this.searchable() ? this.query().trim().toLocaleLowerCase() : "";
+    const q = this.searchable() || this.tagMode() ? this.query().trim().toLocaleLowerCase() : "";
     return this.waiting()?[]:this.normalizedOptions().filter(
       (o) =>
         this.filterMode()==='external'||!q ||
