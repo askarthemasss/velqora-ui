@@ -35,6 +35,9 @@ export const seeds: Record<string, { inputs: Inputs; content?: string }> = {
   FloatButton:{inputs:{position:"absolute",actions:[{id:"edit",label:"Edit",icon:"edit"},{id:"save",label:"Save",icon:"check"}],expanded:true}},
   Anchor:{inputs:{items:[{id:"overview",label:"Overview"},{id:"details",label:"Details"}],sticky:true}},
   Affix:{inputs:{offset:4}},
+  Flex:{inputs:{direction:'row',wrap:'wrap',align:'center',justify:'start',gap:'12px'}},
+  Space:{inputs:{direction:'horizontal',wrap:true,gap:'medium'}},
+  Resizable:{inputs:{width:260,height:160,minWidth:120,maxWidth:500,axis:'both'}},
   Splitter:{inputs:{size:50}},
   Overlay:{inputs:{triggerLabel:"Details",placement:"end"},content:"Projected details"},
   VirtualList:{inputs:{items:Array.from({length:20},(_,i)=>({id:String(i),label:"Item "+(i+1)})),viewportHeight:220}},
@@ -492,6 +495,8 @@ function componentMarkupInner(tag:string,inputs:Inputs,content?:string,event?:st
   if(tag==="vq-anchor")return '<div #anchorRegion style="height:16rem;overflow:auto">\n'+text+' [scrollContainer]="anchorRegion" />'+(Array.isArray(inputs.items)?inputs.items.map((item:any)=>'<section id="'+escapedAttribute(String(item.id??''))+'" style="min-height:12rem">'+escapedAttribute(String(item.label??''))+'</section>').join(''):'')+'</div>';
   if(tag==="vq-affix")return '<div style="height:12rem;overflow:auto"><div style="height:6rem">Scroll down</div>'+text+'><strong style="display:block;background:Canvas;padding:.5rem">Sticky toolbar</strong></vq-affix><div style="height:20rem">Content</div></div>';
   if(tag==="vq-watermark")return text+'><div style="padding:2rem;min-height:8rem">Projected content <button type="button">Action</button></div></vq-watermark>';
+  if(tag==='vq-flex'||tag==='vq-space')return text+'><button type="button" style="min-height:44px;min-width:44px">First</button><button type="button" style="min-height:44px;min-width:44px">Second</button><button type="button" style="min-height:44px;min-width:44px">Third</button></'+tag+'>';
+  if(tag==='vq-resizable')return text+'><p>Projected panel content</p><button type="button" style="min-height:44px;min-width:44px">Action</button></vq-resizable>';
   if(tag==="vq-splitter")return text+"><div vqStartPane>Start pane</div><div vqEndPane>End pane</div></vq-splitter>";
   if(tag==="vq-notice-host")return '<button type="button" (click)="notices.enqueue(\'Saved\', {action: \'Undo\'}); notices.enqueue(\'Ready\')">Queue notifications</button>\n'+text+" />";
   if(tag === "vq-form-field")return text + ">\n  <input #vqField type=\"text\"" + (inputs.required===true ? " required" : "") + (inputs.manualDisabled===true ? " disabled" : "") + " />\n</vq-form-field>";

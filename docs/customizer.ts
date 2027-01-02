@@ -58,7 +58,7 @@ import {
   VqTooltipDirective,
   VqAutocomplete,VqMention, VqBottomSheet, VqPopover, VqPopconfirm, VqMenu, VqDrawer, VqSegmented, VqChips, VqAvatar, VqAvatarGroup, VqDescriptions, VqList, VqTree, VqTreeSelect, VqRate, VqStatistic, VqTag, VqTimeline, VqResult, VqCalendar,
   VqGrid, VqGridItem, VqToolbar, VqPageHeader, VqLayout,
-  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,VqVirtualList,VqReorderList,
+  VqUpload, VqTransfer, VqIcon, VqFormField, VqSort, VqNoticeHost,VqNoticeService,VqOverlay,VqFocusScope,VqSplitter,VqFlex,VqSpace,VqResizable,VqAnchor,VqAffix,VqFloatButton,VqCarousel,VqImagePreview,VqComment,VqCheckList,VqHashCode,VqWatermark,VqVirtualList,VqReorderList,
 } from "velqora-ui";
 import { api } from "./api";
 import {
@@ -80,7 +80,7 @@ import {
 
 const components: Record<string, Type<unknown>> = {
   NoticeHost:VqNoticeHost,
-  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview,Comment:VqComment,CheckList:VqCheckList,HashCode:VqHashCode,Watermark:VqWatermark, VirtualList:VqVirtualList, ReorderList:VqReorderList,
+  Overlay:VqOverlay, FocusScope:VqFocusScope, Splitter:VqSplitter,Flex:VqFlex,Space:VqSpace,Resizable:VqResizable, Anchor:VqAnchor,Affix:VqAffix,FloatButton:VqFloatButton,Carousel:VqCarousel,ImagePreview:VqImagePreview,Comment:VqComment,CheckList:VqCheckList,HashCode:VqHashCode,Watermark:VqWatermark, VirtualList:VqVirtualList, ReorderList:VqReorderList,
   Sort:VqSort, FormField:VqFormField, Icon:VqIcon,
   BottomSheet:VqBottomSheet,
   Popover:VqPopover, Popconfirm:VqPopconfirm,
@@ -937,6 +937,8 @@ export class StudioCustomizer implements OnInit {
         this.modalDemoAction = finish;
         nodes.push(finish);
       }
+      if(['Flex','Space'].includes(this.name()))for(const label of ['First','Second','Third']){const button=this.doc.createElement('button');button.type='button';button.textContent=label;button.style.minHeight='44px';button.style.minWidth='44px';nodes.push(button);}
+      if(this.name()==='Resizable'){const paragraph=this.doc.createElement('p');paragraph.textContent='Projected panel content';const button=this.doc.createElement('button');button.type='button';button.textContent='Action';button.style.minHeight='44px';button.style.minWidth='44px';nodes.push(paragraph,button);}
       const projected = mirror.ngContentSelectors.map(selector => selector === "*" ? nodes : []);
       this.ref = anchor.createComponent(type, { projectableNodes: projected });
       if (this.name() === "GridItem") {

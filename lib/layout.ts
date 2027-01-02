@@ -344,3 +344,24 @@ export class VqLayout {
  closeSidebar(allowed=true){if(!allowed||!this.visible())return;if(this.compact())this.compactSidebarOpen.set(false);else this.sidebarOpen.set(false);this.toggle()?.nativeElement.focus({preventScroll:true});}
  escapeSidebar(event:Event){if(this.closeOnEscape()&&(this.compact()||this.floating())&&this.visible()&&!event.defaultPrevented){event.preventDefault();event.stopPropagation();this.closeSidebar(true);}}
 }
+
+export type VqFlexDirection='row'|'row-reverse'|'column'|'column-reverse';
+export type VqFlexWrap='nowrap'|'wrap'|'wrap-reverse';
+export type VqFlexAlign='start'|'center'|'end'|'stretch'|'baseline';
+export type VqFlexJustify='start'|'center'|'end'|'space-between'|'space-around'|'space-evenly';
+export type VqLayoutGap=number|'small'|'medium'|'large'|string;
+function layoutGap(value:VqLayoutGap):string{
+ if(typeof value==='number')return (Number.isFinite(value)?Math.max(0,Math.min(256,value)):8)+'px';
+ if(value==='small')return 'var(--vq-space-small,4px)';if(value==='medium')return 'var(--vq-space-medium,8px)';if(value==='large')return 'var(--vq-space-large,16px)';
+ return /^(?:0|\d+(?:\.\d+)?(?:px|rem|em|%|vw|vh)|var\(--[a-zA-Z0-9_-]+\))$/.test(value)?value:'8px';
+}
+/** A projection-only, logical flex container. No generated children or visual reordering beyond explicit direction. */
+@Component({selector:'vq-flex',changeDetection:CD.OnPush,host:{'[style.flex-direction]':'direction()','[style.flex-wrap]':'wrap()','[style.align-items]':'align()','[style.justify-content]':'justify()','[style.gap]':'resolvedGap()','[style.display]':'inline()?"inline-flex":"flex"'},styles:[`:host{display:flex;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}:host([hidden]){display:none!important}`],template:'<ng-content/>'})
+export class VqFlex{
+ direction=input<'row'|'row-reverse'|'column'|'column-reverse'>('row');wrap=input<'nowrap'|'wrap'|'wrap-reverse'>('nowrap');align=input<'start'|'center'|'end'|'stretch'|'baseline'>('stretch');justify=input<'start'|'center'|'end'|'space-between'|'space-around'|'space-evenly'>('start');gap=input<VqLayoutGap>('medium');inline=input(false);resolvedGap=computed(()=>layoutGap(this.gap()));
+}
+/** Consistent spacing of caller-projected semantic content. */
+@Component({selector:'vq-space',changeDetection:CD.OnPush,host:{'[style.flex-direction]':'direction()==="vertical"?"column":"row"','[style.flex-wrap]':'wrap()?"wrap":"nowrap"','[style.align-items]':'align()','[style.gap]':'resolvedGap()','[style.display]':'block()?"flex":"inline-flex"'},styles:[`:host{display:inline-flex;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}:host([hidden]){display:none!important}`],template:'<ng-content/>'})
+export class VqSpace{
+ direction=input<'horizontal'|'vertical'>('horizontal');gap=input<VqLayoutGap>('medium');align=input<'start'|'center'|'end'|'stretch'|'baseline'>('center');wrap=input(false);block=input(false);resolvedGap=computed(()=>layoutGap(this.gap()));
+}

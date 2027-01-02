@@ -1,5 +1,7 @@
 const field = "input label small .vq-feedback-icon .vq-field-help";
 export const parts: Record<string, string> = {
+  Flex:':host',Space:':host',Resizable:'.vq-resizable .vq-resize-content .vq-resize-handle',
+
   FocusScope: "button input a[href] [tabindex]",
   Mention:"textarea .vq-frame .vq-panel .vq-option .vq-feedback-icon",
   Comment:".vq-comment .vq-comment-header .vq-comment-body .vq-comment-actions .vq-comment-replies",
@@ -100,6 +102,8 @@ export const parts: Record<string, string> = {
   SnackBar: ".vq-snack button",
 };
 export const tokens: Record<string, string> = {
+  Flex:'space-small space-medium space-large',Space:'space-small space-medium space-large',Resizable:'resize-handle resize-padding resize-line border radius accent focus',
+
   ValueSelect:"control-width control-height surface text border accent focus radius error warning option-gap",
   ValueMultiSelect:"control-width control-height surface text border accent focus radius error warning option-gap",
   FocusScope:"accent focus",

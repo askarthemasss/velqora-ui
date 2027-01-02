@@ -137,6 +137,20 @@ export const api: Record<string,string[]> = {
     "collapsible=input(false);",
     "resized=output<number>();"
   ],
+  "Resizable": [
+    "width=model(280);",
+    "height=model(180);",
+    "minWidth=input(100);",
+    "maxWidth=input(1200);",
+    "minHeight=input(100);",
+    "maxHeight=input(800);",
+    "axis=input<'inline'|'block'|'both'>('both');",
+    "step=input(10);",
+    "disabled=input(false);",
+    "inlineLabel=input('Resize width');",
+    "blockLabel=input('Resize height');",
+    "resized=output<VqResizeResult>();"
+  ],
   "Overlay": [
     "open=model(false);",
     "controlledOpen=input<boolean>();",
@@ -2820,6 +2834,21 @@ export const api: Record<string,string[]> = {
     "showSidebarLabel=input(\"Show sidebar\");",
     "hideSidebarLabel=input(\"Hide sidebar\");",
     "compactChange=output<boolean>();"
+  ],
+  "Flex": [
+    "direction=input<'row'|'row-reverse'|'column'|'column-reverse'>('row');",
+    "wrap=input<'nowrap'|'wrap'|'wrap-reverse'>('nowrap');",
+    "align=input<'start'|'center'|'end'|'stretch'|'baseline'>('stretch');",
+    "justify=input<'start'|'center'|'end'|'space-between'|'space-around'|'space-evenly'>('start');",
+    "gap=input<VqLayoutGap>('medium');",
+    "inline=input(false);"
+  ],
+  "Space": [
+    "direction=input<'horizontal'|'vertical'>('horizontal');",
+    "gap=input<VqLayoutGap>('medium');",
+    "align=input<'start'|'center'|'end'|'stretch'|'baseline'>('center');",
+    "wrap=input(false);",
+    "block=input(false);"
   ],
   "Calendar": [
     "value = model('');",

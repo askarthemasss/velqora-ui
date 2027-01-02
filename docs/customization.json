@@ -473,5 +473,20 @@
     "example": "import { Component, signal } from '@angular/core';\nimport { VqValueMultiSelect } from 'velqora-ui';\nimport { ReactiveFormsModule, FormControl } from '@angular/forms';\n@Component({selector:'app-example',imports:[VqValueMultiSelect, ReactiveFormsModule],template:`<vq-value-multi-select class=\"brand-control\" [searchable]=\"true\" [clearable]=\"true\" density=\"compact\" hint=\"Choose a typed object\" label=\"Object choices\" [options]=\"options\" compareProperty=\"id\" [formControl]=\"entry\"/>`})\nexport class Example {options=[{id:'a',label:'Alpha',value:{id:1,name:'Alpha'}},{id:'b',label:'Beta',value:{id:2,name:'Beta'}}];entry=new FormControl<{id:number;name:string}[]>([{id:1,name:'Alpha'}],{nonNullable:true});}\n",
     "css": "vq-value-multi-select.brand-control {display:block;width:min(100%,26rem);--vq-accent:#6241ba;--vq-radius:12px;}",
     "note": "The form owns the original objects. compareWith can compare arbitrary caller values; compareProperty uses exact own-property equality and is copyable as a literal. Object.is is the default. Stable string IDs identify options only; the model has not been stringified. Unavailable selected references are retained until explicit owner or removal action. Projected display templates use the existing VqOptionContext string-ID/label contract; original object values remain typed in model and committed outputs."
+  },
+  "Flex": {
+    "example": "import {Component} from '@angular/core';\nimport {VqFlex} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqFlex],template:`<vq-flex class=\"brand-control\" direction=\"row\" wrap=\"wrap\" [gap]=\"12\" align=\"center\" justify=\"space-between\"><button type=\"button\" style=\"min-height:44px;min-width:44px\">First</button><button type=\"button\" style=\"min-height:44px;min-width:44px\">Second</button><button type=\"button\" style=\"min-height:44px;min-width:44px\">Third</button></vq-flex>`})\nexport class Example {}",
+    "css": "vq-flex.brand-control { --vq-space-medium: 10px; --vq-radius:12px; --vq-border:#9b9bb0; }",
+    "note": "Projection-only CSS flex container with typed direction, wrap, alignment, justification and logical spacing. CSS spacing accepts safe lengths, theme tokens and named sizes; projected children retain their own semantics."
+  },
+  "Space": {
+    "example": "import {Component} from '@angular/core';\nimport {VqSpace} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqSpace],template:`<vq-space class=\"brand-control\" direction=\"horizontal\" gap=\"medium\" [wrap]=\"true\"><button type=\"button\" style=\"min-height:44px;min-width:44px\">First</button><button type=\"button\" style=\"min-height:44px;min-width:44px\">Second</button><button type=\"button\" style=\"min-height:44px;min-width:44px\">Third</button></vq-space>`})\nexport class Example {}",
+    "css": "vq-space.brand-control { --vq-space-medium: 10px; --vq-radius:12px; --vq-border:#9b9bb0; }",
+    "note": "Consistent horizontal or vertical spacing without inserted child wrappers. CSS spacing accepts safe lengths, theme tokens and named sizes; projected children retain their own semantics."
+  },
+  "Resizable": {
+    "example": "import {Component} from '@angular/core';\nimport {VqResizable} from 'velqora-ui';\n@Component({selector:'app-example',imports:[VqResizable],template:`<vq-resizable class=\"brand-control\" [width]=\"260\" [height]=\"160\" [minWidth]=\"120\" [maxWidth]=\"500\"><p>Projected panel content</p><button type=\"button\" style=\"min-height:44px;min-width:44px\">Action</button></vq-resizable>`})\nexport class Example {}",
+    "css": "vq-resizable.brand-control { --vq-space-medium: 10px; --vq-radius:12px; --vq-border:#9b9bb0; }",
+    "note": "Single constrained pane. Logical width/height handles support pointer preview/commit and keyboard, respect parent width, cancel without changes and preserve owner models. Caller content remains semantic and interactive. Resizable dimensions are px and caller owned; responsive visual clamping does not write owner state."
   }
 }
