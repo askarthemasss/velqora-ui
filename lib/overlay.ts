@@ -14,29 +14,30 @@ let overlaySequence=0;
  .vq-overlay-panel{position:fixed;inset:auto;margin:0;box-sizing:border-box;z-index:var(--vq-overlay-z,1000);width:max-content;max-width:min(var(--vq-overlay-width,24rem),calc(100vw - 12px));padding:var(--vq-overlay-padding,.75rem);border:1px solid var(--vq-border,#9598ad);border-radius:var(--vq-radius,8px);background:var(--vq-surface,Canvas);color:var(--vq-text,CanvasText);box-shadow:0 8px 24px #0003;overflow:auto}
  @media(pointer:coarse){.vq-overlay-trigger{min-height:44px;min-width:44px}}
  `],
- template:`@if(!anchor()){<button #trigger type="button" class="vq-overlay-trigger" [disabled]="disabled()" [attr.aria-expanded]="open()&&!disabled()" [attr.aria-controls]="open()&&!disabled()?panelId()||null:null" [attr.aria-haspopup]="role()==='dialog'?'dialog':null" (click)="toggle()" (keydown.escape)="escape($event)">{{triggerLabel()}}</button>}
- @if(open()&&!disabled()){
+ template:`@if(!anchor()){<button #trigger type="button" class="vq-overlay-trigger" [disabled]="disabled()" [attr.aria-expanded]="visible()" [attr.aria-controls]="visible()?panelId()||null:null" [attr.aria-haspopup]="role()==='dialog'?'dialog':null" (click)="toggle()" (keydown.escape)="escape($event)">{{triggerLabel()}}</button>}
+ @if(visible()){
    <section #panel class="vq-overlay-panel" [attr.id]="panelId()||null" [attr.role]="role()" [attr.aria-label]="ariaLabel()||triggerLabel()||'Popup'" tabindex="-1" (keydown.escape)="escape($event)">
    @if(content();as template){<ng-container [ngTemplateOutlet]="template"/>}@else{<ng-content/>}
    </section>
  }`})
 export class VqOverlay {
- open=model(false);anchor=input<HTMLElement|null>(null);content=input<TemplateRef<unknown>|null>(null);
+ open=model(false);controlledOpen=input<boolean>();openRequested=output<boolean>();readonly visible=computed(()=>!this.disabled()&&(this.controlledOpen()??this.open()));anchor=input<HTMLElement|null>(null);content=input<TemplateRef<unknown>|null>(null);
  triggerLabel=input('Open popup');ariaLabel=input('');role=input<'dialog'|'group'>('group');placement=input<VqTooltipPosition>('bottom');disabled=input(false);autoFocus=input(false);restoreFocus=input(true);closeOnOutside=input(true);closeOnEscape=input(true);
  opened=output<void>();closed=output<void>();
  readonly panelId=signal("");
  private trigger=viewChild<ElementRef<HTMLButtonElement>>('trigger');private panel=viewChild<ElementRef<HTMLElement>>('panel');
  private readonly anchorElement=computed(()=>this.anchor()??this.trigger()?.nativeElement??null);
  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef);
+ private forcedCloseRequested=false;
  private wasOpen=false;private previous:HTMLElement|null=null;private previousInternal=false;
  constructor(){
   afterNextRender(()=>{let id:string;const doc=this.host.nativeElement.ownerDocument;do{id="vq-overlay-"+(++overlaySequence);}while(doc.getElementById(id));this.panelId.set(id);});
-  effect(()=>{if(this.disabled()&&this.open())this.open.set(false);});
+  effect(()=>{const disabled=this.disabled(),wanted=this.controlledOpen()??this.open();if(disabled&&wanted&&!this.forcedCloseRequested){this.forcedCloseRequested=true;untracked(()=>this.requestOpen(false));}else if(!disabled||!wanted)this.forcedCloseRequested=false;});
   afterRenderEffect(cleanup=>{
-    const open=this.open(),disabled=this.disabled(),panel=this.panel()?.nativeElement,anchor=this.anchorElement();
+    const open=this.visible(),disabled=this.disabled(),panel=this.panel()?.nativeElement,anchor=this.anchorElement();
     if(!open||disabled||!panel||!anchor)return;
     untracked(()=>{
-      if(!anchor.isConnected||!panel.isConnected){this.open.set(false);return;}
+      if(!anchor.isConnected||!panel.isConnected){panel.hidden=true;this.requestOpen(false);return;}
       const doc=panel.ownerDocument,win=doc.defaultView;if(!win)return;
       this.previous=doc.activeElement instanceof win.HTMLElement?doc.activeElement as HTMLElement:anchor;
       if(typeof panel.showPopover==='function'){panel.setAttribute('popover','manual');try{panel.showPopover();}catch{panel.removeAttribute('popover');}}
@@ -49,8 +50,8 @@ export class VqOverlay {
       doc.addEventListener('pointerdown',outside,true);if(this.anchor())anchor.addEventListener('keydown',anchorEscape);
       let frame=0,geometry='';
       const follow=()=>{
-        if(!panel.isConnected||!this.open())return;
-        if(!anchor.isConnected){this.close(false);return;}
+        if(!panel.isConnected||!this.visible())return;
+        if(!anchor.isConnected){panel.hidden=true;this.close(false);return;}
         const r=anchor.getBoundingClientRect(),v=win.visualViewport;const key=[r.x,r.y,r.width,r.height,panel.scrollWidth,panel.scrollHeight,v?.width,v?.height,v?.offsetTop,v?.offsetLeft,doc.documentElement.clientWidth,doc.documentElement.clientHeight,this.placement(),win.getComputedStyle(anchor).direction].join('|');
         if(key!==geometry){geometry=key;panel.hidden=false;panel.hidden=!placeTooltip(anchor,panel,this.placement());}
         frame=win.requestAnimationFrame(follow);
@@ -68,9 +69,10 @@ export class VqOverlay {
     });
   });
  }
- toggle(){if(this.disabled())return;this.open()?this.close():this.open.set(true);}
- close(restore=true){if(!this.open())return;const panel=this.panel()?.nativeElement,anchor=this.anchorElement();if(restore&&this.restoreFocus()&&panel?.contains(panel.ownerDocument.activeElement)){this.previousInternal=false;(this.previous??anchor)?.focus({preventScroll:true});}else if(!restore)this.previousInternal=false;this.open.set(false);}
- escape(event:Event){if(!this.open()||!this.closeOnEscape()||event.defaultPrevented)return;event.preventDefault();event.stopPropagation();this.close();}
+ private requestOpen(value:boolean){if(this.controlledOpen()===undefined)this.open.set(value);this.openRequested.emit(value);}
+ toggle(){if(this.disabled())return;this.visible()?this.close():this.requestOpen(true);}
+ close(restore=true){if(!this.visible())return;const panel=this.panel()?.nativeElement,anchor=this.anchorElement();if(this.controlledOpen()===undefined&&restore&&this.restoreFocus()&&panel?.contains(panel.ownerDocument.activeElement)){this.previousInternal=false;(this.previous??anchor)?.focus({preventScroll:true});}else if(!restore)this.previousInternal=false;this.requestOpen(false);}
+ escape(event:Event){if(!this.visible()||!this.closeOnEscape()||event.defaultPrevented)return;event.preventDefault();event.stopPropagation();this.close();}
 }
 const focusStacks=new WeakMap<Document,VqFocusScope[]>();
 /** Keyboard focus containment for caller-owned content. This does not make

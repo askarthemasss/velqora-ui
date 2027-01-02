@@ -349,7 +349,7 @@ export const recipes: Record<
     { title: "Percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"42.5\" [precision]=\"2\" [step]=\"0.01\" [minimum]=\"0\" [maximum]=\"100\" percentSymbol=\"%\" percentUnitLabel=\"percent\" validationMode=\"input\" />", desc: "The numeric model stores percentage points: 42.5 represents 42.5%, not 0.425. Defaults are 0\u2013100 in percent mode; precision validates decimal places without silently rounding. Change min/max for other percentage ranges." },
     { title: "Out-of-range percentage", example: "<vq-number label=\"Completion\" format=\"percent\" [value]=\"120\" [precision]=\"2\" [step]=\"0.01\" validationMode=\"always\" [validationMessages]=\"{maximum:'Completion must not exceed 100%.'}\" />", desc: "This real constraint error is visible immediately. Enter a value between 0 and 100 to remove the message. Angular forms still own submission policy." },
   ],
-  DateRange:[
+  DateRange:[{title:'Controlled range calendar and cells',example:`<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><ng-template #dayCell let-label="label" let-selected="selected"><span>{{label}}{{selected?' ✓':''}}</span></ng-template><vq-date-range label="Date range" [value]="['2024-02-01','2024-02-03']" minimum="2024-02-01" maximum="2024-02-29" [cellTemplate]="dayCell" [showRangeCalendar]="true" [rangeCalendarOpen]="pickerOpen.checked" (rangeCalendarOpenChange)="pickerOpen.checked=$event" />`,desc:'The shared transactional calendar uses caller-controlled rangeCalendarOpen. Custom cells apply to custom endpoints and the shared calendar, but retain native date buttons and Apply/Cancel. The explicitly enabled shared calendar remains separate from native endpoint OS pickers.'},
     {title:"Date bounds",example:`<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>`,desc:"Use local dates; both accessible calendar controls respect shared bounds."},
     {title:"Reversed dates",example:`<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>`,desc:"An invalid reversed range is disclosed rather than silently reordered."},
     {"title": "Shared transactional range selection", "example": "<vq-date-range label=\"Stay\" [value]=\"['2026-12-28','2026-12-31']\" [showRangeCalendar]=\"true\" [firstDayOfWeek]=\"1\"/>", "desc": "Try the live configuration; local ISO model stays unchanged. Shared calendar applies a draft only on confirmation; time inputs enforce their independent increments."},
@@ -393,7 +393,7 @@ export const recipes: Record<
     },
     { title: "Actual validation and correction", example: "<vq-slider label=\"Capacity\" [minimum]=\"10\" [maximum]=\"100\" [value]=\"0\" validationMode=\"always\" />", desc: "The external model is below the minimum. Move the slider to an allowed value." },
   ],
-  Date: [
+  Date: [{title:'Controlled calendar and cell template',example:`<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><ng-template #dayCell let-label="label" let-selected="selected"><span>{{label}}{{selected?' ✓':''}}</span></ng-template><vq-date label="Date" value="2024-02-29" minimum="2024-02-01" maximum="2024-02-29" [cellTemplate]="dayCell" [panelOpen]="pickerOpen.checked" (panelOpenChange)="pickerOpen.checked=$event" />`,desc:'The bound boolean is owner-authoritative for custom visibility; handle panelOpenChange to accept requests. The display-only template leaves the native date button and accessible date name intact. Native OS picker visibility cannot be programmatically controlled.'},
     {
       title: "Bounds and increments",
       example:
@@ -426,7 +426,7 @@ export const recipes: Record<
     { title: "Native picker", example: "<vq-date label=\"Local calendar\" value=\"2027-01-15\" pickerMode=\"native\" />", desc: "Native mode is exclusive; the custom calendar is not shown." },
     { title: "Actual validation and correction", example: "<vq-date label=\"Start date\" minimum=\"2027-01-01\" value=\"2026-12-30\" validationMode=\"always\" />", desc: "The initial committed date precedes the allowed minimum. Choose a date on or after 2027-01-01." },
   ],
-  Time: [
+  Time: [{title:'Controlled custom time popup',example:`<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><vq-time label="Time" value="09:30" [panelOpen]="pickerOpen.checked" (panelOpenChange)="pickerOpen.checked=$event" />`,desc:'Owner-controlled panelOpen handles custom popup visibility; Time retains its local HH:mm model, and the native OS picker remains browser-owned.'},
     {
       title: "Bounds and increments",
       example:

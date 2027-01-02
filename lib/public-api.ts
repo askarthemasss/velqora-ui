@@ -1,4 +1,4 @@
-import {VqCalendar,type VqCalendarRange} from './calendar';
+import {VqCalendar,type VqCalendarRange,type VqCalendarCellContext} from './calendar';
 import {VqOverlay} from './overlay';
 import {domKey} from './dom-id';
 import {
@@ -2296,7 +2296,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
 @Component({
   selector: "vq-date",
   changeDetection: CD.OnPush,
-  imports: [VqTooltipDirective, PickerPanelOverlay],
+  imports: [VqTooltipDirective, PickerPanelOverlay,NgTemplateOutlet],
   providers: [
     { provide: NG_VALUE_ACCESSOR, multi: true, useExisting: forwardRef(() => VqDate) },
     { provide: NG_VALIDATORS, multi: true, useExisting: forwardRef(() => VqDate) },
@@ -2377,7 +2377,7 @@ const stepMatches = (difference: number, supplied: number | undefined, fallback:
                         [attr.aria-label]="dateLabel(d.iso)"
                         [disabled]="!valid(d.iso)" (focus)="focusedDate.set(d.iso)"
                         (click)="choose(d.iso, trigger)"
-                      >{{ d.day }}</button>
+                      >@if(cellTemplate();as custom){<ng-container [ngTemplateOutlet]="custom" [ngTemplateOutletContext]="dateCell(d)"/>}@else { {{ d.day }} }</button>
                     </div>
                   } @else { <span role="gridcell" aria-disabled="true"></span> }
                 }
@@ -2399,6 +2399,17 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   protected override showPristineIssue(): boolean { return !!this.draftError(); }
   inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
+  /** Bound boolean controls only custom panel visibility; native OS pickers remain browser-owned. */
+  panelOpen=input<boolean>();panelOpenChange=output<boolean>();
+  private forcedCloseRequested=false;
+  constructor(){super();effect(()=>{const owner=this.panelOpen(),blocked=this.blocked()||this.nativePicker(),expanded=this.expanded();untracked(()=>{
+    if(owner===undefined){this.forcedCloseRequested=false;return;}
+    if(blocked){if(owner&&!this.forcedCloseRequested){this.forcedCloseRequested=true;this.panelOpenChange.emit(false);}if(expanded)this.expanded.set(false);return;}
+    this.forcedCloseRequested=false;
+    if(owner&&!expanded)this.openActual();else if(!owner&&expanded)this.closeActual();
+  });});}
+  private closeActual(){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(!this.blocked()&&!this.nativePicker()&&root&&active&&root.querySelector('.vq-picker-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-suffix')?.focus({preventScroll:true});this.expanded.set(false);}
+  private requestClose(){if(!this.expanded())return;if(this.panelOpen()===undefined)this.closeActual();this.panelOpenChange.emit(false);}
   placeholder = input("YYYY-MM-DD");
   panelClass = input("");
   panelWidth = input<number>();
@@ -2453,6 +2464,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
   override reset() { this.closeForModelWrite(); super.reset(); this.draft.set(this.current() ?? ""); this.resetNativeEditor(this.current()); this.validatorChanged(); }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
+    if(changes["pickerMode"]&&this.nativePicker()){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(root&&active&&root.querySelector(".vq-picker-panel")?.contains(active))root.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});}
     if (changes["value"] || changes["pickerMode"]) {
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
@@ -2484,7 +2496,7 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     this.validatorChanged();
   }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+    if(this.expanded()){if(this.panelOpen()===undefined)t.focus({preventScroll:true});this.requestClose();}
   }
   escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
     if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
@@ -2493,10 +2505,11 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.requestClose(); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
     if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
+    if(this.panelOpen()!==undefined)t.focus({preventScroll:true});
     this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
     this.draft.set(this.current() ?? ""); this.validatorChanged();
@@ -2504,6 +2517,9 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
 
   /** Locale of the calendar heading, day labels and weekdays; ISO model stays unchanged. */
   disabledDate=input<(date:string)=>boolean>();
+  /** Display-only projected cell; native calendar button retains its date label and keyboard behavior. */
+  cellTemplate=input<TemplateRef<VqCalendarCellContext>>();
+  dateCell(day:{day:number;iso:string}):VqCalendarCellContext{return {$implicit:day.iso,view:'month',label:String(day.day),selected:this.current()===day.iso,disabled:!this.valid(day.iso),today:day.iso===this.today(),adjacent:false};}
   unavailableDateText=input("Choose an available date.");
   locale = input("en");
   /** 0=Sunday, 1=Monday, ... 6=Saturday. */
@@ -2610,7 +2626,8 @@ export class VqDate extends VqControl<string> implements FormValueControl<string
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   }
   openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
-  open() {
+  open(){if(this.blocked()||this.nativePicker()||this.expanded())return;if(this.panelOpen()===undefined)this.openActual();this.panelOpenChange.emit(true);}
+  private openActual(){
     if (this.blocked() || this.nativePicker()) return;
     let v = normalizedDate(this.current() ?? "") || this.today();
     const min = normalizedDate(String(this.minimum() ?? ""));
@@ -2811,6 +2828,17 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   protected override showPristineIssue(): boolean { return !!this.draftError(); }
   inputId = input("");
   pickerMode = input<"custom" | "native">("custom");
+  /** Bound boolean controls only custom panel visibility; native OS pickers remain browser-owned. */
+  panelOpen=input<boolean>();panelOpenChange=output<boolean>();
+  private forcedCloseRequested=false;
+  constructor(){super();effect(()=>{const owner=this.panelOpen(),blocked=this.blocked()||this.nativePicker(),expanded=this.expanded();untracked(()=>{
+    if(owner===undefined){this.forcedCloseRequested=false;return;}
+    if(blocked){if(owner&&!this.forcedCloseRequested){this.forcedCloseRequested=true;this.panelOpenChange.emit(false);}if(expanded)this.expanded.set(false);return;}
+    this.forcedCloseRequested=false;
+    if(owner&&!expanded)this.openActual();else if(!owner&&expanded)this.closeActual();
+  });});}
+  private closeActual(){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(!this.blocked()&&!this.nativePicker()&&root&&active&&root.querySelector('.vq-picker-panel')?.contains(active))root.querySelector<HTMLElement>('.vq-suffix')?.focus({preventScroll:true});this.expanded.set(false);}
+  private requestClose(){if(!this.expanded())return;if(this.panelOpen()===undefined)this.closeActual();this.panelOpenChange.emit(false);}
   pickerVariant = input<"slider" | "list" | "wheel">("list");
   hourStep=input(1);minuteStep=input(1);hourFormat=input<'12'|'24'>('24');
   disabledTime=input<(time:string)=>boolean>();unavailableTimeText=input("Choose an available time.");
@@ -2897,6 +2925,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
   }
   override ngOnChanges(changes: SimpleChanges) {
     super.ngOnChanges(changes);
+    if(changes["pickerMode"]&&this.nativePicker()){const root=this.pickerHost?.nativeElement,active=root?.ownerDocument.activeElement;if(root&&active&&root.querySelector(".vq-picker-panel")?.contains(active))root.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});}
     if (changes["value"] || changes["pickerMode"]) {
       if (changes["value"]) this.closeForModelWrite();
       this.resetNativeEditor(this.current());
@@ -2927,7 +2956,7 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     this.validatorChanged();
   }
   hide(t: HTMLButtonElement) {
-    if (this.expanded()) { t.focus({ preventScroll: true }); this.expanded.set(false); }
+    if(this.expanded()){if(this.panelOpen()===undefined)t.focus({preventScroll:true});this.requestClose();}
   }
   escapePicker(event: Event, t: HTMLButtonElement, e: HTMLInputElement) {
     if (this.expanded() && this.consumeEscape(event, true)) { this.hide(t); return; }
@@ -2936,12 +2965,13 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     }
   }
   leavePanel(e: FocusEvent, root: HTMLElement) {
-    if (!root.contains(e.relatedTarget as Node | null)) { this.expanded.set(false); this.blur(); }
+    if (!root.contains(e.relatedTarget as Node | null)) { this.requestClose(); this.blur(); }
   }
   choose(v: string, t: HTMLButtonElement) {
     if (!this.expanded() || this.blocked() || (v && !this.valid(v))) return;
     // Focus the trigger before a successful commit changes current() and
     // invalidates the transaction's linked expanded signal.
+    if(this.panelOpen()!==undefined)t.focus({preventScroll:true});
     this.hide(t);
     if (v !== (this.current() ?? "")) this.commit(v);
     this.draft.set(this.current() ?? ""); this.validatorChanged();
@@ -3036,7 +3066,8 @@ export class VqTime extends VqControl<string> implements FormValueControl<string
     return hour && minute && this.allowed(hour, minute) ? hour + ":" + minute : "";
   });
   openFromKey(event: Event) { if (!this.nativePicker() && !this.blocked()) { event.preventDefault(); this.open(); } }
-  open() {
+  open(){if(this.blocked()||this.nativePicker()||this.expanded())return;if(this.panelOpen()===undefined)this.openActual();this.panelOpenChange.emit(true);}
+  private openActual(){
     if (this.blocked() || this.nativePicker()) return;
     const value = normalizedTime(this.current() ?? "");
     if (this.precise()) {
@@ -3140,12 +3171,12 @@ abstract class VqLocalRangeControl extends VqControl<VqLocalRange> {
 }
 const dateRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-label]="accessibleName()||'Range'" [attr.aria-labelledby]="ariaLabelledBy()||null" [attr.aria-describedby]="descriptionIds()" [attr.aria-invalid]="effectiveInvalid()||null" (focusout)="leaveRange($event,group)" (input)="rawEdit()">
 @if(label()){<legend>{{label()}}@if(required()){<span class="vq-required-mark" aria-hidden="true"> *</span>}</legend>}
-<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
-<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+<div class="vq-inline-feedback"><div class="vq-local-range-editors"><vq-date #start [label]="startLabel()" [value]="currentStart()" (valueChange)="edit(0,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [cellTemplate]="cellTemplate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
+<vq-date #end [label]="endLabel()" [value]="currentEnd()" (valueChange)="edit(1,$event)" [minimum]="minimum()" [maximum]="maximum()" [step]="step()" [pickerMode]="pickerMode()" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()??0" [disabledDate]="disabledDate()" [cellTemplate]="cellTemplate()" [disabled]="off()" [required]="required()" [readOnly]="isReadonly()" [density]="density()" [ariaDescribedBy]="descriptionIds()||''" validationMode="none" />
 </div>${fieldAffixes}</div>
 @if(showRangeCalendar()){
- <vq-overlay [open]="calendarOpen()" (openChange)="calendarRequest($event)" [disabled]="blocked()" [triggerLabel]="rangeCalendarLabel()" [ariaLabel]="rangeCalendarLabel()" [autoFocus]="true">
- <vq-calendar selectionMode="range" [range]="calendarDraft()" (rangeChange)="calendarDraft.set($event)" [min]="minimum()||''" [max]="maximum()||''" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()" [disabledDate]="calendarDisabledDate" [disabledRange]="calendarDisabledRange" [density]="density()" [showClear]="!required()" />
+ <vq-overlay [controlledOpen]="calendarOpen()" (openRequested)="calendarRequest($event)" [disabled]="blocked()" [triggerLabel]="rangeCalendarLabel()" [ariaLabel]="rangeCalendarLabel()" [autoFocus]="calendarAutofocus()">
+ <vq-calendar selectionMode="range" [range]="calendarDraft()" (rangeChange)="calendarDraft.set($event)" [min]="minimum()||''" [max]="maximum()||''" [locale]="locale()" [firstDayOfWeek]="firstDayOfWeek()" [disabledDate]="calendarDisabledDate" [disabledRange]="calendarDisabledRange" [cellTemplate]="cellTemplate()" [density]="density()" [showClear]="!required()" />
  @if(!calendarUnchanged()){<p role="status">{{rangeChangedText()}}</p>}
  <div class="vq-range-calendar-actions"><button type="button" (click)="calendarRequest(false)">{{cancelRangeLabel()}}</button><button type="button" [disabled]="!calendarCanApply()" (click)="applyRange()">{{applyRangeLabel()}}</button></div>
  </vq-overlay>
@@ -3160,9 +3191,15 @@ const timeRangeTemplate=`<fieldset #group class="vq-local-range" [attr.aria-labe
   providers:[{provide:NG_VALUE_ACCESSOR,multi:true,useExisting:forwardRef(()=>VqDateRange)},{provide:NG_VALIDATORS,multi:true,useExisting:forwardRef(()=>VqDateRange)}],template:dateRangeTemplate})
 export class VqDateRange extends VqLocalRangeControl implements FormValueControl<VqLocalRange>{
   showRangeCalendar=input(false);
+  cellTemplate=input<TemplateRef<VqCalendarCellContext>>();
+  rangeCalendarOpen=input<boolean>();rangeCalendarOpenChange=output<boolean>();
+  private rangeForcedClose=false;
+  constructor(){super();effect(()=>{const owner=this.rangeCalendarOpen(),blocked=this.blocked()||!this.showRangeCalendar(),shown=this.calendarOpen();untracked(()=>{if(blocked){if(owner&&!this.rangeForcedClose){this.rangeForcedClose=true;this.rangeCalendarOpenChange.emit(false);}if(shown)this.calendarOpen.set(false);return;}this.rangeForcedClose=false;if(owner!==undefined&&owner!==shown)this.applyCalendarVisibility(owner);});});}
   rangeCalendarLabel=input("Choose date range");applyRangeLabel=input("Apply range");cancelRangeLabel=input("Cancel");rangeChangedText=input("Range changed. Reopen the calendar.");
   locale=input('en-US');firstDayOfWeek=input(0,{transform:numberAttribute});
   disabledDate=input<(date:string)=>boolean>();disabledRange=input<(range:VqCalendarRange)=>boolean>();
+  private rangeHost=inject<ElementRef<HTMLElement>>(ElementRef);
+  calendarAutofocus=signal(true);
   calendarOpen=signal(false);calendarDraft=signal<VqCalendarRange>({start:'',end:''});private calendarBaseline=signal<VqLocalRange>(['','']);
   calendarUnchanged=computed(()=>this.committedValuesEqual(this.calendarBaseline(),this.current()));
   readonly calendarDisabledDate=(value:string)=>{
@@ -3178,8 +3215,9 @@ export class VqDateRange extends VqLocalRangeControl implements FormValueControl
     if(this.calendarDisabledDate(start)||end&&(this.calendarDisabledDate(end)||start>end))return false;
     return !this.calendarDisabledRange({start,end});
   });
-  calendarRequest(open:boolean){if(open&&!this.blocked()){const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(this.current()==null?this.current():range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
-  applyRange(){if(!this.calendarCanApply())return;const draft=this.calendarDraft();this.commit([draft.start,draft.end]);this.startEditor()?.reset();this.endEditor()?.reset();this.calendarOpen.set(false);}
+  calendarRequest(open:boolean){if(open&&(this.blocked()||!this.showRangeCalendar())||open===this.calendarOpen())return;if(this.rangeCalendarOpen()===undefined)this.applyCalendarVisibility(open,true);this.rangeCalendarOpenChange.emit(open);}
+  private applyCalendarVisibility(open:boolean,fromUser=false){if(open){const host=this.rangeHost.nativeElement;this.calendarAutofocus.set(fromUser||host.contains(host.ownerDocument.activeElement));const range:VqLocalRange=[this.currentStart(),this.currentEnd()];this.calendarBaseline.set(this.current()==null?this.current():range);this.calendarDraft.set({start:range[0],end:range[1]});this.calendarOpen.set(true);}else this.calendarOpen.set(false);}
+  applyRange(){if(!this.calendarCanApply())return;const draft=this.calendarDraft();this.commit([draft.start,draft.end]);this.startEditor()?.reset();this.endEditor()?.reset();this.calendarRequest(false);}
   protected override validationIssue(value:VqLocalRange):VqValidationIssue|null{
     const base=super.validationIssue(value);if(base||value==null)return base;
     const [start,end]=value;if(start&&this.disabledDate()?.(start)||end&&this.disabledDate()?.(end))return issue('custom','Choose an available date.');

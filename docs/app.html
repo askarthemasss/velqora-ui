@@ -624,7 +624,10 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Table0'){<vq-table [columns]="['a','b','c','d','e','f','g','h','i','j','k','l']" [rows]="[{id:'demo',a:'First',l:'Last'}]" [virtualColumnWidth]="120" />}
+          @switch(active().name+choice()){ @case('Date0'){<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><ng-template #dayCell let-label="label" let-selected="selected"><span>{{label}}{{selected?' ✓':''}}</span></ng-template><vq-date label="Date" value="2024-02-29" minimum="2024-02-01" maximum="2024-02-29" [cellTemplate]="dayCell" [panelOpen]="pickerOpen.checked" (panelOpenChange)="pickerOpen.checked=$event" />}
+          @case('Time0'){<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><vq-time label="Time" value="09:30" [panelOpen]="pickerOpen.checked" (panelOpenChange)="pickerOpen.checked=$event" />}
+          @case('DateRange0'){<input type="checkbox" #pickerOpen hidden><button type="button" (click)="pickerOpen.checked=true">Open popup</button><button type="button" (click)="pickerOpen.checked=false">Close popup</button><ng-template #dayCell let-label="label" let-selected="selected"><span>{{label}}{{selected?' ✓':''}}</span></ng-template><vq-date-range label="Date range" [value]="['2024-02-01','2024-02-03']" minimum="2024-02-01" maximum="2024-02-29" [cellTemplate]="dayCell" [showRangeCalendar]="true" [rangeCalendarOpen]="pickerOpen.checked" (rangeCalendarOpenChange)="pickerOpen.checked=$event" />}
+          @case('Table0'){<vq-table [columns]="['a','b','c','d','e','f','g','h','i','j','k','l']" [rows]="[{id:'demo',a:'First',l:'Last'}]" [virtualColumnWidth]="120" />}
           @case('Table1'){<vq-table [columnDefinitions]="[{key:'name',width:'100px',sticky:'start'},{key:'description',width:'550px'},{key:'status',width:'100px',sticky:'end'}]" [rows]="[{id:'a',name:'Alpha',description:'Long description',status:'Ready'}]" [stickyHeader]="true" />}
           @case('Table2'){<ng-template #details let-row><p>Details for {{row.name}}</p><button type="button">Inspect</button></ng-template><vq-table [columns]="['name']" [rows]="[{id:'a',name:'Alpha'},{id:'b',name:'Beta'}]" [detailTemplate]="details" />}
           @case('Table3'){<vq-table dataMode="external" [columns]="['name']" [rows]="[{id:'a',name:'Stale result'}]" errorText="Could not fetch records. Retry." />}
@@ -861,8 +864,8 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('DateRange2'){<vq-date-range label="Stay" [value]="['2026-12-28','2026-12-31']" [showRangeCalendar]="true" [firstDayOfWeek]="1"/>} @case('DateRange0'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
-@case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
+          />} @case('DateRange3'){<vq-date-range label="Stay" [value]="['2026-12-28','2026-12-31']" [showRangeCalendar]="true" [firstDayOfWeek]="1"/>} @case('DateRange1'){<vq-date-range label="Booking dates" [value]="['2026-12-28','2026-12-31']" minimum="2026-12-01" maximum="2027-01-31"/>}
+@case('DateRange2'){<vq-date-range label="Booking dates" [value]="['2026-12-31','2026-12-28']" validationMode="always"/>}
 @case('TimeRange2'){<vq-time-range label="Shift" [value]="['08:00','16:15']" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('TimeRange3'){<vq-time-range label="Shift" [required]="true" validationMode="always"/>} @case('TimeRange0'){<vq-time-range label="Working hours" [value]="['09:00','17:00']" pickerVariant="list"/>}
 @case('TimeRange1'){<vq-time-range label="Night shift" [value]="['22:00','06:00']" [allowOvernight]="true"/>}
 @case('RangeSlider3'){<vq-range-slider label="Vertical budget" [value]="[20,80]" orientation="vertical" [marks]="[{value:0,label:'0'},{value:50,label:'50'},{value:100,label:'100'}]" [step]="5"/>} @case('RangeSlider0'){<vq-range-slider label="Budget" [value]="[20,80]" [step]="5" unit="$"/>}
@@ -888,41 +891,41 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Date4'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" locale="fr-FR" [firstDayOfWeek]="1" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date5'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date6'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date0'){<vq-date
+          />} @case('Date5'){<vq-date label="Start date" value="2026-12-28" pickerMode="custom" locale="fr-FR" [firstDayOfWeek]="1" placeholder="YYYY-MM-DD" [panelWidth]="320" panelClass="calendar-panel"><span vq-picker-icon aria-hidden="true">▦</span></vq-date>} @case('Date6'){<vq-date label="Local calendar" value="2027-01-15" pickerMode="native" />} @case('Date7'){<vq-date label="Start date" minimum="2027-01-01" value="2026-12-30" validationMode="always" />} @case('Date1'){<vq-date
             label="Start date"
             minimum="2027-01-01"
             maximum="2027-12-31"
             value="2027-01-15"
-          />} @case('Date1'){<vq-date
+          />} @case('Date2'){<vq-date
             label="Start date"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Date2'){<vq-date
+          />} @case('Date3'){<vq-date
             label="Start date"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Date3'){<vq-date
+          />} @case('Date4'){<vq-date
             label="Start date"
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Time4'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time5'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time6'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time7'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time8'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time9'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time11'){<vq-time label="Appointment" value="08:15" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('Time0'){<vq-time
+          />} @case('Time5'){<vq-time label="Start time" value="09:30" pickerMode="custom" placeholder="HH:mm" [panelWidth]="320" panelClass="clock-panel"><span vq-picker-icon aria-hidden="true">◷</span></vq-time>} @case('Time6'){<vq-time label="Start time" value="09:30" pickerVariant="slider" minimum="08:00" maximum="18:00" [step]="900" [pickerLabels]="{hour:'Hours',minute:'Minutes',apply:'Confirm time',cancel:'Discard',clear:'Reset time',selectedTime:'Chosen time'}" />} @case('Time7'){<vq-time label="Local time" value="09:30" pickerMode="native" />} @case('Time8'){<vq-time label="Scheduled instant (local)" value="09:30:15" minimum="09:00:15" [step]="30" pickerVariant="slider" />} @case('Time9'){<vq-time label="Start time" minimum="09:00" maximum="18:00" value="08:30" validationMode="always" />} @case('Time10'){<vq-time label="Start time" value="09:30" pickerVariant="list" />} @case('Time11'){<vq-time label="Start time" value="09:30" pickerVariant="wheel" />} @case('Time12'){<vq-time label="Appointment" value="08:15" [hourStep]="2" [minuteStep]="15" hourFormat="12"/>} @case('Time1'){<vq-time
             label="Start time"
             minimum="09:00"
             maximum="18:00"
             [step]="900"
             value="10:30"
-          />} @case('Time1'){<vq-time
+          />} @case('Time2'){<vq-time
             label="Start time"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Time2'){<vq-time
+          />} @case('Time3'){<vq-time
             label="Start time"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Time3'){<vq-time
+          />} @case('Time4'){<vq-time
             label="Start time"
             [required]="true"
             [invalid]="true"

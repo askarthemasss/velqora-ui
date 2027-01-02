@@ -29,6 +29,13 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
   <button id="search-pending" (click)="searchPending.update(x=>!x)">Toggle pending</button>
   <output id="search-state">{{searchEvents().join(',')}}|{{nativeSearchCount()}}</output>
  </section>
+ <section id="controlled-picker-fixture" style="width:min(100%,420px)">
+   <ng-template #customDay let-iso let-label="label" let-disabled="disabled" let-selected="selected"><span class="custom-day" [attr.data-custom-date]="iso">{{label}}{{disabled?' locked':selected?' selected':''}}</span></ng-template>
+   <vq-date id="controlled-date" label="Controlled date" minimum="2024-02-01" maximum="2024-02-29" [disabledDate]="pickerUnavailable" [(value)]="pickerDate" [cellTemplate]="customDay" [panelOpen]="pickerDateOpen()" (panelOpenChange)="pickerRequest($event,'date')" [pickerMode]="pickerNative()?'native':'custom'"/>
+   <vq-time id="controlled-time" label="Controlled time" [(value)]="pickerTime" [panelOpen]="pickerTimeOpen()" (panelOpenChange)="pickerRequest($event,'time')" [pickerMode]="pickerNative()?'native':'custom'"/>
+   <vq-date-range id="controlled-range" label="Controlled range" minimum="2024-02-01" maximum="2024-02-29" [(value)]="pickerRange" [cellTemplate]="customDay" [showRangeCalendar]="true" [rangeCalendarOpen]="pickerRangeOpen()" (rangeCalendarOpenChange)="pickerRequest($event,'range')"/>
+   <button id="picker-accept" (click)="pickerAccept.update(v=>!v)">Toggle accept picker proposals</button><button id="picker-owner" (click)="pickerDateOpen.update(v=>!v)">Owner date popup</button><button id="picker-native" (click)="pickerNative.update(v=>!v)">Toggle native</button><output id="picker-state">{{pickerDate()}}|{{pickerTime()}}|{{pickerRange().join(',')}}|{{pickerDateOpen()}}|{{pickerTimeOpen()}}|{{pickerRangeOpen()}}</output>
+ </section>
  <section id="nullable-controls">
   <vq-cascader label="Nullable cascade" id="nullable-cascade" [options]="[{id:'one',label:'One'}]" [formControl]="nullableCascade" [required]="nullableRequired()"/>
   <vq-date-range label="Nullable dates" id="nullable-date" [formControl]="nullableDate" [required]="nullableRequired()" [showRangeCalendar]="true"/>
@@ -404,6 +411,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ pickerDate=signal('2024-02-01');pickerTime=signal('09:30');pickerRange=signal<[string,string]>(['2024-02-01','2024-02-03']);pickerDateOpen=signal(false);pickerTimeOpen=signal(false);pickerRangeOpen=signal(false);pickerNative=signal(false);pickerAccept=signal(false);pickerUnavailable=(iso:string)=>iso==='2024-02-10';pickerRequest(open:boolean,type:'date'|'time'|'range'){if(this.pickerAccept())(type==='date'?this.pickerDateOpen:type==='time'?this.pickerTimeOpen:this.pickerRangeOpen).set(open);}
+
  manyColumnKeys=signal(Array.from({length:1000},(_,i)=>'c'+i));manyColumnRows:Array<VqTableRow>=Array.from({length:10000},(_,i)=>({id:'r'+i,c0:'First '+i,c500:'Middle '+i,c999:'Last '+i}));manyColumnSelected=signal<string[]>([]);manyColumnConflict=signal(false);
 
  stickyNarrow=signal(false);stickyColumns:VqTableColumn[]=[{key:'first',label:'First',width:'72px',sticky:'start'},{key:'second',label:'Second',width:'76px',sticky:'start'},{key:'middle',label:'Middle',width:'260px'},{key:'more',label:'More',width:'260px'},{key:'last',label:'Last',width:'72px',sticky:'end'}];stickyRows:Array<VqTableRow>=Array.from({length:8},(_,i)=>({id:String(i),first:'A'+i,second:'B'+i,middle:'Long middle '+i,more:'Long more '+i,last:'Z'+i}));

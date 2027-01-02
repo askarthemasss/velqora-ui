@@ -139,6 +139,8 @@ export const api: Record<string,string[]> = {
   ],
   "Overlay": [
     "open=model(false);",
+    "controlledOpen=input<boolean>();",
+    "openRequested=output<boolean>();",
     "anchor=input<HTMLElement|null>(null);",
     "content=input<TemplateRef<unknown>|null>(null);",
     "triggerLabel=input('Open popup');",
@@ -1060,10 +1062,13 @@ export const api: Record<string,string[]> = {
   "Date": [
     "inputId = input(\"\");",
     "pickerMode = input<\"custom\" | \"native\">(\"custom\");",
+    "panelOpen=input<boolean>();",
+    "panelOpenChange=output<boolean>();",
     "placeholder = input(\"YYYY-MM-DD\");",
     "panelClass = input(\"\");",
     "panelWidth = input<number>();",
     "disabledDate=input<(date:string)=>boolean>();",
+    "cellTemplate=input<TemplateRef<VqCalendarCellContext>>();",
     "unavailableDateText=input(\"Choose an available date.\");",
     "locale = input(\"en\");",
     "firstDayOfWeek = input(0, {transform:numberAttribute});",
@@ -1118,6 +1123,8 @@ export const api: Record<string,string[]> = {
   "Time": [
     "inputId = input(\"\");",
     "pickerMode = input<\"custom\" | \"native\">(\"custom\");",
+    "panelOpen=input<boolean>();",
+    "panelOpenChange=output<boolean>();",
     "pickerVariant = input<\"slider\" | \"list\" | \"wheel\">(\"list\");",
     "hourStep=input(1);",
     "minuteStep=input(1);",
@@ -1179,6 +1186,9 @@ export const api: Record<string,string[]> = {
   ],
   "DateRange": [
     "showRangeCalendar=input(false);",
+    "cellTemplate=input<TemplateRef<VqCalendarCellContext>>();",
+    "rangeCalendarOpen=input<boolean>();",
+    "rangeCalendarOpenChange=output<boolean>();",
     "rangeCalendarLabel=input(\"Choose date range\");",
     "applyRangeLabel=input(\"Apply range\");",
     "cancelRangeLabel=input(\"Cancel\");",
