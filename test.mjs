@@ -246,7 +246,12 @@ try {
       await p.locator(".recipes > nav").getByText("Validation message", {exact:true}).click();
       await p.waitForFunction(()=>!!document.querySelector(".demo .vq-trigger")?.getAttribute("aria-description"));
     }
-    await choices.first().click();
+    const interactionRecipe = ["#Select","#MultiSelect"].includes(hash) ? "Search and clear" : ["#Date","#Time"].includes(hash) ? "Bounds and increments" : null;
+    if (interactionRecipe) {
+      const named=p.locator(".recipes > nav").getByRole("button",{name:interactionRecipe,exact:true});
+      await named.click();
+      await p.waitForFunction(title=>Array.from(document.querySelectorAll(".recipes > nav button")).some(button=>button.textContent?.trim()===title&&button.getAttribute("aria-pressed")==="true"),interactionRecipe);
+    } else await choices.first().click();
     if (hash === "#Select" || hash === "#MultiSelect") {
       const trigger = p.locator(".demo .vq-trigger"),
         q = p.locator(".demo input[type=search]");
@@ -280,6 +285,7 @@ try {
       const input = p.locator(".demo input");
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=date]").count(), 0);
+      await p.waitForFunction(()=>document.querySelector(".demo input")?.value==="2027-01-15");
       await p.locator(".demo .vq-suffix").click();
       await p.locator('.demo [data-date="2027-01-20"]').click();
       await p.waitForFunction(
@@ -291,10 +297,10 @@ try {
       assert.equal(await input.getAttribute("type"), "text");
       assert.equal(await p.locator(".demo input[type=time]").count(), 0);
       // The recipe switch is asynchronous. The last wheel example starts at
-      // 09:30; the first bounded example starts at 10:30. Wait for the actual
+      // 09:30; the named bounded example starts at 10:30. Wait for the actual
       // bounded recipe before capturing its committed value.
       await p.waitForFunction(() =>
-        document.querySelector(".recipes > nav button:first-child")?.getAttribute("aria-pressed") === "true" &&
+        Array.from(document.querySelectorAll(".recipes > nav button")).some(button=>button.textContent?.trim()==="Bounds and increments"&&button.getAttribute("aria-pressed")==="true") &&
         document.querySelector(".demo .vq-frame input")?.value === "10:30",
       );
       const before = "10:30";

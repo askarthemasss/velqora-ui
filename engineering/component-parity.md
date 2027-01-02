@@ -331,3 +331,16 @@ required-state recipes and real correction gestures. The expanded docs gate
 now covers 35 applicable validation recipes; the copied invalid/corrected
 Angular preview suite includes both new fields rather than keeping the old
 33-family count.
+
+After the two typed invalid examples were added, the independent exact
+`894ff98` sweep measured 1,816 scoped targets per true coarse width and 1,718
+on desktop; 98 × three routes remained error- and overflow-free. All 162
+exact copied standalone TS samples compiled with strict AOT and mounted in an
+independent Chromium consumer. The expanded serial Studio gate initially
+caught an obsolete positional recipe-test assumption (new recipes intentionally
+precede the old search/bounds samples); selecting the named recipes retains
+the original real interactions and passes all 98 previews, 401 maintained
+recipes and 170 binding views. This was a test-only correction, not a package
+change. The workspace advisory query reported zero known vulnerabilities for
+396 locked entries at check time; consumer fresh installation/audit remains
+subject to the later approved hosted release workflow.
