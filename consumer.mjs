@@ -459,7 +459,8 @@ try {
  await page.locator('#sort-table th button').first().click();
  await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='A\tSecond');
  await click('#reorder-cols');
- await page.waitForFunction(()=>document.querySelector('#sort-table th[aria-sort=ascending]')?.innerText==='city ↑');
+ await page.waitForFunction(()=>{const header=document.querySelector('#sort-table th[aria-sort=ascending]'),button=header?.querySelector('button'),glyph=button?.querySelector('span');return header?.getAttribute('data-vq-table-column')==='city'&&button?.getAttribute('aria-label')==='city'&&glyph?.getAttribute('aria-hidden')==='true'&&glyph?.textContent==='↑'&&header?.innerText.replace(/\s+/g,' ').trim()==='city ↑';});
+ assert.equal(await page.locator('#sort-table th[aria-sort=ascending] button').evaluate(button=>{const glyph=button.querySelector('span'),label=document.createRange();label.selectNodeContents(button.firstChild);const a=label.getBoundingClientRect(),b=glyph.getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<2;}),true,'sort label and decorative direction stay horizontally aligned');
  await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='Second\tA');
  await click('#hide-city');
  await page.waitForFunction(()=>document.querySelector('#sort-table tbody tr')?.innerText==='First');
