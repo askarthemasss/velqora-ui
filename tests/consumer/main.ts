@@ -100,8 +100,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  <section id="selection-fixture">
   <ng-template #singleOption let-option let-selected="selected"><span class="test-single-template">{{option.label}} / {{selected?'Chosen':'Available'}}</span></ng-template>
-  <vq-selection-list id="single-selection" label="Exclusive selection" selectionMode="single" [formControl]="exclusiveSelection" [options]="selectionOptions" [optionTemplate]="singleOption" [required]="true" [selectAll]="true" validationMode="always" (committed)="exclusiveCommits.update(n=>n+1)"/>
-  <button id="single-protected" (click)="exclusiveSelection.setValue(['d'])">Protected</button><button id="single-unknown" (click)="exclusiveSelection.setValue(['unknown'])">Unknown</button><button id="single-reset" (click)="exclusiveSelection.reset([])">Reset single</button><button id="single-reject" (click)="exclusiveReject.set(!exclusiveReject())">Toggle rollback</button>
+  <vq-selection-list id="single-selection" label="Exclusive selection" [selectionMode]="exclusiveMode()" [formControl]="exclusiveSelection" [options]="selectionOptions" [optionTemplate]="singleOption" [required]="true" [selectAll]="true" validationMode="always" (committed)="exclusiveCommits.update(n=>n+1)"/>
+  <button id="single-mode" (click)="exclusiveMode.update(m=>m==='single'?'multiple':'single')">Toggle mode</button><button id="single-invalid" (click)="exclusiveSelection.setValue(['a','b'])">Invalid owner array</button><button id="single-protected" (click)="exclusiveSelection.setValue(['d'])">Protected</button><button id="single-unknown" (click)="exclusiveSelection.setValue(['unknown'])">Unknown</button><button id="single-reset" (click)="exclusiveSelection.reset([])">Reset single</button><button id="single-reject" (click)="exclusiveReject.set(!exclusiveReject())">Toggle rollback</button>
   <output id="single-state">{{exclusiveSelection.value.join(',')}}|{{exclusiveSelection.valid}}|{{exclusiveCommits()}}</output>
    <vq-selection-list id="selection-list" label="Permissions" [options]="selectionOptions" [selectAll]="true" [minSelected]="1" [(value)]="selectionList" />
    <output id="selection-model">{{selectionList().join(',')}}</output>
@@ -380,7 +380,7 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
 class Consumer {
  advancedTags=new FormControl<string[]>(['one'],{nonNullable:true});tagCommits=signal(0);tagReject=signal(false);private tagSubscription=this.advancedTags.valueChanges.subscribe(values=>{if(this.tagReject()&&values.includes('reject'))this.advancedTags.setValue(['one'],{emitEvent:false});});
 
- exclusiveSelection=new FormControl<string[]>(['a'],{nonNullable:true});exclusiveCommits=signal(0);exclusiveReject=signal(false);private exclusiveSubscription=this.exclusiveSelection.valueChanges.subscribe(value=>{if(this.exclusiveReject()&&value[0]==='b')this.exclusiveSelection.setValue(['a'],{emitEvent:false});});
+ exclusiveSelection=new FormControl<string[]>(['a'],{nonNullable:true});exclusiveCommits=signal(0);exclusiveReject=signal(false);exclusiveMode=signal<'single'|'multiple'>('single');private exclusiveSubscription=this.exclusiveSelection.valueChanges.subscribe(value=>{if(this.exclusiveReject()&&value[0]==='b')this.exclusiveSelection.setValue(['a'],{emitEvent:false});});
 
  autoNotes=new FormControl('',{nonNullable:true});searchQuery=new FormControl('',{nonNullable:true});searchPending=signal(false);searchEvents=signal<string[]>([]);nativeSearchCount=signal(0);
 

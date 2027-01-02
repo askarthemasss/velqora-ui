@@ -1803,6 +1803,8 @@ export class VqCheckboxGroup extends VqControl<string[]> implements FormValueCon
   maxSelected=input<number>();
   selectionInstructions=input('');
   protectedSelectionText=input('The selected choice is unavailable or locked. Reset the selection to choose another option.');
+  private readonly nativeGroup=viewChild<ElementRef<HTMLElement>>('group');
+  constructor(){super();afterRenderEffect(()=>{const group=this.nativeGroup()?.nativeElement;this.current();this.selectionMode();this.uniqueOptions();if(group)untracked(()=>this.syncNative(group));});}
   protected binding(){return this.value;}
   protected override committedValuesEqual(before:string[],after:string[]):boolean {
     const a=new Set(before??[]),b=new Set(after??[]);
