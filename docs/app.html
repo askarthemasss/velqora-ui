@@ -626,7 +626,8 @@
         <div class="demo">
           @switch(active().name+choice()){ @case('Number0'){<vq-number label="Completion" format="percent" [value]="42.5" [formatter]="numberFormatter" [parser]="numberParser" [precision]="2" />}
           @case('Select0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-select label="Project" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
-          @case('MultiSelect0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-multi-select label="Projects" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
+          @case('MultiSelect0'){<vq-multi-select label="Projects" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Charlie'}]" [value]="['a','b']" [maxSelected]="2" [maxVisibleChips]="1" [bulk]="true" />}
+          @case('MultiSelect1'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-multi-select label="Projects" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
           @case('Textarea0'){<vq-textarea label="Notes" [autosize]="true" [minRows]="2" [maxRows]="6" [showCount]="true" [limit]="200" />}
           @case('Search0'){<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" (searchSubmitted)="searchResult.textContent=$event" /><output #searchResult aria-live="polite"></output>}
           @case('SelectionList0'){<vq-selection-list label="One environment" selectionMode="single" [options]="[{id:'dev',label:'Development'},{id:'prod',label:'Production'}]" [value]="['dev']" />}
@@ -703,7 +704,7 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('MultiSelect9'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect10'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect11'){<vq-multi-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('MultiSelect1'){<vq-multi-select
+          />} @case('MultiSelect10'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]" [value]="['in','sg']" optionGap="8px" summaryMode="labels" chipClass="office-chip" chipRemoveIcon="×" removeLabel="Remove office" [showChips]="true" />} @case('MultiSelect11'){<vq-multi-select label="Offices" [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'}]" [required]="true" validationMode="always" />} @case('MultiSelect12'){<vq-multi-select label="Region" [options]="[{id:'sg',label:'Singapore',group:'Asia',description:'Primary',icon:'check'},{id:'in',label:'India',group:'Asia'},{id:'eu',label:'Europe',group:'Other'}]" [searchable]="true"/>} @case('MultiSelect2'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -711,12 +712,12 @@
             searchPlaceholder="Find a city"
             [bulk]="true"
             [size]="5"
-          />} @case('MultiSelect2'){<vq-multi-select
+          />} @case('MultiSelect3'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [value]="['sg']"
             [clearable]="true"
-          />} @case('MultiSelect3'){<vq-multi-select
+          />} @case('MultiSelect4'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [searchable]="true"
@@ -724,28 +725,28 @@
             searchPlaceholder="Find a city"
             [tabIndex]="0"
             hint="Tab from search to choices"
-          />} @case('MultiSelect4'){<vq-multi-select
+          />} @case('MultiSelect5'){<vq-multi-select
             label="Office"
             [options]="[]"
             [loading]="true"
             [searchable]="true"
-          />} @case('MultiSelect5'){<vq-multi-select
+          />} @case('MultiSelect6'){<vq-multi-select
             label="Office"
             [options]="[]"
             [searchable]="true"
             emptyText="No offices found"
-          />} @case('MultiSelect6'){<vq-multi-select
+          />} @case('MultiSelect7'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('MultiSelect7'){<vq-multi-select
+          />} @case('MultiSelect8'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('MultiSelect8'){<vq-multi-select
+          />} @case('MultiSelect9'){<vq-multi-select
             label="Office"
             [options]="[{id:'in',label:'Chennai'},{id:'sg',label:'Singapore'},{id:'ae',label:'Dubai',disabled:true}]"
             [required]="true"

@@ -1196,7 +1196,7 @@ export class VqSelect
     </div>
     @if (showChips() && selected().size) {
     <div class="vq-chips">
-      @for (id of selected(); track id) {
+      @for (id of visibleChips(); track id) {
         <button
           type="button"
           class="vq-chip"
@@ -1209,6 +1209,7 @@ export class VqSelect
           {{ lookup().get(id)?.label || id }} @if(removable(id)){<span aria-hidden="true">{{ chipRemoveIcon() }}</span>}
         </button>
       }
+      @if(overflowCount()>0){<button class="vq-chip" type="button" [tabIndex]="effectiveTabIndex()" [disabled]="off()" [attr.aria-expanded]="allChipsVisible()" [attr.aria-label]="allChipsVisible()?collapseChipsLabel():expandChipsLabel()+' '+overflowCount()" (click)="allChipsVisible.update(v=>!v)">{{allChipsVisible()?collapseChipsLabel():'+'+overflowCount()+' '+moreChipsText()}}</button>}
     </div>
     }
     @if (expanded() && !blocked()) {
@@ -1237,7 +1238,7 @@ export class VqSelect
             type="button"
             class="vq-clear"
             [tabIndex]="effectiveTabIndex()"
-            [disabled]="waiting()"
+            [disabled]="waiting() || atLimit()"
             (click)="all()"
           >
             {{ selectMatchesText() }}
@@ -1253,11 +1254,11 @@ export class VqSelect
                 [class]="optionClass()"
                 role="option" [attr.aria-label]="x.label+(x.description?', '+x.description:'')"
                 [attr.aria-selected]="selected().has(x.id)"
-                [attr.aria-disabled]="x.disabled || null"
+                [attr.aria-disabled]="optionBlocked(x) || null"
                 [attr.data-choice-index]="i"
                 [tabIndex]="choiceTabIndex(i)"
                 (focus)="activeChoice.set(x.id)"
-                [disabled]="!!x.disabled"
+                [disabled]="optionBlocked(x)"
                 (click)="pick(x, trigger)"
               >
                 @if(optionTemplate();as tpl){<ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit:x, selected:selected().has(x.id), query:query() }"/>}@else{
@@ -1271,6 +1272,7 @@ export class VqSelect
           }
         </div>
         @if (waiting()) { <small role="status">{{ loadingText() }}</small> }
+        @else if(atLimit()){<small role="status">{{selectionLimitText()}}</small>}
         @else if (!matches().length) { <small role="status">{{ emptyText() }}</small> }
       </div>
     }
@@ -1291,8 +1293,8 @@ export class VqMultiSelect
   private choiceHost=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private choiceFocus:HTMLElement|null=null;private choiceOwnsFocus=false;
   rememberChoiceFocus(event:FocusEvent){this.choiceFocus=event.target as HTMLElement;this.choiceOwnsFocus=true;}
-  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();const open=this.expanded();if(!open)return;untracked(()=>{
-    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||previous.isConnected||doc.activeElement!==doc.body)return;
+  constructor(){super();effect(()=>{this.open();this.blocked();untracked(()=>this.reconcileOpen());});afterRenderEffect(()=>{this.matches();this.selected();this.maximumSelection();const open=this.expanded();if(!open)return;untracked(()=>{
+    const doc=this.choiceHost.ownerDocument,previous=this.choiceFocus;if(!this.choiceOwnsFocus||!previous||(previous.isConnected&&!previous.matches(':disabled'))||doc.activeElement!==doc.body)return;
     const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();
   });});}
 
@@ -1302,15 +1304,15 @@ export class VqMultiSelect
     if (this.effectiveTabIndex() < 0 || this.waiting()) return -1;
     const options = this.matches();
     const active = this.activeChoice();
-    const activeIndex = options.findIndex(x => !x.disabled && x.id === active);
+    const activeIndex = options.findIndex(x => !this.optionBlocked(x) && x.id === active);
     // Selected enabled row is the initial tab stop; search remains its own
     // editable field. Disabled results never receive roving focus.
-    const selected = options.findIndex(x => !x.disabled && this.selected().has(x.id));
-    const first = options.findIndex(x => !x.disabled);
+    const selected = options.findIndex(x => !this.optionBlocked(x) && this.selected().has(x.id));
+    const first = options.findIndex(x => !this.optionBlocked(x));
     const target = active === undefined ? -1 : activeIndex >= 0 ? activeIndex : selected >= 0 ? selected : first;
     return index === target ? this.effectiveTabIndex() : -1;
   }
-  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();}
+  override ngOnChanges(changes: SimpleChanges) {super.ngOnChanges(changes);this.reconcileOpen();if(changes['maxSelected'])this.refreshValidation();}
   override setDisabledState(value: boolean) {super.setDisabledState(value);this.reconcileOpen();}
   private reconcileOpen(){
     if(this.blocked()){if(this.expanded()){this.applyOpen(false,this.choiceHost);this.openChange.emit(false);}return;}
@@ -1342,9 +1344,9 @@ export class VqMultiSelect
   exitGroup(e: FocusEvent, root: HTMLElement) {
     if (root.contains(e.relatedTarget as Node | null))return;
     const previous=e.target as HTMLElement;
-    if(!e.relatedTarget&&this.expanded()&&previous?.classList.contains('vq-option')){
+    if(!e.relatedTarget&&this.expanded()&&previous?.closest('.vq-panel')){
       queueMicrotask(()=>{const doc=root.ownerDocument;if(!root.isConnected||!this.expanded())return;
-        if(!previous.isConnected&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
+        if((!previous.isConnected||previous.matches(':disabled'))&&doc.activeElement===doc.body){const target=root.querySelector<HTMLElement>('.vq-panel input')??root.querySelector<HTMLElement>('.vq-option:not(:disabled)')??root.querySelector<HTMLElement>('.vq-trigger');target?.focus();return;}
         if(!root.contains(doc.activeElement)){this.choiceOwnsFocus=false;this.collapse();this.blur();}
       });return;
     }
@@ -1378,15 +1380,27 @@ export class VqMultiSelect
   submitSearch(e: Event, t: HTMLButtonElement) {
     if ((e as KeyboardEvent).isComposing) return;
     e.preventDefault();
-    const x = this.matches().find((o) => !o.disabled);
+    const x = this.matches().find(o=>!this.optionBlocked(o));
     if (x) this.pick(x, t);
   }
   pick(x: VqOption, t: HTMLButtonElement) {
-    if (this.blocked() || this.waiting() || x.disabled || !this.matches().includes(x)) return;
+    if (this.blocked() || this.waiting() || this.optionBlocked(x) || !this.matches().includes(x)) return;
     if (this.selected().has(x.id)) this.remove(x.id);
     else this.commit([...this.selected(), x.id]);
   }
   placeholder = input("Choose options…");
+  maxSelected=input<number>();
+  selectionLimitText=input('Selection limit reached. Remove a selection to add another.');
+  maximumSelection=computed(()=>Number.isFinite(this.maxSelected())?Math.max(0,Math.floor(this.maxSelected()!)):Infinity);
+  atLimit=computed(()=>this.selected().size>=this.maximumSelection());
+  optionBlocked(option:VqOption){return !!option.disabled||(!this.selected().has(option.id)&&this.atLimit());}
+  protected override validationIssue(value:string[]):VqValidationIssue|null{const base=super.validationIssue(value);if(base)return base;return new Set(value??[]).size>this.maximumSelection()?issue('maximum',this.selectionLimitText()):null;}
+  maxVisibleChips=input<number>();
+  moreChipsText=input('more');expandChipsLabel=input('Show additional selected items');collapseChipsLabel=input('Show fewer selected items');
+  allChipsVisible=signal(false);
+  private visibleChipLimit=computed(()=>Number.isFinite(this.maxVisibleChips())?Math.max(0,Math.floor(this.maxVisibleChips()!)):Infinity);
+  overflowCount=computed(()=>Math.max(0,this.selected().size-this.visibleChipLimit()));
+  visibleChips=computed(()=>this.allChipsVisible()?[...this.selected()]:[...this.selected()].slice(0,this.visibleChipLimit()));
   // Missing options can be selected on a different remote page. Protect
   // them by default rather than silently discarding the caller-owned model.
   allowRemoveUnavailable = input(false);
@@ -1482,17 +1496,7 @@ export class VqMultiSelect
   chipClass = input("");
   chipRemoveIcon = input("×");
   removeLabel = input("Remove");
-  all() {
-    if (!this.blocked() && !this.waiting())
-      this.updateSelection([
-        ...new Set([
-          ...this.selected(),
-          ...this.matches()
-            .filter((o) => !o.disabled)
-            .map((o) => o.id),
-        ]),
-      ]);
-  }
+  all(){if(this.blocked()||this.waiting())return;const keys=[...this.selected()];for(const option of this.matches()){if(keys.length>=this.maximumSelection())break;if(!option.disabled&&!keys.includes(option.id))keys.push(option.id);}this.updateSelection(keys);if(this.atLimit()){const active=this.choiceHost.ownerDocument.activeElement;if(active?.matches('.vq-panel .vq-clear')){const target=this.choiceHost.querySelector<HTMLElement>('.vq-panel input')??this.choiceHost.querySelector<HTMLElement>('.vq-option[aria-selected=true]:not(:disabled)')??this.choiceHost.querySelector<HTMLElement>('.vq-trigger');target?.focus();}}}
   options = input.required<readonly VqOption[]>();
   read(e: HTMLSelectElement) {
     if (this.blocked() || this.waiting()) return;
@@ -1502,7 +1506,7 @@ export class VqMultiSelect
     const selected = Array.from(e.selectedOptions)
       .filter(option => !option.disabled && this.removable(option.value))
       .map(option => option.value);
-    this.updateSelection([...new Set([...retained, ...selected])]);
+    const keys=[...retained];for(const id of selected){if(keys.length>=this.maximumSelection())break;if(!keys.includes(id))keys.push(id);}this.updateSelection(keys);
   }
 }
 @Component({

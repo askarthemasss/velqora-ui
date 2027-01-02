@@ -351,6 +351,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
    <vq-radio id="choice-boxed" ariaLabel="Boxed choice" group="boxed-choice" [options]="options" value="a" radioStyle="boxed" orientation="vertical" optionClass="choice-row" optionGap="9px"/>
    <ng-template #customChoice let-option let-selected="selected"><strong>Choice {{option.label}}</strong>@if(selected){<span>Selected</span>}</ng-template>
    <ng-template #customSummary let-summary><strong>Custom {{summary}}</strong></ng-template>
+   <vq-multi-select id="limited-multi" label="Limited choices" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'},{id:'c',label:'Charlie',disabled:true},{id:'d',label:'Delta'}]" [formControl]="limitedMulti" [maxSelected]="limitedCap()" [maxVisibleChips]="1" [bulk]="true" validationMode="always" (committed)="limitedCommits.update(n=>n+1)"/>
+   <button id="limited-zero" (click)="limitedCap.set(0)">Zero max</button><button id="limited-raise" (click)="limitedCap.set(4)">Raise max</button><output id="limited-state">{{limitedMulti.value.join(',')}}|{{limitedMulti.valid}}|{{limitedCommits()}}</output>
    <vq-select id="controlled-choice" label="Controlled single" [options]="groupedOptions" [open]="controlledOpen()" [searchable]="true" [disabled]="controlledDisabled()" (openChange)="controlledRequest($event,false)" (expandedChange)="controlledActual.update(a=>[...a,$event])"/>
    <vq-multi-select id="controlled-multi" label="Controlled multiple" [options]="groupedOptions" [open]="controlledMultiOpen()" [searchable]="true" (openChange)="controlledRequest($event,true)" (expandedChange)="controlledMultiActual.update(a=>[...a,$event])"/>
    <button id="control-open-owner" (click)="controlledOpen.update(v=>!v)">Owner toggle open</button><button id="control-open-accept" (click)="controlledAccept.update(v=>!v)">Toggle accept</button><button id="control-open-disable" (click)="controlledDisabled.update(v=>!v)">Toggle disabled</button>
@@ -387,6 +389,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ limitedMulti=new FormControl<string[]>(['c','missing'],{nonNullable:true});limitedCap=signal(3);limitedCommits=signal(0);
+
  localizedAmount=new FormControl<number|null>(12.5);localizedCommits=signal(0);localizedReject=signal(false);localizedFormatter=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);localizedParser=(raw:string)=>{const value=raw.trim();if(!/^\$?(?:\d+(?:,\d{3})*|\d+)(?:\.\d+)?$/.test(value))return undefined;return Number(value.replace(/[$,]/g,''));};private localizedSubscription=this.localizedAmount.valueChanges.subscribe(n=>{if(this.localizedReject()&&n===99)this.localizedAmount.setValue(12.5,{emitEvent:false});});
 
  controlledOpen=signal(false);controlledMultiOpen=signal(false);controlledAccept=signal(false);controlledDisabled=signal(false);controlledRequests=signal<boolean[]>([]);controlledMultiRequests=signal<boolean[]>([]);controlledActual=signal<boolean[]>([]);controlledMultiActual=signal<boolean[]>([]);controlledRequest(open:boolean,multi:boolean){(multi?this.controlledMultiRequests:this.controlledRequests).update(a=>[...a,open]);if(this.controlledAccept())(multi?this.controlledMultiOpen:this.controlledOpen).set(open);}
