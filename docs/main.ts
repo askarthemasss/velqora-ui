@@ -965,6 +965,8 @@ class Docs {
     return { name, kind, binding, declaration };
   }));
   choice = signal(0);
+  numberFormatter=(n:number)=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(n);
+  numberParser=(raw:string)=>/^-?\d+(,\d+)?$/.test(raw.trim())?Number(raw.trim().replace(',','.')):undefined;
   recipe = computed(
     () =>
       recipes[this.active().name][this.choice()] ??

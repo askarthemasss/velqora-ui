@@ -624,7 +624,8 @@
       <article>
         <p>{{recipe().desc}}</p>
         <div class="demo">
-          @switch(active().name+choice()){ @case('Select0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-select label="Project" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
+          @switch(active().name+choice()){ @case('Number0'){<vq-number label="Completion" format="percent" [value]="42.5" [formatter]="numberFormatter" [parser]="numberParser" [precision]="2" />}
+          @case('Select0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-select label="Project" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
           @case('MultiSelect0'){<input type="checkbox" #openState hidden><button type="button" (click)="openState.checked=true">Open popup</button><button type="button" (click)="openState.checked=false">Close popup</button><vq-multi-select label="Projects" [open]="openState.checked" (openChange)="openState.checked=$event" [options]="[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}]" />}
           @case('Textarea0'){<vq-textarea label="Notes" [autosize]="true" [minRows]="2" [maxRows]="6" [showCount]="true" [limit]="200" />}
           @case('Search0'){<vq-search label="Search projects" [submitOnEnter]="true" [showSubmit]="true" [required]="true" (searchSubmitted)="searchResult.textContent=$event" /><output #searchResult aria-live="polite"></output>}
@@ -835,22 +836,22 @@
             [required]="true"
             [invalid]="true"
             errorText="Review this field"
-          />} @case('Number4'){<vq-number label="Completion" format="percent" [value]="42.5" [precision]="2" [step]="0.01" [minimum]="0" [maximum]="100" percentSymbol="%" percentUnitLabel="percent" validationMode="input" />} @case('Number5'){<vq-number label="Completion" format="percent" [value]="120" [precision]="2" [step]="0.01" validationMode="always" [validationMessages]="{maximum:'Completion must not exceed 100%.'}" />} @case('Number0'){<vq-number
+          />} @case('Number5'){<vq-number label="Completion" format="percent" [value]="42.5" [precision]="2" [step]="0.01" [minimum]="0" [maximum]="100" percentSymbol="%" percentUnitLabel="percent" validationMode="input" />} @case('Number6'){<vq-number label="Completion" format="percent" [value]="120" [precision]="2" [step]="0.01" validationMode="always" [validationMessages]="{maximum:'Completion must not exceed 100%.'}" />} @case('Number1'){<vq-number
             label="Seats"
             [minimum]="1"
             [maximum]="12"
             [step]="1"
             [value]="3"
-          />} @case('Number1'){<vq-number
+          />} @case('Number2'){<vq-number
             label="Seats"
             density="compact"
             appearance="filled"
             hint="Compact layout"
-          />} @case('Number2'){<vq-number
+          />} @case('Number3'){<vq-number
             label="Seats"
             [disabled]="true"
             hint="Editing is locked"
-          />} @case('Number3'){<vq-number
+          />} @case('Number4'){<vq-number
             label="Seats"
             [required]="true"
             [invalid]="true"

@@ -1965,13 +1965,14 @@ export class VqTextarea
         [attr.aria-labelledby]="ariaLabelledBy() || null"
         [attr.id]="inputId() || feedbackId('input')"
         [class]="controlClass()"
-        type="number"
+        [type]="formattedMode()?'text':'number'"
+        [attr.inputmode]="formattedMode()?'decimal':null"
         [placeholder]="placeholder()"
         [readOnly]="isReadonly()"
         #e
-        [attr.min]="effectiveMinimum()"
-        [attr.max]="effectiveMaximum()"
-        [attr.step]="effectiveStep()"
+        [attr.min]="formattedMode()?null:effectiveMinimum()"
+        [attr.max]="formattedMode()?null:effectiveMaximum()"
+        [attr.step]="formattedMode()?null:effectiveStep()"
         [disabled]="off()"
         [required]="required()"
         [tabIndex]="effectiveTabIndex()"
@@ -1979,9 +1980,9 @@ export class VqTextarea
         [attr.aria-describedby]="descriptionIds(format() === 'percent' ? feedbackId('unit') : null)"
         [attr.aria-busy]="fieldPending() || null"
         [attr.aria-invalid]="effectiveInvalid() || null"
-        (blur)="blur()"
-        [value]="current() ?? ''"
-        (input)="editNumber(e)"
+        (blur)="finishNumber(e); blur()" (keydown.enter)="finishNumber(e,$event)"
+        [value]="formattedMode()?formattedDraft():(current() ?? '')"
+        (input)="editNumber(e,$event)" (compositionend)="editNumber(e,$event)"
     />
       @if (format() === "percent" && percentSymbol()) { <span class="vq-affix vq-percent" aria-hidden="true">{{ percentSymbol() }}</span> }
       @if (suffixIcon() || suffixText()) { <span class="vq-affix" aria-hidden="true">@if(suffixText()){<span>{{ suffixText() }}</span>}@if(suffixIcon()){<span>{{ suffixIcon() }}</span>}</span> }
@@ -2005,6 +2006,14 @@ export class VqNumber
   format = input<"number" | "percent">("number");
   percentSymbol = input("%");
   percentUnitLabel = input("percent");
+  /** Both callbacks opt in to text-based localized display/parse; model stays finite numeric or null. */
+  formatter=input<(value:number)=>string>();
+  parser=input<(raw:string)=>number|null|undefined>();
+  formattedMode=computed(()=>!!this.formatter()&&!!this.parser());
+  private canonical(value:number|null):string{if(value==null)return '';try{const format=this.formatter();return this.formattedMode()&&format?String(format(value)):String(value);}catch{return String(value);}}
+  formattedDraft=linkedSignal({source:()=>({value:this.current(),mode:this.formattedMode(),formatter:this.formatter(),parser:this.parser()}),computation:state=>this.canonical(state.value)});
+  protected override pickerDraftMessage(){return this.formattedMode()&&this.badNumber()?this.validationMessages().number||errorDefaults.number:'';}
+  protected override showPristineIssue(){return !!this.pickerDraftMessage();}
   precision = input<number>();
   step = input<number | "any">();
   effectiveMinimum = computed(() => this.minimum() ?? (this.format() === "percent" ? 0 : undefined));
@@ -2020,8 +2029,10 @@ export class VqNumber
     if (this.badNumber()) return issue("number", errorDefaults.number);
     return super.validationIssue(value) ?? numericConstraint(value, this.effectiveMinimum(), this.effectiveMaximum(), this.effectiveStep(), this.precision());
   }
-  editNumber(element: HTMLInputElement) {
-    if (this.blocked()) { element.value = this.current() == null ? "" : String(this.current()); return; }
+  editNumber(element: HTMLInputElement,event?:Event) {
+    if((event as InputEvent|undefined)?.isComposing)return;
+    if (this.blocked()) { element.value = this.formattedMode()?this.canonical(this.current()):this.current() == null ? "" : String(this.current()); return; }
+    if(this.formattedMode()){this.editFormatted(element);return;}
     this.markEdited();
     const bad = element.validity.badInput || (element.value !== "" && !Number.isFinite(element.valueAsNumber));
     const wasBad = this.badNumber();
@@ -2030,13 +2041,23 @@ export class VqNumber
     if (!bad && !Object.is(next, this.current())) this.commitNative(element, next);
     else if (bad !== wasBad) this.refreshValidation();
   }
+  private editFormatted(element:HTMLInputElement){
+    this.markEdited();const raw=element.value;let next:number|null|undefined;try{next=raw.trim()?this.parser()?.(raw):null;}catch{next=undefined;}
+    const bad=raw.trim()!==''&&(typeof next!=='number'||!Number.isFinite(next));const wasBad=this.badNumber();this.badNumber.set(bad);this.formattedDraft.set(raw);
+    if(bad){if(!wasBad)this.refreshValidation();return;}
+    if(!Object.is(next,this.current())){this.commit(next as number|null);const accepted=this.current();if(Object.is(next,accepted)){this.formattedDraft.set(raw);}else{const display=this.canonical(accepted);this.formattedDraft.set(display);element.value=display;}}
+    else if(wasBad)this.refreshValidation();
+  }
+  finishNumber(element:HTMLInputElement,event?:Event){if(!this.formattedMode()||this.badNumber()||(event as KeyboardEvent|undefined)?.isComposing)return;const display=this.canonical(this.current());this.formattedDraft.set(display);element.value=display;}
   private restoreNumber(value: number | null) {
+    if(this.formattedMode()){this.badNumber.set(false);const display=this.canonical(value);this.formattedDraft.set(display);const editor=this.numberHost?.nativeElement.querySelector<HTMLInputElement>('input');if(editor)editor.value=display;return;}
     if (!this.badNumber()) return;
     this.badNumber.set(false);
     const element = this.numberHost?.nativeElement.querySelector<HTMLInputElement>('input');
     if (element) element.value = value == null ? "" : String(value);
   }
-  override writeValue(value: number | null) { this.restoreNumber(value); super.writeValue(value); }
+  override writeValue(value: number | null) { this.restoreNumber(value); super.writeValue(value); if(this.formattedMode())this.formattedDraft.set(this.canonical(value)); }
+  override ngOnChanges(changes:SimpleChanges){super.ngOnChanges(changes);if(changes['formatter']||changes['parser']){this.badNumber.set(false);this.refreshValidation();}}
   override reset() {
     super.reset();
     const wasBad = this.badNumber();

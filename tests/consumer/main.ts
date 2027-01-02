@@ -12,6 +12,11 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
   <button id="tag-reject" (click)="tagReject.update(x=>!x)">Toggle rejection</button><button id="tag-reset" (click)="advancedTags.reset(['one'])">Reset tags</button>
   <output id="tag-state">{{advancedTags.value.join(',')}}|{{tagCommits()}}</output>
  </section>
+ <section id="localized-number-fixture" style="width:min(100%,420px)">
+  <vq-number id="localized-number" label="Localized amount" [formControl]="localizedAmount" [formatter]="localizedFormatter" [parser]="localizedParser" [minimum]="0" [maximum]="5000" [precision]="2" (committed)="localizedCommits.update(n=>n+1)"/>
+  <button id="localized-reset" (click)="localizedAmount.reset(12.5)">Reset amount</button><button id="localized-reject" (click)="localizedReject.update(v=>!v)">Toggle rejection</button>
+  <output id="localized-state">{{localizedAmount.value}}|{{localizedAmount.valid}}|{{localizedCommits()}}</output>
+ </section>
  <section id="advanced-editor-fixture" style="width:min(100%,420px)">
   <vq-textarea id="auto-area" label="Auto notes" [formControl]="autoNotes" [autosize]="true" [minRows]="2" [maxRows]="4" [showCount]="true" [limit]="200"/>
   <button id="area-reset" (click)="autoNotes.reset('')">Reset editor</button>
@@ -382,6 +387,8 @@ import { VqInput,VqChips,VqCheckbox,VqSwitch,VqSelect,VqCascader,VqMultiSelect,V
  </section>
  `})
 class Consumer {
+ localizedAmount=new FormControl<number|null>(12.5);localizedCommits=signal(0);localizedReject=signal(false);localizedFormatter=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);localizedParser=(raw:string)=>{const value=raw.trim();if(!/^\$?(?:\d+(?:,\d{3})*|\d+)(?:\.\d+)?$/.test(value))return undefined;return Number(value.replace(/[$,]/g,''));};private localizedSubscription=this.localizedAmount.valueChanges.subscribe(n=>{if(this.localizedReject()&&n===99)this.localizedAmount.setValue(12.5,{emitEvent:false});});
+
  controlledOpen=signal(false);controlledMultiOpen=signal(false);controlledAccept=signal(false);controlledDisabled=signal(false);controlledRequests=signal<boolean[]>([]);controlledMultiRequests=signal<boolean[]>([]);controlledActual=signal<boolean[]>([]);controlledMultiActual=signal<boolean[]>([]);controlledRequest(open:boolean,multi:boolean){(multi?this.controlledMultiRequests:this.controlledRequests).update(a=>[...a,open]);if(this.controlledAccept())(multi?this.controlledMultiOpen:this.controlledOpen).set(open);}
 
  advancedTags=new FormControl<string[]>(['one'],{nonNullable:true});tagCommits=signal(0);tagReject=signal(false);private tagSubscription=this.advancedTags.valueChanges.subscribe(values=>{if(this.tagReject()&&values.includes('reject'))this.advancedTags.setValue(['one'],{emitEvent:false});});

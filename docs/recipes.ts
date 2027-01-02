@@ -321,7 +321,7 @@ export const recipes: Record<
     },
     { title: "Actual validation and correction", example: "<vq-textarea label=\"Review notes\" [required]=\"true\" validationMode=\"always\" />", desc: "Enter review notes to satisfy the required rule." },
   ],
-  Number: [
+  Number: [{title:"Localized numeric editing",example:`<vq-number label="Completion" format="percent" [value]="42.5" [formatter]="formatDecimal" [parser]="parseDecimal" [precision]="2" />`,desc:"The advanced standalone example supplies the actual typed formatter and parser. Enter a decimal comma like 42,5; model stays numeric, malformed draft remains visible, and blur/Enter canonicalizes valid text."},
     {
       title: "Bounds and increments",
       example:

@@ -892,6 +892,8 @@ export const api: Record<string,string[]> = {
     "format = input<\"number\" | \"percent\">(\"number\");",
     "percentSymbol = input(\"%\");",
     "percentUnitLabel = input(\"percent\");",
+    "formatter=input<(value:number)=>string>();",
+    "parser=input<(raw:string)=>number|null|undefined>();",
     "precision = input<number>();",
     "step = input<number | \"any\">();",
     "value = model<number | null>(null);",
