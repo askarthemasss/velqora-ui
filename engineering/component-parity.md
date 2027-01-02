@@ -274,3 +274,54 @@ CI checkout/dependency setup/build/audit. The prior green #97 run
 67-component catalog. The final workflow allows 25 minutes instead of 15
 without removing, skipping or shortening any test. Actual hosted CI has
 not run on this candidate yet.
+
+## Open-issue follow-up after the green 0.3.10 snapshot
+
+This pass starts from the exact previously green PR #97 tree, and keeps the
+0.3.10 package bytes and all historical archives immutable. The following are
+**local source changes, not released or deployed**. The scoped acceptance
+criteria of all 35 still-open issues were revisited; the earlier table remains
+historical evidence, not a statement that earlier gaps are still present.
+No issue has been closed, merged, or published by this follow-up.
+
+| Issue | New exact-source evidence | Remaining boundaries |
+|---|---|---|
+| #83, #112 | `8756877` intersects anchor with real overflow-ancestor clipping; independent scroll/resize-hide/recover, focus, Tooltip and Directive, 8 native/fallback contexts. `a1f4e7a` public Overlay fallback portals outside transformed ancestors, including actual native modal ownership, theme token snapshot, logical direction, projected action and destroy cleanup. `56aa8f2` keeps the popup role only on the real panel, not a closed host. | Public Overlay has a scoped fallback portal, not a universal CDK-style portal; internal picker and tooltip transformed no-Popover fallback or dynamic inherited theme while portaled are not certified. |
+| #90 | `c2f7eab` adds genuine opt-in persistent nonmodal native Drawer (outside controls remain interactive; dynamic modal transition, pending guard and focus ownership verified). Existing defaults remain modal. | Side-by-side desktop submenu projection and additional contextual APIs are future expansion, not claimed. |
+| #91 | `eb1152c` bounded autosize/count and explicit Search; `be2190f`/`989849c` atomic real clipboard paste/edit, rollback, suggestions; `ef2b1d0` owner-controlled choice opening and actual focus; `bd45b31` paired numeric formatter/parser preserving raw malformed draft and numeric/percent model; `e28271f` cap and accessible overflow; `a6ce6f5` explicit freeform MultiSelect tags with protected keys; `a2cf190` additive generic ValueSelect/ValueMultiSelect with original object models, first-wins comparator semantics, fresh-equivalent rollback, offpage retention, actual Reactive/Signal/direct and template-driven forms. | Caller supplies compareWith or compareProperty; same-query asynchronous response ordering is caller-owned. String-ID APIs remain compatible. Display templates retain the documented VqOptionContext, not an arbitrary typed-object rendering API. |
+| #92 | `d4d2213` actual controlled single Date/Time and shared range popup, custom calendar cells, local leap day and America/Los_Angeles behavior, classic default, owner rejection, no focus stealing; prior range order/availability/rollback remains verified. | Native OS picker, full locale adapters, simultaneous dual month/week/quarter/comparison grids not claimed. |
+| #93 | `acd2cca` keyed projected detail, stable native ARIA, focus recovery and explicit loading/server-error state. `77548c2` measured multi-pin sticky columns in both logical directions. `b39a771` fixed-width virtual columns plus 10,000 rows × 1,000 columns measured 55 mobile/110 desktop mounted cells, real deep scroll, native ARIA and focus/selection restoration. `56aa8f2` preserves stable accessible sort names. | Fixed virtualization explicitly incompatible with detail rows/pins where required; variable-height expansion, multi-key sort and application transport remain separate. |
+| #94 | `68c8644` Flex/Space project real caller children with typed CSS direction, wrap, alignment, gap, and standalone Resizable genuinely previews/commits mouse/touch dimensions, cancels on owner replacement/Escape, uses logical keyboard/separator ARIA, and preserves owner sizes across responsive width constraints. Four independent actual contexts plus customizer copy/recipe checks. | Typography and Pipes use semantic HTML/CSS/Angular built-ins. QR encoding, graph layout, cron editor and code editor are distinct dependency/design work; no placeholder or unsupported algorithm. No new packages installed. |
+| #102 | `433ace6`/`f479244` single, multiple, vertical and rich projected native selection rows, with native mode-change reconciliation, actual Angular forms/rollback and protected keys. | No claim of every upstream list option. |
+| #106 | `6aadba6` optional reproducible real server prerender/hydration with compatible existing Angular dependencies. `2d9fe83` driver-neutral semantic named harnesses for fields/buttons/choice/picker/dialog/tabs/tree/check/range/table/overlay plus generic named roles. `56aa8f2` actual grouped choice semantics, nested owner dialog/table/tabs and stable sort independently tested. | Existing driver must await framework stability; generic DOM name approximation is not a screen reader. Per-component specialized helpers can grow; optional SSR representative scope only. A permanent dedicated CI SSR dependency set and native browser/AT testing remain separate. |
+| #107 | `991ddea` actual nested native dialog-scoped notice queue, focus pause/resume and exact teardown/cancellation; previous queue service verified. | Priority, dedupe, grouping and rich templates are optional expansion not claimed. |
+| #114 | Full official tagged family inventory still maps 35 Angular Material, 24 CDK directory families and 77 NG-ZORRO docs. This follow-up closes the explicitly scoped additions above in local source; new source has 98 real public component/directive identities (frozen 0.3.10 has 93). | Full exact parity with every upstream API, private feature or dependency-backed experimental component is not established by the inventory or by local tests. |
+
+The previous scoped evidence remains current for #84, #85, #86, #87, #88,
+#89, #95, #96, #98, #99, #100, #101, #103, #104, #105, #108, #109,
+#110, #111, #113, #115, #116, #117 and #118, including the original user-visible
+email validation, trailing field affordance, focused tooltip restore, native
+label, TreeSelect, pagination, modal pending and touch target corrections.
+No universal assistive-technology, browser engine, native IME or native OS
+picker certification is claimed. Remaining broader tree/list/cascader, variable
+height/cross-container drag and advanced display/overlay behavior stays tracked
+as potential enhancements rather than silently asserted as exact equivalence.
+
+The follow-up added real permanent tests to the existing browser gate; 30
+DOM-free CVA contracts and 333 strict copyable Angular examples have passed,
+plus the 24 newly introduced recipe variants at 390/1280 and typed controls in
+all five binding modes at both widths. Final full-source and isolated packaging
+checks are conducted separately; this text is not a release claim.
+
+The independent `68c8644` strict source/UI and docs build also exercised all
+98 Studio routes at true 320px, 390px and 1280px (294 route views). Each had
+mounted customizer content and nonempty generated markup with zero console
+errors or horizontal document overflow. Scoped touch targets measured 1,814
+at each coarse width, all at least 44×44px; 1,716 desktop controls were checked
+separately. These counts represent geometry and catalog checks, not thousands
+of independent interaction tests. `11ced2b` extends the reproducible optional
+SSR fixture; its actual compatible Angular 22.3.4 prerender and two browser
+hydration runs passed with no errors/warnings, retaining original nodes for
+expanded Table, typed object choices and controlled Date, alongside previous
+fields/modal/overlay/virtual interactions. All 13 committed historical archive
+SHA-256 entries through 0.3.10 match their immutable bytes.

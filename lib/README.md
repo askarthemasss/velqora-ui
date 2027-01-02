@@ -16,6 +16,10 @@ Field labels are optional, but each control still needs an accessible name suppl
 
 Radio defaults to plain borderless choices, with radioStyle="boxed" opt-in. Checkbox/Switch can omit the visible label, and MultiSelect options/chip appearance and summary are configurable. Time defaults to compact hour/minute dropdowns (pickerVariant="list"); opt into the 0.3.4 slider design with pickerVariant="slider", the scrolling wheel with pickerVariant="wheel", or native mode with pickerMode="native". Number supports format="percent" with optional precision, bounds, step and accessible unit. Local validation feedback supports validationMode, validationMessages and validateValue; use forceInvalid with errorText beside Signal Forms because formField owns invalid. The forceInvalid flag presents an external error without mutating schema validity; business rules and submitted values still require application/server verification. Date/Time panels support optional panelClass, panelWidth (pixels) and projected vq-picker-icon. The studio provides a complete standalone example, scoped CSS and generated API table for each component. Use the published package for stable APIs or the separately labelled candidate archive for new pre-release examples.
 
+## Source follow-up (unreleased)
+
+The follow-up source adds generic original-object ValueSelect/ValueMultiSelect, native Flex/Space/Resizable, controlled picker visibility, numeric formatting, MultiSelect freeform tags and protected caps, native persistent Drawer, expanded virtual/sticky data and semantic testing helpers. The frozen 0.3.10 package does not contain these follow-up changes. No runtime dependency was added; see the repository evidence ledger for exact tested behavior and limitations.
+
 ## Published 0.3.8 and unpublished 0.3.10 candidate
 
 Version 0.3.8 is the latest verified published version. Versions 0.3.5–0.3.7 and 0.3.9 are archival snapshots, not npm releases. This 0.3.10 package is an unpublished candidate, with 93 public component/directive identities and source-compatible additive APIs. Use the separately reviewed immutable candidate archive to evaluate before staged publication.
