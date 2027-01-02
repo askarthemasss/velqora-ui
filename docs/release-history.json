@@ -1,7 +1,38 @@
 [
   {
-    "version": "0.3.10",
+    "version": "0.3.11",
     "status": "candidate",
+    "title": "Scoped enterprise behavior and open-issue follow-up",
+    "groups": [
+      {
+        "title": "Forms and choices",
+        "changes": [
+          "Add original-object ValueSelect and ValueMultiSelect, with caller comparator/property equality, protected unavailable keys, and original typed form models. Existing string-ID choices remain unchanged.",
+          "Bounded textarea autosize and UTF-16 count, explicit Search submit, atomic Chips paste/edit and suggestions, controlled Select/MultiSelect visibility, freeform tag creation, maximum/overflow and optional native exclusive selection.",
+          "Localized numeric formatter/parser preserves accepted numeric and percentage-point models; Date/Time and shared range support controlled visibility, custom cell templates and existing availability policies."
+        ]
+      },
+      {
+        "title": "Data, layout and overlays",
+        "changes": [
+          "Table supports typed keyed detail, truthful server loading/error, measured sticky columns and opt-in fixed virtual rows/columns. Incompatible variable-height detail/pin combinations remain explicit. Compact hidden sort decorations retain real pinned-column geometry across mobile and desktop.",
+          "Persistent nonmodal Drawer is opt-in; public Overlay uses ancestor clipping and scroll policies, and scoped transformed-ancestor fallback portal. Stable sort button names and single semantic overlay roles. Native top-layer boundaries preserve nested popup visibility and real internal scroll clipping; fallback remains inside the owning native modal.",
+          "Projection-only Flex and Space and accessible constrained Resizable with true pointer preview/commit, keyboard, RTL and owner cancellation."
+        ]
+      },
+      {
+        "title": "Evidence and compatibility",
+        "changes": [
+          "98 runnable component/directive guide and Studio entries; five binding modes for typed choices, real copied-code and recipe checks. Expanded driver-neutral semantic harnesses and optional representative Angular SSR/hydration.",
+          "All previous archives remain immutable. Independent actual Chromium behavior and catalog/touch geometry evidence, feature boundaries and dependency prerequisites are recorded in engineering/component-parity.md. Full upstream API or native assistive-technology certification is not claimed."
+        ]
+      }
+    ],
+    "migration": "0.3.8 remains the latest verified published release. 0.3.9 and 0.3.10 are frozen unpublished archives. 0.3.11 is a separate unpublished candidate. New controls and behavior are additive or opt-in; stable string IDs, classic Time dropdown and default modal Drawer remain compatible. Use documented fixed-size/owner/validation and accessibility policies."
+  },
+  {
+    "version": "0.3.10",
+    "status": "archive",
     "title": "Enterprise interaction and component parity expansion",
     "groups": [
       {
@@ -29,7 +60,7 @@
         ]
       }
     ],
-    "migration": "0.3.8 remains published; 0.3.9 remains an immutable unpublished archive. 0.3.10 is a separate candidate. Stable string IDs, existing default paired range controls, classic Time dropdown, tab content lifecycle and side/stack Layout remain compatible by default. New behavior is opt-in; use documented fixed-height, caller-owned and accessibility contracts."
+    "migration": "0.3.8 remains published; 0.3.9 remains an immutable unpublished archive. 0.3.10 is an immutable unpublished archive, superseded by a separate candidate. Stable string IDs, existing default paired range controls, classic Time dropdown, tab content lifecycle and side/stack Layout remain compatible by default. New behavior is opt-in; use documented fixed-height, caller-owned and accessibility contracts."
   },
   {
     "version": "0.3.9",
