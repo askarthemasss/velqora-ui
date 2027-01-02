@@ -358,3 +358,25 @@ scroll, genuine narrow fallback, four combined virtual-column contexts,
 semantic harness and external-table tests passed. The previous source test
 also now asserts semantic sort state and physical alignment instead of relying
 on an incidental browser innerText newline. All historical archives are intact.
+
+The next exact full serial run reached the original contextual suite and
+exposed another real regression in the new shared clipping helper: a nested
+anchor inside an open native top-layer Popover was visible (y369.4–409.4 and
+actual hit-test), but its original transformed DOM clip lay y429–471, so
+incorrect traversal above the top layer hid the nested panel. A related
+simulated no-Popover public Overlay within a native modal under an outer
+transform moved its fallback portal into the modal-inert body. The second
+disposable package was rejected, never published. The corrected shared helper
+recognizes actual native top-layer popovers, modal dialogs and fullscreen;
+clips inside the layer still apply, but earlier DOM ancestors do not. The
+public fallback portal stops its containing-block search at that boundary,
+retaining inner transforms and actual modal ownership. These claims do not
+imply universal transformed *inner picker* CSS fallback or native browser/AT
+certification. Own actual browser tests: 12 nested public boundary cases
+(320/390/1280 × LTR/RTL × native/simulated fallback), contextual Popover/Popconfirm
+6 width/theme and 72 placement/direction cases including actual nested hit-test,
+8 ordinary clipping/Tooltip and 8 transformed portal cases, focus scope,
+controlled picker and paired ranges. Added 8 ordinary native/simulated CSS
+fallback cases for actual Select/MultiSelect, Date and classic Time commit.
+Independent reviewer separately passed 24 real nested/ordinary/transformed
+native/fallback contexts.

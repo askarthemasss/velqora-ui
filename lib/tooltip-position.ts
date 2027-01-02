@@ -4,6 +4,15 @@ type Side = Exclude<VqTooltipPosition, 'start' | 'end'>;
 const opposite: Record<Side, Side> = {top:'bottom',bottom:'top',left:'right',right:'left'};
 
 interface AnchorRect {left:number;top:number;right:number;bottom:number;width:number;height:number;}
+/** DOM ancestors above these actual native top-layer boundaries do not clip or
+ * establish fixed containing blocks for the top-layer content. Guard selectors
+ * for browsers where a given native layer API is unavailable. */
+export function isNativeTopLayer(el:Element):boolean{
+  if(el.ownerDocument.fullscreenElement===el)return true;
+  try{if(el.matches(':popover-open'))return true;}catch{}
+  if(el.tagName==='DIALOG')try{return el.matches(':modal');}catch{}
+  return false;
+}
 /** Intersect the anchor with the real visual viewport and ordinary ancestor
  * overflow clip rectangles. Popup geometry is not clipped by these ancestors. */
 export function visibleAnchorRect(anchor:HTMLElement):AnchorRect|null{
@@ -14,13 +23,17 @@ export function visibleAnchorRect(anchor:HTMLElement):AnchorRect|null{
   let left=Math.max(raw.left,x),top=Math.max(raw.top,y),right=Math.min(raw.right,x+(viewport?.width??doc.documentElement.clientWidth)),bottom=Math.min(raw.bottom,y+(viewport?.height??doc.documentElement.clientHeight));
   const parent=(el:Element):Element|null=>el.parentElement??((el.getRootNode() as ShadowRoot).host??null);
   const clips=(value:string)=>['auto','scroll','hidden','clip','overlay'].includes(value);
+  // Native top-layer elements are painted outside their DOM ancestors. Their
+  // own scrolling/paint bounds still clip ordinary descendants, but overflow
+  // or transforms above that top-layer boundary cannot clip those descendants.
+  if(isNativeTopLayer(anchor))return right>left&&bottom>top?{left,top,right,bottom,width:right-left,height:bottom-top}:null;
   let fixed=anchorStyle.position==='fixed';
   for(let ancestor=parent(anchor);ancestor&&ancestor!==doc.body&&ancestor!==doc.documentElement;ancestor=parent(ancestor)){
     const style=win.getComputedStyle(ancestor),paint=/(?:^|\s)(paint|strict|content)(?:\s|$)/.test(style.contain);
     const container=style.transform!=='none'||style.perspective!=='none'||style.filter!=='none'||(style.backdropFilter&&style.backdropFilter!=='none')||/(?:^|\s)(paint|layout|strict|content)(?:\s|$)/.test(style.contain)||/(?:transform|perspective|filter)/.test(style.willChange);
-    if(fixed&&!container)continue;if(fixed)fixed=false;
+    const boundary=isNativeTopLayer(ancestor);if(fixed&&!container){if(boundary)break;continue;}if(fixed)fixed=false;
     if(clips(style.overflowX)||clips(style.overflowY)||paint){const a=ancestor.getBoundingClientRect(),html=ancestor as HTMLElement,sx=html.offsetWidth?a.width/html.offsetWidth:1,sy=html.offsetHeight?a.height/html.offsetHeight:1;const l=a.left+ancestor.clientLeft*sx,t=a.top+ancestor.clientTop*sy,r=l+ancestor.clientWidth*sx,b=t+ancestor.clientHeight*sy;if(paint||clips(style.overflowX)){left=Math.max(left,l);right=Math.min(right,r);}if(paint||clips(style.overflowY)){top=Math.max(top,t);bottom=Math.min(bottom,b);}}
-    if(style.position==='fixed')fixed=true;if(right<=left||bottom<=top)return null;
+    if(right<=left||bottom<=top)return null;if(boundary)break;if(style.position==='fixed')fixed=true;
   }
   return right>left&&bottom>top?{left,top,right,bottom,width:right-left,height:bottom-top}:null;
 }

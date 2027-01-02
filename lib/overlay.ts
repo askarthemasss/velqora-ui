@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy,Component,ElementRef,TemplateRef,afterRenderEffect,afterNextRender,computed,inject,input,model,output,signal,untracked,viewChild,effect} from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
-import {placeTooltip,visibleAnchorRect,type VqTooltipPosition} from './tooltip-position';
+import {placeTooltip,visibleAnchorRect,isNativeTopLayer,type VqTooltipPosition} from './tooltip-position';
 
 let overlaySequence=0;
 /** A fixed-position element is viewport relative unless an ancestor establishes
@@ -9,7 +9,7 @@ let overlaySequence=0;
 function fallbackPanelPortal(panel:HTMLElement,win:Window):()=>void{
  const doc=panel.ownerDocument,original=panel.parentNode;if(!original)return()=>{};
  const createsBlock=(node:Element)=>{const css=win.getComputedStyle(node);return css.transform!=='none'||css.perspective!=='none'||css.filter!=='none'||(css.backdropFilter&&css.backdropFilter!=='none')||/\b(layout|paint|strict|content)\b/.test(css.contain)||/\b(transform|perspective|filter|backdrop-filter|contain)\b/.test(css.willChange);};
- let block:Element|null=null;for(let node=panel.parentElement;node&&node!==doc.body;node=node.parentElement)if(createsBlock(node))block=node;
+ let block:Element|null=null;for(let node=panel.parentElement;node&&node!==doc.body;node=node.parentElement){if(isNativeTopLayer(node))break;if(createsBlock(node))block=node;}
  if(!block)return()=>{};
  // Retain logical nesting and modal top-layer ownership where possible.
  const destination=block.parentElement?.closest('dialog[open],.vq-overlay-panel')??doc.body;

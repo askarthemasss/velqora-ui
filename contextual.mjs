@@ -71,7 +71,7 @@ try{
    await panel.getByRole('button',{name:'Save',exact:true}).click();
    await page.waitForFunction(()=>document.querySelector('#events')?.textContent?.startsWith('1/'));
    await panel.getByRole('button',{name:'Nested',exact:true}).click();
-   const nested=panel.getByRole('dialog',{name:'Nested details'});await nested.waitFor();
+   const nested=panel.getByRole('dialog',{name:'Nested details'});await nested.waitFor();await ensureBounds(nested);assert.equal(await nested.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'actual nested top-layer popup remains hit-test visible outside original clip');
    await page.keyboard.press('Escape');await nested.waitFor({state:'detached'});assert.equal(await panel.isVisible(),true);
    assert.equal(await panel.getByRole('button',{name:'Nested',exact:true}).evaluate(e=>e===document.activeElement),true);
    if(screenshots)await page.screenshot({path:screenshots+'/popover-'+width+(dark?'-dark':'-light')+'.png'});
